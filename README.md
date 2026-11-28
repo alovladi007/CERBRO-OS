@@ -1,6 +1,6 @@
 # Cerebro OS
 
-**A local-first research workspace for neuroscience and cancer research.** Evidence search, systematic-review screening, dataset discovery, verified statistics, oncology analytics, machine learning, pretrained models, signal analysis, meta-analysis, power planning and study protocols in one place. Data stays in the browser, and every engine is checked against reference software.
+**A local-first research workspace for neuroscience and cancer research.** Evidence search, systematic-review screening, dataset discovery, verified statistics, oncology analytics, machine learning, pretrained models, signal analysis, meta-analysis, power planning and study protocols in one place. Data stays in the browser by default; the optional accounts-and-sync pilot lets you publish selected project copies. Every engine is checked against reference software.
 
 Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up rebuild: every v0.1 capability is kept, and AXON workspaces import automatically. It runs with **zero npm dependencies and no build step**, either as static files or through the bundled Node server. The only third-party code is the self-hosted ONNX Runtime Web (MIT), vendored with a hash manifest.
 
@@ -27,7 +27,8 @@ To try the tools on fictional data, use the buttons in **Analysis lab**:
 ```sh
 npm start                  # server on 127.0.0.1:4700
 npm run dev                # 127.0.0.1:4701 with access logs
-npm test                   # 120 tests: numerical engines, ML, models, app logic, policy, server
+npm run start:sync         # opt-in local accounts + project-sync pilot on 127.0.0.1:4700
+npm test                   # 130 tests: numerical engines, ML, models, app logic, policy, server
 npm run check              # syntax-check every module
 npm run fetch:models       # download registered model weights from their pinned revisions; verify SHA-256
 npm run fetch:models -- --check   # verify only
@@ -80,7 +81,7 @@ All of these come from one file: `web/app/js/policy.mjs`. The configs for nginx,
 
 - **Browser.** The client is stateless and local-first, so heavy computation scales with each user's own device. Analysis, model training and model inference run in Web Workers.
 - **Models.** Weights are static files (`web/models/<id>/`), served from the site or a CDN. Verified copies are cached in each browser, and the server streams large files instead of buffering them.
-- **Server.** The server holds no shared state. Use `WORKERS=auto` for multi-core cluster mode. Docker, docker-compose and Kubernetes manifests (HPA and PodDisruptionBudget) are in `deploy/`.
+- **Server.** With sync disabled (the default), the server holds no shared state. Use `WORKERS=auto` for multi-core cluster mode. Docker, docker-compose and Kubernetes manifests (HPA and PodDisruptionBudget) are in `deploy/`.
 - **Static.** Any static CDN can serve `web/` directly.
 
 ## Validation
@@ -94,6 +95,12 @@ Each engine is checked against reference values computed independently with esta
 
 These tests show the arithmetic matches; they are not scientific or clinical validation. The pretrained model's accuracy has not been measured here, and its model card says so. Benchmark claims against other platforms require matched user studies, which have not been run.
 
+## Accounts and project sync pilot
+
+Run `npm run start:sync` and open **Account & sync** in the workspace. Create a server account, publish selected projects, and download copies on another browser. Version checks reject conflicting writes. Sessions, encrypted persistence, account export and deletion are implemented. Analysis runs, uploaded datasets and source API keys stay local. See [`docs/SYNC.md`](docs/SYNC.md) for setup, data boundaries, backup/recovery and limits.
+
+This is a single-server pilot with manual sync. Managed Postgres, magic-link/OIDC authentication, password recovery and team collaboration remain roadmap work. GitHub Pages continues to provide the local-only app; it cannot host the sync backend.
+
 ## Status and next steps
 
 - **Shipped:**
@@ -102,7 +109,7 @@ These tests show the arithmetic matches; they are not scientific or clinical val
   - ML Stage 2: pretrained models in the browser.
 - **Next** (see [`docs/ML.md`](docs/ML.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md)):
   - More registry models.
-  - Accounts and sync (roadmap Phase 1), which a GPU job service (ML Stage 3) needs.
+  - Managed accounts and sync (roadmap Phase 1), which a GPU job service (ML Stage 3) needs. A single-server username/password + manual project-sync pilot is now available; see [`docs/SYNC.md`](docs/SYNC.md).
   - Federated learning across hospitals (Stage 4).
   - A sourced research assistant using a non-OpenAI provider (Stage 5).
 

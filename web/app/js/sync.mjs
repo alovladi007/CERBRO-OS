@@ -1,0 +1,78 @@
+import { store, newProject } from './store.mjs';
+import { projectForSync, projectFingerprint, SYNC_SCHEMA } from './sync-project.mjs';
+
+export function createSyncClient({ workspace = store, fetchImpl = (...args) => fetch(...args), baseURL = new URL('../../api/sync/', import.meta.url) } = {}) {
+  const base = new URL(baseURL), state = { available: false, registration: false, user: null, csrf: null };
+  async function request(route, method = 'GET', data) {
+    const response = await fetchImpl(new URL(route, base), { method, credentials: 'same-origin', cache: 'no-store',
+      headers: { Accept: 'application/json', ...(data ? { 'Content-Type': 'application/json' } : {}), ...(method !== 'GET' && state.csrf ? { 'X-CSRF-Token': state.csrf } : {}) },
+      ...(data ? { body: JSON.stringify(data) } : {}), signal: AbortSignal.timeout(15000) });
+    if (!(response.headers.get('content-type') || '').includes('application/json')) throw Object.assign(Error('This host does not provide project sync.'), { status: response.status, unavailable: true });
+    const body = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) { state.user = null; state.csrf = null; }
+      throw Object.assign(Error(body.error || 'Project sync failed.'), { status: response.status, code: body.code });
+    }
+    return body;
+  }
+  function requireUser() { if (!state.user) throw Error('Sign in first.'); return state.user; }
+  function link(project) {
+    const user = requireUser(), c = project.sync;
+    return c?.origin === base.origin && c?.userId === user.id ? c : null;
+  }
+  return {
+    state,
+    async connect() {
+      const result = await request('status');
+      state.available = result.enabled === true && result.schema === SYNC_SCHEMA;
+      state.registration = !!result.registration;
+      if (!state.available) { state.user = null; state.csrf = null; return state; }
+      const session = await request('session');
+      state.user = session.user || null; state.csrf = session.csrf || null;
+      return state;
+    },
+    async authenticate(username, password, register = false) {
+      const session = await request(register ? 'register' : 'login', 'POST', { username, password });
+      state.user = session.user; state.csrf = session.csrf; return state.user;
+    },
+    async logout() { await request('logout', 'POST', {}); state.user = null; state.csrf = null; },
+    async list() { return (await request('projects')).projects; },
+    async status(project) {
+      const c = link(project);
+      if (!c) return 'Local only';
+      return c.fingerprint === await projectFingerprint(project) ? `Synced · revision ${c.revision}` : 'Local changes to publish';
+    },
+    async publish(project, { asNew = false } = {}) {
+      const user = requireUser();
+      let c = asNew ? null : link(project);
+      if (!c) {
+        c = { origin: base.origin, userId: user.id, id: crypto.randomUUID(), revision: 0, fingerprint: null };
+        const previous = project.sync;
+        project.sync = c;
+        // Persist the identity before sending, so a lost response cannot silently create duplicates on retry.
+        if (!await workspace.save()) { project.sync = previous; throw Error('Local storage is unavailable. Export a backup before syncing.'); }
+      }
+      const payload = projectForSync(project), fingerprint = await projectFingerprint(payload);
+      const result = await request('projects/' + encodeURIComponent(c.id), 'PUT', { project: payload, baseRevision: c.revision });
+      // Only mark the snapshot actually uploaded as synced. Edits made during the request remain dirty.
+      if (project.sync === c) {
+        project.sync = { ...c, revision: result.revision, fingerprint };
+        if (!await workspace.save()) throw Error('The server copy was saved, but local storage failed. Export a local backup; you can recover the server copy from the project list.');
+      }
+      return result;
+    },
+    async downloadCopy(id) {
+      const user = requireUser(), result = await request('projects/' + encodeURIComponent(id));
+      const payload = projectForSync(result.project), { schema, ...fields } = payload;
+      const copy = { ...newProject(), ...fields, id: crypto.randomUUID(), runs: [], sync: {
+        origin: base.origin, userId: user.id, id, revision: result.revision, fingerprint: await projectFingerprint(payload),
+      } };
+      if (!await workspace.update((p, state) => { state.projects.push(copy); state.activeProjectId = copy.id; })) throw Error('The downloaded copy is in memory only because local storage failed. Export a backup before closing this page.');
+      return copy;
+    },
+    async remove(id, baseRevision) { return request('projects/' + encodeURIComponent(id), 'DELETE', { baseRevision }); },
+    async exportAccount() { return request('account/export'); },
+    async deleteAccount(confirmUsername) { await request('account', 'DELETE', { confirmUsername }); state.user = null; state.csrf = null; },
+  };
+}
+export const syncClient = createSyncClient();

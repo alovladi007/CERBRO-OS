@@ -1,0 +1,107 @@
+# Accounts and project sync pilot
+
+This opt-in increment provides working username/password accounts, persistent server project copies,
+manual upload/download, optimistic concurrency, account export and deletion. It preserves the
+buildless client and zero-dependency Node 20+ server. It is a single-process pilot, not the managed
+Postgres/OIDC deployment planned in Phase 1. GitHub Pages only serves static files and cannot run it.
+
+## Try locally
+
+```sh
+npm run start:sync
+```
+
+Open `http://127.0.0.1:4700/app/#account`. Create an account, publish a project, then sign in from
+another browser profile on the same machine and download a copy. The launcher binds to loopback
+and creates `.cerebro-sync/local.key` and `.cerebro-sync/workspace.enc`, both outside `web/` and
+ignored by Git. Keep the key: changing or losing it makes the encrypted database unreadable.
+`PORT=4701 npm run start:sync` uses the existing development port. No new port is introduced.
+
+Use a synthetic research project for initial evaluation. `npm start` continues to disable sync
+unless explicitly configured. No credentials or keys are included in the repository.
+
+## What is transferred
+
+| Included when you press Publish | Always excluded by the sync projection |
+| --- | --- |
+| Project name, creation/update timestamps, notes | Analysis runs and their inputs/results |
+| Saved publications and searches | Uploaded CSVs, signals, model files and browser caches |
+| Screening decisions and identified-record counts | Workspace settings and NCBI API keys |
+| Protocol text, evidence snapshots and linked-run identifiers | Session tokens, which are HttpOnly cookies |
+
+Free-text fields and imported publication/protocol metadata are included. Do not place patient or
+confidential participant information in them. Linked analyses remain local; a downloaded protocol
+may refer to a run that is unavailable on the new device. Export a local backup if you need the
+complete workspace. Sync does not automatically upload on sign-in or edit, and downloads never
+replace an existing local project.
+
+## Server configuration
+
+For access from multiple devices, deploy one Node process on a persistent server behind HTTPS,
+serving both the app and API at the same origin. Set:
+
+| Environment variable | Meaning |
+| --- | --- |
+| `SYNC_ENABLED=1` | Enable the API; omitted means disabled |
+| `SYNC_ORIGIN=https://research.example.org` | Exact public origin, with no trailing slash or path |
+| `SYNC_DATA_DIR=/srv/cerebro-sync` | Private persistent directory outside the web root |
+| `SYNC_KEY` | 32 random bytes encoded as 64 hexadecimal characters; inject from a secret manager |
+| `SYNC_REGISTRATION=1` | Permit account creation; omitted means closed |
+| `WORKERS=1` | Required; do not use cluster mode or multiple replicas |
+
+Use a cryptographically random key, preserve it across restarts, and back up it separately from
+the encrypted database. The local launcher puts both on one machine for convenience; it does
+not protect against an attacker who gains access to that machine. The server can decrypt its
+database: this is encryption at rest, not end-to-end encryption.
+
+The reverse proxy must preserve the public Host and forward `/api/sync/*` to this same server.
+Responses are `Cache-Control: no-store`; never cache authenticated API paths at the CDN. The
+existing static nginx/Netlify/Vercel/Cloudflare configurations do not deploy this API. The supplied
+Docker image defaults to `WORKERS=auto`; override it to `1` and mount a private writable persistent
+directory if using this pilot. Do not use the existing multi-replica Kubernetes manifest for sync.
+Keep registration closed except during controlled enrollment. Accounts have no email identity,
+password recovery, password rotation, MFA, team sharing or OIDC integration yet.
+
+## Consistency and recovery
+
+- Each update includes the last known `baseRevision`. An outdated write or delete returns 409.
+  Refresh the server list and download the server version as a new local project. Compare the
+  versions, then continue editing that downloaded copy, or publish your local changes as a new
+  server copy. There is no automatic or last-writer-wins merge.
+- A lost upload response leaves the local project unsynced. Retry uses the same server ID; if
+  the first request committed, a conflict prompts comparison instead of duplicating or overwriting.
+- Local copies and browser backups persist after sign-out/account deletion. Use Settings to erase
+  local copies on a shared device. Deleting a local project does not delete its server copy.
+- The store serializes writes, encrypts snapshots with AES-256-GCM and atomically renames the new
+  file. An exclusive `writer.lock` rejects another writer. After an unclean process exit, stop all
+  instances, back up `workspace.enc`, verify the key, then remove the stale lock before restarting.
+  Do not delete a lock while a process is running. A wrong key or tampered file fails startup;
+  the server never silently replaces an unreadable database with an empty one.
+- Account deletion removes that user's server projects, sessions and retained activity from the
+  live store. Operator backups and ordinary access logs need an explicit retention/deletion policy.
+  The export contains only that user's projects and up to the retained global activity window.
+
+## Security and limits
+
+Passwords use salted scrypt (`N=32768, r=8, p=3`, 64-byte output), one of the profiles in the
+[OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+Authentication is limited to five attempts per minute per source IP and two concurrent derivations.
+Existing server request limits also apply. Configure `TRUST_PROXY` only for a trusted proxy.
+Sessions are random 256-bit tokens, stored as SHA-256 digests and expired after seven days, with
+at most 20 sessions per user. HTTPS uses a `__Host-` cookie with Secure, HttpOnly and SameSite=Strict.
+Every mutation checks a fixed Origin and a session CSRF token; registration/login also check Origin.
+Both Host and Origin are checked to protect local mode against DNS rebinding/cross-site access.
+Existing network/AI policy remains in force.
+
+Limits: 2 MB per project, 100 projects per account, 1,000 accounts, 64 MB total serialized store,
+and the most recent 1,000 activity entries globally. Snapshots are loaded in memory and rewritten
+on mutation. The store is intended for a small pilot, not concurrent institutional workloads.
+Managed Postgres, identity-provider authentication, recovery, regional residency, automated
+incremental sync, backup operations and independent security review remain roadmap work.
+
+## Verification
+
+`node --test tests/sync.test.mjs` exercises real HTTP requests, persistence across server restarts,
+authentication, session expiry, account ownership, CSRF/origin/Host checks, concurrent stale writes,
+account export/deletion, encryption/tamper detection, and the same sync client used by the browser.
+`npm test`, `npm run check` and `npm run check:hosts` remain the repository-wide checks.

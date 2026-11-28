@@ -21,6 +21,7 @@ import {
   securityHeaders, CONNECT_ALLOWLIST, OPENAI_DENY_HOSTS, OPENAI_USER_AGENTS, OPENAI_UA_PATTERN,
 } from '../web/app/js/policy.mjs';
 import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } from './bot-policy.mjs';
+import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
 const gzip = promisify(zlib.gzip);
 const brotli = promisify(zlib.brotliCompress);
@@ -193,6 +194,9 @@ export function resolveRequestPath(rawPath) {
 export function createServer(options = {}) {
   const opt = { ...envDefaults(), ...options };
   const webRoot = realpathSync(path.resolve(opt.webRoot));
+  const sync = createSyncAPI(options.sync === undefined ? syncConfig() : options.sync, {
+    webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
+  });
   const writeLog = opt.logger ?? (line => process.stdout.write(JSON.stringify(line) + '\n'));
   const log = line => { if (opt.log) writeLog({ time: new Date().toISOString(), ...line }); };
 
@@ -425,7 +429,19 @@ export function createServer(options = {}) {
       }
     }
 
-    // 2. Methods.
+    // Optional authenticated API; it retains the same bot policy and security headers.
+    if (rawPath.startsWith('/api/sync/')) {
+      if (state.draining) return sendJSON(req, res, 503, { error: 'Server is shutting down.' });
+      if (limiter) {
+        const limit = limiter.take(ip);
+        if (!limit.ok) return sendJSON(req, res, 429, { error: 'Too many requests.' }, { 'Retry-After': String(limit.retryAfter) });
+      }
+      if (sync) return sync.handle(req, res, rawPath, ip, sendJSON);
+      if (rawPath === '/api/sync/status' && req.method === 'GET') return sendJSON(req, res, 200, { enabled: false });
+      return sendJSON(req, res, 503, { error: 'Project sync is not enabled on this server.' });
+    }
+
+    // 2. Static methods.
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       return send(req, res, 405, 'Method not allowed\n', { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     }
@@ -466,12 +482,13 @@ export function createServer(options = {}) {
   server.on('clientError', (err, socket) => {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
   });
-  server.on('close', () => { limiter?.stop(); if (refreshTimer) clearInterval(refreshTimer); });
+  let closingSync = Promise.resolve();
+  server.on('close', () => { limiter?.stop(); if (refreshTimer) clearInterval(refreshTimer); closingSync = sync?.close() || Promise.resolve(); });
 
   /** Mark not-ready, stop accepting connections, and resolve once in-flight requests finish. */
   server.drain = () => new Promise(resolve => {
     state.draining = true;
-    server.close(() => resolve());
+    server.close(() => closingSync.then(resolve));
     server.closeIdleConnections?.();
   });
   server.policyState = state;
@@ -534,6 +551,7 @@ function startPrimary(n) {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
+  syncConfig(); // Reject incompatible cluster settings before forking/restarting workers.
   const n = workerCount(process.env.WORKERS);
   if (n > 1 && cluster.isPrimary) startPrimary(n);
   else startWorker();

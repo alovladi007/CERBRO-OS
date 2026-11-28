@@ -13,6 +13,7 @@ export const ROUTES = [
   { id: 'protocols', label: 'Study protocols', icon: 'doc', group: 'Write', count: p => p.protocols.length || '', load: () => import('./views/protocols.mjs') },
   { id: 'library', label: 'Library & provenance', icon: 'library', group: 'Write', count: p => p.papers.length || '', load: () => import('./views/library.mjs') },
   { id: 'settings', label: 'Settings & policy', icon: 'settings', group: 'System', load: () => import('./views/settings.mjs') },
+  { id: 'account', label: 'Account & sync', icon: 'shield', group: 'System', load: () => import('./views/account.mjs') },
 ];
 
 const main = $('#main');

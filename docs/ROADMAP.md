@@ -1,6 +1,6 @@
 # Cerebro OS — Build-out and Scaling Plan
 
-_Last updated: 2026-10-22_
+_Last updated: 2026-11-27_
 
 Related plans: **`docs/TOOLS.md`** (tools for physicians, researchers and scientists), **`docs/ONCOLOGY.md`** (cancer research and data-analysis track) and **`docs/ML.md`** (machine learning).
 
@@ -36,7 +36,7 @@ Research use only. Not a medical device. No patient data.
 ```
 
 - **Local-first.** Projects, decisions and run history are stored in the user's browser. Participant-level data loaded into the lab is never uploaded.
-- **The server holds no data.** It serves files and enforces policy, so it is cheap and easy to scale.
+- **By default the server holds no data.** It serves files and enforces policy, so it is cheap and easy to scale. Enabling the sync pilot adds encrypted persistent storage and requires a single process; see `SYNC.md`.
 - **Verified maths.** 120 automated tests, with reference values computed independently in SciPy/NumPy, R and scikit-learn (`docs/VALIDATION.md`).
 - **OpenAI restraint, five layers.** Server 403 by user agent and published IP ranges; robots.txt, ai.txt and noai tags; CSP egress allowlist; runtime fetch guard; no framing. Details are in `docs/DEPLOYMENT.md`.
 
@@ -57,7 +57,7 @@ All are bound to 127.0.0.1. Never use the ports reserved by the other local plat
 | Visitors | Effectively unlimited: static files behind a CDN, and compute runs on each user's device |
 | Server | `WORKERS=auto` cluster mode; Docker, docker-compose and Kubernetes (3 replicas, HPA, PDB) included |
 | Per-user data | CSV files up to 50 MB; signals up to 5 M samples (Web Worker) |
-| **Main limit** | **Single user, single device: no accounts, sync or collaboration** |
+| **Main limit** | **Default static mode is single-device; the opt-in sync pilot supports account-owned project copies on one server. Managed sync and collaboration are pending.** |
 
 ## 4. Plan, in order
 
@@ -76,6 +76,15 @@ Each phase builds on the one before. Tick items as they ship.
 - [ ] Put it in front of 5–10 researchers; record which steps they actually use
 
 ### Phase 1: Accounts and cloud sync (biggest unlock; makes it sellable to teams)
+
+Pilot increment: [`SYNC.md`](SYNC.md). The full managed service below is still pending.
+
+- [x] Optional username/password accounts with HttpOnly sessions and CSRF protection
+- [x] Single-process encrypted persistence with restart recovery and an exclusive writer lock
+- [x] Manual project publishing, revision conflicts and download-as-copy in the workspace
+- [x] Account export/deletion and bounded activity records; local data remains under browser control
+- [x] HTTP and client integration tests, plus static-host fallback
+
 - [ ] Authentication: email magic link plus institutional SSO (OIDC)
 - [ ] API service (stateless) and managed Postgres for projects
 - [ ] Local-first sync: the browser stays the working copy; encrypted change sync to the server

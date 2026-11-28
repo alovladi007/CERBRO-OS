@@ -48,13 +48,22 @@ Behavior of the server:
   `ai.txt` get `no-cache`. Other assets get `public, max-age=3600, must-revalidate`, because
   filenames aren't content-hashed, so `immutable` would be unsafe.
 - **Compression:** gzip and brotli, negotiated per request and cached in memory.
-- **Methods:** GET and HEAD only; anything else gets 405 with an `Allow` header.
+- **Methods:** static routes accept GET and HEAD only; anything else gets 405. The optional `/api/sync/*` API also accepts its documented POST, PUT and DELETE operations.
 - **Errors:** missing paths serve `web/404.html` with status 404.
 - **Headers:** every response carries the security headers from `policy.mjs`. On plain-HTTP
   loopback hosts (`localhost`) the server drops `upgrade-insecure-requests` from the CSP. Without
   that, local development over `http://` would break.
 - **Shutdown:** on SIGTERM or SIGINT the server marks itself not-ready, stops accepting
   connections, finishes in-flight requests and exits (forced exit after 10 s).
+
+## Optional accounts and project sync
+
+See [`SYNC.md`](SYNC.md) for the working single-server pilot. `npm run start:sync` enables local
+accounts and manual project sync on the existing 4700 port. Production-style configuration uses
+`SYNC_ENABLED`, `SYNC_ORIGIN`, `SYNC_DATA_DIR`, `SYNC_KEY`, `SYNC_REGISTRATION` and `WORKERS=1`.
+The default remains stateless. With sync enabled, run one instance, keep the encrypted directory
+outside `web/`, preserve its key and volume, and serve the app and API together behind HTTPS.
+The static host configurations and multi-replica manifests below do not deploy a sync backend.
 
 ## Docker
 
@@ -93,7 +102,7 @@ not allow `eval`.
 
 How to scale:
 
-- **The server is stateless.** Each replica serves the same immutable tree. It holds only bounded
+- **With sync disabled, the server is stateless.** Each replica serves the same immutable tree. It holds only bounded
   in-memory caches: the file LRU, rate-limit buckets that are swept when idle, and the range table.
   You can add replicas behind any load balancer without coordination.
 - **Inside one container**, `WORKERS=auto` uses `node:cluster` to spread connections over all
