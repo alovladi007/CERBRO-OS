@@ -177,12 +177,30 @@ export function ml(main) {
 
 export function landscape(main) {
   main.innerHTML=pageHead('Oncology','MAF mutation landscape','Inspect reported gene alterations across samples. All classifications in the file are included.')+
-    '<label>Tab-delimited MAF<input type="file"></label><p role="status"></p><div style="overflow:auto"><table></table></div><button disabled>Export complete matrix</button>';
+    '<label>Tab-delimited MAF<input type="file"></label><p role="status"></p><div style="overflow:auto"><table></table></div><button disabled>Export complete matrix</button><section data-protein hidden><label>Protein positions by gene and transcript<select></select></label><p data-caption></p><canvas width="800" height="210" style="max-width:100%" aria-label="Distinct samples at each observed protein position"></canvas><details><summary>Position counts</summary><pre></pre></details></section>';
   const field=main.querySelector('input'), table=main.querySelector('table'), save=main.querySelector('button');
+  const panel=main.querySelector('[data-protein]'), picker=panel.querySelector('select'), plot=panel.querySelector('canvas');
   let matrix,revision=0;
+  function drawProtein() {
+    const group=matrix.proteinGroups[Number(picker.value)];
+    if(!group)return;
+    const sites=group.sites, last=sites.at(-1).position;
+    const peak=sites.reduce((n,s)=>Math.max(n,s.sampleCount),0);
+    panel.querySelector('[data-caption]').textContent='Horizontal: residues 1–'+last+' (observed span). Vertical: distinct samples, 0–'+peak+'.';
+    panel.querySelector('pre').textContent=['Residue   Samples',...sites.map(s=>s.position+'   '+s.sampleCount)].join('\n');
+    const ctx=plot.getContext('2d');
+    ctx.clearRect(0,0,plot.width,plot.height);ctx.strokeStyle='#718096';
+    ctx.beginPath();ctx.moveTo(20,185);ctx.lineTo(780,185);ctx.stroke();
+    for(const site of sites){
+      const x=20+760*(site.position-1)/Math.max(last-1,1),y=185-160*site.sampleCount/peak;
+      ctx.strokeStyle='#317bad';ctx.fillStyle='#317bad';ctx.beginPath();ctx.moveTo(x,185);ctx.lineTo(x,y);ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,4,0,2*Math.PI);ctx.fill();
+    }
+  }
+  picker.onchange=drawProtein;
   field.onchange=async()=>{
     const ticket=++revision,file=field.files[0];
-    table.replaceChildren(); save.disabled=true;output(main).textContent='';
+    panel.hidden=true;picker.replaceChildren();table.replaceChildren(); save.disabled=true;output(main).textContent='';
     if(!file)return;
     try {
       if(file.size>16000000) throw Error('Select a MAF smaller than 16 MB.');
@@ -200,6 +218,9 @@ export function landscape(main) {
         }
       }
       output(main).textContent=genes.length+' of '+matrix.genes.length+' genes; '+samples.length+' of '+matrix.samples.length+' observed samples displayed. A missing call does not establish wild-type status.';
+      matrix.proteinGroups.forEach((g,i)=>picker.add(new Option(g.gene+' / '+g.transcript,String(i))));
+      if(matrix.proteinGroups.length){panel.hidden=false;drawProtein();}
+      output(main).textContent+=' '+matrix.unmappedRows+' rows omitted from protein plots (requires Transcript_ID and a single Protein_position).';
       save.disabled=false;
     }catch(error){if(ticket===revision)output(main).textContent=error.message;}
   };

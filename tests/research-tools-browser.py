@@ -50,7 +50,10 @@ with sync_playwright() as w:
  assert artifact['analysis']['k']==2 and abs(artifact['analysis']['estimate']+.1)<1e-12
  assert artifact['studies'][0]['review']['reason']=='Population meets protocol'
  go('ml');p.locator('textarea').fill('outcome,risk\n1,0.9\n0,0.1');p.get_by_text('Estimate intervals').click();assert p.locator('tbody tr').count()==5
- go('landscape');p.locator('input').set_input_files({'name':'example.maf','mimeType':'text/plain','buffer':b'Hugo_Symbol\tTumor_Sample_Barcode\tVariant_Classification\nTP53\tA\tMissense'});p.get_by_text('TP53',exact=True).wait_for()
+ go('landscape');p.locator('input').set_input_files({'name':'example.maf','mimeType':'text/plain','buffer':b'Hugo_Symbol\tTumor_Sample_Barcode\tVariant_Classification\tTranscript_ID\tProtein_position\nTP53\tA\tMissense\tTX1\t175\nTP53\tB\tMissense\tTX2\t99'});p.get_by_text('TP53',exact=True).wait_for()
+ p.locator('[data-protein] canvas').wait_for()
+ p.locator('[data-protein] select').select_option(label='TP53 / TX2')
+ assert '1–99' in p.locator('[data-caption]').inner_text()
  go('oncology')
  p.route('https://clinicaltrials.gov/api/v2/studies?**',lambda route:route.fulfill(json={'totalCount':1,'studies':[{'protocolSection':{'identificationModule':{'nctId':'NCT12345678','briefTitle':'Example biomarker study'}}}]}))
  p.locator('[name=tumour]').fill('lung');p.locator('[name=marker]').fill('EGFR');p.get_by_text('Find trials').click();p.get_by_text('NCT12345678 — Example biomarker study').wait_for()

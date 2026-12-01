@@ -56,17 +56,33 @@ export function mutationLandscape(text) {
   const { headers, rows } = parseCSV(text.split(/\r?\n/).filter(l=>!l.startsWith('#')).join('\n'),{delimiter:'\t'});
   const columns=['Hugo_Symbol','Tumor_Sample_Barcode','Variant_Classification'].map(h=>headers.indexOf(h));
   if(columns.includes(-1)) throw Error('MAF needs Hugo_Symbol, Tumor_Sample_Barcode and Variant_Classification.');
+  const proteinColumn=headers.indexOf('Protein_position');
+  const transcriptColumn=headers.indexOf('Transcript_ID');
+  const proteins=new Map();
+  let unmappedRows=0;
   const samples=new Set(), genes=new Map();
   for(const row of rows) {
     const [gene,sample,classification]=columns.map(i=>row[i]);
     if(!gene || !sample || !classification) throw Error('Missing gene, sample or classification.');
     samples.add(sample);
+    const transcript=row[transcriptColumn]?.trim();
+    const match=/^([1-9]\d*)(?:\/([1-9]\d*))?$/.exec(row[proteinColumn]?.trim() || '');
+    const position=match ? Number(match[1]) : NaN;
+    if (transcript && !/^(?:-|\.|NA|N\/A)$/i.test(transcript) && Number.isSafeInteger(position) &&
+        (!match[2] || position<=Number(match[2]))) {
+      const key=JSON.stringify([gene,transcript]);
+      if(!proteins.has(key)) proteins.set(key,{gene,transcript,sites:new Map()});
+      const sites=proteins.get(key).sites;
+      if(!sites.has(position)) sites.set(position,new Set());
+      sites.get(position).add(sample);
+    } else unmappedRows++;
     if(!genes.has(gene)) genes.set(gene,new Map());
     const calls=genes.get(gene);
     if(!calls.has(sample)) calls.set(sample,new Set());
     calls.get(sample).add(classification);
   }
-  return {samples:[...samples].sort(),genes:[...genes].map(([gene,calls])=>({
+  const proteinGroups=[...proteins.values()].map(({gene,transcript,sites})=>({gene,transcript,sites:[...sites].sort(([a],[b])=>a-b).map(([position,ids])=>({position,sampleCount:ids.size}))})).sort((a,b)=>a.gene.localeCompare(b.gene)||a.transcript.localeCompare(b.transcript));
+  return {proteinGroups,unmappedRows,samples:[...samples].sort(),genes:[...genes].map(([gene,calls])=>({
     gene,sampleCount:calls.size,calls:Object.fromEntries([...calls].map(([sample,types])=>[sample,[...types].sort()]))
   })).sort((a,b)=>b.sampleCount-a.sampleCount||a.gene.localeCompare(b.gene))};
 }

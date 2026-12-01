@@ -1,6 +1,6 @@
 // Cerebro OS service worker: offline app shell. Analysis tools work offline;
 // live research APIs are never cached (always network) so results stay current.
-const VERSION = 'cerebro-1.17.0';
+const VERSION = 'cerebro-1.18.0';
 const SHELL = [
   '/lib/alteration-survival.mjs', '/app/js/views/alteration-survival.mjs',
   '/app/js/views/research-tools.mjs', '/lib/research-tools.mjs',

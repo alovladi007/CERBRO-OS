@@ -78,7 +78,7 @@ Every engine follows the existing rule: reference values from established softwa
 | 2 | ✅ Cancer data connectors (GDC, cBioPortal, CIViC, Open Targets) + gene dossier | Scientists and MDs | Medium | Shipped (Evidence → Gene dossier) |
 | 3 | Biomarker trial finder + tumour board prep pack | MDs | Low–medium | #2 |
 | 4 | ✅ Trial design calculators: Simon two-stage, BOIN, exact CI (group sequential next) | Researchers | Low | Shipped |
-| 5 | Mutation landscape from MAF (OncoPrint, lollipop, TMB, signatures) | Scientists | Medium | None |
+| 5 | MAF gene-by-sample matrix and transcript-specific lollipop plots implemented; TMB and signatures pending | Scientists | Medium | None |
 | 6 | TCGA/cBioPortal cohort explorer with KM by alteration | Scientists | Medium | #1, #2 |
 | 7 | In-browser Python/R (Pyodide/WebR) + notebooks | All | High | CSP review |
 | 8 | Server pipelines (nf-core rnaseq/sarek, single cell) | Scientists | High | ROADMAP Phases 1 and 3 |

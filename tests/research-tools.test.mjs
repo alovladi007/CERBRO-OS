@@ -21,3 +21,10 @@ test('MAF counts distinct observed samples and preserves classifications',()=>{
   const matrix=mutationLandscape('#version\nHugo_Symbol\tTumor_Sample_Barcode\tVariant_Classification\nTP53\tA\tMissense\nTP53\tA\tNonsense\nTP53\tB\tMissense');
   assert.equal(matrix.genes[0].sampleCount,2);assert.deepEqual(matrix.genes[0].calls.A,['Missense','Nonsense']);
 });
+
+test('protein sites count distinct samples within each transcript and preserve unmapped calls',()=>{
+  const head='Hugo_Symbol\tTumor_Sample_Barcode\tVariant_Classification\tTranscript_ID\tProtein_position';
+  const data=mutationLandscape([head,...[['S1','T1','12/100'],['S1','T1','12'],['S2','T1','12'],['S2','T2','12'],['S3','T1','12-15'],['S4','','20']].map(r=>['G',r[0],'Missense',r[1],r[2]].join('\t'))].join('\n'));
+  assert.equal(data.genes[0].sampleCount,4);assert.equal(data.unmappedRows,2);
+  assert.deepEqual(data.proteinGroups.map(g=>[g.transcript,g.sites]),[['T1',[{position:12,sampleCount:2}]],['T2',[{position:12,sampleCount:1}]]]);
+});
