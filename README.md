@@ -1,6 +1,6 @@
 # Cerebro OS
 
-**A local-first research workspace for neuroscience and cancer research.** Evidence search, systematic-review screening, dataset discovery, verified statistics, oncology analytics, machine learning, pretrained models, signal analysis, meta-analysis, power planning and study protocols in one place. Data stays in the browser by default; the optional accounts-and-sync pilot lets you publish selected project copies. Every engine is checked against reference software.
+**Cerebro OS is a browser-based workspace for neuroscience, oncology, and EEG device engineering.** Researchers can take papers from search through paired screening and quantitative synthesis. Engineers can compare a recording with a frozen device model, export their findings, and have a second reviewer reproduce the comparison. Projects stay on the device by default. An optional Node server supports manual transfer of selected project data.
 
 Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up rebuild: every v0.1 capability is kept, and AXON workspaces import automatically. It runs with **zero npm dependencies and no build step**, either as static files or through the bundled Node server. The only third-party code is the self-hosted ONNX Runtime Web (MIT), vendored with a hash manifest.
 
@@ -9,7 +9,7 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 ## Quick start
 
 ```sh
-git clone https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
+git clone --branch main https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
 npm run fetch:models # optional, once: download and verify model weights (67 MB)
 npm start            # http://127.0.0.1:4700  (Node ≥ 20, no npm install needed)
 ```
@@ -28,7 +28,7 @@ To try the tools on fictional data, use the buttons in **Analysis lab**:
 npm start                  # server on 127.0.0.1:4700
 npm run dev                # 127.0.0.1:4701 with access logs
 npm run start:sync         # opt-in local accounts + project-sync pilot on 127.0.0.1:4700
-npm test                   # 130 tests: numerical engines, ML, models, app logic, policy, server
+npm test                   # run the Node test suites
 npm run check              # syntax-check every module
 npm run fetch:models       # download registered model weights from their pinned revisions; verify SHA-256
 npm run fetch:models -- --check   # verify only
@@ -43,6 +43,20 @@ The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), with 
 
 - `/` is the commercial landing page, with `/privacy.html`, `/terms.html` and `/security.html`.
 - `/app/` is the research workspace.
+
+## Workflows on main
+
+| Start in the workspace | What you can do |
+| --- | --- |
+| **Evidence search → Paired screening → Journal club** | Save publications, exchange independent screening ballots, resolve disagreements, and carry included studies into appraisal. For comparable binary outcomes at the same follow-up, pool risk differences and export the estimate with study counts, citations, and reviewer rationale. |
+| **Biomarker trials** | Search ClinicalTrials.gov by tumour type and alteration. Export a dated tumour-board research brief with links for eligibility review. |
+| **Mutation landscape** and **Survival by alteration** | Inspect a gene-by-sample matrix from a MAF file. Separately, join clinical follow-up to explicit patient-level alteration calls, plot Kaplan–Meier curves, and export an unadjusted comparison. The survival screen reports unknown calls and missing outcomes. |
+| **Net-benefit intervals** | Import held-out binary predictions and estimate net benefit at five thresholds with pointwise bootstrap intervals. |
+| **Engineering → Device twin / Twin registry** | Fit a channel from paired reference and device measurements. Register a multichannel revision, replay a fresh bench session against its frozen limits, and inspect predicted signals, measurements, and residuals. |
+| **Engineering → Multichannel replay** | Import compatible EDF, continuous EDF+, or JSON recordings. Compare two linear decoders, locate intervals outside tolerance, and export reproducible evidence. |
+| **Engineering → Head-phantom replay** | Open the published replay kit’s `Walking.npz`, apply the frozen phantom model, and export a channel report. A second reviewer can open the same recording and check the report locally. |
+
+To try an engineering workflow **without equipment**, open **Twin registry**, register the supplied synthetic calibration, and replay the example qualification session. Expand the failed channel to inspect its residuals. Export the qualification file and reopen it in a fresh browser profile. For the physical head-phantom workflow, use the separate replay kit. Its thresholds measure model error across experimental conditions. Qualification of an individual amplifier requires measurements from that device. [Neurotechnology delivery plan](docs/NEUROTECH-DELIVERY.md)
 
 ## What's inside
 
@@ -86,7 +100,7 @@ All of these come from one file: `web/app/js/policy.mjs`. The configs for nginx,
 
 ## Validation
 
-Each engine is checked against reference values computed independently with established software. The reference scripts are in `tests/fixtures/`, and the results are in [`docs/VALIDATION.md`](docs/VALIDATION.md).
+The numerical validation suites compare covered methods against reference values computed independently with established software. The reference scripts are in `tests/fixtures/`, and the results are in [`docs/VALIDATION.md`](docs/VALIDATION.md).
 
 - **Statistics:** SciPy/NumPy.
 - **Oncology:** R `survival`, `cmprsk`, `survRM2` and `clinfun`.
@@ -99,16 +113,17 @@ These tests show the arithmetic matches; they are not scientific or clinical val
 
 Run `npm run start:sync` and open **Account & sync** in the workspace. Create a server account, publish selected projects, and download copies on another browser. Version checks reject conflicting writes. Sessions, encrypted persistence, account export and deletion are implemented. Analysis runs, uploaded datasets and source API keys stay local. See [`docs/SYNC.md`](docs/SYNC.md) for setup, data boundaries, backup/recovery and limits.
 
-This is a single-server pilot with manual sync. Managed Postgres, magic-link/OIDC authentication, password recovery and team collaboration remain roadmap work. GitHub Pages continues to provide the local-only app; it cannot host the sync backend.
+This is a single-server pilot with manual sync. Managed Postgres, magic-link/OIDC authentication, password recovery and team collaboration remain roadmap work. GitHub Pages can serve the static workspace. Account sync requires a persistent Node server.
 
 ## Status and next steps
 
-- **Shipped:**
+- **Available in the source on `main`:**
   - Evidence, screening, datasets, statistics, the oncology suite, the gene dossier (cancer data connectors).
   - ML Stage 1: training, imputation, tuning, validation, explanations, model cards, TRIPOD+AI.
   - ML Stage 2: pretrained models in the browser.
 - **Next** (see [`docs/ML.md`](docs/ML.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md)):
-  - More registry models.
+  - Verify the full deployed browser workflow and qualify a serial-numbered device against independent bench measurements.
+  - Add live alteration-cohort retrieval and expand the model registry.
   - Managed accounts and sync (roadmap Phase 1), which a GPU job service (ML Stage 3) needs. A single-server username/password + manual project-sync pilot is now available; see [`docs/SYNC.md`](docs/SYNC.md).
   - Federated learning across hospitals (Stage 4).
   - A sourced research assistant using a non-OpenAI provider (Stage 5).
