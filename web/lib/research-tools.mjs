@@ -1,3 +1,4 @@
+import { metaAnalyze } from './meta.mjs';
 import { decisionCurve } from './ml-eval.mjs';
 import { quantile } from './stats.mjs';
 import { parseCSV } from './csv.mjs';
@@ -68,4 +69,29 @@ export function mutationLandscape(text) {
   return {samples:[...samples].sort(),genes:[...genes].map(([gene,calls])=>({
     gene,sampleCount:calls.size,calls:Object.fromEntries([...calls].map(([sample,types])=>[sample,[...types].sort()]))
   })).sort((a,b)=>b.sampleCount-a.sampleCount||a.gene.localeCompare(b.gene))};
+}
+
+export function includedAppraisals(project) {
+  const papers = new Map(project.papers.map(p => [p.key,p]));
+  return (project.pairedReview || []).filter(r => {
+    if (!papers.has(r.key) || ![r.first,r.second].every(v => ['include','exclude'].includes(v))) return false;
+    return r.first === r.second ? r.first === 'include' : r.resolution === 'include' && Boolean(r.reason?.trim());
+  }).map(review => ({paper:papers.get(review.key),review,appraisal:(project.journalRecords || []).find(a => a.key === review.key)}));
+}
+
+export function poolAppraisals(entries) {
+  if (entries.length < 2) throw Error('Select at least two independent studies.');
+  const outcomes = new Set(entries.map(({appraisal}) => appraisal?.outcome?.trim().toLowerCase()));
+  if (outcomes.size !== 1 || ![...outcomes][0]) throw Error('Select studies with the same outcome and follow-up.');
+  const studies = entries.map(({paper,appraisal}) => {
+    const counts = [appraisal.n0,appraisal.n1,appraisal.n2,appraisal.n3];
+    if (counts.some(v => v == null || String(v).trim() === '')) throw Error('Incomplete extraction: '+paper.title);
+    const [a,n,b,m] = counts.map(Number);
+    const effects = eventEffects(a,n,b,m);
+    const se = Math.sqrt(effects.intervention*(1-effects.intervention)/n + effects.control*(1-effects.control)/m);
+    if (!se) throw Error('Zero estimated variance for '+paper.title+'. Use a sparse-event method for this selection.');
+    return {name:paper.title,effect:effects.difference,se};
+  });
+  return {method:'Inverse-variance common-effect risk difference; independent parallel groups',outcome:entries[0].appraisal.outcome,
+    studies:entries,analysis:metaAnalyze(studies)};
 }

@@ -5,6 +5,7 @@ from threading import Thread
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
+import json
 
 tmp=TemporaryDirectory()
 root=Path(tmp.name)
@@ -23,6 +24,31 @@ with sync_playwright() as w:
  go('review')
  for k,v in [('first','include'),('second','exclude'),('resolution','include')]:p.locator('[name='+k+']').select_option(v)
  p.locator('[name=reason]').fill('Population meets protocol');p.get_by_text('Save record').click();p.get_by_text('Saved locally',exact=False).wait_for();p.reload();p.locator('[name=reason]').wait_for();assert p.locator('[name=reason]').input_value()=='Population meets protocol'
+ p.evaluate("""async () => {
+   const {store}=await import('/app/js/store.mjs');
+   await store.update(p=>{
+     p.papers.push({key:'2',title:'Study B',url:'https://example.org/b'});
+     p.pairedReview.push({key:'2',first:'include',second:'include'});
+   });
+ }""")
+ go('journal')
+ for key in ['1','2']:
+  p.locator('[data-included]').select_option(key)
+  for index,value in enumerate(['2','20','4','20']):
+   p.locator('[name=n'+str(index)+']').fill(value)
+  p.locator('[name=outcome]').fill('Adverse event at one year')
+  p.get_by_text('Calculate effects').click()
+  p.get_by_text('Save appraisal to study').click()
+  p.get_by_text('Saved to study',exact=False).wait_for()
+ p.reload()
+ p.locator('[data-pool] input').nth(1).wait_for()
+ for box in p.locator('[data-pool] input').all():box.check()
+ p.get_by_text('Pool selected risk differences').click()
+ p.get_by_text('Common-effect risk difference: -10.00',exact=False).wait_for()
+ with p.expect_download() as download:p.get_by_text('Export synthesis and source records').click()
+ artifact=json.loads(Path(download.value.path()).read_text())
+ assert artifact['analysis']['k']==2 and abs(artifact['analysis']['estimate']+.1)<1e-12
+ assert artifact['studies'][0]['review']['reason']=='Population meets protocol'
  go('ml');p.locator('textarea').fill('outcome,risk\n1,0.9\n0,0.1');p.get_by_text('Estimate intervals').click();assert p.locator('tbody tr').count()==5
  go('landscape');p.locator('input').set_input_files({'name':'example.maf','mimeType':'text/plain','buffer':b'Hugo_Symbol\tTumor_Sample_Barcode\tVariant_Classification\nTP53\tA\tMissense'});p.get_by_text('TP53',exact=True).wait_for()
  go('oncology')

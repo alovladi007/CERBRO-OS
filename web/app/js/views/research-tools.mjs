@@ -2,7 +2,7 @@ import { store } from '../store.mjs';
 import { pageHead, download } from '../ui.mjs';
 import { searchTrials } from '../sources.mjs';
 import { parseCSV } from '../../../lib/csv.mjs';
-import { pairedScreen, eventEffects, benefitIntervals, mutationLandscape } from '../../../lib/research-tools.mjs';
+import { pairedScreen, eventEffects, benefitIntervals, mutationLandscape, includedAppraisals, poolAppraisals } from '../../../lib/research-tools.mjs';
 
 function exportJSON(name,data) { download(name,JSON.stringify(data,null,2)); }
 function output(main) { return main.querySelector('[role=status]'); }
@@ -43,7 +43,7 @@ export function oncology(main) {
 export function review(main) {
   const project=store.project;
   main.innerHTML=pageHead('Evidence','Paired screening and extraction','Enter two independently collected decisions for a saved publication. Resolve disagreements and document extraction and bias judgments.')+
-    '<label>Saved publication<select data-paper></select></label><form></form><p role="status"></p><button data-save>Export review ledger</button><label>Reviewer slot<select data-slot><option value="first">Reviewer 1</option><option value="second">Reviewer 2</option></select></label><button data-ballot>Export decisions for this slot</button><label>Import independent ballot into selected slot<input type="file" data-import accept=".json"></label>';
+    '<a href="#journal-club">Appraise included studies and prepare synthesis</a><label>Saved publication<select data-paper></select></label><form></form><p role="status"></p><button data-save>Export review ledger</button><label>Reviewer slot<select data-slot><option value="first">Reviewer 1</option><option value="second">Reviewer 2</option></select></label><button data-ballot>Export decisions for this slot</button><label>Import independent ballot into selected slot<input type="file" data-import accept=".json"></label>';
   const picker=main.querySelector('[data-paper]'), form=main.querySelector('form');
   project.papers.forEach(p=>picker.add(new Option(p.title,p.key)));
   const records=()=>store.project.pairedReview || [];
@@ -98,13 +98,56 @@ export function review(main) {
 
 export function journal(main) {
   main.innerHTML=pageHead('Evidence','Journal-club appraisal','Compare adverse-event risks at the same follow-up time and export your appraisal.')+
-    '<form><label>Study citation<input name="citation" required></label>'+['Intervention events','Intervention participants','Control events','Control participants'].map((l,i)=>'<label>'+l+'<input type="number" name="n'+i+'" min="0" step="1" required></label>').join('')+
-    '<label>Outcome and follow-up<input name="outcome" required></label><label>Bias, applicability, and discussion notes<textarea name="notes"></textarea></label><button>Calculate effects</button></form><pre role="status"></pre><button data-save disabled>Export appraisal</button>';
+    '<label>Included publication<select data-included></select></label><p data-judgments></p><form><label>Study citation<input name="citation" required></label>'+['Intervention events','Intervention participants','Control events','Control participants'].map((l,i)=>'<label>'+l+'<input type="number" name="n'+i+'" min="0" step="1" required></label>').join('')+
+    '<label>Outcome and follow-up<input name="outcome" required></label><label>Bias, applicability, and discussion notes<textarea name="notes"></textarea></label><button>Calculate effects</button></form><pre role="status"></pre><button data-save disabled>Export appraisal</button><button data-link disabled>Save appraisal to study</button><fieldset data-pool><legend>Select independent studies with comparable interventions, populations, outcome and follow-up</legend></fieldset><button data-synthesize>Pool selected risk differences</button><pre data-summary></pre><button data-report disabled>Export synthesis and source records</button>';
   const form=main.querySelector('form'),save=main.querySelector('[data-save]'); let appraisal;
-  form.oninput=()=>{save.disabled=true; appraisal=null; output(main).textContent='';};
+  const picker=main.querySelector('[data-included]'), link=main.querySelector('[data-link]'), report=main.querySelector('[data-report]');
+  const pool=main.querySelector('[data-pool]'), summary=main.querySelector('[data-summary]');
+  const entries=()=>includedAppraisals(store.project);
+  let synthesis;
+  picker.add(new Option('Standalone appraisal',''));
+  entries().forEach(({paper})=>picker.add(new Option(paper.title,paper.key)));
+  picker.onchange=()=>{
+    form.reset(); form.oninput();
+    const item=entries().find(i=>i.paper.key===picker.value);
+    const notes=main.querySelector('[data-judgments]');
+    notes.textContent='';
+    if(!item)return;
+    form.elements.citation.value=item.paper.title;
+    for(const [key,value] of Object.entries(item.appraisal||{})) if(form.elements.namedItem(key))form.elements.namedItem(key).value=value;
+    notes.textContent=[item.review.extraction,item.review.bias,item.review.certainty].filter(Boolean).join(' · ');
+  };
+  function resetPool(){synthesis=null;report.disabled=true;summary.textContent='';}
+  function refreshPool(){
+    resetPool();pool.querySelectorAll('label').forEach(l=>l.remove());
+    for(const item of entries().filter(i=>i.appraisal)){
+      const label=document.createElement('label'),box=document.createElement('input');
+      box.type='checkbox';box.value=item.paper.key;box.onchange=resetPool;
+      label.append(box,item.paper.title+' — '+item.appraisal.outcome);pool.append(label);
+    }
+  }
+  refreshPool();
+  link.onclick=async()=>{
+    if(!appraisal || !picker.value)return;
+    const row={...appraisal,key:picker.value};
+    const saved=await store.update(p=>{p.journalRecords=[...(p.journalRecords||[]).filter(x=>x.key!==row.key),row];});
+    refreshPool(); output(main).textContent+=saved?' · Saved to study':' · Local save failed; export appraisal.';
+  };
+  main.querySelector('[data-synthesize]').onclick=()=>{
+    resetPool();
+    try{
+      const keys=new Set([...pool.querySelectorAll('input:checked')].map(i=>i.value));
+      synthesis=poolAppraisals(entries().filter(i=>keys.has(i.paper.key)));
+      const a=synthesis.analysis;
+      summary.textContent='Common-effect risk difference: '+(100*a.estimate).toFixed(2)+' percentage points (95% CI '+(100*a.lower).toFixed(2)+' to '+(100*a.upper).toFixed(2)+').';
+      report.disabled=false;
+    }catch(error){summary.textContent=error.message;}
+  };
+  report.onclick=()=>{if(synthesis)exportJSON('review-synthesis.json',synthesis);};
+  form.oninput=()=>{link.disabled=true;save.disabled=true; appraisal=null; output(main).textContent='';};
   form.onsubmit=e=>{e.preventDefault(); try {
     const input=Object.fromEntries(new FormData(form)), effects=eventEffects(...[0,1,2,3].map(i=>Number(input['n'+i])));
-    appraisal={...input,effects}; output(main).textContent='Absolute risk difference: '+(100*effects.difference).toFixed(2)+' percentage points\nRisk ratio: '+(effects.riskRatio?.toFixed(3)??'undefined')+'\nNumber needed: '+(effects.numberNeeded??'undefined')+' ('+effects.direction+')'; save.disabled=false;
+    appraisal={...input,effects}; output(main).textContent='Absolute risk difference: '+(100*effects.difference).toFixed(2)+' percentage points\nRisk ratio: '+(effects.riskRatio?.toFixed(3)??'undefined')+'\nNumber needed: '+(effects.numberNeeded??'undefined')+' ('+effects.direction+')'; save.disabled=false; link.disabled=!picker.value;
   } catch(error) {output(main).textContent=error.message;save.disabled=true;}};
   save.onclick=()=>exportJSON('journal-appraisal.json',appraisal);
 }
