@@ -1,5 +1,5 @@
 import { pageHead, download } from '../ui.mjs';
-import { replayRecording } from '../../../lib/recording-replay.mjs';
+import { createEvidence, verifyEvidence } from '../../../lib/replay-evidence.mjs';
 
 import { readEdf } from '../../../lib/edf.mjs';
 
@@ -27,20 +27,24 @@ export function render(main) {
       } else {
         data = JSON.parse(await selected.text());
       }
+      const verified = data?.schema ? await verifyEvidence(data) : null;
       if (selection !== revision) return;
-      field.value = JSON.stringify(data.schema === 'cerebro-replay-v1' ? data.input : data);
+      field.value = JSON.stringify(verified ? verified.input : data);
+      if (verified) {
+        evidence = verified;
+        save.disabled = false;
+        status.textContent = 'Input fingerprint matched and replay reproduced the recorded result.\n' + JSON.stringify(verified.result, null, 2);
+      }
     } catch (error) { if (selection === revision) status.textContent = error.message; }
   };
   main.querySelector('[data-run]').onclick = async () => {
     invalidate();
     const run = revision;
     try {
-      const input = JSON.parse(field.value), result = replayRecording(input);
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(input)));
+      const current = await createEvidence(JSON.parse(field.value));
       if (run !== revision) return;
-      const inputSHA256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-      evidence = { schema: 'cerebro-replay-v1', inputSHA256, input, result };
-      status.textContent = JSON.stringify(result, null, 2); save.disabled = false;
+      evidence = current;
+      status.textContent = JSON.stringify(current.result, null, 2); save.disabled = false;
     } catch (error) { if (run === revision) status.textContent = error.message; }
   };
   save.onclick = () => { if (evidence) download('cerebro-replay.json', JSON.stringify(evidence)); };
