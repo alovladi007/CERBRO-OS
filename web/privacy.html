@@ -80,13 +80,13 @@
     <article class="prose">
       <h2 id="summary">Summary</h2>
       <ul>
-        <li>Your projects, datasets and analysis results are stored <strong>in your browser</strong>, not on our servers.</li>
+        <li>Your workspace is stored <strong>in your browser by default</strong>. On a sync-enabled server, you may explicitly publish selected project copies to your account.</li>
         <li>We use <strong>no third-party analytics, advertising pixels, fonts or CDNs</strong>.</li>
         <li>We do <strong>not sell</strong> personal information and do not use your content to train AI models.</li>
       </ul>
 
       <h2 id="local">Local-first data</h2>
-      <p>The Cerebro OS workspace stores data in your browser's IndexedDB and local storage. Analyses are computed on your device. Participant-level rows you load into the Analysis Lab are never transmitted by the application. Data leaves your device only when you explicitly export it (for example, as CSV, BibTeX, RIS, Markdown or JSON).</p>
+      <p>The Cerebro OS workspace stores data in your browser's IndexedDB and local storage. Analyses are computed on your device. Participant-level rows you load into the Analysis Lab are never transmitted by the application. You can explicitly export local data (for example, as CSV, BibTeX, RIS, Markdown or JSON). Optional project sync uploads saved publications, searches, screening decisions, protocols and notes when you press Publish; analysis runs, datasets and source API keys are excluded. Free text is included, so do not enter patient or confidential participant information.</p>
       <p>Because data is stored locally, clearing your browser's site data will delete it. You are responsible for exporting and backing up your work.</p>
 
       <h2 id="network">Network requests made by the workspace</h2>
@@ -106,12 +106,13 @@
 
       <h2 id="cookies">Cookies &amp; tracking</h2>
       <p>We do not use tracking cookies. The site stores your preferred color theme in local storage under the key <code>cerebro-theme</code>; it never leaves your browser.</p>
+      <p>Signing in to optional project sync sets a first-party session cookie that expires after seven days or when you sign out. It is HttpOnly and SameSite=Strict, and Secure on HTTPS. The server stores your username, salted password hash, session records, published project copies and a bounded activity history in its encrypted database. The server operator controls its encryption key.</p>
 
       <h2 id="ai">AI training</h2>
       <p>We do not use your content to train, fine-tune or evaluate AI models, and we take technical measures to prevent OpenAI's crawlers and agents from accessing this site. See our <a href="/security.html">Security</a> page and <a href="/terms.html">Terms</a>.</p>
 
       <h2 id="rights">Your rights</h2>
-      <p>Depending on where you live, you may have rights to access, correct, delete or object to processing of personal data we hold about you. Since we generally hold none beyond short-lived server logs, most requests can be satisfied by clearing your browser data. To exercise any right, contact us below. [Add jurisdiction-specific disclosures, e.g. GDPR controller details, CCPA notices.]</p>
+      <p>Depending on where you live, you may have rights to access, correct, delete or object to processing of personal data we hold about you. In local-only mode, clearing browser data removes your local workspace. If you use optional sync, Account &amp; sync provides an account export and account deletion. Deletion removes live server project copies, sessions and retained activity records; local copies remain. Operator backups and server logs follow the hosting operator’s retention policy. To exercise any right, contact us below. [Add jurisdiction-specific disclosures, e.g. GDPR controller details, CCPA notices.]</p>
 
       <h2 id="contact">Contact</h2>
       <p>[Legal entity name], [address]. Email: <a href="mailto:privacy@cerebro-os.example">privacy@cerebro-os.example</a></p>

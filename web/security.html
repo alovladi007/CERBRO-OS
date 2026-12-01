@@ -79,7 +79,7 @@
     </nav>
     <article class="prose">
       <h2 id="local-first">Local-first storage</h2>
-      <p>Projects, references, screening decisions, protocols and datasets are kept in your browser's IndexedDB. All statistics, signal processing, meta-analysis and power calculations run locally (heavy work in a Web Worker). Participant-level rows are never sent over the network by the application; they leave the device only if you export them.</p>
+      <p>Projects, references, screening decisions, protocols and datasets are kept in your browser's IndexedDB. Optional project sync can upload selected publications, searches, screening decisions, protocols and notes after an explicit Publish action; it excludes analysis runs, datasets and source API keys. All statistics, signal processing, meta-analysis and power calculations run locally (heavy work in a Web Worker). Participant-level rows are never sent over the network by the application; they leave the device only if you export them.</p>
 
       <h2 id="csp">Content-Security-Policy</h2>
       <p>Every page is served with a strict CSP. The marketing site uses:</p>
@@ -113,7 +113,7 @@ Disallow: /</code></pre>
       <p>Responses also set headers such as <code>X-Content-Type-Options: nosniff</code>, a restrictive <code>Referrer-Policy</code> and <code>Permissions-Policy</code>, and HSTS when served over HTTPS. [Confirm against your deployment configuration.]</p>
 
       <h2 id="deploy">Deployment</h2>
-      <p>Cerebro OS ships as static files, a zero-dependency Node server, or a Docker container. Because the server holds no user research data, instances are stateless, horizontally scalable and suitable for CDN caching. Self-hosting keeps all traffic inside your own infrastructure.</p>
+      <p>Cerebro OS ships as static files, a zero-dependency Node server, or a Docker container. The default server holds no user research data and supports stateless replicas and CDN caching. The optional accounts-and-sync pilot stores selected project copies encrypted at rest, uses account-scoped access and revision checks, and requires a single persistent server. Authenticated API responses must not be cached. Self-hosting keeps all traffic inside your own infrastructure.</p>
 
       <h2 id="compliance">Compliance status</h2>
       <p>Cerebro OS does <strong>not</strong> currently hold HIPAA, SOC 2, ISO 27001 or similar certifications, and is not a medical device. Its local-first architecture is designed so that sensitive data need not leave your machine, but you remain responsible for meeting your institution's data-governance requirements.</p>

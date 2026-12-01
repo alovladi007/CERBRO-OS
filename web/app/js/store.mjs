@@ -74,14 +74,25 @@ export const store = {
   },
 
   saveTimer: null,
+  saveResolvers: [],
+  writeQueue: Promise.resolve(),
   /** Debounced persistence. Returns a promise for the write. */
   save() {
     clearTimeout(this.saveTimer);
     return new Promise(resolve => {
-      this.saveTimer = setTimeout(async () => {
+      this.saveResolvers.push(resolve);
+      this.saveTimer = setTimeout(() => {
         const snapshot = JSON.parse(JSON.stringify(this.state));
-        try { await idbSet(KEY, snapshot); this.backend = 'IndexedDB'; resolve(true); return; } catch { /* fallback */ }
-        try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot)); this.backend = 'localStorage'; resolve(true); } catch { this.backend = 'memory'; resolve(false); }
+        const pending = this.saveResolvers.splice(0);
+        this.writeQueue = this.writeQueue.then(async () => {
+          let saved = true;
+          try { await idbSet(KEY, snapshot); this.backend = 'IndexedDB'; }
+          catch {
+            try { localStorage.setItem(LS_KEY, JSON.stringify(snapshot)); this.backend = 'localStorage'; }
+            catch { this.backend = 'memory'; saved = false; }
+          }
+          pending.forEach(done => done(saved));
+        });
       }, 120);
     });
   },

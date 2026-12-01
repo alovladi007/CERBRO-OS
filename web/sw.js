@@ -1,7 +1,16 @@
 // Cerebro OS service worker: offline app shell. Analysis tools work offline;
 // live research APIs are never cached (always network) so results stay current.
-const VERSION = 'cerebro-1.5.0';
+const VERSION = 'cerebro-1.16.0';
 const SHELL = [
+  '/lib/alteration-survival.mjs', '/app/js/views/alteration-survival.mjs',
+  '/app/js/views/research-tools.mjs', '/lib/research-tools.mjs',
+  '/lib/phantom-replay.mjs', '/app/js/views/phantom-replay.mjs',
+  '/lib/twin-revision.mjs', '/app/js/views/twin-registry.mjs',
+  '/lib/replay-evidence.mjs',
+  '/lib/edf.mjs',
+  '/lib/recording-replay.mjs', '/app/js/views/recording-replay.mjs',
+  '/lib/device-twin.mjs', '/app/js/views/device-twin.mjs',
+  '/app/js/sync.mjs', '/app/js/sync-project.mjs', '/app/js/views/account.mjs',
   '/app/', '/app/index.html', '/app/app.css', '/assets/css/tokens.css', '/assets/favicon.svg', '/manifest.webmanifest', '/assets/js/theme-init.js',
   '/assets/fonts/inter-var.woff2', '/assets/fonts/source-serif-4-var.woff2', '/assets/fonts/source-serif-4-var-italic.woff2', '/assets/fonts/ibm-plex-mono-400.woff2', '/assets/fonts/ibm-plex-mono-500.woff2',
   '/app/js/boot.mjs', '/app/js/main.mjs', '/app/js/guard.mjs', '/app/js/policy.mjs', '/app/js/store.mjs', '/app/js/ui.mjs', '/app/js/charts.mjs', '/app/js/sources.mjs',
