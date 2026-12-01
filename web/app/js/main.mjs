@@ -9,6 +9,7 @@ export const ROUTES = [
   { id: 'genes', label: 'Gene dossier', icon: 'dna', group: 'Evidence', load: () => import('./views/genes.mjs') },
   { id: 'datasets', label: 'Dataset discovery', icon: 'database', group: 'Evidence', load: () => import('./views/datasets.mjs') },
   { id: 'recording-replay', label: 'Multichannel replay', icon: 'wave', group: 'Engineering', load: () => import('./views/recording-replay.mjs') },
+  { id: 'phantom-replay', label: 'Head-phantom replay', icon: 'wave', group: 'Engineering', load: () => import('./views/phantom-replay.mjs') },
   { id: 'twin-registry', label: 'Twin registry', icon: 'wave', group: 'Engineering', load: () => import('./views/twin-registry.mjs') },
   { id: 'device-twin', label: 'Device twin', icon: 'wave', group: 'Engineering', load: () => import('./views/device-twin.mjs') },
   { id: 'lab', label: 'Analysis lab', icon: 'flask', group: 'Analyze', load: () => import('./views/lab.mjs') },
