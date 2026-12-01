@@ -1,0 +1,22 @@
+name: Twin qualification
+on:
+  push:
+    branches: [codex/neurotechnology-platform]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/device-twin.test.mjs tests/recording-replay.test.mjs tests/edf.test.mjs tests/replay-evidence.test.mjs tests/twin-revision.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/twin-browser.py
