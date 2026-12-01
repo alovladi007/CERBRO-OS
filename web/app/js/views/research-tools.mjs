@@ -1,0 +1,164 @@
+import { store } from '../store.mjs';
+import { pageHead, download } from '../ui.mjs';
+import { searchTrials } from '../sources.mjs';
+import { parseCSV } from '../../../lib/csv.mjs';
+import { pairedScreen, eventEffects, benefitIntervals, mutationLandscape } from '../../../lib/research-tools.mjs';
+
+function exportJSON(name,data) { download(name,JSON.stringify(data,null,2)); }
+function output(main) { return main.querySelector('[role=status]'); }
+
+export function oncology(main) {
+  main.innerHTML = pageHead('Oncology','Biomarker trial finder','Search public trial records and export a dated research brief for discussion.') +
+    '<form><label>Tumour type<input name="tumour" required></label><label>Biomarker or alteration<input name="marker" required></label><button>Find trials</button></form><button data-save disabled>Export tumour-board research brief</button><p role="status"></p><ol></ol>';
+  const form=main.querySelector('form'), save=main.querySelector('[data-save]'), list=main.querySelector('ol');
+  let version=0, brief;
+  function reset() { version++; brief=null; save.disabled=true; list.replaceChildren(); output(main).textContent=''; }
+  form.oninput=reset;
+  form.onsubmit=async e => {
+    e.preventDefault(); reset(); const ticket=version;
+    const tumour=form.elements.tumour.value.trim(), marker=form.elements.marker.value.trim();
+    if (!tumour || !marker) return;
+    const query=[tumour,marker].map(v=>'('+v+')').join(' AND ');
+    output(main).textContent='Searching ClinicalTrials.gov…';
+    try {
+      const found=await searchTrials(query,{pageSize:50});
+      if(ticket!==version) return;
+      const records=found.records.filter(r => /^NCT\d{8}$/.test(r.extra.nct));
+      const date=new Date().toISOString();
+      brief=['# Tumour-board research brief',tumour+' | '+marker,date,'Query: '+query,
+        records.length+' of '+found.total+' search results shown. Verify eligibility and recruiting sites in each source record.',found.link,
+        ...records.map(r=>[r.extra.nct+' — '+r.title,r.journal,r.authors,r.url].join('\n'))].join('\n\n');
+      for(const r of records) {
+        const li=document.createElement('li'), a=document.createElement('a');
+        a.href=r.url; a.textContent=r.extra.nct+' — '+r.title;
+        li.append(a,' · '+r.journal); list.append(li);
+      }
+      output(main).textContent=records.length+' of '+found.total+' results. Keyword matches require eligibility review.';
+      save.disabled=false;
+    } catch(error) { if(ticket===version) output(main).textContent=error.message; }
+  };
+  save.onclick=()=>{if(brief) download('tumour-board-brief.md',brief,'text/markdown');};
+}
+
+export function review(main) {
+  const project=store.project;
+  main.innerHTML=pageHead('Evidence','Paired screening and extraction','Enter two independently collected decisions for a saved publication. Resolve disagreements and document extraction and bias judgments.')+
+    '<label>Saved publication<select data-paper></select></label><form></form><p role="status"></p><button data-save>Export review ledger</button><label>Reviewer slot<select data-slot><option value="first">Reviewer 1</option><option value="second">Reviewer 2</option></select></label><button data-ballot>Export decisions for this slot</button><label>Import independent ballot into selected slot<input type="file" data-import accept=".json"></label>';
+  const picker=main.querySelector('[data-paper]'), form=main.querySelector('form');
+  project.papers.forEach(p=>picker.add(new Option(p.title,p.key)));
+  const records=()=>store.project.pairedReview || [];
+  const choices='<option value="">Pending</option><option>include</option><option>exclude</option>';
+  function redraw() {
+    if(!picker.value) { form.replaceChildren(); output(main).textContent='Save publications from Evidence search first.'; return; }
+    const item=records().find(r=>r.key===picker.value)||{};
+    form.innerHTML=['first','second','resolution'].map((k,i)=>'<label>'+['Reviewer 1 decision','Reviewer 2 decision','Adjudicated decision'][i]+'<select name="'+k+'">'+choices+'</select></label>').join('')+
+      ['reason','extraction','bias','certainty'].map((k,i)=>'<label>'+['Adjudication rationale','Outcome and extracted result','Risk-of-bias judgment and rationale','Certainty judgment and rationale'][i]+'<textarea name="'+k+'"></textarea></label>').join('')+'<button>Save record</button>';
+    for(const [key,value] of Object.entries(item)) if(form.elements.namedItem(key)) form.elements.namedItem(key).value=value;
+    const s=pairedScreen(records());
+    output(main).textContent=s.paired+' paired · '+s.conflicts+' initial disagreements · Cohen’s κ '+(s.kappa===null?'undefined':s.kappa.toFixed(3));
+  }
+  picker.onchange=redraw; redraw();
+  form.onsubmit=async e=>{
+    e.preventDefault(); const row={key:picker.value,...Object.fromEntries(new FormData(form))};
+    if(row.resolution && (!row.first || !row.second || row.first===row.second || !row.reason.trim())) {
+      output(main).textContent='Adjudication requires two conflicting decisions and a rationale.'; return;
+    }
+    output(main).textContent='Saving…';
+    const saved=await store.update(p=>{p.pairedReview=[...(p.pairedReview||[]).filter(x=>x.key!==row.key),row];}); redraw();
+    output(main).textContent += saved ? ' · Saved locally' : ' · Local save failed; export the ledger.';
+  };
+  const slot=main.querySelector('[data-slot]');
+  main.querySelector('[data-ballot]').onclick=()=>exportJSON('screening-ballot.json',{
+    schema:'screening-ballot-v1', votes:records().filter(r=>r[slot.value]).map(r=>({key:r.key,decision:r[slot.value]}))
+  });
+  main.querySelector('[data-import]').onchange=async event=>{
+    const file=event.target.files[0], target=slot.value; event.target.value='';
+    if(!file)return;
+    try {
+      if(file.size>2000000)throw Error('Ballot exceeds 2 MB.');
+      const ballot=JSON.parse(await file.text());
+      if(store.project.id!==project.id || !main.contains(picker))return;
+      if(ballot.schema!=='screening-ballot-v1'||!Array.isArray(ballot.votes)||!ballot.votes.length)throw Error('Expected an independent screening ballot.');
+      const known=new Set(project.papers.map(p=>p.key)), votes=new Map();
+      for(const {key,decision} of ballot.votes){
+        if(!known.has(key)||votes.has(key)||!['include','exclude'].includes(decision))throw Error('Unknown, duplicate, or invalid vote. Check that both reviewers used the same publications.');
+        votes.set(key,decision);
+      }
+      if(records().some(r=>votes.has(r.key)&&r[target]&&r[target]!==votes.get(r.key)))throw Error('Imported votes conflict with existing entries in this slot.');
+      const saved=await store.update(p=>{
+        const rows=new Map((p.pairedReview||[]).map(r=>[r.key,r]));
+        for(const [key,decision] of votes)rows.set(key,{...rows.get(key),key,[target]:decision});
+        p.pairedReview=[...rows.values()];
+      });
+      redraw(); output(main).textContent+=saved?' · Ballot imported':' · Local save failed; export the ledger.';
+    }catch(error){output(main).textContent=error.message;}
+  };
+  main.querySelector('[data-save]').onclick=()=>exportJSON('paired-review.json',{project:project.name,agreement:pairedScreen(records()),records:records().map(r=>({...r,title:project.papers.find(p=>p.key===r.key)?.title}))});
+}
+
+export function journal(main) {
+  main.innerHTML=pageHead('Evidence','Journal-club appraisal','Compare adverse-event risks at the same follow-up time and export your appraisal.')+
+    '<form><label>Study citation<input name="citation" required></label>'+['Intervention events','Intervention participants','Control events','Control participants'].map((l,i)=>'<label>'+l+'<input type="number" name="n'+i+'" min="0" step="1" required></label>').join('')+
+    '<label>Outcome and follow-up<input name="outcome" required></label><label>Bias, applicability, and discussion notes<textarea name="notes"></textarea></label><button>Calculate effects</button></form><pre role="status"></pre><button data-save disabled>Export appraisal</button>';
+  const form=main.querySelector('form'),save=main.querySelector('[data-save]'); let appraisal;
+  form.oninput=()=>{save.disabled=true; appraisal=null; output(main).textContent='';};
+  form.onsubmit=e=>{e.preventDefault(); try {
+    const input=Object.fromEntries(new FormData(form)), effects=eventEffects(...[0,1,2,3].map(i=>Number(input['n'+i])));
+    appraisal={...input,effects}; output(main).textContent='Absolute risk difference: '+(100*effects.difference).toFixed(2)+' percentage points\nRisk ratio: '+(effects.riskRatio?.toFixed(3)??'undefined')+'\nNumber needed: '+(effects.numberNeeded??'undefined')+' ('+effects.direction+')'; save.disabled=false;
+  } catch(error) {output(main).textContent=error.message;save.disabled=true;}};
+  save.onclick=()=>exportJSON('journal-appraisal.json',appraisal);
+}
+
+export function ml(main) {
+  main.innerHTML=pageHead('Machine learning','Decision-curve uncertainty','Supply held-out predictions, one row per independent participant. Intervals describe model net benefit at each threshold.')+
+    '<label>CSV with outcome,risk columns<textarea rows="8"></textarea></label><button data-run>Estimate intervals</button><p role="status"></p><table></table><button data-save disabled>Export intervals</button>';
+  const field=main.querySelector('textarea'),save=main.querySelector('[data-save]'),table=main.querySelector('table');
+  let result;
+  field.oninput=()=>{save.disabled=true;table.replaceChildren();output(main).textContent='';};
+  main.querySelector('[data-run]').onclick=()=>{
+    field.oninput();
+    try {
+      const {headers,rows}=parseCSV(field.value);
+      const a=headers.indexOf('outcome'), b=headers.indexOf('risk');
+      if(a<0||b<0||rows.some(r=>!r[a]||!r[b])) throw Error('Include complete outcome and risk columns.');
+      if(rows.length>5000) throw Error('This browser analysis supports up to 5,000 participants.');
+      const thresholds=[.05,.1,.2,.3,.5];
+      result=benefitIntervals(rows.map(r=>Number(r[a])),rows.map(r=>Number(r[b])),thresholds);
+      table.innerHTML='<thead><tr><th>Threshold</th><th>Net benefit</th><th>Lower 95%</th><th>Upper 95%</th></tr></thead><tbody>'+result.map(r=>'<tr>'+[r.threshold,r.model,r.lower,r.upper].map(v=>'<td>'+v.toFixed(4)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+      output(main).textContent='500 paired participant bootstrap replicates; pointwise percentile intervals, seed 42. Model predictions held fixed.';
+      save.disabled=false;
+    } catch(error){output(main).textContent=error.message;}
+  };
+  save.onclick=()=>exportJSON('net-benefit-intervals.json',{method:'paired percentile bootstrap',repetitions:500,seed:42,rows:result});
+}
+
+export function landscape(main) {
+  main.innerHTML=pageHead('Oncology','MAF mutation landscape','Inspect reported gene alterations across samples. All classifications in the file are included.')+
+    '<label>Tab-delimited MAF<input type="file"></label><p role="status"></p><div style="overflow:auto"><table></table></div><button disabled>Export complete matrix</button>';
+  const field=main.querySelector('input'), table=main.querySelector('table'), save=main.querySelector('button');
+  let matrix,revision=0;
+  field.onchange=async()=>{
+    const ticket=++revision,file=field.files[0];
+    table.replaceChildren(); save.disabled=true;output(main).textContent='';
+    if(!file)return;
+    try {
+      if(file.size>16000000) throw Error('Select a MAF smaller than 16 MB.');
+      const text=await file.text(); if(ticket!==revision)return;
+      matrix=mutationLandscape(text);
+      const samples=matrix.samples.slice(0,30), genes=matrix.genes.slice(0,25);
+      const header=table.insertRow();
+      for(const name of ['Gene',...samples])header.insertCell().textContent=name;
+      for(const g of genes) {
+        const row=table.insertRow();row.insertCell().textContent=g.gene;
+        for(const sample of samples) {
+          const cell=row.insertCell(),types=Object.hasOwn(g.calls,sample)?g.calls[sample]:[];
+          cell.textContent=types.length?'●':'—'; cell.title=types.join(', ')||'No call in file';
+          cell.setAttribute('aria-label',sample+': '+cell.title);
+        }
+      }
+      output(main).textContent=genes.length+' of '+matrix.genes.length+' genes; '+samples.length+' of '+matrix.samples.length+' observed samples displayed. A missing call does not establish wild-type status.';
+      save.disabled=false;
+    }catch(error){if(ticket===revision)output(main).textContent=error.message;}
+  };
+  save.onclick=()=>exportJSON('mutation-landscape.json',matrix);
+}
