@@ -8,6 +8,7 @@ export const ROUTES = [
   { id: 'screening', label: 'Screening', icon: 'filter', group: 'Evidence', count: p => Object.keys(p.screening).length ? `${Object.keys(p.screening).length}/${p.papers.length}` : '' , load: () => import('./views/screening.mjs') },
   { id: 'biomarker-trials', label: 'Biomarker trials', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).oncology }) },
   { id: 'alteration-survival', label: 'Survival by alteration', icon: 'chart', group: 'Analyze', load: () => import('./views/alteration-survival.mjs') },
+  { id: 'tmb', label: 'Tumour mutational burden', icon: 'chart', group: 'Analyze', load: () => import('./views/tmb.mjs') },
   { id: 'mutation-landscape', label: 'Mutation landscape', icon: 'chart', group: 'Analyze', load: async () => ({ render: (await import('./views/research-tools.mjs')).landscape }) },
   { id: 'paired-review', label: 'Paired screening', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).review }) },
   { id: 'journal-club', label: 'Journal club', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).journal }) },

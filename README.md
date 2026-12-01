@@ -58,6 +58,8 @@ The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), with 
 
 To try an engineering workflow **without equipment**, open **Twin registry**, register the supplied synthetic calibration, and replay the example qualification session. Expand the failed channel to inspect its residuals. Export the qualification file and reopen it in a fresh browser profile. For the physical head-phantom workflow, use the separate replay kit. Its thresholds measure model error across experimental conditions. Qualification of an individual amplifier requires measurements from that device. [Neurotechnology delivery plan](docs/NEUROTECH-DELIVERY.md)
 
+**Tumour mutational burden** accepts a normalized MAF of eligible somatic calls and a separate callable-territory table. It reports unique calls, duplicate rows, callable megabases, and mutations per megabase for each assayed sample. The export preserves the assay and filtering policy supplied by the researcher.
+
 ## What's inside
 
 | Area | Capabilities |
