@@ -15,10 +15,13 @@ function records(text, fields) {
   return mapped;
 }
 
-export function compareSurvival(clinical, alterations) {
+export function compareSurvival(clinical, alterations, landmarkMonths = null) {
+  if (landmarkMonths !== null && (!Number.isFinite(landmarkMonths) || landmarkMonths < 0))
+    throw Error('Landmark must be a finite nonnegative number of months.');
   const patients = records(clinical,['PATIENT_ID','OS_MONTHS','OS_STATUS']);
   const calls = records(alterations,['PATIENT_ID','ALTERATION_STATUS']);
   const excluded = {unknownAlteration:0, missingOutcome:0, unmatchedCalls:0};
+  if (landmarkMonths !== null) excluded.atOrBeforeLandmark = 0;
   const time = [], event = [], group = [];
   for (const [id,[call]] of calls) {
     if (!['altered','unaltered','unknown',''].includes(call.toLowerCase())) throw Error('Invalid alteration status for ' + id);
@@ -33,7 +36,10 @@ export function compareSurvival(clinical, alterations) {
     const observed = /^(?:1|1:deceased|deceased)$/i.test(status);
     if (!observed && !/^(?:0|0:living|living)$/i.test(status)) throw Error('Invalid OS_STATUS for ' + id);
     if (!Number.isFinite(Number(duration)) || Number(duration)<0) throw Error('Invalid OS_MONTHS for ' + id);
-    time.push(Number(duration)); event.push(Number(observed)); group.push(call);
+    if (landmarkMonths !== null && Number(duration) <= landmarkMonths) {
+      excluded.atOrBeforeLandmark++; continue;
+    }
+    time.push(Number(duration) - (landmarkMonths ?? 0)); event.push(Number(observed)); group.push(call);
   }
   const strata = ['altered','unaltered'].map(name => {
     const indices = group.flatMap((g,i) => g===name ? [i] : []);
@@ -48,5 +54,5 @@ export function compareSurvival(clinical, alterations) {
   } catch (error) {
     if (!/singular|collinear/i.test(error.message)) throw error;
   }
-  return {clinicalPatients:patients.size, included:time.length, excluded,strata,comparison};
+  return {...(landmarkMonths === null ? {} : {landmarkMonths}), clinicalPatients:patients.size, included:time.length, excluded,strata,comparison};
 }

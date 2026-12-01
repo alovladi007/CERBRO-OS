@@ -18,3 +18,18 @@ test('all censored produces no comparison or median',()=>{
   const r=compareSurvival(clinical.replaceAll('1:DECEASED','0').replace('c\t3\t1','c\t3\t0'),calls);
   assert.equal(r.comparison,null);assert.ok(r.strata.every(s=>s.median===null));
 });
+
+test('landmark excludes tied deaths and censoring then resets the analysis clock',()=>{
+  const extra=clinical+'\ng\t1\t0\nh\t5\t1';
+  const labels=calls+'\ng,unaltered\nh,altered';
+  const r=compareSurvival(extra,labels,1);
+  assert.equal(r.excluded.atOrBeforeLandmark,2);
+  assert.equal(r.included,4);
+  assert.deepEqual(r.strata.map(s=>[s.n,s.events,s.median,s.lastMonth]),[[2,1,4,4],[2,1,2,3]]);
+});
+test('zero landmark explicitly excludes zero follow-up; blank preserves ordinary survival',()=>{
+  const extra=clinical+'\ng\t0\t1', labels=calls+'\ng,altered';
+  assert.equal(compareSurvival(extra,labels).included,5);
+  assert.equal(compareSurvival(extra,labels,0).included,4);
+  for(const value of [-1,Infinity,NaN]) assert.throws(()=>compareSurvival(extra,labels,value),/Landmark/);
+});
