@@ -1,13 +1,28 @@
-import { pageHead } from '../ui.mjs';
-import { reference, replayWalking } from '../../../lib/phantom-replay.mjs';
+import { pageHead, download } from '../ui.mjs';
+import { reference, replayWalking, evidenceFor, compareEvidence } from '../../../lib/phantom-replay.mjs';
 
 export function render(main) {
   main.innerHTML = pageHead('Engineering','Head-phantom replay','Evaluate the frozen Brain-condition fit on the Walking recording, using limits derived from the Eyes condition.') +
-    '<p>Open Walking.npz from the extracted Cerebro-Phantom-Replay package. The file is processed on this device.</p><input aria-label="Walking recording" type="file" accept=".npz"><p role="status"></p><section></section>';
-  const picker = main.querySelector('input'), status = main.querySelector('[role=status]'), results = main.querySelector('section:last-child');
-  let generation = 0;
+    '<p>Open Walking.npz from the extracted Cerebro-Phantom-Replay package. The file is processed on this device.</p><input aria-label="Walking recording" type="file" accept=".npz"><button data-export disabled>Export replay report</button><label>Check a reviewer report against this recording <input data-report type="file" accept=".json" disabled></label><p data-review role="status"></p><p data-run role="status"></p><section></section>';
+  const picker = main.querySelector('input'), status = main.querySelector('[data-run]'), results = main.querySelector('section:last-child');
+  const save = main.querySelector('[data-export]'), report = main.querySelector('[data-report]'), review = main.querySelector('[data-review]');
+  let generation = 0, saved, reviewGeneration = 0;
+  save.onclick = () => { if (saved) download('phantom-replay-report.json', JSON.stringify(saved,null,2)); };
+  report.onchange = async () => {
+    const selected = report.files[0], ticket = ++reviewGeneration;
+    report.value = ''; review.textContent = '';
+    if (!selected || !saved) return;
+    try {
+      if (selected.size > 65536) throw Error('Report exceeds 64 KiB.');
+      const candidate = JSON.parse(await selected.text());
+      if (ticket !== reviewGeneration) return;
+      compareEvidence(candidate,saved);
+      review.textContent = 'Verified against the selected recording and frozen revision.';
+    } catch (e) { if (ticket === reviewGeneration) review.textContent = e.message; }
+  };
   picker.onchange = async () => {
     const current = ++generation, file = picker.files[0];
+    reviewGeneration++; saved = null; save.disabled = report.disabled = true; report.value = ''; review.textContent = '';
     results.replaceChildren(); status.textContent = '';
     if (!file) return;
     try {
@@ -17,6 +32,8 @@ export function render(main) {
       if (current !== generation) return;
       status.textContent = (run.reproduced ? 'Reference results reproduced. ' : 'Results differ from reference. ') +
         'Frozen model ' + reference.revision + '. Limits describe cross-condition model error.';
+      saved = evidenceFor(run);
+      save.disabled = report.disabled = false;
       for (const c of run.channels) {
         const label = document.createElement('p'), plot = document.createElement('canvas');
         label.textContent = c.name + ' · ' + c.failed + ' / ' + reference.samples + ' samples over limit · peak ' + c.peak.toFixed(2) + ' µV · limit ' + c.limit.toFixed(2) + ' µV. Blue predicted, orange measured; 0–30 s.';

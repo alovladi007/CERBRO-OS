@@ -149,3 +149,25 @@ export async function replayWalking(buffer) {
     Math.abs(c.peak-reference.peak_absolute_residual_uV[i]) < 1e-7);
   return { channels,reproduced };
 }
+
+export function evidenceFor(run) {
+  return {schema:'cerebro-phantom-report-v1', revision:reference.revision, recordingSHA256:walkingHash,
+    samples:reference.samples, channels:run.channels.map(c => ({
+      name:c.name, failed:c.failed, peak_uV:c.peak, limit_uV:c.limit
+    }))};
+}
+
+export function compareEvidence(candidate, actual) {
+  if (!candidate || candidate.schema !== actual.schema || candidate.revision !== actual.revision ||
+      candidate.recordingSHA256 !== actual.recordingSHA256 || candidate.samples !== actual.samples)
+    throw Error('Report version, recording, revision, or sample count differs.');
+  if (!Array.isArray(candidate.channels) || candidate.channels.length !== actual.channels.length)
+    throw Error('Reported channel list differs.');
+  for (const [index, measured] of actual.channels.entries()) {
+    const recorded = candidate.channels[index];
+    if (!recorded || recorded.name !== measured.name || recorded.failed !== measured.failed ||
+        recorded.limit_uV !== measured.limit_uV || !Number.isFinite(recorded.peak_uV) ||
+        Math.abs(recorded.peak_uV-measured.peak_uV) > 1e-7)
+      throw Error('Report differs on channel ' + measured.name + '.');
+  }
+}
