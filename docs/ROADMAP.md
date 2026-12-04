@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-27_
 
-Related plans: **`docs/TOOLS.md`** (tools for physicians, researchers and scientists), **`docs/ONCOLOGY.md`** (cancer research and data-analysis track) and **`docs/ML.md`** (machine learning).
+Audit and enterprise build plan (2026-12-04): **`docs/ENTERPRISE.md`**. Related plans: **`docs/TOOLS.md`** (tools for physicians, researchers and scientists), **`docs/ONCOLOGY.md`** (cancer research and data-analysis track) and **`docs/ML.md`** (machine learning).
 
 ## 1. What Cerebro OS is
 
