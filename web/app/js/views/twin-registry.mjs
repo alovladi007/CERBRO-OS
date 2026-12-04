@@ -69,8 +69,10 @@ export function render(main) {
     if (active()) show(twin,session,result);
   });
   action('input[type=file]','change',async active => {
-    const file = get('input[type=file]').files[0]; if (!file) return;
-    const saved = JSON.parse(await file.text());
+    const input = get('input[type=file]'), file = input.files[0]; if (!file) return;
+    const text = await file.text();
+    input.value = ''; // re-selecting the same (possibly edited) file must verify it again
+    const saved = JSON.parse(text);
     if (saved.schema !== 'cerebro-twin-qualification-v1') throw Error('Unsupported qualification file.');
     const twin = await registerTwin(saved.channels), result = qualify(twin,saved.session);
     if (JSON.stringify(result) !== JSON.stringify(saved.result)) throw Error('Qualification result differs from replay.');
