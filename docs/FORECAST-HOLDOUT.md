@@ -22,3 +22,11 @@ averaged over sweeps within mouse, then equally over mice, then take the square
 root. Report percentage reduction relative to persistence, count of groups
 improved, and paired subject bootstrap intervals (10,000 draws, seed 20261212).
 Report both horizons and models regardless of performance. No clinical claim.
+
+## Integrity clarification before obtaining scores
+
+The first pass aborted at the duplicate check. A hash inventory found 15 repeated
+sweeps across two assets for one held-out mouse, and no training-set matches.
+Count each identical trace within one held-out ID only once, retaining the first
+in ascending asset UUID order. Refuse any duplicates across subjects or with
+training. Report the number omitted. The metrics and coefficients stay fixed.
