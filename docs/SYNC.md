@@ -112,7 +112,7 @@ Set `SYNC_BACKUP_DIR` to a dedicated private directory outside both the data dir
 root to enable automatic encrypted snapshots. Provision that directory on separate durable storage;
 the server does not copy the encryption key. `SYNC_BACKUP_INTERVAL_MINUTES` defaults to 1440;
 `SYNC_BACKUP_KEEP` defaults to 7 (1–90). The first successful write generates a snapshot, and
-the timer makes additional snapshots. Backups are atomic copies of the authenticated ciphertext,
+the timer makes additional snapshots. Before rotation, the source ciphertext is authenticated so corrupted live data cannot rotate away known-good backups. Backups are atomic copies of the authenticated ciphertext,
 with file permissions 0600. Failed backups do not roll back successful project writes.
 The server emits a `sync-health` JSON event every minute when LOG is enabled, including
 successful/failed transaction counts, last write duration, last successful backup and backup failures.

@@ -5,8 +5,8 @@ including Harvard EEG, BIND multimodal imaging, Human Sleep Project, pediatric P
 I-CARE continuous EEG, REGARDS metabolomics and Sleep Health Data Commons.
 
 See the official [access instructions](https://bdsp.io/about/howto_accessdata/) and
-[credentialing settings](https://bdsp.io/settings/credentialing/). The controlled-access
-noncommercial program is for approved bona fide research and does not grant industry users
+[credentialing settings](https://bdsp.io/settings/credentialing/). The [controlled-access
+noncommercial program](https://bdsp.io/about/noncommercial-access-policy/) is for approved bona fide research and does not grant industry users
 commercial development, model training for products, validation or redistribution rights.
 Seek a separate written commercial license from BDSP before using restricted recordings,
 participant-level metadata, derived features or models for CERBRO-OS product development.

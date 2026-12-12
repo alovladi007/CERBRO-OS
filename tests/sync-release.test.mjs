@@ -84,3 +84,19 @@ test('collector check reports missing heartbeat, critical alert and recovery wit
   assert.equal((await checkAlertLog(lines,now)).status,'healthy');
   assert.equal((await checkAlertLog(lines,now+181000)).alerts[0].code,'sync-heartbeat-missing');
 });
+
+test('corrupt live ciphertext cannot rotate away a valid encrypted backup',async t=>{
+  const root=await mkdtemp(path.join(tmpdir(),'cerebro-retention-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const directory=path.join(root,'live'),backupDirectory=path.join(root,'backup');
+  const db=new SyncStore({directory,key,webRoot,backupDirectory,backupKeep:1});
+  try {
+    await db.transaction(s=>s.projects.push({name:'synthetic'}));
+    const files=await readdir(backupDirectory),file=path.join(directory,'workspace.enc');
+    const bytes=await readFile(file);bytes[30]^=1;await writeFile(file,bytes);
+    await assert.rejects(db.backupNow(),/authenticate/);
+    assert.deepEqual(await readdir(backupDirectory),files);
+    assert.equal(db.health().backup.failures,1);
+    assert.ok((await readFile(path.join(backupDirectory,files[0])))[30]!==bytes[30]);
+  } finally {await db.close();}
+});

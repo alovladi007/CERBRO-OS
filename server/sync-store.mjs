@@ -94,6 +94,8 @@ export class SyncStore {
         throw e;
       });
       if (bytes === null) return null; // no committed data yet
+      // A corrupt live ciphertext must never displace the last known-good snapshot.
+      decodeSnapshot(bytes, this.key.toString('hex'));
       const handle = await fs.open(temporary, 'wx', 0o600);
       try { await handle.writeFile(bytes); await handle.sync(); } finally { await handle.close(); }
       await fs.rename(temporary, destination);
