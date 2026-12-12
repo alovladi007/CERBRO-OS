@@ -39,7 +39,7 @@ function renderNav() {
     const c = r.count ? r.count(p) : '';
     return `${g}<a href="#${r.id}" data-nav="${r.id}"${r.id === current ? ' class="active" aria-current="page"' : ''}>${icon(r.icon)}<span>${r.label}</span>${c ? `<span class="count">${c}</span>` : ''}</a>`;
   }).join('');
-  $('#project-select').innerHTML = store.state.projects.map(x => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  $('#project-select').innerHTML = store.state.projects.map(x => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
   $('#crumb-project').textContent = p.name;
   const pill = $('#storage-pill');
   pill.classList.toggle('memory', store.backend === 'memory');
