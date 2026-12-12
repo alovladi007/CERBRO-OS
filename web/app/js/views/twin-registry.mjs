@@ -29,11 +29,12 @@ export function render(main) {
   for (const field of [cal,run,select]) field.oninput = reset;
   try { refresh(); } catch (e) { status.textContent = e.message; }
   action('[data-register]','click',async active => {
-    const twin = await registerTwin(JSON.parse(cal.value));
+    const projectId=store.project.id, twin = await registerTwin(JSON.parse(cal.value));
     if (!active()) return;
     const key = prefix + twin.revision;
-    localStorage.setItem(key, JSON.stringify(twin.channels)); refresh(); select.value = key;
-    status.textContent = 'Registered ' + twin.revision;
+    localStorage.setItem(key, JSON.stringify(twin.channels));
+    await logRun('twin-registration',twin.channels,{revision:twin.revision,channels:twin.fits.length},{fingerprintOnly:true,resultData:twin.fits,methodVersion:'affine-multichannel-v1',projectId});
+    if (active()) { refresh(); select.value = key; status.textContent = 'Registered ' + twin.revision; }
   });
   function show(twin, session, result) {
     evidence = {schema:'cerebro-twin-qualification-v1', channels:twin.channels, session, result};

@@ -1,5 +1,5 @@
 // Local-only provenance. Exact serialized input is hashed; private data is not
-// retained in the workspace. Result digest authenticates the stored summary,
+// retained in the workspace. Result digest fingerprints the stored summary,
 // not an omitted full result or the identity of the author.
 import { sha256, METHOD_VERSION } from '../../lib/science.mjs';
 

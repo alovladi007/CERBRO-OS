@@ -1,3 +1,4 @@
+import {store} from '../../store.mjs';
 import { $, esc, icon, notice, empty, table, fmt, download, toast, logRun } from '../../ui.mjs';
 import { lab, dataBar, wireDataBar, numericCols, groupCols, colValues, opts } from '../lab.mjs';
 import { describe, histogram, pearson } from '../../../../lib/science.mjs';
@@ -11,7 +12,7 @@ export function render(body) {
   wireDataBar(body);
   const out = $('#cohort-out');
   if (!lab.data) { out.innerHTML = empty('Understand your data before modeling it.', 'Load a CSV or the synthetic cohort to profile columns, missingness and distributions.'); return; }
-  const d = lab.data, nums = numericCols();
+  const d = lab.data, nums = numericCols(), projectId=store.project.id;
   if (sel.measure == null || !nums.some(c => c.index === Number(sel.measure))) sel.measure = nums[0]?.index ?? null;
   const profileRows = d.profile.map(c => [esc(c.name), `<span class="tag ${c.type === 'numeric' ? 'accent' : c.type === 'binary' ? 'cyan' : ''}">${c.type}</span>`, c.unique.toLocaleString(), `${c.missing} (${(c.missing / d.rows.length * 100).toFixed(1)}%)`, c.nonNumeric && c.type === 'numeric' ? `<span class="tag warn">${c.nonNumeric} non-numeric</span>` : '']);
   out.innerHTML = `<div class="grid2"><section class="card"><h2>Column profile</h2><p class="muted small">Types inferred automatically. “NA”, “null” and empty cells count as missing.</p>${table(['Column', 'Type', 'Unique', 'Missing', ''], profileRows)}</section>
@@ -26,7 +27,8 @@ export function render(body) {
     const entries = Object.entries(groups).slice(0, 50), summary = entries.map(([label, v]) => ({ label, ...describe(v) }));
     $('#dist').innerHTML = (g == null ? histogramChart(histogram(colValues(i)), { xLabel: d.headers[i] }) : boxPlot(summary, { yLabel: d.headers[i] })) + (Object.keys(groups).length > 50 ? '<p class="muted small">Showing the first 50 groups.</p>' : '');
     $('#desc').innerHTML = table(['Group', 'n', 'Missing', 'Mean', 'SD', 'SE', 'Median', 'Q1', 'Q3', 'Min', 'Max', 'Skew'], summary.map(s => [esc(s.label), fmt(s.n), fmt(s.missing), fmt(s.mean), fmt(s.sd), fmt(s.se), fmt(s.median), fmt(s.q1), fmt(s.q3), fmt(s.min), fmt(s.max), fmt(s.skew, 2)]), { numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] });
-    $('#export-summary').onclick = async () => { await logRun('cohort-descriptives',{headers:d.headers,rows:d.rows,measure:i,group:g},{groups:summary.length,rows:d.rows.length},{fingerprintOnly:true,methodVersion:'descriptives-type7-v1',resultData:summary}); download('cerebro-cohort-summary.json', JSON.stringify({ tool: 'cohort-descriptives', createdAt: new Date().toISOString(), source: d.name, rows: d.rows.length, measure: d.headers[i], groupBy: g == null ? null : d.headers[g], method: 'Finite numeric values; sample SD (n−1); quartiles type 7.', summary }, null, 2)); toast('Summary exported — participant rows were not included.'); };
+    void logRun('cohort-descriptives',{headers:d.headers,rows:d.rows,measure:i,group:g},{groups:summary.length,rows:d.rows.length},{fingerprintOnly:true,methodVersion:'descriptives-type7-v1',resultData:summary,projectId}).catch(e=>toast('Provenance could not be recorded: '+e.message,'error'));
+    $('#export-summary').onclick = () => { download('cerebro-cohort-summary.json', JSON.stringify({ tool: 'cohort-descriptives', createdAt: new Date().toISOString(), source: d.name, rows: d.rows.length, measure: d.headers[i], groupBy: g == null ? null : d.headers[g], method: 'Finite numeric values; sample SD (n−1); quartiles type 7.', summary }, null, 2)); toast('Summary exported — participant rows were not included.'); };
   };
   $('#measure').onchange = e => { sel.measure = e.target.value; draw(); };
   $('#group').onchange = e => { sel.group = e.target.value; draw(); };

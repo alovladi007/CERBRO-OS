@@ -244,7 +244,9 @@ export function createServer(options = {}) {
 
   function headersFor(req) {
     const { tls } = resolveProxy(req);
-    return !tls && isLoopbackHost(req.headers.host) ? devHeaders : baseHeaders;
+    const peer = req.socket.remoteAddress;
+    const local = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
+    return !tls && local && isLoopbackHost(req.headers.host) ? devHeaders : baseHeaders;
   }
 
   function send(req, res, status, body, headers = {}) {

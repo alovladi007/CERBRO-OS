@@ -34,9 +34,6 @@ export function render(main) {
       status.textContent = (run.reproduced ? 'Reference results reproduced. ' : 'Results differ from reference. ') +
         'Frozen model ' + reference.revision + '. Limits describe cross-condition model error.';
       saved = evidenceFor(run);
-      // replayWalking verifies the exact frozen recording digest before computation.
-      await logRun('phantom-replay',{recordingSHA256:walkingHash,revision:reference.revision},{reproduced:run.reproduced,channels:run.channels.map(c=>({name:c.name,failed:c.failed,peak:c.peak,limit:c.limit}))},{methodVersion:reference.revision,projectId});
-      if (current !== generation) return;
       save.disabled = report.disabled = false;
       for (const c of run.channels) {
         const label = document.createElement('p'), plot = document.createElement('canvas');
@@ -54,6 +51,8 @@ export function render(main) {
         }
         results.append(label,plot);
       }
+      // replayWalking verifies the exact frozen recording digest before computation.
+      await logRun('phantom-replay',{recordingSHA256:walkingHash,revision:reference.revision},{reproduced:run.reproduced,channels:run.channels.map(c=>({name:c.name,failed:c.failed,peak:c.peak,limit:c.limit}))},{methodVersion:reference.revision,projectId});
     } catch(e) { if(current===generation) status.textContent=e.message; }
   };
 }

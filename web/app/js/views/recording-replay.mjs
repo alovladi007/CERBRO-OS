@@ -15,7 +15,7 @@ export function render(main) {
   field.oninput = invalidate;
   file.onchange = async () => {
     invalidate();
-    const selected = file.files[0], selection = revision;
+    const selected = file.files[0], selection = revision, projectId=store.project.id;
     if (!selected) return;
     try {
       if (selected.size > 16000000) throw Error('File exceeds 16 MB.');
@@ -35,6 +35,8 @@ export function render(main) {
         evidence = verified;
         save.disabled = false;
         status.textContent = 'Input fingerprint matched and replay reproduced the recorded result.\n' + JSON.stringify(verified.result, null, 2);
+        const {method,compared,peak,rms,failures,passed}=verified.result;
+        await logRun('recording-replay-verification',verified.input,{compared,peak,rms,failures,passed},{fingerprintOnly:true,methodVersion:method,resultData:verified.result,projectId});
       }
     } catch (error) { if (selection === revision) status.textContent = error.message; }
   };

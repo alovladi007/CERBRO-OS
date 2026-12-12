@@ -66,6 +66,7 @@ export function review(main) {
     }
     output(main).textContent='Saving…';
     const saved=await store.update(p=>{p.pairedReview=[...(p.pairedReview||[]).filter(x=>x.key!==row.key),row];}); redraw();
+    if(saved) { const snapshot=records(); await logRun('paired-screening-agreement',snapshot,pairedScreen(snapshot),{fingerprintOnly:true,methodVersion:'cohen-kappa-v1',projectId:project.id}); }
     output(main).textContent += saved ? ' · Saved locally' : ' · Local save failed; export the ledger.';
   };
   const slot=main.querySelector('[data-slot]');
@@ -91,12 +92,13 @@ export function review(main) {
         for(const [key,decision] of votes)rows.set(key,{...rows.get(key),key,[target]:decision});
         p.pairedReview=[...rows.values()];
       });
-      redraw(); output(main).textContent+=saved?' · Ballot imported':' · Local save failed; export the ledger.';
+      redraw();
+      if(saved) { const snapshot=records(); await logRun('paired-screening-agreement',snapshot,pairedScreen(snapshot),{fingerprintOnly:true,methodVersion:'cohen-kappa-v1',projectId:project.id}); }
+      output(main).textContent+=saved?' · Ballot imported':' · Local save failed; export the ledger.';
     }catch(error){output(main).textContent=error.message;}
   };
   main.querySelector('[data-save]').onclick=async()=>{
     const rows=records(), agreement=pairedScreen(rows);
-    await logRun('paired-screening-agreement',rows,agreement,{fingerprintOnly:true,methodVersion:'cohen-kappa-v1',projectId:project.id});
     exportJSON('paired-review.json',{project:project.name,agreement,records:rows.map(r=>({...r,title:project.papers.find(p=>p.key===r.key)?.title}))});
   };
 }
