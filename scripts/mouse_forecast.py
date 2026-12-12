@@ -1,5 +1,6 @@
 """Offline, subject-balanced causal waveform prediction on verified CC0 mouse NWB."""
 from collections import defaultdict
+from datetime import datetime
 import hashlib
 from io import BytesIO
 import json
@@ -16,7 +17,7 @@ LEADS = (5, 20)
 STRIDE = 5
 RIDGE = 1e-5
 RATE = 10000
-METHOD = "mouse-current-clamp-ridge-v1"
+METHOD = "mouse-current-clamp-ridge-v2"
 
 
 def sweep_stats(values, rate):
@@ -54,8 +55,18 @@ def calibrate(raw, rate):
     return evaluate(holdout, fit([calibration])), count
 
 
+def group_key(n, subject, timestamp):
+    # Howard et al. report 11 cells from 5 animals. The NWB IDs label
+    # recordings, so keep all same-day cortical sessions together.
+    if n == "000292":
+        return datetime.fromisoformat(timestamp).date().isoformat()
+    require(n == "001544")
+    return subject
+
+
 def corpus(root, n, entries, seen):
     groups = defaultdict(list)
+    identifiers = {}
     calibrated = defaultdict(list)
     late_windows = 0
     windows = sweeps = samples = trimmed = padded = 0
@@ -66,6 +77,9 @@ def corpus(root, n, entries, seen):
             require(h["general/subject/species"][()] == b"Mus musculus")
             subject = h["general/subject/subject_id"][()].decode().strip()
             require(subject and subject not in seen["subjects"])
+            timestamp = h["session_start_time"][()].decode() if n == "000292" else None
+            key = group_key(n, subject, timestamp)
+            require(identifiers.setdefault(subject, key) == key)
             require(len(h["acquisition"]) > 0)
             for series in h["acquisition"].values():
                 d = series["data"]
@@ -80,20 +94,22 @@ def corpus(root, n, entries, seen):
                 require(fingerprint not in seen["traces"])
                 seen["traces"].add(fingerprint)
                 moments, count = sweep_stats(raw, rate)
-                groups[subject].append(moments)
+                groups[key].append(moments)
                 errors, late = calibrate(raw, rate)
-                calibrated[subject].append(errors)
+                calibrated[key].append(errors)
                 late_windows += late
                 windows += count
                 sweeps += 1
                 samples += len(raw)
-    require(len(groups) == RELEASES[n][4])
-    seen["subjects"].update(groups)
+    require(len(identifiers) == RELEASES[n][4])
+    require(len(groups) == (5 if n == "000292" else 21))
+    seen["subjects"].update(identifiers)
     posthoc = np.stack([np.mean(calibrated[key], axis=0) for key in sorted(calibrated)])
     return (np.stack([np.mean(groups[key], axis=0) for key in sorted(groups)]),
             dict(accession=n, version=RELEASES[n][0],
                  exploratoryCalibration=dict(scoredWindows=late_windows, results=summarize(posthoc, True)),
-                 files=len(entries), subjects=len(groups),
+                 files=len(entries), reportedIds=len(identifiers), groups=len(groups),
+                 grouping="recording-date" if n == "000292" else "subject-id",
                  sweeps=sweeps, samples=samples, windows=windows, paddedSweeps=padded, trimmedSamples=trimmed, conversionFactors=sorted(conversions)))
 
 

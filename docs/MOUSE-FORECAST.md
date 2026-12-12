@@ -61,33 +61,37 @@ that fingerprint. Do not execute downloaded model code to validate it.
 * In 000292 the voltage conversion factors include 1e-12 and 0.001.
   Use scale-independent loss without inferring absolute physical voltages.
   Divide squared residuals by the variance of the sweep, average across
-  windows, then sweeps within a subject ID, then IDs, and take the square root.
+  windows, then sweeps within each group, then groups, and take the square root.
   The same normalization applies to the last-value baseline. Sweep scale sets
   loss weights only. Neither model parameters nor normalization statistics are
   fitted to the test groups for the original external evaluation.
-* Leave one reported ID out at a time, keeping all that ID's files together.
-  The 4,029,685 overlapping windows are correlated. A recording identifier
-  may not identify a unique animal. Reported IDs are the unit of evaluation.
-  For the separate study, percentile intervals resample 11 IDs in paired draws
+* Leave one group out at a time, keeping all its files together.
+  The 4,029,685 overlapping windows are correlated. Use the 21 reported IDs in 001544.
+  [Howard et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC9664072/) report
+  11 cortical cells from five mice. The 11 NWB IDs in 000292 identify recordings.
+  Group them by the five distinct local session dates as a proxy. The dates
+  do not establish animal identity. This v2 analysis supersedes the first
+  recording-ID comparison and changes both weighting and validation folds.
+  For the separate study, percentile intervals resample five dates in paired draws
   10,000 times with seed 20261212. Small samples limit precision.
 
 | Evaluation | 0.5 ms reduction in error | 2 ms reduction in error |
 | --- | ---: | ---: |
 | Original, leave one ID out on 001544 | 17.45% | 9.32% |
-| Original, frozen transfer to 000292 | −101.10% | −6.34% |
+| Original, frozen transfer to 000292 | −111.84% | −7.76% |
 | Exploratory first-half calibration on 001544 | −161.34% | −82.28% |
-| Exploratory first-half calibration on 000292 | −292.46% | −181.19% |
-| Exploratory pooled, leave one ID out on both | 4.18% | 8.09% |
+| Exploratory first-half calibration on 000292 | −244.10% | −163.42% |
+| Exploratory pooled, leave one group out on both | 3.33% | 8.35% |
 
 Negative reductions mean higher error than carrying forward the most recent
-sample. Transfer intervals were [−167.95%, −40.09%] and [−21.02%, 3.66%].
+sample. Transfer intervals were [−219.36%, −26.46%] and [−33.73%, 6.47%].
 The follow-up calibration fit a separate model on the first half of each sweep
 and scored only its second half, with no windows crossing the boundary. Its
 baseline and scoring interval differ from the original experiment.
 
 The pooled analysis followed inspection of the transfer failure. It used both
-studies for development. The packaged pooled coefficients fit all 32 reported
-IDs. Its cross-validation metrics come from separate held-out folds. A new,
+studies for development. The packaged pooled coefficients fit all 26
+groups. Its cross-validation metrics come from separate held-out folds. A new,
 independently sourced third study with verified animal linkage is needed to
 assess generalization. Keep the last-value baseline and the original negative
 results in any comparison. No clinical inference or automatic promotion.

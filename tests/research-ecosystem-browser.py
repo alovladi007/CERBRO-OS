@@ -47,7 +47,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.wait_for_function("workspace.project.runs.some(r=>r.tool==='mouse-forecast-replay' && r.fullResultSha256.length===64)")
         with page.expect_download() as d:page.locator("#mouse-download").click()
         evidence=json.loads(Path(d.value.path()).read_text())
-        assert evidence["report"]["external"]["subjects"] == 11
+        assert evidence["report"]["external"]["reportedIds"] == 11
+        assert evidence["report"]["external"]["groups"] == 5
         assert len(evidence["report"]["exploratoryPooled"]["weights"][0]) == 39
         for lab in ["signal-reliability","multimodal","digital-twin","foundation","bci","epilepsy","sleep","pediatric","critical-care","degeneration","stroke","oncology"]:
             go("research-labs/"+lab)

@@ -14,7 +14,7 @@ function scores(sets) {
 function source(study) {
   const doi = '10.48324/dandi.'+study.accession+'/'+study.version;
   return '<a href="https://doi.org/'+esc(doi)+'" target="_blank" rel="noopener noreferrer">DANDI '+
-    esc(study.accession)+'</a> · '+study.files+' files · '+study.sweeps+' sweeps · '+study.subjects+' subject IDs';
+    esc(study.accession)+'</a> · '+study.files+' files · '+study.sweeps+' sweeps · '+study.reportedIds+' subject IDs';
 }
 export function renderMouse(main) {
   main.innerHTML = pageHead('Neural Signal Reliability Lab','Mouse waveform forecasting',
@@ -25,13 +25,13 @@ export function renderMouse(main) {
       <div class="eyebrow">Measured data · CC0 · 2 studies</div>
       <h2>Can the model transfer between studies?</h2>
       <p>The first model learned from the ventral pallidum study. The cortical study stayed separate until evaluation. The later pooled model used both studies and needs an independent test.</p>
-      ${scores([['Original · held-out groups',dev.results,dev.subjects],['Original · separate study',ext.results,ext.subjects],['Pooled · held-out groups',pooled.results,dev.subjects+ext.subjects]])}
-      <p class="small muted">Lower normalized root mean square error is better. Negative reductions mean the model did worse. Each held-out group includes all sweeps with the same subject ID. IDs may represent recordings from the same animal.</p>
+      ${scores([['Original · held-out groups',dev.results,dev.groups],['Original · separate study',ext.results,ext.groups],['Pooled · held-out groups',pooled.results,dev.groups+ext.groups]])}
+      <p class="small muted">Lower normalized root mean square error is better. Negative reductions mean the model did worse. We held out 21 subject IDs in the first study and five recording dates in the second. The 11 cortical recordings came from five mice. Dates are a proxy for animal identity.</p>
       <details><summary>Study breakdown, uncertainty and calibration</summary>
         <p>${source(dev)}</p><p>${source(ext)}</p>
-        <p>For the original model, the paired 95% bootstrap intervals for error reduction on the separate study were ${ext.results.map(r=>r.pairedBootstrap95Pct.map(x=>x.toFixed(1)+'%').join(' to ')+' at '+r.leadMs+' ms').join(' and ')}. Resampling used the 11 reported IDs.</p>
+        <p>For the original model, the paired 95% bootstrap intervals for error reduction on the separate study were ${ext.results.map(r=>r.pairedBootstrap95Pct.map(x=>x.toFixed(1)+'%').join(' to ')+' at '+r.leadMs+' ms').join(' and ')}. Resampling used five recording dates. These intervals are imprecise.</p>
         <p>Exploratory comparisons below show the pooled model by study, followed by a separate model fitted to the first half of each sweep and scored only on the second half. Calibration performed worse than the last value.</p>
-        ${scores([['Pooled · 001544',pooled.byStudy['001544'],dev.subjects],['Pooled · 000292',pooled.byStudy['000292'],ext.subjects],['Calibration · 001544',dev.exploratoryCalibration.results,dev.subjects],['Calibration · 000292',ext.exploratoryCalibration.results,ext.subjects]])}
+        ${scores([['Pooled · 001544',pooled.byStudy['001544'],dev.groups],['Pooled · 000292',pooled.byStudy['000292'],ext.groups],['Calibration · 001544',dev.exploratoryCalibration.results,dev.groups],['Calibration · 000292',ext.exploratoryCalibration.results,ext.groups]])}
         <p>We normalized each sweep’s squared error by its variance because voltage scaling metadata varied. No physical voltage or clinical interpretation is supported.</p>
       </details>
       <div class="actions"><button class="btn" id="mouse-download">Export model and evidence</button></div>

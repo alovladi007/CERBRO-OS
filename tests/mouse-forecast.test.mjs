@@ -10,6 +10,8 @@ test('model artifact is bound to public manifest and contains both outcomes', ()
   const raw = readFileSync(new URL('../web/lib/mouse-model.mjs',import.meta.url),'utf8');
   assert.equal(digest(raw.split('export const report = ')[1].trim().slice(0,-1)),reportSha256);
   assert.equal(digest(readFileSync(new URL('../scripts/dandi-mouse.lock.json',import.meta.url))),report.manifestSha256);
+  assert.equal(report.external.groups,5);
+  assert.equal(report.external.grouping,"recording-date");
   assert.equal(report.external.sweeps+report.development.sweeps,905);
   assert.ok(report.external.results.every(x=>x.reductionPct<0));
   assert.ok(report.exploratoryPooled.results.every(x=>x.reductionPct>0));
@@ -17,7 +19,7 @@ test('model artifact is bound to public manifest and contains both outcomes', ()
 test('JS matches reference Python dot products and preserves constant levels', () => {
   const x = Array.from({length:40},(_,i)=>(i*7)%13-6);
   for(const [variant,expected] of [['original',[-26.132413291160926,-15.730101177457325]],
-    ['pooled',[-9.804643652034274,-5.231366376986343]]]) {
+    ['pooled',[-11.604682685975721,-6.148748216479347]]]) {
     report.leads.forEach((lead,i)=>{
       assert.ok(Math.abs(forecast(x,variant,lead)-expected[i])<1e-10);
       assert.equal(forecast(Array(40).fill(-0.3),variant,lead),-0.3);

@@ -40,6 +40,13 @@ class StudyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             d.data_root(d.ROOT / "web")
 
+    def test_cortical_ids_from_same_day_stay_together(self):
+        a = m.group_key("000292", "a", "2020-02-10T11:00:00-05:00")
+        b = m.group_key("000292", "b", "2020-02-10T19:00:00-05:00")
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, m.group_key("000292", "c", "2020-02-11T11:00:00-05:00"))
+        self.assertEqual(m.group_key("001544", "d", None), "d")
+
     def test_padding(self):
         np.testing.assert_array_equal(m.trim_padding(np.array([1.,2.,np.nan])), [1.,2.])
         for x in [[1.,np.nan,2.],[np.nan],[1.,np.inf]]:
