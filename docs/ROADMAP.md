@@ -141,3 +141,11 @@ When these services are added, give them ports in the 4700 block (for example AP
 - Merging to `main` only on the owner's explicit approval.
 - Policy lives in one place: `web/app/js/policy.mjs`. Regenerate host configs with `npm run gen:hosts`.
 - Never add OpenAI/ChatGPT endpoints, SDKs or embeds.
+
+## OpenNeuro-first neuroscience program (owner-approved direction)
+
+See [RESEARCH-ECOSYSTEM.md](RESEARCH-ECOSYSTEM.md) for 12 research tracks, the public
+snapshot metadata inventory, complete repository discovery catalog and separately
+governed commercial/noncommercial AWS architecture. This is a staged pilot; no
+restricted research access or AWS resources are provisioned. PostgreSQL remains
+gated on stability and real infrastructure verification.

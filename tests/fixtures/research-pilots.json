@@ -1,0 +1,233 @@
+[
+  {
+    "signal-reliability": {
+      "rmse": 0.0,
+      "peakAbsoluteResidual": 0,
+      "artifactSamples": 0
+    },
+    "multimodal": {
+      "pearsonR": 1.0,
+      "pairedObservations": 6
+    },
+    "digital-twin": {
+      "slope": 2,
+      "intercept": 1,
+      "heldoutRMSE": 0.0,
+      "heldoutN": 3
+    },
+    "foundation": {
+      "meanBaselineRMSE": 5.737304826019502,
+      "interpolationRMSE": 0,
+      "maskedValues": 3
+    },
+    "bci": {
+      "tp": 3,
+      "tn": 3,
+      "fp": 0,
+      "fn": 0,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "balancedAccuracy": 1.0
+    },
+    "epilepsy": {
+      "tp": 3,
+      "tn": 5,
+      "fp": 0,
+      "fn": 0,
+      "sensitivity": 1.0,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "balancedAccuracy": 1.0
+    },
+    "sleep": {
+      "accuracy": 1.0,
+      "kappa": 1.0,
+      "epochs": 8
+    },
+    "pediatric": {
+      "slope": 2.0,
+      "youngerRMSE": 0.0,
+      "olderRMSE": 0.0
+    },
+    "critical-care": {
+      "lowAmplitudeFraction": 0.375,
+      "epochs": 8,
+      "threshold": 0.25
+    },
+    "degeneration": {
+      "meanSlope": -1.3333333333333333,
+      "individualSlopes": [
+        -1,
+        -2,
+        -1.0
+      ],
+      "subjects": 3
+    },
+    "stroke": {
+      "auc": 1.0,
+      "positiveExamples": 3,
+      "negativeExamples": 3
+    },
+    "oncology": {
+      "dice": 1.0,
+      "jaccard": 1.0,
+      "intersection": 4,
+      "union": 4
+    }
+  },
+  {
+    "signal-reliability": {
+      "rmse": 0.5,
+      "peakAbsoluteResidual": 1,
+      "artifactSamples": 2
+    },
+    "multimodal": {
+      "pearsonR": 0.9683296637314885,
+      "pairedObservations": 6
+    },
+    "digital-twin": {
+      "slope": 2,
+      "intercept": 1,
+      "heldoutRMSE": 0.816496580927726,
+      "heldoutN": 3
+    },
+    "foundation": {
+      "meanBaselineRMSE": 5.737304826019502,
+      "interpolationRMSE": 1,
+      "maskedValues": 3
+    },
+    "bci": {
+      "tp": 2,
+      "tn": 3,
+      "fp": 0,
+      "fn": 1,
+      "sensitivity": 0.6666666666666666,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "balancedAccuracy": 0.8333333333333333
+    },
+    "epilepsy": {
+      "tp": 3,
+      "tn": 4,
+      "fp": 1,
+      "fn": 0,
+      "sensitivity": 1.0,
+      "specificity": 0.8,
+      "precision": 0.75,
+      "balancedAccuracy": 0.9
+    },
+    "sleep": {
+      "accuracy": 0.875,
+      "kappa": 0.8260869565217391,
+      "epochs": 8
+    },
+    "pediatric": {
+      "slope": 2.085714285714286,
+      "youngerRMSE": 0.9561828874675146,
+      "olderRMSE": 0.9561828874675158
+    },
+    "critical-care": {
+      "lowAmplitudeFraction": 0.625,
+      "epochs": 8,
+      "threshold": 0.25
+    },
+    "degeneration": {
+      "meanSlope": -1.5,
+      "individualSlopes": [
+        -1,
+        -2,
+        -1.5
+      ],
+      "subjects": 3
+    },
+    "stroke": {
+      "auc": 0.8888888888888888,
+      "positiveExamples": 3,
+      "negativeExamples": 3
+    },
+    "oncology": {
+      "dice": 0.75,
+      "jaccard": 0.6,
+      "intersection": 3,
+      "union": 5
+    }
+  },
+  {
+    "signal-reliability": {
+      "rmse": 1.0,
+      "peakAbsoluteResidual": 2,
+      "artifactSamples": 2
+    },
+    "multimodal": {
+      "pearsonR": 0.9022436386781062,
+      "pairedObservations": 6
+    },
+    "digital-twin": {
+      "slope": 2,
+      "intercept": 1,
+      "heldoutRMSE": 1.632993161855452,
+      "heldoutN": 3
+    },
+    "foundation": {
+      "meanBaselineRMSE": 5.737304826019502,
+      "interpolationRMSE": 2,
+      "maskedValues": 3
+    },
+    "bci": {
+      "tp": 1,
+      "tn": 3,
+      "fp": 0,
+      "fn": 2,
+      "sensitivity": 0.3333333333333333,
+      "specificity": 1.0,
+      "precision": 1.0,
+      "balancedAccuracy": 0.6666666666666666
+    },
+    "epilepsy": {
+      "tp": 1,
+      "tn": 1,
+      "fp": 4,
+      "fn": 2,
+      "sensitivity": 0.3333333333333333,
+      "specificity": 0.2,
+      "precision": 0.2,
+      "balancedAccuracy": 0.26666666666666666
+    },
+    "sleep": {
+      "accuracy": 0.75,
+      "kappa": 0.6444444444444445,
+      "epochs": 8
+    },
+    "pediatric": {
+      "slope": 2.1714285714285713,
+      "youngerRMSE": 1.9123657749350293,
+      "olderRMSE": 1.9123657749350307
+    },
+    "critical-care": {
+      "lowAmplitudeFraction": 0.625,
+      "epochs": 8,
+      "threshold": 0.25
+    },
+    "degeneration": {
+      "meanSlope": -1.6666666666666667,
+      "individualSlopes": [
+        -1,
+        -2,
+        -2.0
+      ],
+      "subjects": 3
+    },
+    "stroke": {
+      "auc": 0.3888888888888889,
+      "positiveExamples": 3,
+      "negativeExamples": 3
+    },
+    "oncology": {
+      "dice": 0.5,
+      "jaccard": 0.3333333333333333,
+      "intersection": 2,
+      "union": 6
+    }
+  }
+]

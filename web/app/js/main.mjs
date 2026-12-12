@@ -14,6 +14,7 @@ export const ROUTES = [
   { id: 'journal-club', label: 'Journal club', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).journal }) },
   { id: 'benefit-intervals', label: 'Net-benefit intervals', icon: 'chart', group: 'Analyze', load: async () => ({ render: (await import('./views/research-tools.mjs')).ml }) },
   { id: 'genes', label: 'Gene dossier', icon: 'dna', group: 'Evidence', load: () => import('./views/genes.mjs') },
+  { id: 'research-labs', label: 'Research laboratories', icon: 'flask', group: 'Research', load: () => import('./views/research-labs.mjs') },
   { id: 'datasets', label: 'Dataset discovery', icon: 'database', group: 'Evidence', load: () => import('./views/datasets.mjs') },
   { id: 'recording-replay', label: 'Multichannel replay', icon: 'wave', group: 'Engineering', load: () => import('./views/recording-replay.mjs') },
   { id: 'phantom-replay', label: 'Head-phantom replay', icon: 'wave', group: 'Engineering', load: () => import('./views/phantom-replay.mjs') },

@@ -1,0 +1,32 @@
+import { $, $$, esc, pageHead, notice, table, download, logRun } from '../ui.mjs';
+import { store } from '../store.mjs';
+import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/research-labs.mjs';
+import { lineChart } from '../charts.mjs';
+
+export function render(main,{params=[]}={}) {
+  const selected=LABS.find(l=>l.id===params[0]);
+  main.innerHTML=pageHead('Research','Neuroscience laboratories','Twelve research programs with reproducible synthetic experiments and links to the existing scientific tools.')
+    +notice('Synthetic-only pilot. These experiments illustrate methods; they do not represent trained clinical models, authorized clinical datasets, or a provisioned restricted research environment.','warn')
+    +(selected?'<section class="card" id="research-experiment"></section>':'')
+    +`<div class="grid3" style="margin-top:18px">${LABS.map(l=>`<article class="card"><div class="eyebrow">Synthetic experiment</div><h3>${esc(l.name)}</h3><p>${esc(l.description)}</p><p class="small muted">Candidate sources: ${esc(l.sources)} (authorization pending where required)</p><div class="actions"><a class="btn primary" href="#research-labs/${l.id}">Open experiment</a><a class="btn small" href="#${l.route}">Existing tools</a></div></article>`).join('')}</div>`;
+  if(!selected)return;
+  const box=$('#research-experiment',main);
+  box.innerHTML=`<h2>${esc(selected.name)}</h2><p>${esc(selected.experiment)}</p><label class="field">Synthetic challenge<select id="lab-challenge"><option value="0">Reference</option><option value="1">Moderate change</option><option value="2">Stronger change</option></select></label><div class="actions"><button class="btn primary" id="lab-run">Run synthetic experiment</button><button class="btn" id="lab-export" disabled>Export synthetic result</button></div><p id="lab-status" role="status"></p><div id="lab-result"></div>`;
+  let last=null;
+  const run=$('#lab-run',box), exp=$('#lab-export',box), status=$('#lab-status',box), result=$('#lab-result',box), challenge=$('#lab-challenge',box);
+  challenge.onchange=()=>{last=null;exp.disabled=true;result.replaceChildren();status.textContent='Parameters changed; run again.';};
+  run.onclick=async()=>{
+    run.disabled=true;exp.disabled=true;challenge.disabled=true;last=null;status.textContent='Computing…';
+    try {
+      const input={lab:selected.id,challenge:Number(challenge.value),classification:'synthetic'};
+      const data=runResearchPilot(input.lab,input.challenge), record=await logRun('research-pilot-'+input.lab,input,data.metrics,{methodVersion:LAB_METHOD_VERSION,resultData:data});
+      last={...data,provenance:record};
+      result.innerHTML=table(['Metric','Result'],Object.entries(data.metrics).map(([k,v])=>[esc(k),esc(Array.isArray(v)?v.map(x=>x.toFixed(4)).join(', '):v===null?'Not defined':typeof v==='number'?Number(v.toFixed(5)):v)]))
+        +lineChart([{label:'Reference / label',points:data.series.labels.map((x,i)=>[x,data.series.reference[i]])},{label:'Observed / prediction',points:data.series.labels.map((x,i)=>[x,data.series.observed[i]]),c:2}],{title:'Synthetic experiment',xLabel:'Index / time',yLabel:'Synthetic units'});
+      status.textContent=record.persistence==='local'?'Completed; provenance saved locally.':'Completed; provenance not saved durably. Export your result.';
+      exp.disabled=false;
+    }catch(e){status.textContent=e.message;result.replaceChildren();}
+    finally{run.disabled=false;challenge.disabled=false;}
+  };
+  exp.onclick=()=>{if(last)download('cerebro-'+selected.id+'-synthetic.json',JSON.stringify(last,null,2));};
+}

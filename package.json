@@ -21,6 +21,7 @@
     "vendor:onnxruntime": "node scripts/vendor-onnxruntime.mjs",
     "sync:preflight": "node scripts/sync-preflight.mjs",
     "sync:restore": "node scripts/restore-sync.mjs",
-    "sync:alerts": "node scripts/sync-alert-check.mjs"
+    "sync:alerts": "node scripts/sync-alert-check.mjs",
+    "openneuro:inventory": "node scripts/openneuro-inventory.mjs"
   }
 }
