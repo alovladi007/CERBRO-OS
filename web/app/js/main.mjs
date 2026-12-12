@@ -1,6 +1,6 @@
 // Cerebro OS — workspace shell: routing, navigation, projects, theme, command palette.
 import { store } from './store.mjs';
-import { $, $$, esc, icon, toast, modal, closeModal, applyTheme, currentTheme } from './ui.mjs';
+import { $, $$, esc, icon, toast, modal, closeModal, applyTheme, currentTheme, download } from './ui.mjs';
 
 export const ROUTES = [
   { id: 'overview', label: 'Overview', icon: 'home', group: 'Workspace', load: () => import('./views/overview.mjs') },
@@ -132,7 +132,19 @@ document.addEventListener('keydown', e => {
 window.addEventListener('hashchange', render);
 store.subscribe(() => renderNav());
 themeIcon();
-const { migrated } = await store.load();
+const { migrated, recovery } = await store.load();
+if (recovery) {
+  const banner = document.createElement('div');
+  banner.setAttribute('role', 'alert');
+  banner.className = 'notice warn';
+  banner.textContent = 'Stored workspace could not be read. Original data is preserved; changes in this session will not be saved. Export the original before attempting recovery. ';
+  const button = document.createElement('button');
+  button.className = 'btn';
+  button.textContent = 'Export original workspace';
+  button.onclick = () => download('cerebro-recovery.json', store.exportRecovery());
+  banner.append(button);
+  document.body.prepend(banner);
+}
 if (migrated) toast('Your AXON v0.1 workspace was imported into Cerebro OS.', 'good');
 const { setNcbiKey } = await import('./sources.mjs');
 setNcbiKey(store.state.settings.ncbiKey);
