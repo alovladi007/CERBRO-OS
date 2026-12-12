@@ -1,0 +1,53 @@
+"""Exercise the new browser flows with no network data or credentials."""
+from playwright.sync_api import sync_playwright
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from functools import partial
+from threading import Thread
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import os, json
+with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    folder=Path(tmp); web=Path(__file__).resolve().parents[1]/"web"
+    (folder/"app").symlink_to(web/"app",target_is_directory=True)
+    (folder/"lib").symlink_to(web/"lib",target_is_directory=True)
+    (folder/"test.html").write_text("""<main></main><div id="toasts"></div><script type="module">
+    import {store} from './app/js/store.mjs';
+    await store.load();window.workspace=store;
+    const [route,...params]=location.hash.slice(1).split('/');
+    const mod=await import('./app/js/views/'+route+'.mjs');
+    mod.render(document.querySelector('main'),{params});
+    </script>""")
+    server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=folder))
+    Thread(target=server.serve_forever,daemon=True).start()
+    b=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN"),args=["--no-sandbox"])
+    try:
+        page=b.new_page(accept_downloads=True)
+        base=f"http://127.0.0.1:{server.server_port}/test.html"
+        def go(route):
+            page.goto("about:blank");page.goto(base+"#"+route)
+            page.wait_for_function("!!window.workspace && document.querySelector('main').childElementCount>0")
+        go("datasets")
+        assert page.get_by_text("Brain Data Science Platform",exact=True).count()==1
+        page.locator("#on-accession").fill("ds000001");page.locator("#on-version").fill("1.0.0")
+        page.get_by_text("Prepare review candidate",exact=True).click()
+        page.get_by_text("Review required.",exact=True).wait_for()
+        with page.expect_download() as d:page.get_by_text("Export review candidate",exact=True).click()
+        manifest=json.loads(Path(d.value.path()).read_text())
+        assert manifest["status"]=="review-required" and manifest["sourceUrl"].endswith("/versions/1.0.0")
+        page.locator("#on-version").fill("draft")
+        page.get_by_text("Prepare review candidate",exact=True).click()
+        assert page.locator("#on-export").is_disabled()
+        go("research-labs")
+        assert page.get_by_text("Open experiment",exact=True).count()==12
+        for lab in ["signal-reliability","multimodal","digital-twin","foundation","bci","epilepsy","sleep","pediatric","critical-care","degeneration","stroke","oncology"]:
+            go("research-labs/"+lab)
+            page.locator("#lab-challenge").select_option("2")
+            page.get_by_text("Run synthetic experiment",exact=True).click()
+            page.wait_for_function("(id)=>!!window.workspace && workspace.project.runs.some(r=>r.tool==='research-pilot-'+id && r.fullResultSha256.length===64) && !workspace.dirty",arg=lab)
+            assert page.locator("#lab-result table tr").count()>1
+            with page.expect_download() as d:page.get_by_text("Export synthetic result",exact=True).click()
+            data=json.loads(Path(d.value.path()).read_text())
+            assert data["classification"]=="synthetic" and data["lab"]==lab and data["challenge"]==2
+    finally:
+        b.close();server.shutdown()
+print("Research ecosystem browser checks passed")
