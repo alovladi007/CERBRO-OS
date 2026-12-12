@@ -39,7 +39,7 @@ npm run check:hosts        # verify generated configs match policy.mjs
 npm run refresh:openai     # update OpenAI crawler IP ranges
 ```
 
-The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), with product tracks in [`docs/TOOLS.md`](docs/TOOLS.md), [`docs/ONCOLOGY.md`](docs/ONCOLOGY.md) (cancer research and data analysis) and [`docs/ML.md`](docs/ML.md) (machine learning). Ports are listed in [`docs/PORTS.md`](docs/PORTS.md); they avoid every port reserved by the other local platforms, and a test enforces this.
+The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), the audit and enterprise plan in [`docs/ENTERPRISE.md`](docs/ENTERPRISE.md), with product tracks in [`docs/TOOLS.md`](docs/TOOLS.md), [`docs/ONCOLOGY.md`](docs/ONCOLOGY.md) (cancer research and data analysis) and [`docs/ML.md`](docs/ML.md) (machine learning). Ports are listed in [`docs/PORTS.md`](docs/PORTS.md); they avoid every port reserved by the other local platforms, and a test enforces this.
 
 - `/` is the commercial landing page, with `/privacy.html`, `/terms.html` and `/security.html`.
 - `/app/` is the research workspace.
@@ -78,7 +78,7 @@ To try an engineering workflow **without equipment**, open **Twin registry**, re
 | **Meta-analysis** | Fixed and random effects (DL, Paule–Mandel, REML), Hartung–Knapp, prediction intervals, forest and funnel plots, Egger's test, leave-one-out, cumulative analysis, ratio back-transform, and effect-size converters (means → g; 2×2 → log OR, log RR or RD). |
 | **Power** | Exact noncentral-t power (two-sample, paired, one-sample, unequal allocation), proportions, correlation, time-to-event (Schoenfeld), power curves and minimum detectable effect. |
 | **Protocols** | RCT (SPIRIT-style), observational (STROBE-style), systematic review (PRISMA-P-style) and generic templates. Tracks completeness and versions. Linked analysis runs and included records travel with the protocol. Export to Markdown or print to PDF. |
-| **Provenance** | Every run records the method version, timestamp, inputs and a **SHA-256 input fingerprint**, and can be exported as JSON. |
+| **Provenance** | Supported logged runs record the method version, timestamp, inputs and a **SHA-256 input fingerprint**, and can be exported as JSON. |
 | **Workspace** | Multiple projects, IndexedDB storage (localStorage fallback), backup and restore, a command palette (⌘/Ctrl-K), light and dark themes, and an installable offline PWA. |
 
 ## OpenAI / ChatGPT restraint

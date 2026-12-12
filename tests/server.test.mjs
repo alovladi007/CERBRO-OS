@@ -57,7 +57,7 @@ describe('server', () => {
   before(async () => {
     root = makeFixture();
     srv = await start({ webRoot: root });
-    proxied = await start({ webRoot: root, trustProxy: true });
+    proxied = await start({ webRoot: root, trustProxy: true, trustedProxyCidrs: ['127.0.0.1/32', '10.0.0.1/32'] });
   });
   after(async () => {
     await srv.server.drain();
@@ -133,7 +133,10 @@ describe('server', () => {
     const ip = cidr.split('/')[0].replace(/\.0$/, '.7');
     const r = await request(proxied.port, '/', { headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` } });
     assert.equal(r.status, 403);
-    assert.equal((await request(proxied.port, '/', { headers: { 'cf-connecting-ip': ip } })).status, 403);
+    assert.equal((await request(proxied.port, '/', { headers: { 'cf-connecting-ip': ip } })).status, 200);
+    assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': `8.8.8.8, ${ip}, 10.0.0.1` } })).status, 403);
+    assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': `${ip}, 8.8.8.8` } })).status, 200);
+    assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': 'garbage' } })).status, 400);
     assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': '8.8.8.8' } })).status, 200);
     // Without TRUST_PROXY, X-Forwarded-For is ignored (cannot be spoofed to bypass or to frame others).
     assert.equal((await request(srv.port, '/', { headers: { 'x-forwarded-for': ip } })).status, 200);

@@ -1,0 +1,21 @@
+name: AWS template validation
+on:
+  pull_request:
+    paths: ['deploy/aws/**', '.github/workflows/aws-template.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.12.2"
+          terraform_wrapper: false
+      # Static validation only: no AWS credentials, no state backend, no plan or apply.
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate -no-color

@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   bench:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 cannot install Chromium on.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,3 +21,7 @@ jobs:
       - run: pip install playwright==1.56.0
       - run: python -m playwright install --with-deps chromium
       - run: python tests/twin-browser.py
+      - run: python tests/workspace-browser.py
+      - run: python tests/research-tools-browser.py
+      - run: python tests/provenance-browser.py
+      - run: python tests/research-ecosystem-browser.py

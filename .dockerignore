@@ -1,4 +1,4 @@
-# Keep the build context minimal: the image only needs package.json, server/ and web/.
+# Keep the build context minimal: the image includes only runtime files and the three sync operator scripts.
 .git
 .github
 .gitignore
@@ -7,7 +7,10 @@ npm-debug.log*
 tests
 docs
 deploy
-scripts
+scripts/*
+!scripts/sync-preflight.mjs
+!scripts/restore-sync.mjs
+!scripts/sync-alert-check.mjs
 netlify
 netlify.toml
 vercel.json

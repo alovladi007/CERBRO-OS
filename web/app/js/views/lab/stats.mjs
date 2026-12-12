@@ -70,7 +70,7 @@ async function run() {
         html = result(`${esc(d.headers[a])} vs ${esc(d.headers[b])}`, [metric('Pearson r', fmt(pr.r), pr.ci ? `95% CI ${fmt(pr.ci[0], 2)} to ${fmt(pr.ci[1], 2)}` : ''), metric('p (Pearson)', fmtP(pr.p), `n = ${pr.n}`), metric('Spearman ρ', fmt(sp.r), `p = ${fmtP(sp.p)}`)], scatterChart(x.map((v, i) => [v, y[i]]), { xLabel: d.headers[a], yLabel: d.headers[b], fit: { a: fit.coef[0].estimate, b: fit.coef[1].estimate } }), 'Pearson CI uses the Fisher z transformation. Spearman is robust to monotone non-linearity and outliers. Correlation does not imply causation.');
       }
     }
-    const runRec = await logRun(tool, input, res);
+    const runRec = await logRun(tool, tool === 'multiplicity-adjustment' || !lab.data ? input : {options:input,headers:lab.data.headers,rows:lab.data.rows}, res, {fingerprintOnly:tool !== 'multiplicity-adjustment' && !!lab.data,summary:input,methodVersion:tool+'-v1'});
     out.innerHTML = html + `<div class="actions"><button class="btn small" id="dl-run">${icon('download', 14)} Export run (JSON)</button><span class="muted small mono">sha256 ${runRec.inputSha256.slice(0, 16)}…</span></div>`;
     $('#dl-run').onclick = () => download(`cerebro-${tool}.json`, JSON.stringify(runRec, null, 2));
   } catch (e) { err.textContent = e.message; out.innerHTML = ''; }

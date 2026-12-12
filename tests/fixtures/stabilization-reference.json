@@ -1,0 +1,107 @@
+{
+  "versions": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "sklearn": "1.8.0"
+  },
+  "calibration": {
+    "input": {
+      "device": "synthetic",
+      "firmware": "1",
+      "channel": "A",
+      "unit": "uV",
+      "tolerance": 0.5,
+      "calibration": {
+        "session": "A",
+        "pairs": [
+          [
+            -4.0,
+            -7.3
+          ],
+          [
+            -2.0,
+            -3.2
+          ],
+          [
+            0.0,
+            0.8
+          ],
+          [
+            3.0,
+            7.0
+          ],
+          [
+            6.0,
+            13.4
+          ]
+        ]
+      },
+      "validation": {
+        "session": "B",
+        "pairs": [
+          [
+            -3.0,
+            -5.4
+          ],
+          [
+            1.0,
+            2.9
+          ],
+          [
+            4.0,
+            9.1
+          ]
+        ]
+      }
+    },
+    "gain": 2.0661392405063292,
+    "offset": 0.9003164556962027,
+    "rms": 0.07959956430272892,
+    "peak": 0.10189873417721529
+  },
+  "agreement": {
+    "records": [
+      {
+        "first": "include",
+        "second": "include"
+      },
+      {
+        "first": "include",
+        "second": "exclude"
+      },
+      {
+        "first": "exclude",
+        "second": "exclude"
+      },
+      {
+        "first": "exclude",
+        "second": "include"
+      },
+      {
+        "first": "include",
+        "second": "include"
+      },
+      {
+        "first": "include",
+        "second": "include"
+      },
+      {
+        "first": "exclude",
+        "second": "exclude"
+      },
+      {
+        "first": "exclude",
+        "second": "exclude"
+      },
+      {
+        "first": "include",
+        "second": "exclude"
+      },
+      {
+        "first": "exclude",
+        "second": "exclude"
+      }
+    ],
+    "kappa": 0.4
+  }
+}

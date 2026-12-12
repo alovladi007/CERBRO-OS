@@ -36,7 +36,7 @@ async function run() {
     const studies = d.rows.map(r => ({ name: r[0], effect: Number(r[1]), se: Number(r[2]) }));
     const opt = { model: ui.model, tau2Method: ui.tau, hksj: ui.model === 'random' && ui.hksj }, r = metaAnalyze(studies, opt), exp = ui.scale === 'log';
     const egger = studies.length >= 3 ? eggerTest(studies) : null, loo = leaveOneOut(studies, opt), cum = cumulative(studies, opt), tr = v => exp ? Math.exp(v) : v;
-    const runRec = await logRun('meta-analysis', { studies, ...opt, scale: ui.scale }, { ...r, egger });
+    const runRec = await logRun('meta-analysis', { studies, ...opt, scale: ui.scale }, { ...r, egger },{methodVersion:'meta-analysis-v1',resultData:{...r,egger,leaveOneOut:loo,cumulative:cum}});
     out.innerHTML = `<div class="eyebrow">Pooled effect · ${esc(r.model)}${exp ? ' · back-transformed ratio' : ''}</div>
       <div class="result-big">${fmt(tr(r.estimate))} <small>95% CI ${fmt(tr(r.lower))} to ${fmt(tr(r.upper))}</small></div>
       <div class="metrics">${metric('p (pooled)', fmtP(r.p), r.ciMethod)}${metric('I²', `${fmt(r.i2, 1)}%`, `H² ${fmt(r.h2, 2)}`)}${metric('τ²', fmt(r.tau2, 4), `τ ${fmt(r.tau, 3)}`)}${metric('Cochran Q', `${fmt(r.q, 2)} (df ${r.qDf})`, `p = ${fmtP(r.qP)}`)}${r.prediction ? metric('95% prediction interval', `${fmt(tr(r.prediction[0]), 2)} to ${fmt(tr(r.prediction[1]), 2)}`) : ''}${egger ? metric("Egger's intercept", fmt(egger.intercept, 2), `p = ${fmtP(egger.p)}${studies.length < 10 ? ' · fewer than 10 studies' : ''}`) : ''}</div>
@@ -62,8 +62,22 @@ export function render(body) {
       <section class="card"><div id="meta-out"></div></section></div>`;
   $('#run-meta').onclick = run;
   const append = row => { const ta = $('#meta-data'); ta.value = ta.value.trimEnd() + '\n' + row; toast('Row appended.'); };
-  $('#conv-smd').onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const g = smd(+f.m1, +f.s1, +f.n1, +f.m2, +f.s2, +f.n2); append(`${f.label.replace(/,/g, ' ')},${g.g.toFixed(4)},${g.se.toFixed(4)}`); };
-  $('#conv-2x2').onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { const r = twoByTwo(+f.a, +f.b, +f.c, +f.d, f.measure); append(`${f.label.replace(/,/g, ' ')},${r.effect.toFixed(4)},${r.se.toFixed(4)}`); } catch (x) { toast(x.message, 'error'); } };
+  $('#conv-smd').onsubmit = async e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    try {
+      const input = {m1:+f.m1,s1:+f.s1,n1:+f.n1,m2:+f.m2,s2:+f.s2,n2:+f.n2}, g = smd(input.m1,input.s1,input.n1,input.m2,input.s2,input.n2);
+      const row = `${f.label.replace(/,/g, ' ')},${g.g.toFixed(4)},${g.se.toFixed(4)}`;
+      append(row); await logRun('meta-hedges-g',input,{...g,appendedEffect:+g.g.toFixed(4),appendedSE:+g.se.toFixed(4)},{methodVersion:'hedges-g-conversion-v1'});
+    } catch (x) { toast(x.message,'error'); }
+  };
+  $('#conv-2x2').onsubmit = async e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+    try {
+      const input = {a:+f.a,b:+f.b,c:+f.c,d:+f.d,measure:f.measure}, r = twoByTwo(input.a,input.b,input.c,input.d,input.measure);
+      append(`${f.label.replace(/,/g, ' ')},${r.effect.toFixed(4)},${r.se.toFixed(4)}`);
+      await logRun('meta-two-by-two',input,{...r,appendedEffect:+r.effect.toFixed(4),appendedSE:+r.se.toFixed(4)},{methodVersion:'two-by-two-conversion-v1'});
+    } catch (x) { toast(x.message, 'error'); }
+  };
   $$('details summary', body).forEach(s => s.style.cursor = 'pointer');
   run();
 }

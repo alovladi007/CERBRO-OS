@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-27_
 
-Related plans: **`docs/TOOLS.md`** (tools for physicians, researchers and scientists), **`docs/ONCOLOGY.md`** (cancer research and data-analysis track) and **`docs/ML.md`** (machine learning).
+Audit and enterprise build plan (2026-12-04): **`docs/ENTERPRISE.md`**. Related plans: **`docs/TOOLS.md`** (tools for physicians, researchers and scientists), **`docs/ONCOLOGY.md`** (cancer research and data-analysis track) and **`docs/ML.md`** (machine learning).
 
 ## 1. What Cerebro OS is
 
@@ -15,7 +15,7 @@ A local-first research workspace for neuroscience and neurology. It covers the p
 | Data | Versioned open datasets from OpenNeuro and DANDI | Browsing repository websites |
 | Analysis | Statistics, regression, survival, EEG signal, meta-analysis, power | A stats package or scripts |
 | Protocol | SPIRIT-, STROBE- and PRISMA-P-style templates | Word documents |
-| Reproducibility | Method version, inputs and SHA-256 input fingerprint for every run | Usually nothing |
+| Reproducibility | Versioned SHA-256 fingerprints for instrumented analysis runs | Usually nothing |
 
 Research use only. Not a medical device. No patient data.
 
@@ -141,3 +141,11 @@ When these services are added, give them ports in the 4700 block (for example AP
 - Merging to `main` only on the owner's explicit approval.
 - Policy lives in one place: `web/app/js/policy.mjs`. Regenerate host configs with `npm run gen:hosts`.
 - Never add OpenAI/ChatGPT endpoints, SDKs or embeds.
+
+## OpenNeuro-first neuroscience program (owner-approved direction)
+
+See [RESEARCH-ECOSYSTEM.md](RESEARCH-ECOSYSTEM.md) for 12 research tracks, the public
+snapshot metadata inventory, complete repository discovery catalog and separately
+governed commercial/noncommercial AWS architecture. This is a staged pilot; no
+restricted research access or AWS resources are provisioned. PostgreSQL remains
+gated on stability and real infrastructure verification.
