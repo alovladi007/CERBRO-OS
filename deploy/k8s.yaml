@@ -1,8 +1,8 @@
 # Cerebro OS — Kubernetes deployment (stateless; scale horizontally with the HPA).
 #   docker build -t registry.example/cerebro-os:1.0.0 . && docker push registry.example/cerebro-os:1.0.0
 #   kubectl apply -f deploy/k8s.yaml
-# Put an Ingress / cloud LB in front of the Service and keep TRUST_PROXY=1 so the OpenAI IP-range
-# check sees the real client address (X-Forwarded-For / CF-Connecting-IP).
+# Configure an ingress with sanitized X-Forwarded-For and explicit TRUSTED_PROXY_CIDRS.
+# Proxy trust is disabled until the operator supplies the actual ingress network.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -43,7 +43,7 @@ spec:
             - { name: PORT, value: "4700" }
             - { name: HOST, value: "0.0.0.0" }      # listen on the pod network
             - { name: WORKERS, value: "1" }        # one process per pod; scale with replicas/HPA
-            - { name: TRUST_PROXY, value: "1" }
+            - { name: TRUST_PROXY, value: "0" }
             - { name: REFRESH_OPENAI_RANGES, value: "1" }
             - { name: RATE_LIMIT, value: "300" }
             - { name: LOG, value: "1" }

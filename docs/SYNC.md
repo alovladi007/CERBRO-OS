@@ -86,7 +86,7 @@ password recovery, password rotation, MFA, team sharing or OIDC integration yet.
 Passwords use salted scrypt (`N=32768, r=8, p=3`, 64-byte output), one of the profiles in the
 [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 Authentication is limited to five attempts per minute per source IP and two concurrent derivations.
-Existing server request limits also apply. Configure `TRUST_PROXY` only for a trusted proxy.
+Existing server request limits also apply. Configure `TRUST_PROXY=1` only with explicit `TRUSTED_PROXY_CIDRS` and a controlled ingress that sanitizes forwarding headers (see DEPLOYMENT.md).
 Sessions are random 256-bit tokens, stored as SHA-256 digests and expired after seven days, with
 at most 20 sessions per user. HTTPS uses a `__Host-` cookie with Secure, HttpOnly and SameSite=Strict.
 Every mutation checks a fixed Origin and a session CSRF token; registration/login also check Origin.

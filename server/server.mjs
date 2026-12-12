@@ -21,6 +21,7 @@ import {
   securityHeaders, CONNECT_ALLOWLIST, OPENAI_DENY_HOSTS, OPENAI_USER_AGENTS, OPENAI_UA_PATTERN,
 } from '../web/app/js/policy.mjs';
 import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } from './bot-policy.mjs';
+import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
 const gzip = promisify(zlib.gzip);
@@ -65,6 +66,7 @@ function envDefaults(env = process.env) {
   return {
     webRoot: env.WEB_ROOT ? path.resolve(env.WEB_ROOT) : path.resolve(HERE, '../web'),
     trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',
+    trustedProxyCidrs: env.TRUSTED_PROXY_CIDRS || '',
     refreshOpenAIRanges: env.REFRESH_OPENAI_RANGES === '1' || env.REFRESH_OPENAI_RANGES === 'true',
     rateLimit: env.RATE_LIMIT !== undefined && env.RATE_LIMIT !== '' ? Number(env.RATE_LIMIT) : 300,
     log: env.LOG !== '0' && env.LOG !== 'false',
@@ -193,6 +195,7 @@ export function resolveRequestPath(rawPath) {
  */
 export function createServer(options = {}) {
   const opt = { ...envDefaults(), ...options };
+  const resolveProxy = createProxyResolver(opt.trustProxy, opt.trustedProxyCidrs);
   const webRoot = realpathSync(path.resolve(opt.webRoot));
   const sync = createSyncAPI(options.sync === undefined ? syncConfig() : options.sync, {
     webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
@@ -234,18 +237,8 @@ export function createServer(options = {}) {
     refreshTimer.unref();
   }
 
-  function clientIP(req) {
-    if (opt.trustProxy) {
-      const cf = req.headers['cf-connecting-ip'];
-      if (cf) return String(cf).trim();
-      const xff = req.headers['x-forwarded-for'];
-      if (xff) return String(xff).split(',')[0].trim();
-    }
-    return req.socket.remoteAddress ?? '';
-  }
-
   function headersFor(req) {
-    const tls = req.socket.encrypted || (opt.trustProxy && req.headers['x-forwarded-proto'] === 'https');
+    const { tls } = resolveProxy(req);
     return !tls && isLoopbackHost(req.headers.host) ? devHeaders : baseHeaders;
   }
 
@@ -406,7 +399,7 @@ export function createServer(options = {}) {
     const qi = rawUrl.indexOf('?');
     const rawPath = qi >= 0 ? rawUrl.slice(0, qi) : rawUrl;
     const query = qi >= 0 ? rawUrl.slice(qi + 1) : '';
-    const ip = clientIP(req);
+    const { ip, invalid } = resolveProxy(req);
     const ua = req.headers['user-agent'];
 
     res.on('finish', () => {
@@ -415,6 +408,8 @@ export function createServer(options = {}) {
         ms: Number(process.hrtime.bigint() - started) / 1e6, ip, ua: uaClass(ua),
       });
     });
+
+    if (invalid) return sendJSON(req, res, 400, { error: 'Invalid proxy forwarding chain.' });
 
     // 1. OpenAI agents (UA, published IP ranges, ChatGPT referer/origin). robots.txt / ai.txt stay readable.
     if (!POLICY_EXEMPT_PATHS.has(rawPath)) {
