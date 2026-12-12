@@ -10,6 +10,6 @@ export function modelCall(op, payload = {}, transfer = []) {
   const id = ++seq;
   return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage({ id, op, ...payload }, transfer); });
 }
-export const getRegistry = () => fetch('/models/registry.json').then(r => r.json());
+export const getRegistry = () => fetch(new URL('../../models/registry.json', import.meta.url)).then(r => r.json());
 /** Text handed over from another view (e.g. an abstract in Evidence search). */
 export const handoff = { text: null };

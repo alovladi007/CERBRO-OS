@@ -16,6 +16,7 @@ import sqlite3
 import sys
 from contextlib import contextmanager
 from bids_release_gate import validate_review
+from bids_subject_split import SPLIT_SCHEMA, SPLIT_METHOD
 
 SCHEMA_VERSION = "cerebro-research-registry-v1"
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
@@ -44,7 +45,7 @@ def check_report(report, review):
     for field in ("validatorExecutableSha256", "inputContentSetSha256", "resultsSha256"):
         if not isinstance(report.get(field), str) or not HEX64.fullmatch(report[field]):
             raise ValueError("Missing immutable input, validator or results fingerprints")
-    if report.get("method") != "cerbro-bids-descriptive-v1" or not isinstance(report.get("inputFiles"), int) or not 1 <= report["inputFiles"] <= 16:
+    if report.get("method") not in ("cerbro-bids-descriptive-v1", "cerbro-bids-descriptive-v2") or not isinstance(report.get("inputFiles"), int) or not 1 <= report["inputFiles"] <= 16:
         raise ValueError("Unsupported processing method or input budget")
     aggregates = report.get("aggregateResults")
     if not isinstance(aggregates, dict) or aggregates.get("fileCount") != report["inputFiles"] or not isinstance(aggregates.get("descriptors"), dict):
@@ -62,8 +63,8 @@ def check_report(report, review):
         split_fingerprint = None
     else:
         if review.get("benchmarkCleared") is not True or not isinstance(manifest, dict) or (
-            manifest.get("schema") != "cerebro-bids-subject-split-v1"
-            or manifest.get("method") != "keyed-subject-group-60-20-20-v1"
+            manifest.get("schema") != SPLIT_SCHEMA
+            or manifest.get("method") != SPLIT_METHOD
             or manifest.get("datasetCommit") != commit
             or manifest.get("modality") != modality
             or not isinstance(manifest.get("assignmentHmacSha256"), str)
@@ -86,6 +87,7 @@ def check_report(report, review):
             "purpose": "local-processing", "reviewer": review["reviewer"], "reviewDate": review["reviewedOn"],
             "modality": modality, "method": report["method"], "files": report["inputFiles"],
             "partition": partition, "splitFingerprint": split_fingerprint,
+            "splitMethod": manifest["method"] if manifest else None,
             "validatorSha256": report["validatorExecutableSha256"], "inputsSha256": report["inputContentSetSha256"],
             "resultsSha256": report["resultsSha256"]}
 

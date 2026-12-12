@@ -45,6 +45,18 @@ class SubjectHeldOutTests(unittest.TestCase):
         self.assertFalse(any(groups[i] & groups[j] for i in range(3) for j in range(i + 1, 3)))
         self.assertNotEqual(build_subject_splits(entries, "eeg", "ds000001", "b" * 40, secret)[1]["assignmentHmacSha256"], manifest["assignmentHmacSha256"])
 
+    def test_dataset_wide_partition_is_shared_across_modalities(self):
+        entries = self.entries(30)
+        for i in range(5, 30):
+            subject = f"sub-p{i:03d}"
+            entries[f"{subject}/anat/{subject}_T1w.nii.gz"] = ("100644", "b" * 40)
+        a, eeg = build_subject_splits(entries, "eeg", "ds000001", "a" * 40, "17" * 32)
+        b, anat = build_subject_splits(entries, "anat", "ds000001", "a" * 40, "17" * 32)
+        self.assertEqual(a, b)
+        self.assertEqual(eeg["assignmentHmacSha256"], anat["assignmentHmacSha256"])
+        self.assertEqual(sum(x["subjects"] for x in eeg["counts"].values()), 30)
+        self.assertEqual(sum(x["subjects"] for x in anat["counts"].values()), 25)
+
     def test_split_rejects_unapproved_key_or_small_cohort(self):
         for key in (None, "abc", "0" * 64, 37):
             with self.assertRaises(ValueError):
