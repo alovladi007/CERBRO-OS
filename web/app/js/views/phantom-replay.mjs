@@ -1,5 +1,6 @@
-import { pageHead, download } from '../ui.mjs';
-import { reference, replayWalking, evidenceFor, compareEvidence } from '../../../lib/phantom-replay.mjs';
+import { pageHead, download, logRun } from '../ui.mjs';
+import {store} from '../store.mjs';
+import { reference, walkingHash, replayWalking, evidenceFor, compareEvidence } from '../../../lib/phantom-replay.mjs';
 
 export function render(main) {
   main.innerHTML = pageHead('Engineering','Head-phantom replay','Evaluate the frozen Brain-condition fit on the Walking recording, using limits derived from the Eyes condition.') +
@@ -21,7 +22,7 @@ export function render(main) {
     } catch (e) { if (ticket === reviewGeneration) review.textContent = e.message; }
   };
   picker.onchange = async () => {
-    const current = ++generation, file = picker.files[0];
+    const current = ++generation, file = picker.files[0], projectId=store.project.id;
     reviewGeneration++; saved = null; save.disabled = report.disabled = true; report.value = ''; review.textContent = '';
     results.replaceChildren(); status.textContent = '';
     if (!file) return;
@@ -33,6 +34,9 @@ export function render(main) {
       status.textContent = (run.reproduced ? 'Reference results reproduced. ' : 'Results differ from reference. ') +
         'Frozen model ' + reference.revision + '. Limits describe cross-condition model error.';
       saved = evidenceFor(run);
+      // replayWalking verifies the exact frozen recording digest before computation.
+      await logRun('phantom-replay',{recordingSHA256:walkingHash,revision:reference.revision},{reproduced:run.reproduced,channels:run.channels.map(c=>({name:c.name,failed:c.failed,peak:c.peak,limit:c.limit}))},{methodVersion:reference.revision,projectId});
+      if (current !== generation) return;
       save.disabled = report.disabled = false;
       for (const c of run.channels) {
         const label = document.createElement('p'), plot = document.createElement('canvas');

@@ -36,7 +36,7 @@ async function run() {
     const studies = d.rows.map(r => ({ name: r[0], effect: Number(r[1]), se: Number(r[2]) }));
     const opt = { model: ui.model, tau2Method: ui.tau, hksj: ui.model === 'random' && ui.hksj }, r = metaAnalyze(studies, opt), exp = ui.scale === 'log';
     const egger = studies.length >= 3 ? eggerTest(studies) : null, loo = leaveOneOut(studies, opt), cum = cumulative(studies, opt), tr = v => exp ? Math.exp(v) : v;
-    const runRec = await logRun('meta-analysis', { studies, ...opt, scale: ui.scale }, { ...r, egger });
+    const runRec = await logRun('meta-analysis', { studies, ...opt, scale: ui.scale }, { ...r, egger },{methodVersion:'meta-analysis-v1'});
     out.innerHTML = `<div class="eyebrow">Pooled effect · ${esc(r.model)}${exp ? ' · back-transformed ratio' : ''}</div>
       <div class="result-big">${fmt(tr(r.estimate))} <small>95% CI ${fmt(tr(r.lower))} to ${fmt(tr(r.upper))}</small></div>
       <div class="metrics">${metric('p (pooled)', fmtP(r.p), r.ciMethod)}${metric('I²', `${fmt(r.i2, 1)}%`, `H² ${fmt(r.h2, 2)}`)}${metric('τ²', fmt(r.tau2, 4), `τ ${fmt(r.tau, 3)}`)}${metric('Cochran Q', `${fmt(r.q, 2)} (df ${r.qDf})`, `p = ${fmtP(r.qP)}`)}${r.prediction ? metric('95% prediction interval', `${fmt(tr(r.prediction[0]), 2)} to ${fmt(tr(r.prediction[1]), 2)}`) : ''}${egger ? metric("Egger's intercept", fmt(egger.intercept, 2), `p = ${fmtP(egger.p)}${studies.length < 10 ? ' · fewer than 10 studies' : ''}`) : ''}</div>

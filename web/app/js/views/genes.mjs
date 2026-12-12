@@ -1,3 +1,4 @@
+import {store} from '../store.mjs';
 import { $, $$, esc, icon, pageHead, notice, table, fmt, metric, logRun, download, empty } from '../ui.mjs';
 import { geneDossier, CANCER_SOURCES, isGeneSymbol } from '../cancer-sources.mjs';
 
@@ -86,7 +87,7 @@ export async function render(main) {
     const err = $('#err'); err.textContent = '';
     if (!isGeneSymbol(sym)) { err.textContent = 'Enter an HGNC gene symbol, e.g. KRAS, EGFR or BRCA1.'; return; }
     ui.civicType = 'ALL';
-    const box = $('#dossier'), S = sym.toUpperCase(), btn = $('#go');
+    const box = $('#dossier'), S = sym.toUpperCase(), btn = $('#go'), projectId=store.project.id;
     box.innerHTML = `<div class="eyebrow" id="dossier-status">${esc(S)} · fetching live</div><div class="grid2 dossier">${SECTIONS.map(([id, title, key]) => section(id, title, key)).join('')}</div><div class="actions" id="dossier-actions"></div>`;
     btn.disabled = true;
     try {
@@ -98,7 +99,7 @@ export async function render(main) {
       ui.last = d;
       $('#dossier-status').textContent = `${S} · ${Object.keys(d.sections).length} of 6 sources answered${Object.keys(d.errors).length ? ` · ${Object.keys(d.errors).length} failed` : ''}`;
       const counts = { civicItems: d.sections.civic?.shown ?? null, drugs: d.sections.opentargets?.drugs.total ?? null, trials: d.sections.trials?.total ?? null, papers: d.sections.literature?.total ?? null, mutatedSamples: d.sections.cbioportal?.overall ?? null };
-      const runRec = await logRun('gene-dossier', { symbol: S, retrievedAt: d.retrievedAt, sources: Object.keys(d.sections) }, { counts, errors: d.errors });
+      const runRec = await logRun('gene-dossier', { symbol: S, retrievedAt: d.retrievedAt, sources: Object.keys(d.sections) }, { counts, errors: d.errors },{methodVersion:'gene-dossier-v1',projectId,resultData:d});
       $('#dossier-actions').innerHTML = `<button class="btn small" id="dl-md">${icon('download', 14)} Brief (Markdown)</button><button class="btn small" id="dl-json">${icon('download', 14)} Dossier data (JSON)</button><span class="muted small">Retrieved ${esc(new Date(d.retrievedAt).toLocaleString())} · run ${esc(runRec.id.slice(0, 8))}</span>`;
       $('#dl-md').onclick = () => download(`${S}-dossier.md`, markdown(d), 'text/markdown');
       $('#dl-json').onclick = () => download(`${S}-dossier.json`, JSON.stringify(d, null, 2));

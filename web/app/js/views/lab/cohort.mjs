@@ -1,4 +1,4 @@
-import { $, esc, icon, notice, empty, table, fmt, download, toast } from '../../ui.mjs';
+import { $, esc, icon, notice, empty, table, fmt, download, toast, logRun } from '../../ui.mjs';
 import { lab, dataBar, wireDataBar, numericCols, groupCols, colValues, opts } from '../lab.mjs';
 import { describe, histogram, pearson } from '../../../../lib/science.mjs';
 import { histogramChart, boxPlot } from '../../charts.mjs';
@@ -21,12 +21,12 @@ export function render(body) {
     <section class="card" style="margin-top:18px"><div class="section-head" style="margin-top:0"><h2>Data preview</h2><span class="muted small">First 12 rows</span></div>${table(d.headers.map(esc), d.rows.slice(0, 12).map(r => r.map(x => esc(x || '—'))))}</section>`;
   if (sel.measure == null) return;
   const draw = () => {
-    const i = Number(sel.measure), g = sel.group === '' ? null : Number(sel.group), groups = {};
+    const i = Number(sel.measure), g = sel.group === '' ? null : Number(sel.group), groups = Object.create(null);
     d.rows.forEach(r => { const k = g == null ? 'All rows' : (r[g] || '(missing)'); (groups[k] ??= []).push(r[i]); });
     const entries = Object.entries(groups).slice(0, 50), summary = entries.map(([label, v]) => ({ label, ...describe(v) }));
     $('#dist').innerHTML = (g == null ? histogramChart(histogram(colValues(i)), { xLabel: d.headers[i] }) : boxPlot(summary, { yLabel: d.headers[i] })) + (Object.keys(groups).length > 50 ? '<p class="muted small">Showing the first 50 groups.</p>' : '');
     $('#desc').innerHTML = table(['Group', 'n', 'Missing', 'Mean', 'SD', 'SE', 'Median', 'Q1', 'Q3', 'Min', 'Max', 'Skew'], summary.map(s => [esc(s.label), fmt(s.n), fmt(s.missing), fmt(s.mean), fmt(s.sd), fmt(s.se), fmt(s.median), fmt(s.q1), fmt(s.q3), fmt(s.min), fmt(s.max), fmt(s.skew, 2)]), { numeric: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] });
-    $('#export-summary').onclick = () => { download('cerebro-cohort-summary.json', JSON.stringify({ tool: 'cohort-descriptives', createdAt: new Date().toISOString(), source: d.name, rows: d.rows.length, measure: d.headers[i], groupBy: g == null ? null : d.headers[g], method: 'Finite numeric values; sample SD (n−1); quartiles type 7.', summary }, null, 2)); toast('Summary exported — participant rows were not included.'); };
+    $('#export-summary').onclick = async () => { await logRun('cohort-descriptives',{headers:d.headers,rows:d.rows,measure:i,group:g},{groups:summary.length,rows:d.rows.length},{fingerprintOnly:true,methodVersion:'descriptives-type7-v1',resultData:summary}); download('cerebro-cohort-summary.json', JSON.stringify({ tool: 'cohort-descriptives', createdAt: new Date().toISOString(), source: d.name, rows: d.rows.length, measure: d.headers[i], groupBy: g == null ? null : d.headers[g], method: 'Finite numeric values; sample SD (n−1); quartiles type 7.', summary }, null, 2)); toast('Summary exported — participant rows were not included.'); };
   };
   $('#measure').onchange = e => { sel.measure = e.target.value; draw(); };
   $('#group').onchange = e => { sel.group = e.target.value; draw(); };

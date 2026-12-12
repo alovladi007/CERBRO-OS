@@ -38,7 +38,7 @@ function coxView(box) {
       const X = d.rows.map((_, r) => cols.map(col => col[r])), strata = s.strata === '' ? null : colValues(Number(s.strata));
       const fit = coxph(colNumbers(s.t), colNumbers(s.e), X, names, { ties: s.ties, strata }), zph = coxZph(fit);
       const { _fit, cov, ...result } = fit;
-      const run = await logRun('cox-ph', { time: d.headers[s.t], event: d.headers[s.e], covariates: names, ties: s.ties, strata: s.strata === '' ? null : d.headers[Number(s.strata)], n: fit.n }, { ...result, ph: zph });
+      const run = await logRun('cox-ph', { time: d.headers[s.t], event: d.headers[s.e], covariates: names, ties: s.ties, strata: s.strata === '' ? null : d.headers[Number(s.strata)], n: fit.n, headers:d.headers,rows:d.rows }, { ...result, ph: zph },{fingerprintOnly:true,methodVersion:'cox-ph-v1'});
       const violated = zph.table.filter(r => r.p < 0.05);
       out.innerHTML = `<div class="eyebrow">Cox model · ${fit.method} ties${strata ? ' · stratified' : ''}</div>
         <div class="metrics">${metric('Patients / events', `${fit.n} / ${fit.events}`)}${metric('Concordance (C)', fmt(fit.concordance))}${metric('Likelihood-ratio test', `${fmt(fit.tests.lr.chi2, 2)} (df ${fit.tests.lr.df})`, `p = ${fmtP(fit.tests.lr.p)}`)}${metric('Wald / score', `${fmt(fit.tests.wald.chi2, 2)} / ${fmt(fit.tests.score.chi2, 2)}`)}</div>`
@@ -72,7 +72,7 @@ function crView(box) {
       const curves = labels.map(l => { const idx = gv.map((v, i) => (v === l ? i : -1)).filter(i => i >= 0 && Number.isFinite(t[i]) && Number.isFinite(st[i])); return { label: l, n: idx.length, cif: cumulativeIncidence(idx.map(i => t[i]), idx.map(i => st[i]), s.cause) }; });
       const gray = labels.length > 1 ? grayTest(t, st, gv, { cause: s.cause }) : null;
       const rowsOut = curves.flatMap(c => times.map(tt => { const p = c.cif.at(tt), ci = c.cif.ci(tt); return [esc(c.label), tt, fmt(p.est), `${fmt(ci[0])} to ${fmt(ci[1])}`]; }));
-      const run = await logRun('cumulative-incidence', { time: d.headers[s.crt], status: d.headers[s.crs], cause: s.cause, group: s.crg === '' ? null : d.headers[Number(s.crg)], times }, { at: curves.map(c => ({ group: c.label, n: c.n, values: times.map(tt => ({ t: tt, ...c.cif.at(tt) })) })), gray });
+      const run = await logRun('cumulative-incidence', { time: d.headers[s.crt], status: d.headers[s.crs], cause: s.cause, group: s.crg === '' ? null : d.headers[Number(s.crg)], times,headers:d.headers,rows:d.rows }, { at: curves.map(c => ({ group: c.label, n: c.n, values: times.map(tt => ({ t: tt, ...c.cif.at(tt) })) })), gray },{fingerprintOnly:true,methodVersion:'cumulative-incidence-v1'});
       out.innerHTML = `<div class="eyebrow">Cumulative incidence of event type ${s.cause}</div><div class="metrics">${curves.map(c => metric(esc(c.label), `n = ${c.n}`, `max follow-up ${fmt(c.cif.maxTime, 1)}`)).join('')}${gray ? metric("Gray's test", `${fmt(gray.chi2, 2)} (df ${gray.df})`, `p = ${fmtP(gray.p)}`) : ''}</div>`
         + lineChart(curves.map((c, i) => ({ label: c.label, step: true, c: i, points: [...c.cif.points.map(p => [p.t, p.est]), [c.cif.maxTime, c.cif.points.at(-1).est]] })), { xLabel: d.headers[s.crt], yLabel: 'Cumulative incidence', title: 'Cumulative incidence curves', yZero: true })
         + table(['Group', 'Time', 'Cumulative incidence', '95% CI'], rowsOut, { numeric: [1, 2] })
@@ -103,7 +103,7 @@ function rmstView(box) {
       const tau = $('#tau').value === '' ? commonMax : Number($('#tau').value); s.tau = $('#tau').value;
       const r = rmst2(T, E, A, tau);
       const curves = labels.map((l, i) => { const k = kaplanMeier(T.filter((_, j) => A[j] === l), E.filter((_, j) => A[j] === l)); return { label: `${l}`, step: true, c: i, points: [...k.steps.map(p => [p.t, p.s]), [Math.max(...T.filter((_, j) => A[j] === l)), k.steps.at(-1).s]] }; });
-      const run = await logRun('rmst', { time: d.headers[s.rt], event: d.headers[s.re], arm: d.headers[s.ra], tau }, r);
+      const run = await logRun('rmst', { time: d.headers[s.rt], event: d.headers[s.re], arm: d.headers[s.ra], tau,headers:d.headers,rows:d.rows }, r,{fingerprintOnly:true,methodVersion:'rmst-v1'});
       out.innerHTML = `<div class="eyebrow">RMST up to τ = ${fmt(tau, 2)}</div><div class="metrics">${r.arms.map(a => metric(esc(a.label), fmt(a.rmst, 2), `95% CI ${fmt(a.lower, 2)} to ${fmt(a.upper, 2)}`)).join('')}${metric(`Difference (${esc(r.difference.label)})`, fmt(r.difference.est, 2), `95% CI ${fmt(r.difference.lower, 2)} to ${fmt(r.difference.upper, 2)} · p = ${fmtP(r.difference.p)}`)}${metric(`Ratio (${esc(r.ratio.label)})`, fmt(r.ratio.est, 3), `95% CI ${fmt(r.ratio.lower, 3)} to ${fmt(r.ratio.upper, 3)}`)}</div>`
         + lineChart(curves, { xLabel: d.headers[s.rt], yLabel: 'Survival probability', title: 'Kaplan–Meier curves with RMST horizon', markers: [{ x: tau, label: `τ = ${fmt(tau, 1)}` }] })
         + `<p class="method-note">RMST and its variance as in R <span class="mono">survRM2::rmst2</span> (validated to ~1e-12). Choose τ before seeing the data (e.g. from the protocol); the default here is the largest time observed in both arms.</p>` + runFooter(run);
@@ -141,7 +141,7 @@ function responseView(box) {
       if (!items.length) throw Error('No patients with a usable response.');
       const arms = [...new Set(items.map(x => x.arm))].slice(0, 4);
       const summary = arms.map(a => { const A = items.filter(x => x.arm === a), orr = A.filter(x => x.group === 'CR' || x.group === 'PR').length, dcr = A.filter(x => ['CR', 'PR', 'SD'].includes(x.group)).length; return { arm: a, n: A.length, orr: binomialCI(orr, A.length), dcr: binomialCI(dcr, A.length), counts: ['CR', 'PR', 'SD', 'PD'].map(k => A.filter(x => x.group === k).length) }; });
-      const run = await logRun('tumour-response', { patient: d.headers[s.pid], change: d.headers[s.chg], response: cat ? d.headers[Number(s.cat)] : 'derived from % change', arm: s.arm === '' ? null : d.headers[Number(s.arm)] }, { summary });
+      const run = await logRun('tumour-response', { patient: d.headers[s.pid], change: d.headers[s.chg], response: cat ? d.headers[Number(s.cat)] : 'derived from % change', arm: s.arm === '' ? null : d.headers[Number(s.arm)],headers:d.headers,rows:d.rows }, { summary },{fingerprintOnly:true,methodVersion:'tumour-response-v1'});
       out.innerHTML = table(['Arm', 'n', 'CR', 'PR', 'SD', 'PD', 'ORR (95% CI)', 'DCR (95% CI)'], summary.map(r => [esc(r.arm), r.n, ...r.counts, `${fmt(r.orr.p * 100, 1)}% (${fmt(r.orr.lower * 100, 1)}–${fmt(r.orr.upper * 100, 1)})`, `${fmt(r.dcr.p * 100, 1)}% (${fmt(r.dcr.lower * 100, 1)}–${fmt(r.dcr.upper * 100, 1)})`]), { numeric: [1, 2, 3, 4, 5] })
         + (longFormat ? spiderFromLong(d, ids, chg) : arms.map(a => `<h3 style="margin-top:18px">Waterfall · ${esc(a)}</h3>` + waterfallChart(items.filter(x => x.arm === a))).join('')
           + (dur ? `<h3 style="margin-top:18px">Swimmer plot</h3>` + swimmerChart(items, { xLabel: d.headers[Number(s.dur)] }) : ''))
@@ -186,7 +186,7 @@ function designView(box) {
     try {
       Object.assign(s, { p0: Number($('#p0').value), p1: Number($('#p1').value), al: Number($('#al').value), be: Number($('#be').value) });
       const r = simonTwoStage(s.p0, s.p1, s.al, s.be), row = (k, d) => [k, `${d.r1}/${d.n1}`, `${d.r}/${d.n}`, fmt(d.en0, 2), fmt(d.pet0, 3), fmt(d.alpha, 4), fmt(d.power, 4)];
-      const run = await logRun('simon-two-stage', { p0: s.p0, p1: s.p1, alpha: s.al, beta: s.be }, r);
+      const run = await logRun('simon-two-stage', { p0: s.p0, p1: s.p1, alpha: s.al, beta: s.be }, r,{methodVersion:'simon-two-stage-v1'});
       $('#sout').innerHTML = table(['Design', 'Stage 1: stop if ≤ r1 / n1', 'Overall: reject H0 if > r / n', 'E(N | p0)', 'P(early stop | p0)', 'Actual α', 'Power'], [row('Optimal', r.optimal), row('Minimax', r.minimax)], { numeric: [3, 4, 5, 6] })
         + `<p class="small muted">Optimal: enrol ${r.optimal.n1}; stop if ≤ ${r.optimal.r1} respond. Otherwise enrol ${r.optimal.n - r.optimal.n1} more; the treatment is promising if more than ${r.optimal.r} of ${r.optimal.n} respond.</p>` + runFooter(run);
       wireFooter(run, 'cerebro-simon.json');

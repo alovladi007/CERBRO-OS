@@ -1,3 +1,4 @@
+import {store} from '../store.mjs';
 import { $, $$, esc, icon, pageHead, notice, table, fmt, logRun, download, toast } from '../ui.mjs';
 import { modelCall, getRegistry, handoff } from '../models.mjs';
 import { sha256 } from '../../../lib/science.mjs';
@@ -54,21 +55,22 @@ function renderEntities(out, text, res, m) {
     <div class="actions"><button class="btn small" id="ner-csv">${icon('download', 14)} Entities (CSV)</button><button class="btn small" id="ner-json">${icon('download', 14)} Run record</button><span class="muted small mono">sha256 ${ui.last.run.inputSha256.slice(0, 16)}…</span></div>`;
   $$('[data-type]', out).forEach(c => c.onchange = () => { c.checked ? ui.hidden.delete(c.dataset.type) : ui.hidden.add(c.dataset.type); renderEntities(out, text, res, m); });
   $('#ner-csv').onclick = () => download('cerebro-entities.csv', toCSV(['type', 'text', 'score', 'start', 'end'], ents.map(e => [e.entity, e.text, e.score.toFixed(4), e.start, e.end])), 'text/csv');
-  $('#ner-json').onclick = () => download('cerebro-ner-run.json', JSON.stringify(ui.last.run, null, 2));
+  $('#ner-json').onclick = () => download('cerebro-ner-run.json', JSON.stringify({...ui.last.run, exportedEntities: ui.last.res.entities}, null, 2));
 }
 
 function wireNer(m) {
   $('#ner-go').onclick = async () => {
-    const err = $('#ner-err'), out = $('#ner-out'), btn = $('#ner-go'); err.textContent = '';
+    const err = $('#ner-err'), out = $('#ner-out'), btn = $('#ner-go'), projectId=store.project.id; err.textContent = '';
     try {
       const text = $('#ner-text').value; ui.text = text; ui.strategy = $('#ner-strategy').value; ui.minScore = Math.max(0, Math.min(1, Number($('#ner-min').value) || 0));
       if (!text.trim()) throw Error('Paste some text first.');
       if (text.length > 200000) throw Error('Text is longer than 200,000 characters; split it first.');
       btn.disabled = true; btn.textContent = 'Running…';
-      const res = await modelCall('run', { model: m.id, text, strategy: ui.strategy });
+      const strategy=ui.strategy;
+      const res = await modelCall('run', { model: m.id, text, strategy });
       const weights = m.files.find(f => f.name.endsWith('.onnx')).sha256;
-      const run = await logRun('model-inference', { model: m.id, version: m.version, weightsSha256: weights, runtime: m.runtime, strategy: ui.strategy, textSha256: await sha256(text), characters: text.length },
-        { entities: res.entities.length, byType: Object.fromEntries([...new Set(res.entities.map(e => e.entity))].map(t => [t, res.entities.filter(e => e.entity === t).length])), tokens: res.tokens, windows: res.windows, ms: res.ms, list: res.entities.slice(0, 2000) });
+      const run = await logRun('model-inference', { model: m.id, version: m.version, weightsSha256: weights, runtime: m.runtime, strategy, textSha256: await sha256(text), characters: text.length },
+        { entities: res.entities.length, byType: Object.fromEntries([...new Set(res.entities.map(e => e.entity))].map(t => [t, res.entities.filter(e => e.entity === t).length])), tokens: res.tokens, windows: res.windows, ms: res.ms },{methodVersion:'onnx-ner-v1',projectId,resultData:res.entities});
       ui.last = { res, run };
       renderEntities(out, text, res, m);
     } catch (x) { err.textContent = x.message; }

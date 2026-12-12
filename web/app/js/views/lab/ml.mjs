@@ -1,3 +1,4 @@
+import {store} from '../../store.mjs';
 import { $, $$, esc, icon, notice, empty, table, fmt, metric, logRun, download, compute, toast } from '../../ui.mjs';
 import { lab, dataBar, wireDataBar, opts, setDataObject } from '../lab.mjs';
 import { MODELS, DEFAULTS, TUNING_GRIDS } from '../../../../lib/ml.mjs';
@@ -73,7 +74,7 @@ function trainView(box) {
   $('#x-all').onclick = () => $$('[data-x]', box).forEach(c => { c.checked = true; });
   $('#x-none').onclick = () => $$('[data-x]', box).forEach(c => { c.checked = false; });
   $('#go').onclick = async () => {
-    const err = $('#err'), out = $('#out'), btn = $('#go'); err.textContent = '';
+    const err = $('#err'), out = $('#out'), btn = $('#go'), projectId=store.project.id; err.textContent = '';
     try {
       keepForm();
       const d = lab.data, params = {};
@@ -88,15 +89,15 @@ function trainView(box) {
       const exclude = new Set(s.task === 'survival' ? [s.t, s.e] : [s.y]);
       const features = s.xs.filter(i => !exclude.has(i)).map(i => ({ name: d.headers[i], kind: kindOf(d.profile[i]) }));
       if (!features.length) throw Error('Select at least one predictor.');
-      const used = [...exclude, ...s.xs.filter(i => !exclude.has(i))], dataSha256 = await sha256(toCSV(used.map(i => d.headers[i]), d.rows.map(r => used.map(i => r[i]))));
+      const dataSha256 = await sha256(JSON.stringify({headers:d.headers,rows:d.rows}));
       const spec = { headers: d.headers, rows: d.rows, outcome, features, model: s.model, params, folds: s.folds, repeats: s.repeats, seed: s.seed, importance: s.imp, imputation: s.impute,
         subgroup: s.sub === '' ? null : d.headers[Number(s.sub)], site: s.site === '' ? null : d.headers[Number(s.site)], horizon: s.horizon === '' ? undefined : Number(s.horizon) };
       btn.disabled = true; btn.textContent = s.tune ? 'Tuning and training… (nested CV can take a minute)' : 'Training… (runs in the background)';
       out.innerHTML = `<p class="muted">Training ${esc(MODELS[s.model].label)} with ${s.folds}-fold cross-validation${s.repeats > 1 ? ` × ${s.repeats}` : ''} on ${d.rows.length.toLocaleString()} rows…</p>`;
       const r = await compute('trainReport', spec);
       const { finalModel, ...summary } = r;
-      const run = await logRun('ml-train', { dataset: d.name, dataSha256, outcome, features, model: s.model, params: r.params, folds: r.folds, repeats: r.repeats, seed: r.seed, subgroup: spec.subgroup, site: spec.site, horizon: r.horizon },
-        { ...summary, roc: undefined, shap: r.shap?.meanAbs, decisionCurve: undefined, calibration: r.calibration, finalModel: { type: finalModel.type, trainedOn: finalModel.trainedOn } }, { modelCard: modelCard(r, { dataName: d.name, dataSha256 }) });
+      const run = await logRun('ml-train', { dataset: d.name, dataSha256, outcome, features, model: spec.model, params: r.params, requestedParams: spec.params, folds: r.folds, repeats: r.repeats, seed: r.seed, subgroup: spec.subgroup, site: spec.site, horizon: r.horizon, importance:spec.importance, imputation:spec.imputation },
+        { ...summary, roc: undefined, shap: r.shap?.meanAbs, decisionCurve: undefined, calibration: r.calibration, finalModel: { type: finalModel.type, trainedOn: finalModel.trainedOn } }, { methodVersion:'ml-train-report-v1',projectId, modelCard: modelCard(r, { dataName: d.name, dataSha256 }) });
       ui.last = { r, run, dataName: d.name, dataSha256, spec }; ui.lastRef = d;
       renderTrainResult(out, ui.last);
     } catch (x) { err.textContent = x.message; }
@@ -187,7 +188,7 @@ function renderTrainResult(out, { r, run, dataName, dataSha256, spec }) {
     const b = $('#optim'); b.disabled = true; b.textContent = 'Bootstrapping… (50 refits)';
     try {
       const o = await compute('optimismBootstrap', spec, { B: 50 });
-      await logRun('ml-optimism-bootstrap', { model: spec.model, params: o.params, B: o.B, seed: o.seed, dataSha256 }, o);
+      await logRun('ml-optimism-bootstrap', { model: spec.model, params: o.params, B: o.B, seed: o.seed, dataSha256 }, o,{methodVersion:'optimism-bootstrap-v1'});
       const names = { auc: 'AUC', c: "Harrell's C", brier: 'Brier score', slope: 'Calibration slope' };
       b.insertAdjacentHTML('afterend', `<div style="flex-basis:100%"><h3>Optimism-corrected performance <span class="muted small">(Harrell bootstrap, B = ${o.B}, ${(o.ms / 1000).toFixed(1)} s)</span></h3>${table(['Measure', 'Apparent', 'Optimism', 'Corrected', 'Replicates'], o.metrics.map(m => [names[m.metric] || m.metric, fmt(m.apparent), fmt(m.optimism), `<strong>${fmt(m.corrected)}</strong>`, m.replicates]), { numeric: [1, 2, 3, 4] })}<p class="muted small">Each replicate refits the whole procedure (preprocessing and tuning) on a bootstrap sample and compares its performance there with its performance on the original data.</p></div>`);
       b.remove();
@@ -205,7 +206,7 @@ function clusterView(box) {
     <button class="btn primary" id="go" style="width:100%">Find clusters</button><div class="error" id="err" role="alert"></div></section>
     <section class="card" id="out"><p class="muted">A principal-component map coloured by cluster, the silhouette for each k and the cluster profiles appear here. You can add the cluster labels to the dataset, then compare survival by cluster in the Survival or Oncology tab.</p></section></div>`;
   $('#go').onclick = async () => {
-    const err = $('#err'), out = $('#out'); err.textContent = '';
+    const err = $('#err'), out = $('#out'), projectId=store.project.id; err.textContent = '';
     try {
       const d = lab.data;
       s.cx = $$('[data-cx]', box).filter(c => c.checked).map(c => Number(c.dataset.cx)); s.kmin = Number($('#kmin').value); s.kmax = Number($('#kmax').value); s.cseed = Number($('#cseed').value); s.emb = $('#emb').value;
@@ -213,7 +214,7 @@ function clusterView(box) {
       const features = s.cx.map(i => ({ name: d.headers[i], kind: 'numeric' }));
       out.innerHTML = '<p class="muted">Clustering…</p>';
       const r = await compute('clusterReport', { headers: d.headers, rows: d.rows, features, kMin: s.kmin, kMax: s.kmax, seed: s.cseed, embedding: s.emb });
-      const run = await logRun('ml-clusters', { dataset: d.name, features: features.map(f => f.name), kMin: s.kmin, kMax: s.kmax, seed: s.cseed }, { runs: r.runs, best: { k: r.best.k, silhouette: r.best.silhouette, sizes: r.best.profile.map(p => p.n) }, explained: r.pca.explained, umap: r.umap ? { nNeighbors: r.umap.nNeighbors, minDist: r.umap.minDist, trust: r.umap.trust } : null });
+      const run = await logRun('ml-clusters', { dataset: d.name, features: features.map(f => f.name), kMin: s.kmin, kMax: s.kmax, seed: s.cseed, embedding:s.emb,headers:d.headers,rows:d.rows }, { runs: r.runs, best: { k: r.best.k, silhouette: r.best.silhouette, sizes: r.best.profile.map(p => p.n) }, explained: r.pca.explained, umap: r.umap ? { nNeighbors: r.umap.nNeighbors, minDist: r.umap.minDist, trust: r.umap.trust } : null },{fingerprintOnly:true,methodVersion:'cluster-report-v1',projectId});
       const top = r.best.profile.map(p => { const o = p.center.map((v, j) => [r.columns[j], v]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4); return [`Cluster ${p.cluster}`, p.n, o.map(([n, v]) => `${esc(n)} ${v > 0 ? '↑' : '↓'}${fmt(Math.abs(v), 1)}`).join(', ')]; });
       out.innerHTML = `<div class="eyebrow">k-means on ${r.columns.length} standardised features · ${r.n} rows</div><div class="metrics">${metric('Clusters (best k)', r.best.k)}${metric('Silhouette', fmt(r.best.silhouette), r.best.silhouette > 0.5 ? 'strong structure' : r.best.silhouette > 0.25 ? 'moderate structure' : 'weak structure')}${metric('PC1 + PC2 variance', pct(r.pca.explained[0] + (r.pca.explained[1] || 0)))}</div>`
         + (r.umap ? groupScatter(r.umap.embedding.map((e, i) => [e[0], e[1], r.best.labels[i]]), { xLabel: 'UMAP 1', yLabel: 'UMAP 2', title: 'UMAP map coloured by cluster', labels: r.best.profile.map(p => `Cluster ${p.cluster} (n = ${p.n})`) })
@@ -258,12 +259,12 @@ function externalView(box) {
   };
   const clr = $('#ext-clear'); if (clr) clr.onclick = () => { ui.extData = null; externalView(box); };
   $('#go').onclick = async () => {
-    const err = $('#err'), out = $('#out'); err.textContent = '';
+    const err = $('#err'), out = $('#out'), projectId=store.project.id; err.textContent = '';
     try {
       const missing = model.features.map(f => f.name).filter(n => !target.headers.includes(n));
       if (missing.length) throw Error(`Missing predictor columns: ${missing.join(', ')}.`);
       const r = await compute('applyModel', model, target.headers, target.rows), surv = model.task === 'survival';
-      const run = await logRun('ml-external-validation', { model: model.type, modelTrainedOn: model.trainedOn, dataset: target.name, rows: target.rows.length }, { n: r.n, imputed: r.imputed, unseenLevels: r.unseenLevels, metrics: r.metrics, calibration: r.calibration });
+      const run = await logRun('ml-external-validation', { model: model.type, modelTrainedOn: model.trainedOn, dataset: target.name, rows: target.rows,headers:target.headers,frozenModel:model }, { n: r.n, imputed: r.imputed, unseenLevels: r.unseenLevels, metrics: r.metrics, calibration: r.calibration },{fingerprintOnly:true,methodVersion:'frozen-model-validation-v1',projectId});
       const m = r.metrics, sameData = !ui.imported && !ui.extData && ui.lastRef === lab.data;
       out.innerHTML = `<div class="eyebrow">Frozen model applied to ${esc(target.name)}</div>`
         + (sameData ? notice('This is the dataset the model was trained on, so these are apparent (optimistic) results, not external validation. Load a separate validation CSV from another site or period.', 'warn') : '')

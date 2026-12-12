@@ -1,4 +1,5 @@
-import {pageHead, download} from '../ui.mjs';
+import {pageHead, download, logRun} from '../ui.mjs';
+import {store} from '../store.mjs';
 import {compareSurvival} from '../../../lib/alteration-survival.mjs';
 
 export function render(main) {
@@ -9,7 +10,7 @@ export function render(main) {
   function reset(){revision++;report=null;save.disabled=true;canvas.hidden=true;status.textContent='';}
   form.oninput=reset;
   form.onsubmit=async e=>{
-    e.preventDefault();reset();const ticket=revision;
+    e.preventDefault();reset();const ticket=revision, projectId=store.project.id;
     try{
       const files=[form.elements.clinical.files[0],form.elements.calls.files[0]];
       if(files.some(f=>!f || f.size>4000000))throw Error('Select two files of up to 4 MB each.');
@@ -34,6 +35,7 @@ export function render(main) {
         for(const step of s.steps){ctx.lineTo(X(step.t),Y(previous));ctx.lineTo(X(step.t),Y(step.s));previous=step.s;}
         ctx.lineTo(X(s.lastMonth),Y(previous));ctx.stroke();
       });save.disabled=false;
+      await logRun('alteration-survival',{clinical:data[0],calls:data[1],cutoff,study:report.study},{included:result.included,excluded:result.excluded,strata:result.strata.map(({name,n,events,median})=>({name,n,events,median})),comparison:result.comparison},{fingerprintOnly:true,methodVersion:'alteration-km-logrank-v1',resultData:result,projectId});
     }catch(error){if(ticket===revision)status.textContent=error.message;}
   };
   save.onclick=()=>{if(report)download('alteration-survival.json',JSON.stringify(report,null,2));};

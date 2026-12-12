@@ -1,4 +1,5 @@
-import { pageHead, download } from '../ui.mjs';
+import { pageHead, download, logRun } from '../ui.mjs';
+import {store} from '../store.mjs';
 import { registerTwin, qualify } from '../../../lib/twin-revision.mjs';
 
 const prefix = 'cerebro-twin-v1:';
@@ -61,12 +62,15 @@ export function render(main) {
     }
   }
   action('[data-evaluate]','click',async active => {
-    const key = select.value;
+    const key = select.value, projectId=store.project.id;
     if (!key) throw Error('Register a revision first.');
     const twin = await registerTwin(JSON.parse(localStorage.getItem(key)));
     if (prefix+twin.revision !== key) throw Error('Stored revision fingerprint differs.');
     const session = JSON.parse(run.value), result = qualify(twin,session);
-    if (active()) show(twin,session,result);
+    if (active()) {
+      show(twin,session,result);
+      await logRun('twin-qualification',{revision:twin.revision,session},{passed:result.passed,traces:result.traces.map(t=>({channel:t.channel,failures:t.failures,peak:t.peak}))},{fingerprintOnly:true,methodVersion:'frozen-multichannel-v1',resultData:result,projectId});
+    }
   });
   action('input[type=file]','change',async active => {
     const input = get('input[type=file]'), file = input.files[0]; if (!file) return;

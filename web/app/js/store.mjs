@@ -25,7 +25,7 @@ export function normalize(data) {
     const p = newProject('Imported AXON workspace');
     p.papers = data.papers.filter(x => typeof x.key === 'string' && typeof x.title === 'string' && https(x.url)).map(x => ({ ...x, sources: x.sources || [x.source].filter(Boolean) }));
     p.protocols = data.protocols.filter(x => typeof x.id === 'string' && typeof x.title === 'string');
-    p.runs = data.runs.filter(r => typeof r.tool === 'string' && typeof r.at === 'string').slice(0, MAX_RUNS);
+    p.runs = data.runs.filter(r => typeof r.tool === 'string' && typeof r.at === 'string');
     return { schema: SCHEMA, activeProjectId: p.id, projects: [p], settings: { theme: 'system', density: 'comfortable', welcomed: true } };
   }
   if (data?.schema !== SCHEMA || !Array.isArray(data.projects) || !data.projects.length) throw Error('This is not a Cerebro OS or AXON workspace export.');
@@ -70,9 +70,11 @@ async function idbCompareAndSet(key, expected, value, archiveKey) {
     const tx = db.transaction(OBJ, 'readwrite'), object = tx.objectStore(OBJ), r = object.get(key);
     let conflict = false;
     r.onsuccess = () => {
-      if (serialized(r.result) !== expected) { conflict = true; tx.abort(); return; }
-      if (archiveKey && r.result !== undefined) object.put(r.result, archiveKey);
-      object.put(value, key);
+      try {
+        if (serialized(r.result) !== expected) { conflict = true; tx.abort(); return; }
+        if (archiveKey && r.result !== undefined) object.put(r.result, archiveKey);
+        object.put(value, key);
+      } catch { tx.abort(); }
     };
     tx.oncomplete = () => resolve(true);
     tx.onabort = () => reject(conflict ? new WorkspaceConflict('Another tab changed the workspace.') : tx.error || Error('Workspace write aborted.'));
@@ -92,8 +94,8 @@ export function createWorkspaceStore() {
   get project() { return this.state.projects.find(p => p.id === this.state.activeProjectId) || this.state.projects[0]; },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   notify() { listeners.forEach(fn => fn(this.state)); },
-  protect(raw, source, reason, { clear = true } = {}) {
-    this.recovery = { raw, source, reason };
+  protect(raw, source, reason, { clear = true, recoverable = false } = {}) {
+    this.recovery = { raw, source, reason, recoverable };
     if (clear) this.state = emptyWorkspace();
     this.backend = 'memory';
     this.notify();
@@ -103,34 +105,34 @@ export function createWorkspaceStore() {
     await this.writeQueue;
     this.recovery = null; this.target = null; this.expected = undefined; this.dirty = false;
     this.state = emptyWorkspace(); this.backend = 'memory';
-    let raw, source = 'IndexedDB', data, migrated = false;
+    let raw, source = 'IndexedDB', data, migrated = false, readableInvalid = false;
     try {
       if (globalThis.indexedDB) {
         this.target = 'IndexedDB';
         data = await idbGet(KEY);
         raw = data; this.expected = serialized(data);
         if (data !== undefined) {
-          raw = data;
+          raw = data; readableInvalid = true;
           this.state = normalize(data);
           this.backend = this.target;
           return { migrated: false, recovery: false };
         }
       }
-      source = 'localStorage';
+      source = 'localStorage'; readableInvalid = false; raw = undefined;
       const ls = globalThis.localStorage;
       if (ls) {
         raw = ls.getItem(LS_KEY);
         if (raw !== null) {
           // Stay on the backend that owns the current workspace, never switch silently.
-          this.target = 'localStorage'; this.expected = raw;
+          this.target = 'localStorage'; this.expected = raw; readableInvalid = true;
           this.state = normalize(JSON.parse(raw)); this.backend = this.target;
           return { migrated: false, recovery: false };
         }
         if (!this.target) { this.target = 'localStorage'; this.expected = null; }
-        source = 'AXON legacy localStorage';
+        source = 'AXON legacy localStorage'; raw = undefined; readableInvalid = false;
         raw = ls.getItem(LEGACY_KEY);
         if (raw !== null) {
-          data = JSON.parse(raw);
+          readableInvalid = true; data = JSON.parse(raw);
           const normalized = normalize(data);
           if (!Array.isArray(data.papers) || !Array.isArray(data.protocols) || !Array.isArray(data.runs) ||
               ['papers','protocols','runs'].some(k => normalized.projects[0][k].length !== data[k].length)) {
@@ -140,7 +142,7 @@ export function createWorkspaceStore() {
         }
       }
     } catch (error) {
-      return this.protect(raw, source, error.message);
+      return this.protect(raw, source, error.message,{recoverable:readableInvalid});
     }
     // Save only a new/migrated workspace. The original AXON key is never deleted.
     const saved = await this.save();
@@ -210,7 +212,7 @@ export function createWorkspaceStore() {
   async restore(data) {
     if (!this.recovery) return this.replace(data);
     const recovery = this.recovery;
-    if (recovery.raw === undefined || !this.target) return false;
+    if (!recovery.recoverable || recovery.raw === undefined || !this.target) return false;
     const next = normalize(data), archive = 'cerebro-recovery-' + uid();
     try {
       if (this.target === 'IndexedDB') {

@@ -32,7 +32,7 @@ export function render(body) {
       }
       const X = d.rows.map((_, r) => [...numCols.map(col => col[r]), ...dummies.map(col => col[r])]), y = colNumbers(ui.y);
       const m = ols(X, y, names);
-      const run = await logRun('ols-regression', { outcome: d.headers[ui.y], predictors: names, n: m.n }, { coef: m.coef, r2: m.r2, adjR2: m.adjR2, sigma: m.sigma, F: m.F, fP: m.fP });
+      const run = await logRun('ols-regression', { outcome: d.headers[ui.y], predictors: names, headers:d.headers,rows:d.rows,n: m.n }, { coef: m.coef, r2: m.r2, adjR2: m.adjR2, sigma: m.sigma, F: m.F, fP: m.fP },{fingerprintOnly:true,methodVersion:'ols-v1',summary:{outcome:d.headers[ui.y],predictors:names,n:m.n}});
       out.innerHTML = `<div class="eyebrow">${esc(d.headers[ui.y])} ~ ${names.map(esc).join(' + ')}</div><div class="metrics">${metric('R²', fmt(m.r2), `adjusted ${fmt(m.adjR2)}`)}${metric('F', fmt(m.F), `p = ${fmtP(m.fP)}`)}${metric('Residual SD', fmt(m.sigma))}${metric('Complete rows', m.n, `df ${m.df}`)}</div>`
         + table(['Term', 'Estimate', 'SE', 't', 'p', '95% CI'], m.coef.map(c => [esc(c.name), fmt(c.estimate), fmt(c.se), fmt(c.t), fmtP(c.p), `${fmt(c.ci[0])} to ${fmt(c.ci[1])}`]), { numeric: [1, 2, 3, 4] })
         + `<h3 style="margin-top:16px">Residuals vs fitted</h3>` + scatterChart(m.fitted.map((f, i) => [f, m.resid[i]]), { xLabel: 'Fitted values', yLabel: 'Residuals', title: 'Residuals versus fitted values' })

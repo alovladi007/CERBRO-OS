@@ -43,7 +43,7 @@ async function run() {
       input = { ...input, n: v('n') }; const mde = minimumDetectableEffect(v('n'), power, alpha); res = { mde, power: tTestPower(mde, v('n'), alpha) };
       html = `<div class="eyebrow">Minimum detectable effect</div><div class="result-big">d = ${fmt(mde, 3)}</div><div class="metrics">${metric('Per group', v('n'))}${metric('Power at MDE', `${fmt(res.power * 100, 1)}%`)}</div>`;
     }
-    const runRec = await logRun('power-sample-size', input, res);
+    const runRec = await logRun('power-sample-size', input, res,{methodVersion:'sample-size-power-v1'});
     out.innerHTML = html + `<p class="method-note">Two-sided tests. t-test designs use the exact noncentral t distribution (matches G*Power); proportions use the normal approximation with pooled null variance; correlation uses Fisher’s z; time-to-event uses Schoenfeld’s formula for the log-rank test. Ground the effect size in prior evidence or the minimal clinically important difference — not in the recruitment budget.</p><div class="actions"><button class="btn small" id="dl-pw">${icon('download', 14)} Export calculation</button><span class="muted small mono">sha256 ${runRec.inputSha256.slice(0, 16)}…</span></div>`;
     $('#dl-pw').onclick = () => download('cerebro-sample-size.json', JSON.stringify(runRec, null, 2));
   } catch (e) { err.textContent = e.message; out.innerHTML = ''; }

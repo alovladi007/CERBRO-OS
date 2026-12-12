@@ -1,5 +1,5 @@
 import { store } from '../store.mjs';
-import { pageHead, download } from '../ui.mjs';
+import { pageHead, download, logRun } from '../ui.mjs';
 import { searchTrials } from '../sources.mjs';
 import { parseCSV } from '../../../lib/csv.mjs';
 import { pairedScreen, eventEffects, benefitIntervals, mutationLandscape, includedAppraisals, poolAppraisals } from '../../../lib/research-tools.mjs';
@@ -15,7 +15,7 @@ export function oncology(main) {
   function reset() { version++; brief=null; save.disabled=true; list.replaceChildren(); output(main).textContent=''; }
   form.oninput=reset;
   form.onsubmit=async e => {
-    e.preventDefault(); reset(); const ticket=version;
+    e.preventDefault(); reset(); const ticket=version, projectId=store.project.id;
     const tumour=form.elements.tumour.value.trim(), marker=form.elements.marker.value.trim();
     if (!tumour || !marker) return;
     const query=[tumour,marker].map(v=>'('+v+')').join(' AND ');
@@ -35,6 +35,7 @@ export function oncology(main) {
       }
       output(main).textContent=records.length+' of '+found.total+' results. Keyword matches require eligibility review.';
       save.disabled=false;
+      await logRun('biomarker-trial-finder',{query,pageSize:50},{retrievedAt:date,total:found.total,ids:records.map(r=>r.extra.nct)},{methodVersion:'clinicaltrials-keyword-v1',projectId});
     } catch(error) { if(ticket===version) output(main).textContent=error.message; }
   };
   save.onclick=()=>{if(brief) download('tumour-board-brief.md',brief,'text/markdown');};
@@ -93,7 +94,11 @@ export function review(main) {
       redraw(); output(main).textContent+=saved?' · Ballot imported':' · Local save failed; export the ledger.';
     }catch(error){output(main).textContent=error.message;}
   };
-  main.querySelector('[data-save]').onclick=()=>exportJSON('paired-review.json',{project:project.name,agreement:pairedScreen(records()),records:records().map(r=>({...r,title:project.papers.find(p=>p.key===r.key)?.title}))});
+  main.querySelector('[data-save]').onclick=async()=>{
+    const rows=records(), agreement=pairedScreen(rows);
+    await logRun('paired-screening-agreement',rows,agreement,{fingerprintOnly:true,methodVersion:'cohen-kappa-v1',projectId:project.id});
+    exportJSON('paired-review.json',{project:project.name,agreement,records:rows.map(r=>({...r,title:project.papers.find(p=>p.key===r.key)?.title}))});
+  };
 }
 
 export function journal(main) {
@@ -133,21 +138,24 @@ export function journal(main) {
     const saved=await store.update(p=>{p.journalRecords=[...(p.journalRecords||[]).filter(x=>x.key!==row.key),row];});
     refreshPool(); output(main).textContent+=saved?' · Saved to study':' · Local save failed; export appraisal.';
   };
-  main.querySelector('[data-synthesize]').onclick=()=>{
+  main.querySelector('[data-synthesize]').onclick=async()=>{
     resetPool();
     try{
       const keys=new Set([...pool.querySelectorAll('input:checked')].map(i=>i.value));
-      synthesis=poolAppraisals(entries().filter(i=>keys.has(i.paper.key)));
+      const selected=entries().filter(i=>keys.has(i.paper.key));
+      synthesis=poolAppraisals(selected);
       const a=synthesis.analysis;
       summary.textContent='Common-effect risk difference: '+(100*a.estimate).toFixed(2)+' percentage points (95% CI '+(100*a.lower).toFixed(2)+' to '+(100*a.upper).toFixed(2)+').';
       report.disabled=false;
+      await logRun('journal-synthesis',selected,a,{fingerprintOnly:true,methodVersion:'common-effect-risk-difference-v1'});
     }catch(error){summary.textContent=error.message;}
   };
   report.onclick=()=>{if(synthesis)exportJSON('review-synthesis.json',synthesis);};
   form.oninput=()=>{link.disabled=true;save.disabled=true; appraisal=null; output(main).textContent='';};
-  form.onsubmit=e=>{e.preventDefault(); try {
+  form.onsubmit=async e=>{e.preventDefault(); try {
     const input=Object.fromEntries(new FormData(form)), effects=eventEffects(...[0,1,2,3].map(i=>Number(input['n'+i])));
     appraisal={...input,effects}; output(main).textContent='Absolute risk difference: '+(100*effects.difference).toFixed(2)+' percentage points\nRisk ratio: '+(effects.riskRatio?.toFixed(3)??'undefined')+'\nNumber needed: '+(effects.numberNeeded??'undefined')+' ('+effects.direction+')'; save.disabled=false; link.disabled=!picker.value;
+    await logRun('journal-appraisal',input,effects,{fingerprintOnly:true,methodVersion:'event-effects-v1'});
   } catch(error) {output(main).textContent=error.message;save.disabled=true;}};
   save.onclick=()=>exportJSON('journal-appraisal.json',appraisal);
 }
@@ -158,7 +166,7 @@ export function ml(main) {
   const field=main.querySelector('textarea'),save=main.querySelector('[data-save]'),table=main.querySelector('table');
   let result;
   field.oninput=()=>{save.disabled=true;table.replaceChildren();output(main).textContent='';};
-  main.querySelector('[data-run]').onclick=()=>{
+  main.querySelector('[data-run]').onclick=async()=>{
     field.oninput();
     try {
       const {headers,rows}=parseCSV(field.value);
@@ -170,6 +178,7 @@ export function ml(main) {
       table.innerHTML='<thead><tr><th>Threshold</th><th>Net benefit</th><th>Lower 95%</th><th>Upper 95%</th></tr></thead><tbody>'+result.map(r=>'<tr>'+[r.threshold,r.model,r.lower,r.upper].map(v=>'<td>'+v.toFixed(4)+'</td>').join('')+'</tr>').join('')+'</tbody>';
       output(main).textContent='500 paired participant bootstrap replicates; pointwise percentile intervals, seed 42. Model predictions held fixed.';
       save.disabled=false;
+      await logRun('decision-curve-uncertainty',{rows,headers,thresholds,repetitions:500,seed:42},result,{fingerprintOnly:true,methodVersion:'participant-percentile-bootstrap-v1'});
     } catch(error){output(main).textContent=error.message;}
   };
   save.onclick=()=>exportJSON('net-benefit-intervals.json',{method:'paired percentile bootstrap',repetitions:500,seed:42,rows:result});
@@ -199,7 +208,7 @@ export function landscape(main) {
   }
   picker.onchange=drawProtein;
   field.onchange=async()=>{
-    const ticket=++revision,file=field.files[0];
+    const ticket=++revision,file=field.files[0],projectId=store.project.id;
     panel.hidden=true;picker.replaceChildren();table.replaceChildren(); save.disabled=true;output(main).textContent='';
     if(!file)return;
     try {
@@ -222,6 +231,7 @@ export function landscape(main) {
       if(matrix.proteinGroups.length){panel.hidden=false;drawProtein();}
       output(main).textContent+=' '+matrix.unmappedRows+' rows omitted from protein plots (requires Transcript_ID and a single Protein_position).';
       save.disabled=false;
+      await logRun('mutation-landscape',text,{samples:matrix.samples.length,genes:matrix.genes.length,proteinGroups:matrix.proteinGroups.length,unmappedRows:matrix.unmappedRows},{fingerprintOnly:true,methodVersion:'maf-observed-calls-v1',resultData:matrix,projectId});
     }catch(error){if(ticket===revision)output(main).textContent=error.message;}
   };
   save.onclick=()=>exportJSON('mutation-landscape.json',matrix);
