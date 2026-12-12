@@ -107,3 +107,12 @@ Random forests and random survival forests draw random numbers differently from 
 The 32 original AXON v0.1 checks are kept. One expected value changed: the random-effects lower bound now uses the exact normal quantile 1.959964 instead of the rounded 1.96.
 
 These tests show that the arithmetic matches reference implementations. They do not validate scientific conclusions, data quality or clinical use.
+
+## Stabilization reference checks
+
+`tests/fixtures/stabilization-reference.py` generates independent synthetic fixtures with SciPy
+`linregress`, NumPy held-out residual statistics, and scikit-learn `cohen_kappa_score`. The
+checked-in JSON records the generator library versions. `tests/independent-validation.test.mjs`
+compares gain, offset, RMS, peak residual, and Cohen's kappa at absolute tolerance 1e-12.
+These checks extend numerical verification, not clinical validation or device qualification on
+physical hardware.

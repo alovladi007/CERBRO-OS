@@ -1,4 +1,5 @@
-import { pageHead, download } from '../ui.mjs';
+import { pageHead, download, logRun } from '../ui.mjs';
+import {store} from '../store.mjs';
 import { createEvidence, verifyEvidence } from '../../../lib/replay-evidence.mjs';
 
 import { readEdf } from '../../../lib/edf.mjs';
@@ -14,7 +15,7 @@ export function render(main) {
   field.oninput = invalidate;
   file.onchange = async () => {
     invalidate();
-    const selected = file.files[0], selection = revision;
+    const selected = file.files[0], selection = revision, projectId=store.project.id;
     if (!selected) return;
     try {
       if (selected.size > 16000000) throw Error('File exceeds 16 MB.');
@@ -34,17 +35,21 @@ export function render(main) {
         evidence = verified;
         save.disabled = false;
         status.textContent = 'Input fingerprint matched and replay reproduced the recorded result.\n' + JSON.stringify(verified.result, null, 2);
+        const {method,compared,peak,rms,failures,passed}=verified.result;
+        await logRun('recording-replay-verification',verified.input,{compared,peak,rms,failures,passed},{fingerprintOnly:true,methodVersion:method,resultData:verified.result,projectId});
       }
     } catch (error) { if (selection === revision) status.textContent = error.message; }
   };
   main.querySelector('[data-run]').onclick = async () => {
     invalidate();
-    const run = revision;
+    const run = revision, projectId=store.project.id;
     try {
       const current = await createEvidence(JSON.parse(field.value));
       if (run !== revision) return;
       evidence = current;
       status.textContent = JSON.stringify(current.result, null, 2); save.disabled = false;
+      const {method,compared,peak,rms,failures,passed}=current.result;
+      await logRun('recording-replay',current.input,{compared,peak,rms,failures,passed},{fingerprintOnly:true,methodVersion:method,resultData:current.result,projectId});
     } catch (error) { if (run === revision) status.textContent = error.message; }
   };
   save.onclick = () => { if (evidence) download('cerebro-replay.json', JSON.stringify(evidence)); };

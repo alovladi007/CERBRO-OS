@@ -1,5 +1,6 @@
-import { pageHead, download } from '../ui.mjs';
-import { reference, replayWalking, evidenceFor, compareEvidence } from '../../../lib/phantom-replay.mjs';
+import { pageHead, download, logRun } from '../ui.mjs';
+import {store} from '../store.mjs';
+import { reference, walkingHash, replayWalking, evidenceFor, compareEvidence } from '../../../lib/phantom-replay.mjs';
 
 export function render(main) {
   main.innerHTML = pageHead('Engineering','Head-phantom replay','Evaluate the frozen Brain-condition fit on the Walking recording, using limits derived from the Eyes condition.') +
@@ -9,19 +10,22 @@ export function render(main) {
   let generation = 0, saved, reviewGeneration = 0;
   save.onclick = () => { if (saved) download('phantom-replay-report.json', JSON.stringify(saved,null,2)); };
   report.onchange = async () => {
-    const selected = report.files[0], ticket = ++reviewGeneration;
+    const selected = report.files[0], ticket = ++reviewGeneration, projectId=store.project.id;
     report.value = ''; review.textContent = '';
     if (!selected || !saved) return;
     try {
       if (selected.size > 65536) throw Error('Report exceeds 64 KiB.');
       const candidate = JSON.parse(await selected.text());
       if (ticket !== reviewGeneration) return;
-      compareEvidence(candidate,saved);
+      const actual = saved;
+      compareEvidence(candidate,actual);
       review.textContent = 'Verified against the selected recording and frozen revision.';
+      await logRun('phantom-replay-verification',candidate,{reproduced:true,revision:actual.revision,recordingSHA256:actual.recordingSHA256},
+        {fingerprintOnly:true,methodVersion:actual.revision,resultData:actual,projectId});
     } catch (e) { if (ticket === reviewGeneration) review.textContent = e.message; }
   };
   picker.onchange = async () => {
-    const current = ++generation, file = picker.files[0];
+    const current = ++generation, file = picker.files[0], projectId=store.project.id;
     reviewGeneration++; saved = null; save.disabled = report.disabled = true; report.value = ''; review.textContent = '';
     results.replaceChildren(); status.textContent = '';
     if (!file) return;
@@ -50,6 +54,8 @@ export function render(main) {
         }
         results.append(label,plot);
       }
+      // replayWalking verifies the exact frozen recording digest before computation.
+      await logRun('phantom-replay',{recordingSHA256:walkingHash,revision:reference.revision},{reproduced:run.reproduced,channels:run.channels.map(c=>({name:c.name,failed:c.failed,peak:c.peak,limit:c.limit}))},{methodVersion:reference.revision,projectId});
     } catch(e) { if(current===generation) status.textContent=e.message; }
   };
 }

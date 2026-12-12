@@ -1,6 +1,6 @@
 // Cerebro OS — UI helpers shared by all views.
-import { store, MAX_RUNS } from './store.mjs';
-import { sha256, METHOD_VERSION } from '../../lib/science.mjs';
+import { store } from './store.mjs';
+import { createRun } from './provenance.mjs';
 
 export const $ = (s, root = document) => root.querySelector(s);
 export const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -82,10 +82,15 @@ export const empty = (title, body = '', action = '') => `<div class="empty"><str
 
 /** Record an analysis run with provenance (method version + SHA-256 of inputs). */
 export async function logRun(tool, input, result, meta = {}) {
-  const inputJSON = JSON.stringify(input);
-  const run = { id: crypto.randomUUID(), at: new Date().toISOString(), tool, methodVersion: METHOD_VERSION, inputSha256: await sha256(inputJSON), input: inputJSON.length < 200000 ? input : { omitted: 'Input larger than 200 kB; fingerprint retained.' }, result, ...meta };
-  store.update(p => { p.runs.unshift(run); p.runs = p.runs.slice(0, MAX_RUNS); });
-  return run;
+  const projectId = meta.projectId || store.project.id;
+  const run = await createRun(tool, input, result, meta);
+  const target = store.state.projects.find(p => p.id === projectId);
+  if (!target) return { ...run, persistence: 'project-unavailable' };
+  // Do not silently delete older runs when the history grows.
+  target.runs.unshift(run); target.updatedAt = new Date().toISOString();
+  store.notify();
+  const saved = await store.save();
+  return { ...run, persistence: saved ? 'local' : 'memory-only' };
 }
 
 /** Turn a table spec into HTML. */

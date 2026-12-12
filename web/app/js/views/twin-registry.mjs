@@ -1,4 +1,5 @@
-import { pageHead, download } from '../ui.mjs';
+import { pageHead, download, logRun } from '../ui.mjs';
+import {store} from '../store.mjs';
 import { registerTwin, qualify } from '../../../lib/twin-revision.mjs';
 
 const prefix = 'cerebro-twin-v1:';
@@ -28,11 +29,12 @@ export function render(main) {
   for (const field of [cal,run,select]) field.oninput = reset;
   try { refresh(); } catch (e) { status.textContent = e.message; }
   action('[data-register]','click',async active => {
-    const twin = await registerTwin(JSON.parse(cal.value));
+    const projectId=store.project.id, twin = await registerTwin(JSON.parse(cal.value));
     if (!active()) return;
     const key = prefix + twin.revision;
-    localStorage.setItem(key, JSON.stringify(twin.channels)); refresh(); select.value = key;
-    status.textContent = 'Registered ' + twin.revision;
+    localStorage.setItem(key, JSON.stringify(twin.channels));
+    await logRun('twin-registration',twin.channels,{revision:twin.revision,channels:twin.fits.length},{fingerprintOnly:true,resultData:twin.fits,methodVersion:'affine-multichannel-v1',projectId});
+    if (active()) { refresh(); select.value = key; status.textContent = 'Registered ' + twin.revision; }
   });
   function show(twin, session, result) {
     evidence = {schema:'cerebro-twin-qualification-v1', channels:twin.channels, session, result};
@@ -61,22 +63,29 @@ export function render(main) {
     }
   }
   action('[data-evaluate]','click',async active => {
-    const key = select.value;
+    const key = select.value, projectId=store.project.id;
     if (!key) throw Error('Register a revision first.');
     const twin = await registerTwin(JSON.parse(localStorage.getItem(key)));
     if (prefix+twin.revision !== key) throw Error('Stored revision fingerprint differs.');
     const session = JSON.parse(run.value), result = qualify(twin,session);
-    if (active()) show(twin,session,result);
+    if (active()) {
+      show(twin,session,result);
+      await logRun('twin-qualification',{revision:twin.revision,session},{passed:result.passed,traces:result.traces.map(t=>({channel:t.channel,failures:t.failures,peak:t.peak}))},{fingerprintOnly:true,methodVersion:'frozen-multichannel-v1',resultData:result,projectId});
+    }
   });
   action('input[type=file]','change',async active => {
-    const input = get('input[type=file]'), file = input.files[0]; if (!file) return;
+    const input = get('input[type=file]'), file = input.files[0], projectId=store.project.id; if (!file) return;
     const text = await file.text();
     input.value = ''; // re-selecting the same (possibly edited) file must verify it again
     const saved = JSON.parse(text);
     if (saved.schema !== 'cerebro-twin-qualification-v1') throw Error('Unsupported qualification file.');
     const twin = await registerTwin(saved.channels), result = qualify(twin,saved.session);
     if (JSON.stringify(result) !== JSON.stringify(saved.result)) throw Error('Qualification result differs from replay.');
-    if (active()) { show(twin,saved.session,result); status.textContent += ' — reproduced from file'; }
+    if (active()) {
+      show(twin,saved.session,result); status.textContent += ' — reproduced from file';
+      await logRun('twin-qualification-verification',saved,{revision:twin.revision,passed:result.passed,reproduced:true},
+        {fingerprintOnly:true,methodVersion:'frozen-multichannel-v1',resultData:result,projectId});
+    }
   });
   save.onclick = () => { if (evidence) download('twin-qualification.json', JSON.stringify(evidence)); };
 }

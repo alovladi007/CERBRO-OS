@@ -1,4 +1,5 @@
-import {pageHead, download} from '../ui.mjs';
+import {pageHead, download, logRun} from '../ui.mjs';
+import {store} from '../store.mjs';
 import {burdenFromEligibleCalls} from '../../../lib/tmb.mjs';
 
 export function render(main) {
@@ -9,7 +10,7 @@ export function render(main) {
   function reset(){version++;result=null;save.disabled=true;table.replaceChildren();status.textContent='';}
   form.oninput=reset;
   form.onsubmit=async e=>{
-    e.preventDefault();reset();const ticket=version;
+    e.preventDefault();reset();const ticket=version, projectId=store.project.id;
     try{
       const files=[form.elements.maf.files[0],form.elements.territory.files[0]];
       if(files.some(f=>!f || f.size>16000000))throw Error('Supply two files up to 16 MB each.');
@@ -26,6 +27,7 @@ export function render(main) {
         for(const value of [s.sample,s.eligibleRows,s.duplicates,s.mutations,s.callableMb,s.mutationsPerMb.toFixed(3)])row.insertCell().textContent=value;
       }
       status.textContent=result.samples.length+' assayed samples.';save.disabled=false;
+      await logRun('tumour-mutational-burden', {maf,territory,policy:form.elements.policy.value}, {assayedSamples:result.samples.length}, {fingerprintOnly:true, methodVersion:'eligible-somatic-calls-v1',resultData:result,projectId});
     }catch(error){if(ticket===version)status.textContent=error.message;}
   };
   save.onclick=()=>{if(result)download('tumour-mutational-burden.json',JSON.stringify(result,null,2));};
