@@ -20,3 +20,7 @@ web/models/*/*.part
 *.tfvars.json
 *.tfplan
 *.review.json
+
+# Python bytecode from scientific pipeline tests.
+__pycache__/
+*.py[cod]

@@ -8,6 +8,7 @@ separately authorized and governed environment with no PHI or restricted data.
 from __future__ import annotations
 import argparse
 import datetime as dt
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -86,7 +87,7 @@ def verify_snapshot(root, review):
     head = safe_git(root, "rev-parse", "HEAD").decode().strip()
     if tag != commit or head != commit:
         raise ValueError("Local HEAD/tag differs from the reviewed published snapshot")
-    if safe_git(root, "status", "--porcelain", "--untracked-files=all").strip():
+    if safe_git(root, "status", "--porcelain", "--untracked-files=all", "--ignored").strip():
         raise ValueError("Tracked checkout has unreviewed modifications")
     description = safe_git(root, "show", f"{commit}:dataset_description.json")
     if len(description) > 1024 * 1024:
@@ -118,35 +119,80 @@ def verify_snapshot(root, review):
         entries[relative] = (mode, blob_id)
     return root, entries
 
+@dataclass(frozen=True)
+class SelectedInput:
+    logical: Path
+    payload: Path
+    mode: str
+    blob: str
+
+
+def git_blob_digest(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data, usedforsecurity=False).hexdigest()
+
+
+def resolve_input(root, logical, mode, blob, max_bytes):
+    try:
+        real = logical.resolve(strict=True)
+        real.relative_to(root)
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        raise ValueError("Selected annex content is missing or resolves outside the dataset") from exc
+    if logical.parent.resolve() != logical.parent or not real.is_file():
+        raise ValueError("Selected path must use real directories and a regular payload")
+    if mode == "120000":
+        if not logical.is_symlink() or not real.is_relative_to(root / ".git" / "annex" / "objects"):
+            raise ValueError("Only internal Git-annex payload links are supported")
+        if git_blob_digest(os.fsencode(os.readlink(logical))) != blob:
+            raise ValueError("Annex pointer differs from reviewed Git blob")
+    elif mode not in ("100644", "100755") or logical.is_symlink() or real != logical:
+        raise ValueError("Tracked regular file has unexpected checkout type")
+    size = real.stat().st_size
+    if not 0 < size <= max_bytes:
+        raise ValueError("Selected recording exceeds per-file byte allowance")
+    if mode == "120000":
+        annex = re.fullmatch(r"SHA256E?-s([0-9]+)--([0-9a-f]{64})(?:\.[A-Za-z0-9._-]{1,80})?", real.name)
+        if not annex or int(annex.group(1)) != size:
+            raise ValueError("Annex pointer lacks an approved SHA-256 checksum/size key")
+    return SelectedInput(logical, real, mode, blob)
+
+
+def verify_input_bytes(root, item, max_bytes):
+    # Do not trust Git status: assume-unchanged and skip-worktree can hide edits.
+    # Reconfirm the exact tracked pointer or raw Git object before reading.
+    if resolve_input(root, item.logical, item.mode, item.blob, max_bytes) != item:
+        raise ValueError("Selected path changed after snapshot selection")
+    digest = hashlib.sha256()
+    size = item.payload.stat().st_size
+    git_digest = hashlib.sha1(b"blob " + str(size).encode() + b"\0", usedforsecurity=False)
+    read_bytes = 0
+    with item.payload.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            read_bytes += len(chunk)
+            if read_bytes > size:
+                raise ValueError("Selected payload grew during verification")
+            digest.update(chunk)
+            git_digest.update(chunk)
+    if read_bytes != size:
+        raise ValueError("Selected payload changed size during verification")
+    result = digest.hexdigest()
+    if item.mode == "120000":
+        if result != item.payload.name.split("--", 1)[1][:64]:
+            raise ValueError("Git-annex content does not match pinned SHA-256 key")
+    elif git_digest.hexdigest() != item.blob:
+        raise ValueError("Tracked payload does not match reviewed Git blob")
+    return result
+
+
 def select_inputs(root, entries, modality, max_files, max_bytes, allowed_subjects=None):
     candidates = []
-    for rel, (mode, _blob) in sorted(entries.items()):
+    for rel, (mode, blob) in sorted(entries.items()):
         parts = rel.split("/")
         if len(parts) < 3 or not re.fullmatch(r"sub-[A-Za-z0-9]+", parts[0]) or (allowed_subjects is not None and parts[0] not in allowed_subjects):
             continue
         index = 2 if re.fullmatch(r"ses-[A-Za-z0-9]+", parts[1]) else 1
         if len(parts) != index + 2 or parts[index] != modality or not rel.endswith(MODALITY[modality]):
             continue
-        path = root.joinpath(*parts)
-        try:
-            real = path.resolve(strict=True)
-            real.relative_to(root)
-        except (FileNotFoundError, ValueError, RuntimeError) as exc:
-            raise ValueError("Selected annex content is missing or resolves outside the dataset") from exc
-        if not real.is_file():
-            raise ValueError("Selected data is not a regular file")
-        if mode == "120000" and not real.is_relative_to(root / ".git" / "annex" / "objects"):
-            raise ValueError("Only internal Git-annex payload links are supported")
-        size = real.stat().st_size
-        if not 0 < size <= max_bytes:
-            raise ValueError("Selected recording exceeds per-file byte allowance")
-        if mode == "120000":
-            # This pilot supports Git-annex's checksum-addressed SHA256(E) keys
-            # only; MD5 keys and unknown annex key types need separate review.
-            annex = re.fullmatch(r"SHA256E?-s([0-9]+)--([0-9a-f]{64})(?:\.[A-Za-z0-9._-]{1,80})?", real.name)
-            if not annex or int(annex.group(1)) != size:
-                raise ValueError("Annex pointer lacks an approved SHA-256 checksum/size key")
-        candidates.append(real)
+        candidates.append(resolve_input(root, root.joinpath(*parts), mode, blob, max_bytes))
         if len(candidates) > max_files:
             raise ValueError("Selected dataset exceeds file-count budget: narrow the approved cohort")
     if not candidates:
@@ -180,18 +226,19 @@ def run_pipeline(root, review, validator, validator_sha, modality, *, max_files=
         allowed_subjects = select_partition(assignment, partition)
     candidates = select_inputs(root, entries, modality, max_files, max_bytes, allowed_subjects=allowed_subjects)
     sha_validator = check_validator(root, validator, validator_sha)
+    verify_snapshot(root, review)
     measurements = []
     file_hashes = []
-    for path in candidates:
-        file_hashes.append(digest_file(path))
-        if path.is_relative_to(root / ".git" / "annex" / "objects"):
-            # Reconfirm that the current bytes match Git-annex's content key.
-            # Git status alone does not verify externally stored annex payloads.
-            annex = re.fullmatch(r"SHA256E?-s([0-9]+)--([0-9a-f]{64})(?:\.[A-Za-z0-9._-]{1,80})?", path.name)
-            if annex is None or file_hashes[-1] != annex.group(2):
-                raise ValueError("Git-annex content does not match pinned SHA-256 key")
-        measurements.append(read_and_measure(path, modality))
-        if digest_file(path) != file_hashes[-1]:
+    for item in candidates:
+        file_hashes.append(verify_input_bytes(root, item, max_bytes))
+        # Use the logical BIDS filename so parsers see the correct extension,
+        # even for SHA256 annex keys that lack an extension.
+        measurements.append(read_and_measure(item.logical, modality))
+        try:
+            after = verify_input_bytes(root, item, max_bytes)
+        except ValueError as exc:
+            raise ValueError("An input payload changed during analysis; refuse non-reproducible output") from exc
+        if after != file_hashes[-1]:
             raise ValueError("An input payload changed during analysis; refuse non-reproducible output")
     canonical = json.dumps(measurements, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     return {"schema": "cerebro-public-bids-processing-v1", "classification": "public-reviewed",

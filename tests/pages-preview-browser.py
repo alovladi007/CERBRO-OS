@@ -1,0 +1,80 @@
+"""Regression for both root hosting and GitHub Pages-style project subpaths.
+
+All pages render from local source; no external services are queried.
+Optionally save a preview of the synthetic research workspace.
+"""
+import os
+from pathlib import Path
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from tempfile import TemporaryDirectory
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = os.getenv("CEREBRO_PREVIEW_DIR")
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+with TemporaryDirectory() as tmp, sync_playwright() as pw:
+    # Reproduce project Pages publishing from the repository root without
+    # making the source tree or private Git metadata available.
+    folder = Path(tmp)
+    for item in (ROOT / "web").iterdir():
+        (folder / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    project = folder / "CERBRO-OS"
+    project.mkdir()
+    (project / "web").symlink_to(ROOT / "web", target_is_directory=True)
+    (project / "index.html").symlink_to(ROOT / "index.html")
+    server = ThreadingHTTPServer(("127.0.0.1", 4701), partial(QuietHandler, directory=folder))
+    Thread(target=server.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN"), args=["--no-sandbox"])
+    origin = "http://127.0.0.1:4701"
+    try:
+        for prefix in ("", "/CERBRO-OS/web"):
+            context = browser.new_context(viewport={"width": 1440, "height": 960}, color_scheme="light")
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+            context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
+            page.goto(origin + ("/CERBRO-OS/" if prefix else "/"))
+            page.wait_for_url(origin + prefix + "/")
+            page.locator("h1").wait_for()
+            page.evaluate("document.fonts.ready")
+            page.wait_for_function("document.querySelector('.shot-light').complete && document.querySelector('.shot-light').naturalWidth > 0")
+            assert page.evaluate("getComputedStyle(document.body).fontFamily.toLowerCase().includes('inter')")
+            assert page.evaluate("Array.from(document.querySelectorAll('link[rel=stylesheet]')).every(x=>x.sheet)")
+            if prefix and OUT:
+                page.screenshot(path=str(Path(OUT) / "CERBRO-OS-Landing.png"))
+            page.get_by_role("link", name="Open workspace", exact=True).first.click()
+            page.wait_for_url(origin + prefix + "/app/**")
+            page.locator('[data-nav="research-labs"]').wait_for()
+            page.locator('[data-nav="research-labs"]').click()
+            page.get_by_text("Open experiment", exact=True).first.wait_for()
+            assert page.get_by_text("Open experiment", exact=True).count() == 12
+            # Ensure actual project-scoped model registry and manifest resolve.
+            assert page.evaluate("async () => (await fetch(new URL('../models/registry.json',location.href))).ok")
+            # Scope caches, and ensure service-worker installation does not remove
+            # the unrelated application's cache.
+            page.evaluate("async () => {await caches.open('unrelated-app-test');}")
+            page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=30_000)
+            assert page.evaluate("async () => (await caches.keys()).includes('unrelated-app-test')")
+            assert page.evaluate("navigator.serviceWorker.controller.scriptURL") == origin + prefix + "/sw.js"
+            if prefix and OUT:
+                page.screenshot(path=str(Path(OUT) / "CERBRO-OS-Research-Labs.png"), full_page=True)
+            page.get_by_text("Open experiment", exact=True).first.click()
+            page.get_by_text("Run synthetic experiment", exact=True).click()
+            page.locator("#lab-result table").wait_for()
+            if prefix and OUT:
+                page.screenshot(path=str(Path(OUT) / "CERBRO-OS-Synthetic-Experiment.png"), full_page=True)
+            context.set_offline(True)
+            page.reload(wait_until="domcontentloaded")
+            page.get_by_text("Run synthetic experiment", exact=True).wait_for()
+            assert not errors, errors
+            context.close()
+    finally:
+        browser.close()
+        server.shutdown()
+print("Root and project-subpath browser checks passed (including offline app shell)")

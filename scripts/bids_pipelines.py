@@ -6,7 +6,7 @@ recordings, images, predictions or subject-level outputs are emitted. Research o
 from __future__ import annotations
 import math
 
-METHOD_VERSION = "cerbro-bids-descriptive-v1"
+METHOD_VERSION = "cerbro-bids-descriptive-v2"
 
 def _np():
     try:
@@ -30,7 +30,7 @@ def eeg_descriptives(data, sfreq):
     a = _finite_array(data)
     if a.ndim != 2 or not 1 <= a.shape[0] <= 256 or not 128 <= a.shape[1] <= 1_000_000:
         raise ValueError("Expected bounded channels x samples EEG data")
-    if not math.isfinite(float(sfreq)) or not 10 <= float(sfreq) <= 10000:
+    if not math.isfinite(float(sfreq)) or not 60 <= float(sfreq) <= 10000:
         raise ValueError("Invalid EEG sampling rate")
     centered = a.astype(np.float64) - np.mean(a, axis=1, keepdims=True)
     window = np.hanning(a.shape[1]); energy = (window ** 2).sum()
@@ -77,15 +77,20 @@ def read_and_measure(path, modality, sample_seconds=30):
             import mne
         except ImportError as exc:
             raise RuntimeError("MNE-Python must be installed in the approved environment") from exc
-        raw = mne.io.read_raw_edf(str(path), preload=False, verbose="ERROR")
-        picks = mne.pick_types(raw.info, eeg=True, exclude="bads")
-        if len(picks) < 1:
-            raise ValueError("No typed EEG channels available")
-        end = min(raw.n_times, max(128, int(sample_seconds * raw.info["sfreq"])), 1_000_000, 6_000_000 // min(len(picks), 32))
-        if end < 128:
-            raise ValueError("Recording too short")
-        data = raw.get_data(picks=picks[:32], start=0, stop=end)
-        return eeg_descriptives(data, raw.info["sfreq"])
+        # EDF typed prefixes identify non-EEG signals such as EOG/ECG.
+        # Untyped labels still require review against the BIDS channels.tsv.
+        raw = mne.io.read_raw_edf(str(path), preload=False, infer_types=True, verbose="ERROR")
+        try:
+            picks = mne.pick_types(raw.info, eeg=True, exclude="bads")
+            if len(picks) < 1:
+                raise ValueError("No typed EEG channels available")
+            end = min(raw.n_times, max(128, int(sample_seconds * raw.info["sfreq"])), 1_000_000, 6_000_000 // min(len(picks), 32))
+            if end < 128:
+                raise ValueError("Recording too short")
+            data = raw.get_data(picks=picks[:32], start=0, stop=end)
+            return eeg_descriptives(data, raw.info["sfreq"])
+        finally:
+            raw.close()
     if modality in ("anat", "func"):
         try:
             import nibabel as nib

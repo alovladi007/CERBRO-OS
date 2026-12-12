@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from bids_release_gate import validate_review, verify_snapshot, select_inputs, digest_file
+from bids_release_gate import validate_review, verify_snapshot, select_inputs, verify_input_bytes
 
 def build_manifest(root, review, modality, max_files=16, max_bytes=512*1024*1024):
     accession, version, commit = validate_review(review, modality)
@@ -15,19 +15,16 @@ def build_manifest(root, review, modality, max_files=16, max_bytes=512*1024*1024
     paths = select_inputs(root, entries, modality, max_files, max_bytes)
     hashes = []
     total = 0
-    for path in paths:
-        size = path.stat().st_size
+    for item in paths:
+        size = item.payload.stat().st_size
         total += size
         if total > max_bytes:
             raise ValueError("Total intake budget exceeded")
-        digest = digest_file(path)
-        if path.is_relative_to(root / ".git" / "annex" / "objects"):
-            key = path.name.split("--", 1)[-1].split(".", 1)[0]
-            if digest != key:
-                raise ValueError("Annex content mismatch")
-        if path.stat().st_size != size or digest_file(path) != digest:
+        digest = verify_input_bytes(root, item, max_bytes)
+        if item.payload.stat().st_size != size or verify_input_bytes(root, item, max_bytes) != digest:
             raise ValueError("Input changed during inventory")
         hashes.append(digest)
+    verify_snapshot(root, review)
     return {"schema":"cerbro-intake-manifest-v1","repository":"openneuro",
             "accession":accession,"version":version,"commit":commit,
             "modality":modality,"files":len(paths),"bytes":total,

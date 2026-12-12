@@ -135,3 +135,31 @@ DANDI, PhysioNet and BDSP are still discovery-only. Research-plane local process
 - https://docs.openneuro.org/git.html
 - https://docs.openneuro.org/packages/openneuro-cli.html
 - https://github.com/bids-standard/bids-validator/blob/main/docs/user_guide/command-line.md
+
+## Intake manifest and binary-format qualification
+
+Before processing, inventory only the locally present, independently reviewed
+snapshot. The command rejects missing approval, incorrect Git objects, altered
+annex pointers or content, ignored/untracked files, and excess aggregate bytes.
+It does not download anything or certify BIDS compliance.
+
+```bash
+python scripts/bids_intake_manifest.py <DATASET_ROOT> <PRIVATE_REVIEW.json> \
+  --modality eeg --max-bytes 536870912 > <PRIVATE_INVENTORY.json>
+```
+
+Dataset-wide split method v2 ranks the union of supported EEG, anatomical and
+functional MRI subjects, so the same participant never changes partitions within
+one pinned snapshot and split key. Counts are modality-specific; empty modality
+partitions are refused. Previous modality-specific split reports must be rerun,
+not compared with v2 as if equivalent. This does not identify participants
+shared across datasets, versions or institutions.
+
+Scientific method v2 enables EDF prefix-based type inference (e.g. EEG vs EOG),
+requires rates of at least 60 Hz for the stated bands, and closes recordings
+after reading. Untyped channels still need independent BIDS channels.tsv review;
+this is not full artifact removal or type harmonization. Actual binary-format
+regression uses synthetic calibrated EDF and compressed NIfTI files, with a
+validator stub for isolated parser testing. This is not real-data BIDS validation,
+clinical validation, or automatic ingestion. Run an independently vetted
+official BIDS validator in the authorized environment before processing.

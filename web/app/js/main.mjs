@@ -161,6 +161,6 @@ const { setNcbiKey } = await import('./sources.mjs');
 setNcbiKey(store.state.settings.ncbiKey);
 render();
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('/sw.js').catch(() => { /* offline support optional */ });
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url)).catch(() => { /* offline support optional */ });
 }

@@ -25,3 +25,4 @@ jobs:
       - run: python tests/research-tools-browser.py
       - run: python tests/provenance-browser.py
       - run: python tests/research-ecosystem-browser.py
+      - run: python tests/pages-preview-browser.py

@@ -58,8 +58,8 @@ class IntegrityTests(unittest.TestCase):
 
     def test_heldout_results_require_review_and_bind_split_fingerprint(self):
         heldout = {
-            "schema": "cerebro-bids-subject-split-v1",
-            "method": "keyed-subject-group-60-20-20-v1",
+            "schema": "cerebro-bids-subject-split-v2",
+            "method": "keyed-dataset-wide-subject-group-60-20-20-v2",
             "datasetCommit": "a" * 40,
             "modality": "eeg",
             "assignmentHmacSha256": "e" * 64,

@@ -199,3 +199,18 @@ the following:
   ```
 
   Or use a host cron entry: `17 4 * * * cd /srv/cerebro-os && npm run refresh:openai && nginx -s reload`.
+
+## GitHub Pages project-subpath preview
+
+If branch publishing uses the repository root, the root index directs visitors
+to `web/`, and the landing page and workspace use relative asset URLs. Existing
+Node and static-root publishing still serve `web/` at the hostname root.
+Do not use GitHub Pages to serve restricted records, private reviews, or secrets.
+The project-relative service worker owns only its app shell cache and does not
+delete caches from other apps on the same hostname. Account sync is unavailable
+without the configured persistent Node service.
+
+The Pages preview lacks operator-configured server response headers/IP filtering;
+production must use the documented secured host instead. The change does not
+relax the application fetch guard, in-page CSP, or production server policy.
+Browser regression: `python tests/pages-preview-browser.py` (Playwright Chromium).
