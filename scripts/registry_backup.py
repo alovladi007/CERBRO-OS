@@ -71,7 +71,10 @@ def decrypt_restore(source_path, destination_db, *, mac_key=None, encryption_key
     encryption_key = encryption_key or backup_key()
     if len(mac_key) != 32 or len(encryption_key) != 32 or mac_key == encryption_key:
         raise ValueError("Dedicated independent 256-bit keys required")
-    source, target = Path(source_path).resolve(strict=True), check_parent(destination_db)
+    source_input = Path(source_path).expanduser().absolute()
+    if source_input.is_symlink():
+        raise ValueError("Encrypted backup source must not be a symbolic link")
+    source, target = source_input.resolve(strict=True), check_parent(destination_db)
     if target.exists() or not source.is_file() or source.is_symlink() or (source.stat().st_mode & 0o077) or source.stat().st_size > MAX_DB + 8192:
         raise ValueError("Restore destination must not exist and backup must be within budget")
     data = source.read_bytes()
