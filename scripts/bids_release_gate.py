@@ -140,6 +140,12 @@ def select_inputs(root, entries, modality, max_files, max_bytes, allowed_subject
         size = real.stat().st_size
         if not 0 < size <= max_bytes:
             raise ValueError("Selected recording exceeds per-file byte allowance")
+        if mode == "120000":
+            # This pilot supports Git-annex's checksum-addressed SHA256(E) keys
+            # only; MD5 keys and unknown annex key types need separate review.
+            annex = re.fullmatch(r"SHA256E?-s([0-9]+)--([0-9a-f]{64})(?:\\.[A-Za-z0-9._-]{1,80})?", real.name)
+            if not annex or int(annex.group(1)) != size:
+                raise ValueError("Annex pointer lacks an approved SHA-256 checksum/size key")
         candidates.append(real)
         if len(candidates) > max_files:
             raise ValueError("Selected dataset exceeds file-count budget: narrow the approved cohort")
@@ -178,6 +184,12 @@ def run_pipeline(root, review, validator, validator_sha, modality, *, max_files=
     file_hashes = []
     for path in candidates:
         file_hashes.append(digest_file(path))
+        if path.is_relative_to(root / ".git" / "annex" / "objects"):
+            # Reconfirm that the current bytes match Git-annex's content key.
+            # Git status alone does not verify externally stored annex payloads.
+            annex = re.fullmatch(r"SHA256E?-s([0-9]+)--([0-9a-f]{64})(?:\\.[A-Za-z0-9._-]{1,80})?", path.name)
+            if annex is None or file_hashes[-1] != annex.group(2):
+                raise ValueError("Git-annex content does not match pinned SHA-256 key")
         measurements.append(read_and_measure(path, modality))
         if digest_file(path) != file_hashes[-1]:
             raise ValueError("An input payload changed during analysis; refuse non-reproducible output")
