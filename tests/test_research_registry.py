@@ -56,6 +56,36 @@ class IntegrityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_report(self.report,self.review)
 
+    def test_heldout_results_require_review_and_bind_split_fingerprint(self):
+        heldout = {
+            "schema": "cerebro-bids-subject-split-v1",
+            "method": "keyed-subject-group-60-20-20-v1",
+            "datasetCommit": "a" * 40,
+            "modality": "eeg",
+            "assignmentHmacSha256": "e" * 64,
+            "counts": {
+                "train": {"subjects": 6, "files": 12},
+                "validation": {"subjects": 2, "files": 4},
+                "test": {"subjects": 2, "files": 4},
+            },
+        }
+        data = {**self.report, "partition": "test", "splitManifest": heldout}
+        with self.assertRaises(ValueError):
+            check_report(data, self.review)
+        reviewed = {**self.review, "benchmarkCleared": True}
+        event = check_report(data, reviewed)
+        self.assertEqual(event["partition"], "test")
+        self.assertEqual(event["splitFingerprint"], "e" * 64)
+        self.assertNotIn("sub-", str(event))
+        with self.assertRaises(ValueError):
+            check_report({**data, "splitManifest": {**heldout, "datasetCommit": "b" * 40}}, reviewed)
+        with self.assertRaises(ValueError):
+            check_report({**data, "inputFiles": 5}, reviewed)
+        with self.assertRaises(ValueError):
+            check_report({**data, "partition": "unknown"}, reviewed)
+        with self.assertRaises(ValueError):
+            check_report({**self.report, "splitManifest": heldout}, reviewed)
+
     def test_private_storage_required(self):
         self.folder.chmod(0o755)
         with self.assertRaises(ValueError):

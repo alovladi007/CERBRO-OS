@@ -49,10 +49,43 @@ def check_report(report, review):
     aggregates = report.get("aggregateResults")
     if not isinstance(aggregates, dict) or aggregates.get("fileCount") != report["inputFiles"] or not isinstance(aggregates.get("descriptors"), dict):
         raise ValueError("Missing aggregate metrics")
+    # A registered evaluation must remain bound to a particular participant-held-out
+    # partition. HMAC is a subject-ID-hiding fingerprint, not authentication of a
+    # researcher's manually supplied review or proof of the underlying manifest.
+    partition = report.get("partition", "all")
+    manifest = report.get("splitManifest")
+    if partition not in ("all", "train", "validation", "test"):
+        raise ValueError("Unknown benchmark partition")
+    if partition == "all":
+        if manifest is not None:
+            raise ValueError("Unpartitioned reports cannot claim a split")
+        split_fingerprint = None
+    else:
+        if review.get("benchmarkCleared") is not True or not isinstance(manifest, dict) or (
+            manifest.get("schema") != "cerebro-bids-subject-split-v1"
+            or manifest.get("method") != "keyed-subject-group-60-20-20-v1"
+            or manifest.get("datasetCommit") != commit
+            or manifest.get("modality") != modality
+            or not isinstance(manifest.get("assignmentHmacSha256"), str)
+            or not HEX64.fullmatch(manifest["assignmentHmacSha256"])
+        ):
+            raise ValueError("Held-out analysis requires reviewed, pinned split provenance")
+        counts = manifest.get("counts")
+        if not isinstance(counts, dict) or set(counts) != {"train", "validation", "test"}:
+            raise ValueError("Incomplete subject-partition counts")
+        for count in counts.values():
+            if not isinstance(count, dict) or set(count) != {"subjects", "files"} or any(
+                type(count[k]) is not int or count[k] < 1 for k in ("subjects", "files")
+            ) or count["files"] < count["subjects"]:
+                raise ValueError("Invalid participant grouping metadata")
+        if report["inputFiles"] > counts[partition]["files"]:
+            raise ValueError("More measured files than exist in selected split")
+        split_fingerprint = manifest["assignmentHmacSha256"]
     return {"schema": SCHEMA_VERSION, "repository": "openneuro", "accession": accession,
             "version": version, "commit": commit, "license": "CC0-1.0", "plane": "commercial",
             "purpose": "local-processing", "reviewer": review["reviewer"], "reviewDate": review["reviewedOn"],
             "modality": modality, "method": report["method"], "files": report["inputFiles"],
+            "partition": partition, "splitFingerprint": split_fingerprint,
             "validatorSha256": report["validatorExecutableSha256"], "inputsSha256": report["inputContentSetSha256"],
             "resultsSha256": report["resultsSha256"]}
 

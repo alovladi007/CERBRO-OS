@@ -67,6 +67,50 @@ python scripts/research_registry.py verify <PRIVATE_DIR>/registry.sqlite
 
 The SQLite audit chain is HMAC-authenticated, but an administrator with the key can forge records and the last entry can be lost without an external checkpoint; an independent append-only audit service remains necessary.
 
+
+## Subject-held-out benchmarking and payload verification
+
+The next development batch adds deterministic, reproducible **participant-grouped**
+train/validation/test partitions. It requires at least five distinct subjects,
+keeps every session from a participant in exactly one partition, and uses a
+private HMAC key to order subjects. The outputs expose counts and an HMAC
+fingerprint, **never subject identifiers or a subject assignment list**. The
+assignment is bound to the exact dataset commit. With small cohorts, all three
+partitions exist but their sizes are not statistically sufficient for credible
+clinical claims. This is not external-site validation, and no model fitting is
+performed automatically. A separate dataset-level reviewer must explicitly set
+`benchmarkCleared: true` in the private record.
+
+The operator must obtain an independent private 256-bit split key. It must be
+stable across runs intended for comparison and must **not** be published in Git,
+reports or logs. Do not reuse the registry or encrypted-backup keys. Run in a
+network-isolated operator environment after separately vetting each dependency:
+
+```bash
+export CEREBRO_SPLIT_KEY=<INDEPENDENT_64_HEX_SECRET_FROM_VAULT>
+python scripts/bids_release_gate.py <DATASET_ROOT> <REVIEW.json> \
+  --modality eeg --validator <PINNED_VALIDATOR_BINARY> \
+  --validator-sha256 <PINNED_VALIDATOR_SHA256> \
+  --partition test --max-files 16 > <PRIVATE_TEST_AGGREGATE.json>
+```
+
+The report's `partition` and `splitManifest.assignmentHmacSha256` are also
+recorded in the keyed provenance registry. An absent, expired or purpose-incompatible
+review, missing key, fewer than five subjects or incomplete local payload is
+rejected; no fallback to a random or file-level split is allowed. Real data
+must never be used to optimize a model against the held-out test partition.
+
+For Git-annex symlinked payloads, this conservative stage additionally accepts
+only **SHA256/SHA256E** content keys with matching byte size and verified file
+SHA256. MD5-backed or non-checksum key types are refused pending an explicit
+method review. The input SHA256 is verified again after analysis to detect
+changes during processing. The checkout must contain no untracked files; the
+selected input remains bounded by the operator's file-count/size limits.
+
+Tests use only constructed synthetic Git repositories and synthetic bytes,
+not real neurophysiology recordings. No patient data, AWS account, approved
+study, institutional rights or production research system was provisioned.
+
 ## Backup and restore (offline, not production)
 
 The registry has a separate AES-256-GCM encrypted backup/restore CLI. Keys must be different and sourced from a private secret manager; backups are never overwritten and restore requires a new destination. Restoration checks SQLite integrity and the HMAC chain.
