@@ -5,6 +5,17 @@ import { SyncStore } from './sync-store.mjs';
 import { projectForSync, SYNC_SCHEMA } from '../web/app/js/sync-project.mjs';
 
 const scrypt = promisify(scryptCallback), hash = s => createHash('sha256').update(s).digest('hex');
+export const ACCOUNT_PROJECT_BYTES = 8 * 1024 * 1024;
+export const TOTAL_PROJECT_BYTES = 48 * 1024 * 1024;
+export function enforceProjectQuota(projects, record, previous) {
+  const size = p => Buffer.byteLength(JSON.stringify(p));
+  const delta = size(record) - (previous ? size(previous) : 0);
+  if (delta <= 0) return;
+  const account = projects.filter(p => p.userId === record.userId).reduce((n,p) => n + size(p), 0);
+  const total = projects.reduce((n,p) => n + size(p), 0);
+  if (account + delta > ACCOUNT_PROJECT_BYTES || total + delta > TOTAL_PROJECT_BYTES)
+    throw fail(413, 'Project storage quota reached. Delete or reduce server copies before publishing.', 'storage_quota');
+}
 const MAX_BODY = 2 * 1024 * 1024 + 1024, SESSION_MS = 7 * 86400000;
 const fail = (status, message, code) => Object.assign(Error(message), { status, code });
 const safeUser = u => ({ id: u.id, username: u.username, createdAt: u.createdAt });
@@ -141,6 +152,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
             if (req.method === 'DELETE') { state.projects.splice(index, 1); audit(state, user.id, 'project.deleted', id); return { ok: true }; }
             if (!previous && state.projects.filter(p => p.userId === user.id).length >= 100) throw fail(409, 'The pilot allows 100 projects per account.');
             const record = { id, userId: user.id, project, revision: (previous?.revision || 0) + 1, updatedAt: new Date(now()).toISOString() };
+            enforceProjectQuota(state.projects, record, previous);
             if (previous) state.projects[index] = record; else state.projects.push(record);
             audit(state, user.id, 'project.saved', id);
             return projectMeta(record);

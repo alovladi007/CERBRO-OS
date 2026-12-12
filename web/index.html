@@ -110,7 +110,7 @@
       <li><span class="n">04</span><h3>Data</h3><p>Open neuroscience datasets.</p></li>
       <li><span class="n">05</span><h3>Analysis</h3><p>Verified, local engines.</p></li>
       <li><span class="n">06</span><h3>Protocol</h3><p>SPIRIT-, STROBE- and PRISMA-P-style templates.</p></li>
-      <li><span class="n">07</span><h3>Reproducibility</h3><p>Provenance log for every run.</p></li>
+      <li><span class="n">07</span><h3>Reproducibility</h3><p>Provenance logs for supported analyses.</p></li>
     </ol>
   </div>
 </section>
@@ -172,7 +172,7 @@
       </article>
       <article class="block">
         <h3>Reproducibility by default</h3>
-        <p>Each analysis run is logged with method version, timestamp, inputs and a SHA-256 fingerprint of the input data.</p>
+        <p>Supported analysis runs are logged with method version, timestamp, inputs and a SHA-256 fingerprint of the input data.</p>
         <ul>
           <li>Exportable JSON provenance</li>
           <li>Installable, and analysis works offline</li>
@@ -286,7 +286,7 @@
         <dl class="rules">
           <div><dt>Named methods</dt><dd>Results state the exact estimator, test, correction and CI method used — never an opaque score.</dd></div>
           <div><dt>Explicit assumptions</dt><dd>Equal-variance, normality and independence assumptions are shown with the result, not left to the documentation.</dd></div>
-          <div><dt>Input fingerprints</dt><dd>Each run records method version, timestamp, options, inputs and a SHA-256 fingerprint. Identical inputs give an identical fingerprint.</dd></div>
+          <div><dt>Input fingerprints</dt><dd>Each logged run records method version, timestamp, options, inputs and a SHA-256 fingerprint. Identical inputs give an identical fingerprint.</dd></div>
           <div><dt>Portable record</dt><dd>The provenance log exports as JSON alongside your references, protocol and figures.</dd></div>
         </dl>
       </div>

@@ -113,10 +113,19 @@ export function compute(fn, ...args) {
     if (!worker) {
       worker = new Worker(new URL('../../lib/worker.mjs', import.meta.url), { type: 'module' });
       worker.onmessage = e => { const p = pending.get(e.data.id); if (!p) return; pending.delete(e.data.id); e.data.error ? p.reject(Error(e.data.error)) : p.resolve(e.data.result); };
-      worker.onerror = () => { worker = null; };
+      const active = worker;
+      const fail = () => {
+        if (worker !== active) return;
+        worker = null;
+        active.terminate();
+        for (const request of pending.values()) request.reject(Error('Analysis worker failed; retry the analysis.'));
+        pending.clear();
+      };
+      worker.onerror = fail;
+      worker.onmessageerror = fail;
     }
     const id = ++seq;
-    return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage({ id, fn, args }); });
+    return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); try { worker.postMessage({ id, fn, args }); } catch (error) { pending.delete(id); reject(error); } });
   } catch {
     return Promise.all([import('../../lib/science.mjs'), import('../../lib/ml.mjs'), import('../../lib/ml-pipeline.mjs')]).then(([S, ML, MLP]) => (MLP[fn] || ML[fn] || S[fn])(...args));
   }

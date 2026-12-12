@@ -67,7 +67,7 @@ function drawQueue() {
 
 function drawTable() {
   const p = store.project, list = queue(p), box = $('#screen-body');
-  box.innerHTML = list.length ? `<div class="table-wrap"><table><thead><tr><th>Record</th><th>Year</th><th>Source</th><th>Decision</th><th>Reason</th></tr></thead><tbody>${list.map(r => { const d = p.screening[r.key]; return `<tr><td class="wrap"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td>${esc(r.year || '')}</td><td>${esc(r.sources.join(', '))}</td><td>${d ? `<span class="tag ${d.decision === 'include' ? 'good' : d.decision === 'exclude' ? 'bad' : 'warn'}">${d.decision}</span>` : '<span class="tag">unscreened</span>'}</td><td>${esc(d?.reason || '')}</td></tr>`; }).join('')}</tbody></table></div>` : empty('No records in this view.');
+  box.innerHTML = list.length ? `<div class="table-wrap"><table><thead><tr><th>Record</th><th>Year</th><th>Source</th><th>Decision</th><th>Reason</th></tr></thead><tbody>${list.map(r => { const d = p.screening[r.key]; return `<tr><td class="wrap"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td>${esc(r.year || '')}</td><td>${esc(r.sources.join(', '))}</td><td>${d ? `<span class="tag ${d.decision === 'include' ? 'good' : d.decision === 'exclude' ? 'bad' : 'warn'}">${esc(d.decision)}</span>` : '<span class="tag">unscreened</span>'}</td><td>${esc(d?.reason || '')}</td></tr>`; }).join('')}</tbody></table></div>` : empty('No records in this view.');
 }
 
 function drawPrisma() {

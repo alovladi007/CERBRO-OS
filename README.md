@@ -78,7 +78,7 @@ To try an engineering workflow **without equipment**, open **Twin registry**, re
 | **Meta-analysis** | Fixed and random effects (DL, Paule–Mandel, REML), Hartung–Knapp, prediction intervals, forest and funnel plots, Egger's test, leave-one-out, cumulative analysis, ratio back-transform, and effect-size converters (means → g; 2×2 → log OR, log RR or RD). |
 | **Power** | Exact noncentral-t power (two-sample, paired, one-sample, unequal allocation), proportions, correlation, time-to-event (Schoenfeld), power curves and minimum detectable effect. |
 | **Protocols** | RCT (SPIRIT-style), observational (STROBE-style), systematic review (PRISMA-P-style) and generic templates. Tracks completeness and versions. Linked analysis runs and included records travel with the protocol. Export to Markdown or print to PDF. |
-| **Provenance** | Every run records the method version, timestamp, inputs and a **SHA-256 input fingerprint**, and can be exported as JSON. |
+| **Provenance** | Supported logged runs record the method version, timestamp, inputs and a **SHA-256 input fingerprint**, and can be exported as JSON. |
 | **Workspace** | Multiple projects, IndexedDB storage (localStorage fallback), backup and restore, a command palette (⌘/Ctrl-K), light and dark themes, and an installable offline PWA. |
 
 ## OpenAI / ChatGPT restraint

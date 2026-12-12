@@ -62,13 +62,21 @@ export const store = {
   get project() { return this.state.projects.find(p => p.id === this.state.activeProjectId) || this.state.projects[0]; },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
+  recovery: null,
   async load() {
+    this.recovery = null;
+    const protect = (raw, source) => {
+      this.recovery = { raw, source };
+      this.state = emptyWorkspace();
+      this.backend = 'memory';
+      return { migrated: false, recovery: true };
+    };
     let data = null;
     try { data = await idbGet(KEY); if (data) this.backend = 'IndexedDB'; } catch { /* fall through */ }
-    if (!data) { try { const raw = localStorage.getItem(LS_KEY); if (raw) { data = JSON.parse(raw); this.backend = 'localStorage'; } } catch { /* ignore */ } }
+    if (!data) { try { const raw = localStorage.getItem(LS_KEY); if (raw) { try { data = JSON.parse(raw); } catch { return protect(raw, 'localStorage'); } this.backend = 'localStorage'; } } catch { /* ignore */ } }
     let migrated = false;
     if (!data) { try { const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY)); if (legacy) { data = legacy; migrated = true; } } catch { /* ignore */ } }
-    if (data) { try { this.state = normalize(data); } catch { this.state = emptyWorkspace(); } }
+    if (data) { try { this.state = normalize(data); } catch { return protect(data, this.backend); } }
     await this.save();
     return { migrated };
   },
@@ -78,6 +86,7 @@ export const store = {
   writeQueue: Promise.resolve(),
   /** Debounced persistence. Returns a promise for the write. */
   save() {
+    if (this.recovery) return Promise.resolve(false);
     clearTimeout(this.saveTimer);
     return new Promise(resolve => {
       this.saveResolvers.push(resolve);
@@ -114,6 +123,7 @@ export const store = {
     this.save(); listeners.forEach(fn => fn(this.state));
   },
   replace(data) { this.state = normalize(data); this.save(); listeners.forEach(fn => fn(this.state)); },
+  exportRecovery() { return this.recovery ? (typeof this.recovery.raw === 'string' ? this.recovery.raw : JSON.stringify(this.recovery.raw, null, 2)) : null; },
   exportJSON() { return JSON.stringify({ ...this.state, exportedAt: now(), app: 'Cerebro OS' }, null, 2); },
   async estimate() { try { return await navigator.storage?.estimate?.(); } catch { return null; } },
 };
