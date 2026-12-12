@@ -19,7 +19,7 @@ export function enforceProjectQuota(projects, record, previous) {
 const MAX_BODY = 2 * 1024 * 1024 + 1024, SESSION_MS = 7 * 86400000;
 const fail = (status, message, code) => Object.assign(Error(message), { status, code });
 const safeUser = u => ({ id: u.id, username: u.username, createdAt: u.createdAt });
-const projectMeta = p => ({ id: p.id, name: p.project.name, revision: p.revision, updatedAt: p.updatedAt });
+const projectMeta = p => ({ id: p.id, name: p.project.name, revision: p.revision, updatedAt: p.updatedAt, bytes: Buffer.byteLength(JSON.stringify(p)) });
 // OWASP's 32 MiB scrypt profile; at most two derivations run concurrently.
 const passwordKey = (password, salt) => scrypt(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
 const isLoopback = u => ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname);
@@ -28,7 +28,10 @@ export function syncConfig(env = process.env) {
   if (env.SYNC_ENABLED !== '1') return null;
   if (env.WORKERS && env.WORKERS !== '1') throw Error('The sync pilot requires WORKERS=1 and a single server instance.');
   return { directory: path.resolve(env.SYNC_DATA_DIR || '.cerebro-sync'), key: env.SYNC_KEY,
-    origin: env.SYNC_ORIGIN, registration: env.SYNC_REGISTRATION === '1' };
+    origin: env.SYNC_ORIGIN, registration: env.SYNC_REGISTRATION === '1',
+    backupDirectory: env.SYNC_BACKUP_DIR,
+    backupIntervalMs: env.SYNC_BACKUP_INTERVAL_MINUTES ? Number(env.SYNC_BACKUP_INTERVAL_MINUTES) * 60000 : 86400000,
+    backupKeep: env.SYNC_BACKUP_KEEP ? Number(env.SYNC_BACKUP_KEEP) : 7 };
 }
 
 export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now } = {}) {
@@ -37,7 +40,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
   try { origin = new URL(config.origin); } catch { throw Error('Set SYNC_ORIGIN to the exact public origin, e.g. https://research.example.org or http://127.0.0.1:4700.'); }
   if (origin.origin !== config.origin || origin.username || origin.password || (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && isLoopback(origin)))) throw Error('SYNC_ORIGIN must be an HTTPS origin (HTTP is allowed on loopback only).');
   const secure = origin.protocol === 'https:', cookieName = secure ? '__Host-cerebro-session' : 'cerebro-session';
-  const db = new SyncStore({ ...config, webRoot });
+  const db = new SyncStore({ ...config, webRoot, logger: config.logger });
   const authLimits = limiterFactory({ perMinute: 5, maxBuckets: 10000 });
   let authBusy = 0;
   const cookie = token => `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${token ? SESSION_MS / 1000 : 0}${secure ? '; Secure' : ''}`;
@@ -124,6 +127,12 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
         await db.transaction(state => { session(state, req); state.sessions = state.sessions.filter(s => s.hash !== auth.session.hash); audit(state, auth.user.id, 'session.deleted'); });
         reply(200, { ok: true }, { 'Set-Cookie': cookie('') }); return true;
       }
+      if (urlPath === '/api/sync/quota' && req.method === 'GET') {
+        reply(200, await db.read(state => {
+          const { user } = session(state, req), own = state.projects.filter(p => p.userId === user.id);
+          return { usedBytes: own.reduce((n,p) => n + projectMeta(p).bytes, 0), limitBytes: ACCOUNT_PROJECT_BYTES, projectCount: own.length, projectLimit: 100 };
+        })); return true;
+      }
       if (urlPath === '/api/sync/projects' && req.method === 'GET') {
         reply(200, await db.read(state => ({ projects: state.projects.filter(p => p.userId === session(state, req).user.id).map(projectMeta) }))); return true;
       }
@@ -175,5 +184,5 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
     }
     return true;
   }
-  return { handle, async close() { authLimits.stop(); await db.close(); } };
+  return { handle, health: () => db.health(), async close() { authLimits.stop(); await db.close(); } };
 }

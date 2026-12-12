@@ -37,6 +37,7 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
     },
     async logout() { await request('logout', 'POST', {}); state.user = null; state.csrf = null; },
     async list() { return (await request('projects')).projects; },
+    async quota() { return request('quota'); },
     async status(project) {
       const c = link(project);
       if (!c) return 'Local only';

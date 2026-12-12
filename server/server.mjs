@@ -197,11 +197,16 @@ export function createServer(options = {}) {
   const opt = { ...envDefaults(), ...options };
   const resolveProxy = createProxyResolver(opt.trustProxy, opt.trustedProxyCidrs);
   const webRoot = realpathSync(path.resolve(opt.webRoot));
-  const sync = createSyncAPI(options.sync === undefined ? syncConfig() : options.sync, {
-    webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
-  });
   const writeLog = opt.logger ?? (line => process.stdout.write(JSON.stringify(line) + '\n'));
   const log = line => { if (opt.log) writeLog({ time: new Date().toISOString(), ...line }); };
+  const syncOptions = options.sync === undefined ? syncConfig() : options.sync;
+  const sync = createSyncAPI(syncOptions && { ...syncOptions, logger: log }, {
+    webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
+  });
+  // Non-sensitive operational telemetry is emitted only to the operator's logs.
+  const monitor = sync ? setInterval(() => log({ msg: 'sync-health', ...sync.health() }), 60000) : null;
+  monitor?.unref();
+
 
   const state = {
     ranges: opt.ranges ?? loadRanges(),
@@ -478,7 +483,7 @@ export function createServer(options = {}) {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
   });
   let closingSync = Promise.resolve();
-  server.on('close', () => { limiter?.stop(); if (refreshTimer) clearInterval(refreshTimer); closingSync = sync?.close() || Promise.resolve(); });
+  server.on('close', () => { limiter?.stop(); clearInterval(monitor); if (refreshTimer) clearInterval(refreshTimer); closingSync = sync?.close() || Promise.resolve(); });
 
   /** Mark not-ready, stop accepting connections, and resolve once in-flight requests finish. */
   server.drain = () => new Promise(resolve => {

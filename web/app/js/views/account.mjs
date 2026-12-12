@@ -33,17 +33,19 @@ export async function render(main) {
       catch (error) { feedback.textContent = error.message; buttons.forEach(b => b.disabled = false); }
     }; return;
   }
-  let remote, statuses;
-  try { [remote, statuses] = await Promise.all([syncClient.list(), Promise.all(store.state.projects.map(p => syncClient.status(p)))]); }
+  let remote, statuses, quota;
+  try { [remote, statuses, quota] = await Promise.all([syncClient.list(), Promise.all(store.state.projects.map(p => syncClient.status(p))), syncClient.quota().catch(() => null)]); }
   catch (error) { screen.innerHTML = head + notice(esc(error.message), 'warn') + '<button class="btn" id="sync-retry">Retry connection</button>'; $('#sync-retry', screen).onclick = () => render(main); return; }
   if (!screen.isConnected) return;
   const projects = [...store.state.projects];
+  const mib = n => (Number(n) / 1048576).toFixed(2);
+  const quotaPanel = quota ? `<p><strong>${mib(quota.usedBytes)} / ${mib(quota.limitBytes)} MiB</strong> · ${esc(quota.projectCount)} / ${esc(quota.projectLimit)} projects</p><progress aria-label="Server project storage usage" value="${Math.min(quota.usedBytes, quota.limitBytes)}" max="${Number(quota.limitBytes)}"></progress><p class="muted small">Account copy usage; shared server capacity may also limit uploads.</p>` : '<p class="muted small">Quota information unavailable on this server.</p>';
   screen.innerHTML = head + scope + `<section class="card"><div class="sync-heading"><div><h2>Signed in as ${esc(state.user.username)}</h2><p class="muted small">Single-server pilot · manual sync · encrypted server storage</p></div><button class="btn" id="sign-out">Sign out</button></div>
-    <p id="sync-feedback" role="status" aria-live="polite">No uploads happen until you choose Publish.</p></section>
+    <h3>Server storage quota</h3>${quotaPanel}<p id="sync-feedback" role="status" aria-live="polite">No uploads happen until you choose Publish.</p></section>
     <section class="card sync-section"><h2>Projects on this device</h2><p class="muted">Publish the latest version, or create a separate server copy to preserve both versions after a conflict.</p>
       ${table(['Project', 'Status', 'Actions'], projects.map((p, i) => [`<strong>${esc(p.name)}</strong>`, esc(statuses[i]), `<button class="btn small" data-publish="${i}">Publish</button> <button class="btn small" data-new="${i}">Publish as new copy</button>`]))}</section>
     <section class="card sync-section"><div class="sync-heading"><h2>Projects on this server</h2><button class="btn small" id="refresh-sync">Refresh</button></div><p class="muted">Downloads create a new local project. Your existing work is preserved. Remove deletes only the server copy.</p>
-      ${remote.length ? table(['Project', 'Revision', 'Updated', 'Actions'], remote.map((p, i) => [esc(p.name), p.revision, esc(new Date(p.updatedAt).toLocaleString()), `<button class="btn small" data-copy="${i}">Download copy</button> <button class="btn small danger" data-remove="${i}">Remove</button>`])) : '<p class="muted">No server copies yet. Publish a project to get started.</p>'}</section>
+      ${remote.length ? table(['Project', 'Revision', 'Updated', 'Size (MiB)', 'Actions'], remote.map((p, i) => [esc(p.name), p.revision, esc(new Date(p.updatedAt).toLocaleString()), Number.isFinite(p.bytes) ? mib(p.bytes) : '—', `<button class="btn small" data-copy="${i}">Download copy</button> <button class="btn small danger" data-remove="${i}">Remove</button>`])) : '<p class="muted">No server copies yet. Publish a project to get started.</p>'}</section>
     <section class="card sync-section"><h2>Account data</h2><p class="muted">Export includes server project copies and retained activity records. Deleting this account removes its server copies and sessions; local projects remain.</p>
       <div class="actions"><button class="btn" id="export-account">Export account</button><button class="btn danger" id="delete-account">Delete account</button></div></section>`;
   async function action(work, message) {

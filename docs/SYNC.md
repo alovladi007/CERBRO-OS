@@ -105,3 +105,28 @@ incremental sync, backup operations and independent security review remain roadm
 authentication, session expiry, account ownership, CSRF/origin/Host checks, concurrent stale writes,
 account export/deletion, encryption/tamper detection, and the same sync client used by the browser.
 `npm test`, `npm run check` and `npm run check:hosts` remain the repository-wide checks.
+
+## Encrypted backup and operational monitoring
+
+Set `SYNC_BACKUP_DIR` to a dedicated private directory outside both the data directory and web
+root to enable automatic encrypted snapshots. Provision that directory on separate durable storage;
+the server does not copy the encryption key. `SYNC_BACKUP_INTERVAL_MINUTES` defaults to 1440;
+`SYNC_BACKUP_KEEP` defaults to 7 (1–90). The first successful write generates a snapshot, and
+the timer makes additional snapshots. Backups are atomic copies of the authenticated ciphertext,
+with file permissions 0600. Failed backups do not roll back successful project writes.
+The server emits a `sync-health` JSON event every minute when LOG is enabled, including
+successful/failed transaction counts, last write duration, last successful backup and backup failures.
+Alert on backup failures or no successful backup within the configured interval, sustained failed
+writes, and increasing write latency. Do not expose backup files or logs to users.
+
+Restore rehearsal: stop the writer, retain the live ciphertext and the key separately, copy a
+chosen encrypted snapshot into a new private test data directory as `workspace.enc`, and start
+a single isolated server using the original key. Verify access with synthetic accounts before
+replacing production data. Restoring older account state can restore deleted data and old sessions:
+coordinate revocation and retention with the operator. Backups remain opt-in for this reason.
+This is a single-host backup primitive; off-site replication, key rotation, session invalidation
+on restore and managed recovery orchestration remain enterprise work.
+
+Authenticated `GET /api/sync/quota` reports only the caller's project bytes and count. The account
+screen displays usage against the 8 MiB account limit and 100-project limit. The server also has
+a 48 MiB aggregate project-record limit; it does not expose other accounts' usage.
