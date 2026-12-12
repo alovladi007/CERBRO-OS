@@ -35,6 +35,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         reviewer.goto(url)
         reviewer.locator("input[type=file]").set_input_files(artifact)
         reviewer.get_by_text("Outside limits — reproduced from file").wait_for()
+        reviewer.wait_for_function("workspace.project.runs.some(r=>r.tool==='twin-qualification-verification' && r.input.omitted && r.fullResultSha256.length===64) && !workspace.dirty")
         data = json.loads(artifact.read_text())
         data["result"]["passed"] = True
         artifact.write_text(json.dumps(data))

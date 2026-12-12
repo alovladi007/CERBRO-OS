@@ -38,16 +38,16 @@ async function analyze() {
     ui.fs = Number($('#fs').value); ui.nperseg = Number($('#nperseg').value);
     ui.hp = Number($('#hp').value) || 0; ui.lp = Number($('#lp').value) || 0; ui.notch = Number($('#notch').value) || 0;
     if (!(ui.fs >= 16 && ui.fs <= 50000)) throw Error('Sampling rate must be between 16 and 50,000 Hz.');
-    const fs=ui.fs, source=ui.source, requestedSegment=ui.nperseg;
+    const fs=ui.fs, source=ui.source, requestedSegment=ui.nperseg, settings={hp:ui.hp,lp:ui.lp,notch:ui.notch};
     const raw = await samples();
     if (raw.length < 64) throw Error('Use at least 64 samples.');
     if (raw.length > 5e6) throw Error('Signals up to 5 million samples are supported.');
-    const filt = { highpass: ui.hp || undefined, lowpass: ui.lp && ui.lp < fs / 2 ? ui.lp : undefined, notch: ui.notch && ui.notch < fs / 2 ? ui.notch : undefined };
+    const filt = { highpass: settings.hp || undefined, lowpass: settings.lp && settings.lp < fs / 2 ? settings.lp : undefined, notch: settings.notch && settings.notch < fs / 2 ? settings.notch : undefined };
     const x = filt.highpass || filt.lowpass || filt.notch ? await compute('filterSignal', raw, fs, filt) : raw;
     const nperseg = Math.min(requestedSegment, 2 ** Math.floor(Math.log2(x.length)));
     const [w, wRaw, spec, art] = await Promise.all([compute('welch', x, fs, { nperseg, overlap: 0.5 }), compute('welch', raw, fs, { nperseg, overlap: 0.5 }), compute('spectrogram', x, fs, { nperseg: Math.min(256, nperseg), overlap: 0.75, maxHz: Math.min(60, fs / 2) }), compute('flagArtifacts', x, fs, { epochSec: 1, zThreshold: 4 })]);
     const maxHz = Math.min(60, fs / 2);
-    const run = await logRun('signal-welch-psd', { source: source, samplingRate: fs, nSamples: raw.length, filters: filt, nperseg, samples:raw }, { peakHz: w.peak.hz, bands: w.bands, spectralEntropy: w.spectralEntropy, aperiodic: w.aperiodic, ratios: w.ratios, flaggedEpochs: art.flagged }, {fingerprintOnly:true,methodVersion:'welch-psd-v1',projectId,summary:{samplingRate:fs,nSamples:raw.length,filters:filt,nperseg}});
+    const run = await logRun('signal-welch-psd', { source: source, samplingRate: fs, nSamples: raw.length, filters: filt, nperseg, samples:raw }, { peakHz: w.peak.hz, bands: w.bands, spectralEntropy: w.spectralEntropy, aperiodic: w.aperiodic, ratios: w.ratios, flaggedEpochs: art.flagged }, {fingerprintOnly:true,methodVersion:'welch-psd-v1',projectId,resultData:{welch:w,rawWelch:wRaw,spectrogram:spec,artifacts:art},summary:{samplingRate:fs,nSamples:raw.length,filters:filt,nperseg}});
     $('#sig-metrics').innerHTML = `<div class="eyebrow">${source === 'synthetic' ? 'Synthetic demonstration signal' : 'Your signal · analyzed locally'}</div>
       <div class="result-big">${fmt(w.peak.hz, 2)} <small>Hz peak (1–45 Hz)</small></div>
       <p class="muted small">${raw.length.toLocaleString()} samples · ${(raw.length / fs).toFixed(1)} s · ${w.segments} Welch segments · resolution ${fmt(w.resolution)} Hz</p>

@@ -74,14 +74,18 @@ export function render(main) {
     }
   });
   action('input[type=file]','change',async active => {
-    const input = get('input[type=file]'), file = input.files[0]; if (!file) return;
+    const input = get('input[type=file]'), file = input.files[0], projectId=store.project.id; if (!file) return;
     const text = await file.text();
     input.value = ''; // re-selecting the same (possibly edited) file must verify it again
     const saved = JSON.parse(text);
     if (saved.schema !== 'cerebro-twin-qualification-v1') throw Error('Unsupported qualification file.');
     const twin = await registerTwin(saved.channels), result = qualify(twin,saved.session);
     if (JSON.stringify(result) !== JSON.stringify(saved.result)) throw Error('Qualification result differs from replay.');
-    if (active()) { show(twin,saved.session,result); status.textContent += ' — reproduced from file'; }
+    if (active()) {
+      show(twin,saved.session,result); status.textContent += ' — reproduced from file';
+      await logRun('twin-qualification-verification',saved,{revision:twin.revision,passed:result.passed,reproduced:true},
+        {fingerprintOnly:true,methodVersion:'frozen-multichannel-v1',resultData:result,projectId});
+    }
   });
   save.onclick = () => { if (evidence) download('twin-qualification.json', JSON.stringify(evidence)); };
 }

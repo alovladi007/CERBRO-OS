@@ -15,7 +15,7 @@ A local-first research workspace for neuroscience and neurology. It covers the p
 | Data | Versioned open datasets from OpenNeuro and DANDI | Browsing repository websites |
 | Analysis | Statistics, regression, survival, EEG signal, meta-analysis, power | A stats package or scripts |
 | Protocol | SPIRIT-, STROBE- and PRISMA-P-style templates | Word documents |
-| Reproducibility | Method version, inputs and SHA-256 input fingerprint for every run | Usually nothing |
+| Reproducibility | Versioned SHA-256 fingerprints for instrumented analysis runs | Usually nothing |
 
 Research use only. Not a medical device. No patient data.
 

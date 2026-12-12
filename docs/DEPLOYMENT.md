@@ -76,7 +76,7 @@ docker compose -f deploy/docker-compose.yml --profile nginx up   # + static ngin
 ```
 
 The image is `node:22-alpine` running as the unprivileged `node` user, and contains only
-`package.json`, `server/` and `web/`. It sets `WORKERS=auto` and has a `HEALTHCHECK` that calls
+`package.json`, `server/`, `web/` and the three sync operator scripts. It sets `WORKERS=auto` and has a `HEALTHCHECK` that calls
 `/healthz` with Node's built-in `fetch` (Alpine doesn't include curl).
 
 ## Pretrained model weights

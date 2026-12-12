@@ -1,6 +1,6 @@
 import {store} from '../../store.mjs';
 import { $, esc, icon, notice, empty, table, fmt, download, toast, logRun } from '../../ui.mjs';
-import { lab, dataBar, wireDataBar, numericCols, groupCols, colValues, opts } from '../lab.mjs';
+import { lab, dataBar, wireDataBar, numericCols, groupCols, colValues, colNumbers, opts } from '../lab.mjs';
 import { describe, histogram, pearson } from '../../../../lib/science.mjs';
 import { histogramChart, boxPlot } from '../../charts.mjs';
 
@@ -20,6 +20,12 @@ export function render(body) {
     <section class="card" style="margin-top:18px"><div class="section-head" style="margin-top:0"><h2>Descriptive statistics</h2><span class="muted small">Sample SD (n−1) · quartiles type 7</span></div><div id="desc"></div></section>
     <section class="card" style="margin-top:18px"><div class="section-head" style="margin-top:0"><h2>Correlation matrix</h2><span class="muted small">Pearson r on pairwise-complete observations</span></div><div id="corr"></div></section>
     <section class="card" style="margin-top:18px"><div class="section-head" style="margin-top:0"><h2>Data preview</h2><span class="muted small">First 12 rows</span></div>${table(d.headers.map(esc), d.rows.slice(0, 12).map(r => r.map(x => esc(x || '—'))))}</section>`;
+  const input = {headers:d.headers,rows:d.rows};
+  const record = (tool, options, result, methodVersion) => {
+    void logRun(tool,{...input,...options},{rows:d.rows.length,columns:d.headers.length},
+      {fingerprintOnly:true,methodVersion,resultData:result,projectId}).catch(e=>toast('Provenance could not be recorded: '+e.message,'error'));
+  };
+  record('cohort-profile',{},d.profile,'column-profile-v1');
   if (sel.measure == null) return;
   const draw = () => {
     const i = Number(sel.measure), g = sel.group === '' ? null : Number(sel.group), groups = Object.create(null);
@@ -33,6 +39,15 @@ export function render(body) {
   $('#measure').onchange = e => { sel.measure = e.target.value; draw(); };
   $('#group').onchange = e => { sel.group = e.target.value; draw(); };
   draw();
-  const nc = nums.slice(0, 10), cols = nc.map(c => d.rows.map(r => (r[c.index] === '' ? NaN : Number(r[c.index]))));
-  $('#corr').innerHTML = nc.length < 2 ? '<p class="muted">Need at least two numeric columns.</p>' : table(['', ...nc.map(c => esc(c.name))], nc.map((c, a) => [`<strong>${esc(c.name)}</strong>`, ...nc.map((_, b) => { if (a === b) return '1'; try { const r = pearson(cols[a], cols[b]).r; return `<span style="color:${r > 0 ? 'var(--accent)' : 'var(--chart-3)'};opacity:${(0.35 + Math.abs(r) * 0.65).toFixed(2)};font-weight:650">${r.toFixed(2)}</span>`; } catch { return '—'; } })]), { numeric: nc.map((_, k) => k + 1) });
+  const nc = nums.slice(0, 10), cols = nc.map(c => colNumbers(c.index));
+  const matrix = nc.map((_,a) => nc.map((_,b) => {
+    if (a === b) return 1;
+    try { return pearson(cols[a],cols[b]).r; } catch { return null; }
+  }));
+  $('#corr').innerHTML = nc.length < 2 ? '<p class="muted">Need at least two numeric columns.</p>' : table(['', ...nc.map(c => esc(c.name))], nc.map((c,a) => [`<strong>${esc(c.name)}</strong>`, ...matrix[a].map((r,b) => {
+    if (a === b) return '1';
+    if (r === null) return '—';
+    return `<span style="color:${r > 0 ? 'var(--accent)' : 'var(--chart-3)'};opacity:${(0.35 + Math.abs(r) * 0.65).toFixed(2)};font-weight:650">${r.toFixed(2)}</span>`;
+  })]), { numeric:nc.map((_,k)=>k+1) });
+  if (nc.length >= 2) record('cohort-correlation-matrix',{columns:nc.map(c=>c.index)},matrix,'pearson-pairwise-matrix-v1');
 }

@@ -10,15 +10,18 @@ export function render(main) {
   let generation = 0, saved, reviewGeneration = 0;
   save.onclick = () => { if (saved) download('phantom-replay-report.json', JSON.stringify(saved,null,2)); };
   report.onchange = async () => {
-    const selected = report.files[0], ticket = ++reviewGeneration;
+    const selected = report.files[0], ticket = ++reviewGeneration, projectId=store.project.id;
     report.value = ''; review.textContent = '';
     if (!selected || !saved) return;
     try {
       if (selected.size > 65536) throw Error('Report exceeds 64 KiB.');
       const candidate = JSON.parse(await selected.text());
       if (ticket !== reviewGeneration) return;
-      compareEvidence(candidate,saved);
+      const actual = saved;
+      compareEvidence(candidate,actual);
       review.textContent = 'Verified against the selected recording and frozen revision.';
+      await logRun('phantom-replay-verification',candidate,{reproduced:true,revision:actual.revision,recordingSHA256:actual.recordingSHA256},
+        {fingerprintOnly:true,methodVersion:actual.revision,resultData:actual,projectId});
     } catch (e) { if (ticket === reviewGeneration) review.textContent = e.message; }
   };
   picker.onchange = async () => {

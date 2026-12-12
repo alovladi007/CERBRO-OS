@@ -192,17 +192,19 @@ function designView(box) {
       wireFooter(run, 'cerebro-simon.json');
     } catch (x) { e.textContent = x.message; }
   };
-  $('#boin').onclick = () => {
-    const e = $('#berr'); e.textContent = '';
+  $('#boin').onclick = async () => {
+    const e = $('#berr'), out = $('#bout'); e.textContent = '';
     try {
       s.tg = Number($('#tg').value); s.nb = Math.min(30, Math.max(3, Number($('#nb').value)));
       const b = boinBoundaries(s.tg), ns = Array.from({ length: s.nb }, (_, i) => i + 1);
-      $('#bout').innerHTML = `<div class="metrics">${metric('λe (escalate if rate ≤)', fmt(b.lambdaE, 4))}${metric('λd (de-escalate if rate ≥)', fmt(b.lambdaD, 4))}</div>` + table(['Patients at dose', ...ns], [['Escalate if DLTs ≤', ...ns.map(k => { const v = b.table(k).escalateIfAtMost; return v < 0 ? '—' : v; })], ['De-escalate if DLTs ≥', ...ns.map(k => b.table(k).deescalateIfAtLeast)]], { numeric: ns.map((_, i) => i + 1) });
+      await logRun('boin-boundaries', {target:s.tg,phi1:0.6*s.tg,phi2:1.4*s.tg,maxN:s.nb},
+        {lambdaE:b.lambdaE,lambdaD:b.lambdaD,table:ns.map(n=>({n,...b.table(n)}))},{methodVersion:'boin-boundaries-v1'});
+      out.innerHTML = `<div class="metrics">${metric('λe (escalate if rate ≤)', fmt(b.lambdaE, 4))}${metric('λd (de-escalate if rate ≥)', fmt(b.lambdaD, 4))}</div>` + table(['Patients at dose', ...ns], [['Escalate if DLTs ≤', ...ns.map(k => { const v = b.table(k).escalateIfAtMost; return v < 0 ? '—' : v; })], ['De-escalate if DLTs ≥', ...ns.map(k => b.table(k).deescalateIfAtLeast)]], { numeric: ns.map((_, i) => i + 1) });
     } catch (x) { e.textContent = x.message; }
   };
-  $('#bci').onclick = () => {
-    const e = $('#cerr'); e.textContent = '';
-    try { s.bx = Number($('#bx').value); s.bn = Number($('#bn').value); const c = binomialCI(s.bx, s.bn); $('#cout').innerHTML = `<div class="metrics">${metric('Response rate', `${fmt(c.p * 100, 1)}%`, `95% CI ${fmt(c.lower * 100, 1)}% to ${fmt(c.upper * 100, 1)}%`)}</div>`; } catch (x) { e.textContent = x.message; }
+  $('#bci').onclick = async () => {
+    const e = $('#cerr'), out = $('#cout'); e.textContent = '';
+    try { s.bx = Number($('#bx').value); s.bn = Number($('#bn').value); const c = binomialCI(s.bx, s.bn); await logRun('exact-binomial-interval',{responders:s.bx,patients:s.bn,level:0.95},c,{methodVersion:'clopper-pearson-v1'}); out.innerHTML = `<div class="metrics">${metric('Response rate', `${fmt(c.p * 100, 1)}%`, `95% CI ${fmt(c.lower * 100, 1)}% to ${fmt(c.upper * 100, 1)}%`)}</div>`; } catch (x) { e.textContent = x.message; }
   };
 }
 
@@ -214,12 +216,14 @@ function recistView(box) {
     <label class="check"><input type="checkbox" id="nl"> New lesion(s)</label><br><label class="check"><input type="checkbox" id="ntp"> Unequivocal non-target progression</label><br><label class="check"><input type="checkbox" id="cr"> All target lesions resolved (nodes &lt; 10 mm)</label><br><label class="check"><input type="checkbox" id="ntcr" checked> Non-target lesions resolved (if any)</label>
     <div class="actions"><button class="btn primary" id="go">Assess</button></div><div class="error" id="err" role="alert"></div></section>
     <section class="card" id="out"><p class="muted">For research case report forms. Response confirmation, imaging-modality rules and investigator judgement still apply.</p></section></div>`;
-  $('#go').onclick = () => {
-    const err = $('#err'); err.textContent = '';
+  $('#go').onclick = async () => {
+    const err = $('#err'), out = $('#out'); err.textContent = '';
     try {
-      const r = recist({ baselineSum: Number($('#b').value), nadirSum: Number($('#nd').value), currentSum: Number($('#c').value), newLesions: $('#nl').checked, nonTargetProgression: $('#ntp').checked, allTargetsResolved: $('#cr').checked, nonTargetCR: $('#ntcr').checked });
+      const input = { baselineSum: Number($('#b').value), nadirSum: Number($('#nd').value), currentSum: Number($('#c').value), newLesions: $('#nl').checked, nonTargetProgression: $('#ntp').checked, allTargetsResolved: $('#cr').checked, nonTargetCR: $('#ntcr').checked };
+      const r = recist(input);
+      await logRun('recist-assessment',input,{overall:r.overall,target:r.target},{fingerprintOnly:true,methodVersion:'recist-1.1-v1',resultData:r});
       const name = { CR: 'Complete response', PR: 'Partial response', SD: 'Stable disease', PD: 'Progressive disease' };
-      $('#out').innerHTML = `<div class="eyebrow">Overall response</div><div class="result-big">${r.overall} <small>${name[r.overall]}</small></div><div class="metrics">${metric('Target-lesion response', r.target)}${metric('Change from baseline', `${fmt(r.changeFromBaseline, 1)}%`)}${metric('Change from nadir', Number.isFinite(r.changeFromNadir) ? `${fmt(r.changeFromNadir, 1)}%` : '—')}</div><p class="method-note">${esc(r.rules)} Eisenhauer et al., Eur J Cancer 2009;45:228–47.</p>`;
+      out.innerHTML = `<div class="eyebrow">Overall response</div><div class="result-big">${r.overall} <small>${name[r.overall]}</small></div><div class="metrics">${metric('Target-lesion response', r.target)}${metric('Change from baseline', `${fmt(r.changeFromBaseline, 1)}%`)}${metric('Change from nadir', Number.isFinite(r.changeFromNadir) ? `${fmt(r.changeFromNadir, 1)}%` : '—')}</div><p class="method-note">${esc(r.rules)} Eisenhauer et al., Eur J Cancer 2009;45:228–47.</p>`;
     } catch (x) { err.textContent = x.message; }
   };
 }

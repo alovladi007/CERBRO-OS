@@ -37,3 +37,10 @@ Run `npm test`, `npm run check`, `npm run check:hosts` and the new real-Chromium
 test alongside twin qualification. Review production proxy CIDRs and perform an encrypted backup
 restore drill before enabling accounts for institutional users. PostgreSQL/OIDC, managed backups,
 off-site disaster recovery and a full independent scientific/clinical validation are not shipped.
+
+Follow-up release tooling: see [SYNC.md](SYNC.md#production-release-gate-operator) for preflight,
+session-revoking recovery and alert collector integration, and [PROVENANCE-COVERAGE.md](PROVENANCE-COVERAGE.md)
+for the route-by-route audit. [BDSP.md](BDSP.md) records the dataset licensing boundary; controlled
+data are not imported. Production ingress, independent backup storage, recovery rehearsal and
+on-call delivery require the real hosting environment. PostgreSQL implementation remains gated
+on those production requirements; do not deploy the sync pilot using the multi-replica manifest.

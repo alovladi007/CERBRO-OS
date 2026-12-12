@@ -124,9 +124,61 @@ chosen encrypted snapshot into a new private test data directory as `workspace.e
 a single isolated server using the original key. Verify access with synthetic accounts before
 replacing production data. Restoring older account state can restore deleted data and old sessions:
 coordinate revocation and retention with the operator. Backups remain opt-in for this reason.
-This is a single-host backup primitive; off-site replication, key rotation, session invalidation
-on restore and managed recovery orchestration remain enterprise work.
+This is a single-host backup primitive; off-site replication, key rotation, managed recovery orchestration and reconciliation of restored deletions remain enterprise work.
+The isolated restore utility below invalidates restored sessions.
 
 Authenticated `GET /api/sync/quota` reports only the caller's project bytes and count. The account
 screen displays usage against the 8 MiB account limit and 100-project limit. The server also has
 a 48 MiB aggregate project-record limit; it does not expose other accounts' usage.
+
+### Production release gate (operator)
+
+Run these commands from the deployment image, as the service user, with the real environment
+injected by your secret manager. Do not put the key or patient data in GitHub, CLI arguments,
+tickets, monitoring payloads or application logs.
+
+```sh
+npm run sync:preflight
+npm run sync:restore -- /mounted-backups/SELECTED-SNAPSHOT.enc /isolated-recovery/drill-new
+```
+
+- Preflight fails without explicit trusted ingress CIDRs, single-process HTTPS sync, a valid key,
+  private writable data and backup directories on different filesystem device IDs, a valid schedule
+  and enabled logs. It does not provision anything or print environment values. Different device
+  IDs are not proof of remote durability; some valid volume configurations share a device ID and
+  require operator review. Confirm independent failure domains and key escrow separately.
+- Use only actual ingress addresses supplied by your infrastructure operator; close direct access
+  to the sync server. Verify from outside that a forged X-Forwarded-For / Proto header cannot bypass
+  rate limits or TLS checks, and that the ingress logs and backend agree on the real client.
+- The restore utility authenticates the selected snapshot, writes a new authenticated encrypted
+  workspace in a new private directory, and revokes **all restored sessions**. It refuses existing
+  destinations and a destination overlapping the live and backup directories set in the environment.
+  It does not modify the snapshot, live workspace, or key. Use a parent directory outside the
+  live/backup locations, accessible only to the service user. In case of I/O failure retain the
+  isolated directory for inspection rather than retrying into it.
+- Production recovery is an operator-run procedure: isolate the recovered service, verify
+  representative project counts and revisions, log in with a permitted test account, verify old
+  sessions are rejected, record recovery-point/recovery-time and check restored deletions and
+  retention restrictions before any cutover. Do not point public DNS or ingress at the recovery
+  instance. The utility does not promote the recovered data or automate deletion reconciliation.
+
+### Alert collector integration
+
+Ship stdout JSON to an operator-only collector. Route `msg=sync-alert state=firing` to the on-call
+destination, deduplicating by deployment identity and `code`; close on a matching `state=cleared`.
+Critical: `backup-overdue`, `backup-failed`, `storage-write-failed`. Warnings:
+`backup-disabled`, `storage-write-slow`. Expected client-side transaction rejections (including
+409 revision conflicts and quota rejections) are counted separately and do not trigger write-failure
+alerts. Failed writes and backups remain firing until a subsequent successful operation. The
+overdue check allows two minutes beyond the configured backup interval; there is no overdue alert
+for a never-written empty store. Two consecutive minute samples with new writes taking over one
+second trigger the slow-write warning.
+
+For collectors that expect an exit code, pipe the **last three minutes of one instance's trusted
+JSON stdout logs** to `npm run --silent sync:alerts`. A missing heartbeat is critical (including
+no logs). Exit codes: 0 healthy, 1 warning, 2 critical; output contains no paths or identifiers.
+Schedule the collector independently of the server, every minute, and alert on command failure
+or missing collector runs as well. Run this test on a synthetic staging deployment: disable or
+make its isolated backup volume unwritable, observe delivery of a firing alert, restore access,
+confirm a successful backup and a cleared alert, then stop the staging process and verify the
+missing-heartbeat alert. No external notification provider or on-call endpoint is configured here.

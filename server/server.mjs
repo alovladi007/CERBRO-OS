@@ -1,3 +1,4 @@
+import { createSyncMonitor } from './sync-monitor.mjs';
 // Cerebro OS — zero-dependency production server (Node 20+).
 //
 //   node server/server.mjs
@@ -204,7 +205,12 @@ export function createServer(options = {}) {
     webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
   });
   // Non-sensitive operational telemetry is emitted only to the operator's logs.
-  const monitor = sync ? setInterval(() => log({ msg: 'sync-health', ...sync.health() }), 60000) : null;
+  const evaluateSyncHealth = createSyncMonitor({ logger: log });
+  const monitor = sync ? setInterval(() => {
+    const health = sync.health();
+    log({ msg: 'sync-health', ...health });
+    evaluateSyncHealth(health);
+  }, 60000) : null;
   monitor?.unref();
 
 

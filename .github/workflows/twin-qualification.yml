@@ -23,3 +23,4 @@ jobs:
       - run: python tests/twin-browser.py
       - run: python tests/workspace-browser.py
       - run: python tests/research-tools-browser.py
+      - run: python tests/provenance-browser.py
