@@ -17,6 +17,7 @@ import subprocess
 import sys
 
 from bids_pipelines import METHOD_VERSION, read_and_measure
+from bids_subject_split import build_subject_splits, select_partition
 
 ACCESSION = re.compile(r"ds\d{6,20}\Z")
 VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
@@ -85,7 +86,7 @@ def verify_snapshot(root, review):
     head = safe_git(root, "rev-parse", "HEAD").decode().strip()
     if tag != commit or head != commit:
         raise ValueError("Local HEAD/tag differs from the reviewed published snapshot")
-    if safe_git(root, "status", "--porcelain", "--untracked-files=no").strip():
+    if safe_git(root, "status", "--porcelain", "--untracked-files=all").strip():
         raise ValueError("Tracked checkout has unreviewed modifications")
     description = safe_git(root, "show", f"{commit}:dataset_description.json")
     if len(description) > 1024 * 1024:
@@ -117,11 +118,11 @@ def verify_snapshot(root, review):
         entries[relative] = (mode, blob_id)
     return root, entries
 
-def select_inputs(root, entries, modality, max_files, max_bytes):
+def select_inputs(root, entries, modality, max_files, max_bytes, allowed_subjects=None):
     candidates = []
     for rel, (mode, _blob) in sorted(entries.items()):
         parts = rel.split("/")
-        if len(parts) < 3 or not re.fullmatch(r"sub-[A-Za-z0-9]+", parts[0]):
+        if len(parts) < 3 or not re.fullmatch(r"sub-[A-Za-z0-9]+", parts[0]) or (allowed_subjects is not None and parts[0] not in allowed_subjects):
             continue
         index = 2 if re.fullmatch(r"ses-[A-Za-z0-9]+", parts[1]) else 1
         if len(parts) != index + 2 or parts[index] != modality or not rel.endswith(MODALITY[modality]):
@@ -159,23 +160,32 @@ def check_validator(root, validator, expected_sha):
         raise ValueError("BIDS Validator rejected the local snapshot; inspect diagnostics inside the approved environment")
     return expected_sha
 
-def run_pipeline(root, review, validator, validator_sha, modality, *, max_files=4, max_bytes=512 * 1024 * 1024):
+def run_pipeline(root, review, validator, validator_sha, modality, *, max_files=4, max_bytes=512 * 1024 * 1024, partition="all", split_key=None):
     accession, version, commit = validate_review(review, modality)
     if not isinstance(max_files, int) or not 1 <= max_files <= 16 or not isinstance(max_bytes, int) or not 1024 <= max_bytes <= 4 * 1024 ** 3:
         raise ValueError("Pilot limits exceeded")
     root, entries = verify_snapshot(Path(root), review)
-    candidates = select_inputs(root, entries, modality, max_files, max_bytes)
+    manifest = None
+    allowed_subjects = None
+    if partition != "all":
+        if review.get("benchmarkCleared") is not True:
+            raise ValueError("A human must separately approve benchmark partitioning")
+        assignment, manifest = build_subject_splits(entries, modality, accession, commit, split_key)
+        allowed_subjects = select_partition(assignment, partition)
+    candidates = select_inputs(root, entries, modality, max_files, max_bytes, allowed_subjects=allowed_subjects)
     sha_validator = check_validator(root, validator, validator_sha)
     measurements = []
     file_hashes = []
     for path in candidates:
         file_hashes.append(digest_file(path))
         measurements.append(read_and_measure(path, modality))
+        if digest_file(path) != file_hashes[-1]:
+            raise ValueError("An input payload changed during analysis; refuse non-reproducible output")
     canonical = json.dumps(measurements, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     return {"schema": "cerebro-public-bids-processing-v1", "classification": "public-reviewed",
             "scope": "approved-local-aggregate-only", "dataset": {"repository": "openneuro", "accession": accession,
                  "version": version, "commit": commit, "license": "CC0-1.0"},
-            "method": METHOD_VERSION, "modality": modality,
+            "method": METHOD_VERSION, "modality": modality, "partition": partition, "splitManifest": manifest,
             "review": {"reviewer": review["reviewer"], "date": review["reviewedOn"], "expires": review["expiresOn"]},
             "validatorExecutableSha256": sha_validator, "inputFiles": len(candidates),
             "inputContentSetSha256": digest_bytes("\n".join(sorted(file_hashes)).encode()),
@@ -214,6 +224,8 @@ def main(argv=None):
     p.add_argument("--validator-sha256", required=True, help="Pre-reviewed SHA256 of validator executable")
     p.add_argument("--max-files", type=int, default=4)
     p.add_argument("--max-bytes", type=int, default=512 * 1024 * 1024)
+    p.add_argument("--partition", choices=("all", "train", "validation", "test"), default="all",
+                   help="Group-held-out partition; requires benchmark approval and CEREBRO_SPLIT_KEY")
     args = p.parse_args(argv)
     try:
         if Path(args.review).stat().st_size > 32768:
@@ -221,7 +233,8 @@ def main(argv=None):
         with open(args.review, encoding="utf8") as f:
             review = json.load(f)
         out = run_pipeline(args.dataset, review, args.validator, args.validator_sha, args.modality,
-                           max_files=args.max_files, max_bytes=args.max_bytes)
+                           max_files=args.max_files, max_bytes=args.max_bytes,
+                           partition=args.partition, split_key=os.getenv("CEREBRO_SPLIT_KEY"))
         print(json.dumps(out, indent=2, sort_keys=True, allow_nan=False))
         return 0
     except (ValueError, RuntimeError, OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
