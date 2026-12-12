@@ -21,3 +21,4 @@ jobs:
       - run: pip install playwright==1.56.0
       - run: python -m playwright install --with-deps chromium
       - run: python tests/twin-browser.py
+      - run: python tests/workspace-browser.py

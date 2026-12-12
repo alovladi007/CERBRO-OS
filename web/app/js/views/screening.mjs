@@ -46,7 +46,7 @@ function drawQueue() {
   if (!rec) { box.innerHTML = empty(ui.filter === 'unscreened' ? 'Screening complete for this queue.' : 'No records in this view.', ui.filter === 'unscreened' ? 'Review “Maybe” records or open the PRISMA diagram.' : 'Change the filter above.'); return; }
   const cur = p.screening[rec.key];
   box.innerHTML = `<article class="card screen-card">
-    <div class="inline"><span class="tag">${ui.index + 1} / ${list.length}</span>${rec.sources.map(s => `<span class="tag accent">${esc(s)}</span>`).join('')}${rec.type === 'trial' ? '<span class="tag cyan">Clinical trial</span>' : ''}<span class="tag">${esc(rec.year || '')}</span>${cur ? `<span class="tag ${cur.decision === 'include' ? 'good' : cur.decision === 'exclude' ? 'bad' : 'warn'}">Current: ${cur.decision}${cur.reason ? ' · ' + esc(cur.reason) : ''}</span>` : ''}</div>
+    <div class="inline"><span class="tag">${ui.index + 1} / ${list.length}</span>${rec.sources.map(s => `<span class="tag accent">${esc(s)}</span>`).join('')}${rec.type === 'trial' ? '<span class="tag cyan">Clinical trial</span>' : ''}<span class="tag">${esc(rec.year || '')}</span>${cur ? `<span class="tag ${cur.decision === 'include' ? 'good' : cur.decision === 'exclude' ? 'bad' : 'warn'}">Current: ${esc(cur.decision)}${cur.reason ? ' · ' + esc(cur.reason) : ''}</span>` : ''}</div>
     <h2>${esc(rec.title)}</h2>
     <div class="muted small">${esc(rec.authors || '')}${rec.journal ? ` · <em>${esc(rec.journal)}</em>` : ''} · <a href="${esc(rec.url)}" target="_blank" rel="noopener noreferrer">Open source record ${icon('external', 12)}</a></div>
     <div class="abstract" id="abs">${rec.abstract ? esc(rec.abstract) : '<span class="muted">Loading abstract…</span>'}</div>

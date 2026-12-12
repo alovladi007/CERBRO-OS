@@ -16,7 +16,7 @@ async function restore(e) {
     const { normalize } = await import('../store.mjs');
     const preview = normalize(data);
     if (!await confirmDialog(`Replace this browser’s workspace with the backup (${preview.projects.length} project(s), ${preview.projects.reduce((a, p) => a + p.papers.length, 0)} records)? Export the current workspace first if you need it.`, { confirmLabel: 'Restore backup', danger: true })) return;
-    store.replace(data);
+    if (!await store.restore(data)) { toast('Backup could not be saved. Original storage was not replaced. Export before closing.', 'error'); return; }
     toast('Workspace restored.', 'good');
     location.hash = 'overview';
   } catch (x) { toast(x.message || 'Unable to read this backup.', 'error'); }
@@ -26,7 +26,7 @@ function runsSection() {
   const runs = store.project.runs;
   return `<div class="section-head" id="runs"><h2>Analysis provenance</h2><span class="muted small">${runs.length} runs · method version, timestamp and SHA-256 of inputs</span></div>
     <div class="card">${runs.length ? `<div class="table-wrap"><table><thead><tr><th>Tool</th><th>When</th><th>Method</th><th>Input fingerprint</th><th></th></tr></thead><tbody>${runs.slice(0, 200).map((r, i) => `<tr><td><strong>${esc(r.tool)}</strong></td><td>${new Date(r.at).toLocaleString()}</td><td class="mono">${esc(r.methodVersion)}</td><td class="mono" title="${esc(r.inputSha256 || '')}">${esc((r.inputSha256 || 'n/a').slice(0, 16))}…</td><td><button class="btn small" data-view="${i}">View</button> <button class="btn small" data-dl="${i}">${icon('download', 13)}</button></td></tr>`).join('')}</tbody></table></div>
-      <div class="actions"><button class="btn small" id="dl-runs">${icon('download', 14)} Export all runs</button><button class="btn small danger" id="clear-runs">Clear history</button></div>` : '<p class="muted">No runs yet. Every analysis in the lab is recorded here automatically.</p>'}</div>`;
+      <div class="actions"><button class="btn small" id="dl-runs">${icon('download', 14)} Export all runs</button><button class="btn small danger" id="clear-runs">Clear history</button></div>` : '<p class="muted">No runs yet. Supported analyses are recorded here.</p>'}</div>`;
 }
 
 export function render(main, { params }) {

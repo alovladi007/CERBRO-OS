@@ -43,7 +43,7 @@ function renderNav() {
   $('#crumb-project').textContent = p.name;
   const pill = $('#storage-pill');
   pill.classList.toggle('memory', store.backend === 'memory');
-  pill.querySelector('span').textContent = store.backend === 'memory' ? 'Not persisted — export a backup' : `Saved locally · ${store.backend}`;
+  pill.querySelector('span').textContent = store.backend === 'memory' ? 'Not persisted — export a backup' : store.dirty ? 'Saving locally…' : `Saved locally · ${store.backend}`;
 }
 
 function themeIcon() { $('#theme-toggle').innerHTML = icon(currentTheme() === 'dark' ? 'sun' : 'moon'); }
@@ -130,21 +130,31 @@ document.addEventListener('keydown', e => {
 
 // ---------- boot ----------
 window.addEventListener('hashchange', render);
-store.subscribe(() => renderNav());
+store.subscribe(() => { renderNav(); renderRecovery(); });
 themeIcon();
-const { migrated, recovery } = await store.load();
-if (recovery) {
+function renderRecovery() {
+  const existing = document.querySelector('#workspace-recovery');
+  if (!store.recovery) { existing?.remove(); return; }
+  if (existing) return;
   const banner = document.createElement('div');
+  banner.id = 'workspace-recovery';
   banner.setAttribute('role', 'alert');
   banner.className = 'notice warn';
-  banner.textContent = 'Stored workspace could not be read. Original data is preserved; changes in this session will not be saved. Export the original before attempting recovery. ';
-  const button = document.createElement('button');
-  button.className = 'btn';
-  button.textContent = 'Export original workspace';
-  button.onclick = () => download('cerebro-recovery.json', store.exportRecovery());
-  banner.append(button);
-  document.body.prepend(banner);
+  banner.textContent = 'Workspace is not saving. ' + store.recovery.reason + ' Original storage is protected. ';
+  const original = store.exportRecovery();
+  if (original !== null) {
+    const button = document.createElement('button'); button.className = 'btn';
+    button.textContent = 'Export original workspace';
+    button.onclick = () => download('cerebro-recovery.json', original);
+    banner.append(button);
+  }
+  const button = document.createElement('button'); button.className = 'btn';
+  button.textContent = 'Export current tab';
+  button.onclick = () => download('cerebro-unsaved-workspace.json', store.exportJSON());
+  banner.append(button); document.body.prepend(banner);
 }
+const { migrated } = await store.load();
+renderRecovery();
 if (migrated) toast('Your AXON v0.1 workspace was imported into Cerebro OS.', 'good');
 const { setNcbiKey } = await import('./sources.mjs');
 setNcbiKey(store.state.settings.ncbiKey);

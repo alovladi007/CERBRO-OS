@@ -168,12 +168,15 @@ test('sync defaults off; HTTPS and single-writer settings fail closed; registrat
 });
 
 test('all callers of debounced local persistence resolve, including callers waiting before a subsequent save', async t => {
-  const previous = globalThis.localStorage;
-  let written;
-  globalThis.localStorage = { setItem(k, v) { written = JSON.parse(v); } };
-  t.after(() => { if (previous === undefined) delete globalThis.localStorage; else globalThis.localStorage = previous; });
-  const first = store.save(); store.project.notes = 'Latest edit'; const second = store.save();
-  assert.deepEqual(await Promise.all([first, second]), [true, true]); assert.equal(written.projects[0].notes, 'Latest edit');
+  const { createWorkspaceStore } = await import('../web/app/js/store.mjs');
+  const descriptors = Object.fromEntries(['localStorage', 'navigator'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  let written = null;
+  Object.defineProperty(globalThis, 'localStorage', {configurable:true, value:{getItem(k) { return k === 'cerebro-workspace-v2' ? written : null; }, setItem(k,v) { written=v; }}});
+  Object.defineProperty(globalThis, 'navigator', {configurable:true, value:{locks:{request:async (name,fn)=>fn()}}});
+  t.after(() => { for(const [k,d] of Object.entries(descriptors)) { if(d) Object.defineProperty(globalThis,k,d); else delete globalThis[k]; } });
+  const ws = createWorkspaceStore(); await ws.load();
+  const first = ws.save(); ws.project.notes = 'Latest edit'; const second = ws.save();
+  assert.deepEqual(await Promise.all([first, second]), [true, true]); assert.equal(JSON.parse(written).projects[0].notes, 'Latest edit');
 });
 
 test('client refuses an upload on repeated local-storage failures and recognizes static hosting', async () => {
