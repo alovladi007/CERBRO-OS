@@ -147,3 +147,10 @@ scripts/          config generator, IP-range refresher, syntax checker, model fe
 tests/            node:test suites; fixtures/ holds the R and Python reference scripts and values
 docs/             ROADMAP, TOOLS, ONCOLOGY, ML, VALIDATION, DEPLOYMENT, PORTS
 ```
+
+### Public mouse electrophysiology benchmark
+
+Open **Research laboratories → View mouse benchmark** to inspect measured
+forecast errors, export the aggregate models and run a synthetic replay.
+[Data sources, reproduction and limitations](docs/MOUSE-FORECAST.md) cover
+both CC0 releases and the unsuccessful cross-study transfer.
