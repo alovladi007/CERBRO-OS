@@ -7,7 +7,7 @@ export function render(main,{params=[]}={}) {
   if(params[0]==='mouse-forecast') return renderMouse(main);
   const selected=LABS.find(l=>l.id===params[0]);
   main.innerHTML=pageHead('Research','Neuroscience laboratories','Twelve research programs with reproducible synthetic experiments and links to the existing scientific tools.')
-    +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Public data benchmark · Mouse electrophysiology</div><h2>Waveform forecasting</h2><p>Compare two fits across 905 recorded sweeps and inspect the failed transfer to a separate study.</p><a class="btn" href="#research-labs/mouse-forecast">View mouse benchmark</a></section>' : '')
+    +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Public data benchmark · Mouse electrophysiology</div><h2>Waveform forecasting</h2><p>Compare two frozen models on 1,422 new sweeps. Explore why performance changed across three mouse studies.</p><a class="btn" href="#research-labs/mouse-forecast">View mouse benchmark</a></section>' : '')
     +notice('The twelve pilot experiments below use synthetic data. No clinical use or restricted-data access.','warn')
     +(selected?'<section class="card" id="research-experiment"></section>':'')
     +`<div class="grid3" style="margin-top:18px">${LABS.map(l=>`<article class="card"><div class="eyebrow">Synthetic experiment</div><h3>${esc(l.name)}</h3><p>${esc(l.description)}</p><p class="small muted">Candidate sources: ${esc(l.sources)} (authorization pending where required)</p><div class="actions"><a class="btn primary" href="#research-labs/${l.id}">Open experiment</a><a class="btn small" href="#${l.route}">Existing tools</a></div></article>`).join('')}</div>`;

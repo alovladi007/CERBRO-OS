@@ -154,3 +154,10 @@ Open **Research laboratories → View mouse benchmark** to inspect measured
 forecast errors, export the aggregate models and run a synthetic replay.
 [Data sources, reproduction and limitations](docs/MOUSE-FORECAST.md) cover
 both CC0 releases and the unsuccessful cross-study transfer.
+
+### Frozen validation and research workflows
+
+The [third study evaluation](docs/FORECAST-HOLDOUT.md) compares both frozen
+waveform models on held-out mice with overlap and duplicate checks. The
+[research methods guide](docs/NEURO-EXPANSION.md) distinguishes this evidence
+from the EEG, imaging and paired-learning tests on generated fixtures.
