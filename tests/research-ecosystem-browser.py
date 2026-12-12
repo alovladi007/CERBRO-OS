@@ -40,13 +40,16 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         go("research-labs")
         assert page.get_by_text("Open experiment",exact=True).count()==12
         go("research-labs/mouse-forecast")
-        assert page.locator("#mouse-benchmark table").count() == 2
+        assert page.locator("#mouse-benchmark table").count() == 3
+        assert page.locator("#frozen-study tbody tr").count() == 4
         page.locator("#mouse-variant").select_option("pooled")
         page.locator("#mouse-run").click()
         page.locator("#mouse-output svg").wait_for()
         page.wait_for_function("workspace.project.runs.some(r=>r.tool==='mouse-forecast-replay' && r.fullResultSha256.length===64)")
         with page.expect_download() as d:page.locator("#mouse-download").click()
         evidence=json.loads(Path(d.value.path()).read_text())
+        assert evidence["holdout"]["sweeps"] == 1422
+        assert evidence["holdout"]["modelSha256"] == evidence["reportSha256"]
         assert evidence["report"]["external"]["reportedIds"] == 11
         assert evidence["report"]["external"]["groups"] == 5
         assert len(evidence["report"]["exploratoryPooled"]["weights"][0]) == 39

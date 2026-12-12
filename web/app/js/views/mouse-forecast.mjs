@@ -1,6 +1,7 @@
 import { $, esc, table, download, logRun, notice, pageHead } from '../ui.mjs';
 import { lineChart } from '../charts.mjs';
 import { report, reportSha256 } from '../../../lib/mouse-model.mjs';
+import { holdout } from '../../../lib/mouse-holdout.mjs';
 import { replay } from '../../../lib/mouse-forecast.mjs';
 
 const { development: dev, external: ext, exploratoryPooled: pooled } = report;
@@ -17,16 +18,27 @@ function source(study) {
     esc(study.accession)+'</a> · '+study.files+' files · '+study.sweeps+' sweeps · '+study.reportedIds+' subject IDs';
 }
 export function renderMouse(main) {
+  if (reportSha256 !== holdout.modelSha256) throw Error('Model and study versions differ. Refresh the application.');
   main.innerHTML = pageHead('Neural Signal Reliability Lab','Mouse waveform forecasting',
     'How well does a 4 ms voltage history predict the next 0.5 or 2 ms?')
     + '<p><a href="#research-labs">All laboratories</a></p>'
     + notice('Research benchmark for mouse current-clamp recordings only. The original model performed worse than holding the last value in a separate cortical study.','warn')
     + `<section class="card" id="mouse-benchmark">
-      <div class="eyebrow">Measured data · CC0 · 2 studies</div>
+      <div class="eyebrow">Measured data · CC0 · 3 studies</div>
       <h2>Can the model transfer between studies?</h2>
-      <p>The first model learned from the ventral pallidum study. The cortical study stayed separate until evaluation. The later pooled model used both studies and needs an independent test.</p>
+      <p>The first model learned from the ventral pallidum study. The cortical study stayed separate until evaluation. The later pooled model used both studies. We then tested both frozen models on a third study.</p>
       ${scores([['Original · held-out groups',dev.results,dev.groups],['Original · separate study',ext.results,ext.groups],['Pooled · held-out groups',pooled.results,dev.groups+ext.groups]])}
       <p class="small muted">Lower normalized root mean square error is better. Negative reductions mean the model did worse. We held out 21 subject IDs in the first study and five recording dates in the second. The 11 cortical recordings came from five mice. Dates are a proxy for animal identity.</p>
+      <section id="frozen-study">
+        <h3>Third study · 21 new mouse IDs</h3>
+        <p><a href="https://doi.org/${esc(holdout.doi)}" target="_blank" rel="noopener noreferrer">DANDI 001261</a> · ${holdout.sweeps.toLocaleString('en-US')} unique sweeps · ${holdout.windows.toLocaleString('en-US')} overlapping windows</p>
+        ${scores([['Original · frozen',holdout.results.original,holdout.subjects],['Pooled · frozen',holdout.results.pooled,holdout.subjects]])}
+        <p class="small muted">Both models beat the last value here. The original model had lower error at both horizons. This study shares investigators with the training study, so independent-lab replication remains open.</p>
+        <details><summary>Exclusions and paired 95% intervals</summary>
+          <p>Excluded 58 macaque files and 13 files from six overlapping mouse IDs. Of 81 eligible files, one repeated 15 sweeps from the same mouse. Each unique sweep counted once. The intervals below use 10,000 paired resamples of mouse IDs.</p>
+          ${Object.entries(holdout.results).map(([name,rows])=>'<p>'+esc(name)+' · '+rows.map(r=>r.leadMs+' ms ('+r.pairedBootstrap95Pct.map(v=>v.toFixed(2)+'%').join(' to ')+')').join(' · ')+'</p>').join('')}
+        </details>
+      </section>
       <details><summary>Study breakdown, uncertainty and calibration</summary>
         <p>${source(dev)}</p><p>${source(ext)}</p>
         <p>For the original model, the paired 95% bootstrap intervals for error reduction on the separate study were ${ext.results.map(r=>r.pairedBootstrap95Pct.map(x=>x.toFixed(1)+'%').join(' to ')+' at '+r.leadMs+' ms').join(' and ')}. Resampling used five recording dates. These intervals are imprecise.</p>
@@ -50,8 +62,8 @@ export function renderMouse(main) {
   const controls = [...main.querySelectorAll('select')];
   for (const el of controls) el.onchange = () => { out.replaceChildren(); status.textContent = ''; };
   $('#mouse-download',main).onclick = () => download('cerbro-mouse-forecast.json', JSON.stringify({
-    reportSha256, report, scope:'CC0 mouse current-clamp research only. Pooled fit is exploratory.',
-    sources:[dev,ext].map(s=>'https://doi.org/10.48324/dandi.'+s.accession+'/'+s.version)
+    reportSha256, report, holdout, scope:'CC0 mouse current-clamp research only. Pooled fit is exploratory.',
+    sources:[dev,ext].map(s=>'https://doi.org/10.48324/dandi.'+s.accession+'/'+s.version).concat('https://doi.org/'+holdout.doi)
   }, null, 2));
   run.onclick = async () => {
     run.disabled = true;

@@ -5,6 +5,10 @@ on:
       - 'scripts/bids_*.py'
       - 'scripts/dandi*'
       - 'scripts/mouse_forecast.py'
+      - 'scripts/forecast_holdout.py'
+      - 'scripts/neuro_pair.py'
+      - 'scripts/batch_gpu_plan.py'
+      - 'tests/test_neuro_expansion.py'
       - 'tests/test_mouse_forecast.py'
       - 'scripts/research_registry.py'
       - 'scripts/registry_backup.py'
@@ -20,6 +24,10 @@ on:
       - 'scripts/bids_*.py'
       - 'scripts/dandi*'
       - 'scripts/mouse_forecast.py'
+      - 'scripts/forecast_holdout.py'
+      - 'scripts/neuro_pair.py'
+      - 'scripts/batch_gpu_plan.py'
+      - 'tests/test_neuro_expansion.py'
       - 'tests/test_mouse_forecast.py'
       - 'scripts/research_registry.py'
       - 'scripts/registry_backup.py'
@@ -49,4 +57,5 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_research_registry.py' -v
       - run: python -m unittest discover -s tests -p 'test_registry_backup.py' -v
       - run: python -m unittest discover -s tests -p 'test_mouse_forecast.py' -v
+      - run: python -m unittest discover -s tests -p 'test_neuro_expansion.py' -v
       - run: python -m compileall -q scripts/bids_release_gate.py scripts/bids_subject_split.py scripts/bids_pipelines.py scripts/research_registry.py scripts/registry_backup.py

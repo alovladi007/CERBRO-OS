@@ -31,3 +31,18 @@ test('JS matches reference Python dot products and preserves constant levels', (
   assert.throws(()=>forecast([...x,0],'pooled',5));
   assert.throws(()=>forecast(x.fill(NaN),'pooled',5));
 });
+
+import { holdout } from '../web/lib/mouse-holdout.mjs';
+test('frozen study links immutable model and selected assets to all scores', () => {
+  assert.equal(reportSha256,holdout.modelSha256);
+  const bytes = readFileSync(new URL('../scripts/dandi-holdout.lock.json',import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),holdout.manifestSha256);
+  assert.equal(JSON.parse(bytes).assets.length, holdout.files+holdout.omittedFiles);
+  for (const fit of Object.values(holdout.results)) {
+    assert.deepEqual(fit.map(r=>r.leadMs),[0.5,2]);
+    for (const r of fit) {
+      assert.ok(Math.abs(100*(1-r.nrmse/r.persistenceNrmse)-r.reductionPct)<1e-9);
+      assert.ok(r.betterGroups<=holdout.subjects);
+    }
+  }
+});
