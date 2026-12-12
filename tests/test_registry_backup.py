@@ -52,6 +52,15 @@ class BackupRestoreTests(unittest.TestCase):
             decrypt_restore(archive, self.folder / 'tampered.sqlite', mac_key=self.key1, encryption_key=self.key2)
         self.assertFalse((self.folder / 'tampered.sqlite').exists())
 
+    def test_refuses_symlinked_backup_sources(self):
+        archive = self.folder / 'three.backup'
+        encrypt_backup(self.db,archive,mac_key=self.key1,encryption_key=self.key2)
+        link = self.folder / 'linked.backup'
+        link.symlink_to(archive)
+        with self.assertRaises(ValueError):
+            decrypt_restore(link,self.folder/'no-restore.sqlite',mac_key=self.key1,encryption_key=self.key2)
+        self.assertFalse((self.folder/'no-restore.sqlite').exists())
+
     def test_independent_key_required_and_wrong_key_fails(self):
         archive = self.folder / 'two.backup'
         with self.assertRaises(ValueError):
