@@ -37,6 +37,9 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
     },
     async logout() { await request('logout', 'POST', {}); state.user = null; state.csrf = null; },
     async list() { return (await request('projects')).projects; },
+    async listBrainvision() { return (await request('brainvision')).plans; },
+    async saveBrainvision({ tasks, commit }) { return request('brainvision', 'POST', { tasks, commit }); },
+    async deleteBrainvision(id) { return request('brainvision/' + encodeURIComponent(id), 'DELETE'); },
     async quota() { return request('quota'); },
     async status(project) {
       const c = link(project);

@@ -170,3 +170,11 @@ The [audit and reproduction guide](docs/EMN2-RESULTS.md) covers the source
 experiment, 80 verified raw files, participant holdouts, paired cardiac tests
 and the independent-lab evaluation command. No model reliably identified session
 timing across the full set of comparisons. Separate-lab evaluation remains open.
+
+### BrainVision study planner
+
+Open **Research laboratories → Plan a BrainVision study** to compare ten
+task pairs from OpenNeuro ds004148, save or export a study plan and inspect
+an offline aggregate report. The [study guide](docs/BRAINVISION.md) covers
+the 900-recording metadata audit, named review, signal verification and
+participant-held-out testing. Human signal validation for this study is pending.

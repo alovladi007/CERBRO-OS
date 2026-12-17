@@ -96,7 +96,11 @@ def verify_snapshot(root, review):
         data = json.loads(description)
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise ValueError("Invalid versioned BIDS metadata") from exc
-    if data.get("License") not in ("CC0", "CC0-1.0") or data.get("DatasetType", "raw") != "raw" or not isinstance(data.get("Name"), str) or not re.fullmatch(r"\d+\.\d+\.\d+", data.get("BIDSVersion", "")):
+    # This exact published description declares "1.2". Keep the original bytes
+    # and still require the pinned BIDS Validator to accept the snapshot.
+    legacy_version = (commit == "0c740d838a2c33feeec0b6e514aea323d0e65ca4"
+                      and digest_bytes(description) == "bcbc4f1e38f80d41a554e6a466c4678e468d36b1447b62a833b4b6691d1f662d")
+    if data.get("License") not in ("CC0", "CC0-1.0") or data.get("DatasetType", "raw") != "raw" or not isinstance(data.get("Name"), str) or not (legacy_version or re.fullmatch(r"\d+\.\d+\.\d+", data.get("BIDSVersion", ""))):
         raise ValueError("Snapshot does not declare raw CC0 BIDS metadata")
     current = root / "dataset_description.json"
     if not current.is_file() or current.is_symlink() or digest_file(current) != digest_bytes(description):

@@ -17,7 +17,7 @@ SPLIT_METHOD = "keyed-dataset-wide-subject-group-60-20-20-v2"
 PARTITIONS = ("train", "validation", "test")
 
 
-def build_subject_splits(entries, modality, accession, commit, secret_hex):
+def build_subject_splits(entries, modality, accession, commit, secret_hex, *, include_brainvision=False):
     if not isinstance(secret_hex, str) or not KEY.fullmatch(secret_hex) or secret_hex == "0" * 64:
         raise ValueError("A private, nonzero 256-bit split key is required")
     if not re.fullmatch(r"ds\d{6,20}", accession) or not re.fullmatch(r"[0-9a-f]{40}", commit):
@@ -29,6 +29,8 @@ def build_subject_splits(entries, modality, accession, commit, secret_hex):
         "eeg": ("_eeg.edf",), "anat": ("_T1w.nii", "_T1w.nii.gz"),
         "func": ("_bold.nii", "_bold.nii.gz"),
     }
+    if include_brainvision:
+        suffixes["eeg"] += ("_eeg.vhdr",)
     # Rank the union of supported subjects, not the selected modality. Otherwise
     # missing modality data can cause the same subject to move between splits.
     all_groups = set()

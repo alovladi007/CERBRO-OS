@@ -39,6 +39,26 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.locator("#on-export").is_disabled()
         go("research-labs")
         assert page.get_by_text("Open experiment",exact=True).count()==12
+        go("research-labs/brainvision")
+        assert "33 / 60" in page.locator("#bv-counts").inner_text()
+        page.locator("#bv-choice").select_option("9")
+        assert "34 / 60" in page.locator("#bv-counts").inner_text()
+        with page.expect_download() as d:page.locator("#bv-download").click()
+        plan=json.loads(Path(d.value.path()).read_text())
+        assert plan["tasks"]==["memory","music"] and plan["status"]=="review-required"
+        report=dict(schema="cerbro-brainvision-result-v1",plan=plan,counts={"test":5},
+                    primary=dict(informativePairs=2,accuracy=0.7,bootstrap95=[0.5,0.9],pairedTwoSidedP=0.5),
+                    confusion={f"session{i}":[[4,1],[2,3]] for i in range(1,4)})
+        def upload():
+            page.locator("#bv-file").set_input_files(dict(name="aggregate.json",mimeType="application/json",
+                                                          buffer=json.dumps(report).encode()))
+        upload()
+        page.locator("#bv-report table").wait_for()
+        assert "70.0%" in page.locator("#bv-report").inner_text()
+        assert "informative pairs" in page.locator("#bv-report").inner_text()
+        report["counts"]["test"]=8
+        upload()
+        page.get_by_text("Invalid report or comparison mismatch.").wait_for()
         go("research-labs/human-eeg")
         for i, n in enumerate([35,8,6,10,8,29]):
             page.locator("#eeg-analysis").select_option(str(i))
