@@ -31,3 +31,18 @@ and all identifiers and individual results out of Git.
    out and adjust these three tests together. No questionnaire data as features.
    This is an exploratory timing test. The cardiac measures may be affected by
    breathing and order. No independent cohort, treatment or clinical claims.
+
+## Sensitivity analysis after the initial run
+
+Only eight people passed the five-channel window rule and the quality control
+matched spectral accuracy. Keep those results. As a separate analysis, use
+positions 2, 3 and 5 (one-based). This is a candidate alignment with AF7, AF8
+and Pz motivated by the paper's exclusion of mastoid channels and the earlier
+alpha check. Column identities remain uncertain. Apply the same limits to each
+position independently. Report retention for all five positions. Require 15
+usable windows at each of the three selected positions in both recordings.
+Use median band power features per position and the window count and rejection
+fraction controls. Score those two models as one Holm family, and repeat the
+three matched cardiac comparisons as another. Use the original ridge and
+participant-level swaps. This post hoc analysis cannot confirm the original
+hypothesis. Never compare model accuracy across different samples as a gain.
