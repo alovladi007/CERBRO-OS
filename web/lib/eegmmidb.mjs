@@ -13,7 +13,7 @@ const median = values => {
   return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2;
 };
 const mean = a => a.reduce((sum,v) => sum+v,0)/a.length;
-const digest = async data => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
+export const digest = async data => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
   b => b.toString(16).padStart(2,'0')).join('');
 function check(ok, reason) { if (!ok) throw Error(reason); }
 
@@ -116,13 +116,13 @@ export function classify(train,test,method) {
   return {confusion, neither:hits[0], one:hits[1], both:hits[2]};
 }
 
-export async function reproduce(files, progress=()=>{}) {
+export async function openRelease(files, expected) {
   const inputs = new Map(Array.from(files, f => [f.name,f]));
-  check(files.length === 219 && inputs.size === 219 && inputs.has(indexName) && sources.every(s => inputs.has(s)),
-    'Select SHA256SUMS.txt and all 218 baseline EDF files from one verified release.');
+  check(files.length === expected.length+1 && inputs.size === files.length && inputs.has(indexName) && expected.every(s => inputs.has(s)),
+    'Select SHA256SUMS.txt and all required EDF files from one verified release.');
   async function verified(name, hash) {
     const file = inputs.get(name);
-    check(file.size > 0 && file.size <= 3000000,'Unexpected file size.');
+    check(file.size > 0 && file.size <= 5000000,'Unexpected file size.');
     const buffer = await file.arrayBuffer();
     check(await digest(buffer) === hash,'Release checksum mismatch. Analysis stopped.');
     return buffer;
@@ -132,6 +132,11 @@ export async function reproduce(files, progress=()=>{}) {
     const [hash,path] = row.trim().split(/\s+/);
     return [path,hash];
   }));
+  return name => verified(name,hashes.get(name.slice(0,4)+'/'+name));
+}
+
+export async function reproduce(files, progress=()=>{}) {
+  const read = await openRelease(files,sources);
   const original = {train:0,test:0};
   const training = await trainingSet(), train = [], test = [], seen = new Set();
   let windows = 0, shortPairs = 0, rejectedPairs = 0, bytes = 0, done = 0;
@@ -139,7 +144,7 @@ export async function reproduce(files, progress=()=>{}) {
     const pair = [], rawKept = [];
     for (const r of ['01','02']) {
       const name = id+'R'+r+'.edf';
-      const buffer = await verified(name,hashes.get(id+'/'+name));
+      const buffer = await read(name);
       bytes += buffer.byteLength;
       const data = posterior(buffer);
       if (data) {

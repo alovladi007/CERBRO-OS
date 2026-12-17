@@ -1,5 +1,5 @@
 // EDF and continuous EDF+ on a shared sample clock. Timestamps are milliseconds.
-export function readEdf(buffer, { select, includeAverage = false } = {}) {
+export function readEdf(buffer, { select, includeAverage = false, includeEvents = false } = {}) {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
   const ascii = new TextDecoder('ascii');
@@ -66,6 +66,9 @@ export function readEdf(buffer, { select, includeAverage = false } = {}) {
   if (samples < 2 || samples > 100000 || samples * signals.length > 240000)
     throw Error('Replay accepts 2–100,000 frames and at most 240,000 channel values.');
   if (plus && annotationOffset < 0) throw Error('Missing EDF+ record clock.');
+  if (includeEvents && (!plus || labels.filter(s => s==='EDF Annotations').length !== 1))
+    throw Error('Expected a single continuous EDF+ annotation channel.');
+  const events = [];
   const rows = [], average = includeAverage ? new Float64Array(samples) : null;
   let origin = 0;
   for (let r = 0; r < records; r++) {
@@ -74,6 +77,17 @@ export function readEdf(buffer, { select, includeAverage = false } = {}) {
       const pos = start + annotationOffset;
       const clock = /^([+-](?:\d+(?:\.\d*)?|\.\d+))\x14\x14\x00/.exec(ascii.decode(bytes.subarray(pos, pos + Math.min(annotationBytes, 128))));
       if (!clock) throw Error('Invalid EDF+ record clock.');
+      if (includeEvents) {
+        // Strict single-label timed annotations. Reject unknown shapes, never render their text.
+        const tail = ascii.decode(bytes.subarray(pos+clock[0].length,pos+annotationBytes));
+        for (const entry of tail.split('\x00')) {
+          if (!entry) continue;
+          const match = /^([+-]\d+(?:\.\d+)?)\x15(\d+(?:\.\d+)?)\x14([^\x00-\x1f]{1,128})\x14$/.exec(entry);
+          if (!match || events.length >= 10000 || !Number.isFinite(+match[1]+ +match[2]))
+            throw Error('Invalid or unsupported EDF+ event.');
+          events.push({onset:+match[1],duration:+match[2],label:match[3]});
+        }
+      }
       if (!r) origin = Number(clock[1]);
       if (Math.abs(Number(clock[1]) - (origin + r*duration)) > 1e-8)
         throw Error('EDF+ record clock is discontinuous.');
@@ -86,7 +100,7 @@ export function readEdf(buffer, { select, includeAverage = false } = {}) {
     }
   }
   const weights = signals.map((_, i) => Number(i === 0));
-  return { ...(average ? {average} : {}), channels: signals.map(s => s.name), unit: first.unit, rows, tolerance: 0,
+  return { ...(includeEvents ? {events} : {}), ...(average ? {average} : {}), channels: signals.map(s => s.name), unit: first.unit, rows, tolerance: 0,
     baseline: { version: 'reference', delaySamples: 0, weights },
     candidate: { version: 'candidate', delaySamples: 0, weights: [...weights] } };
 }
