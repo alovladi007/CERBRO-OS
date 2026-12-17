@@ -40,3 +40,11 @@ test('rejects discontinuity and incomplete records', () => {
   assert.throws(() => readEdf(bytes.buffer), /discontinuous/);
   assert.throws(() => readEdf(bench().slice(0,-1).buffer), /length/);
 });
+test('EDF subset selection retains sample clock and computes reference across all EEG channels', () => {
+  const filtered = readEdf(bench(true).buffer,{select:['R'],includeAverage:true});
+  assert.deepEqual(filtered.channels,['R']);
+  assert.deepEqual(filtered.rows,[[250,1],[750,-1],[1250,1],[1750,-1]]);
+  assert.deepEqual([...filtered.average],[0,0,0,0]);
+  for (const select of [[],['L','L'],['absent'],['EDF Annotations']])
+    assert.throws(() => readEdf(bench(true).buffer,{select}));
+});

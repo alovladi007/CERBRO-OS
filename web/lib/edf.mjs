@@ -1,5 +1,5 @@
 // EDF and continuous EDF+ on a shared sample clock. Timestamps are milliseconds.
-export function readEdf(buffer) {
+export function readEdf(buffer, { select, includeAverage = false } = {}) {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
   const ascii = new TextDecoder('ascii');
@@ -32,7 +32,7 @@ export function readEdf(buffer) {
   const sizes = column(8).map(s => numeric(s, 'samples per record'));
   if (sizes.some(n => !Number.isInteger(n) || n < 1)) throw Error('Invalid sample count.');
   let stride = 0, annotationOffset = -1, annotationBytes = 0;
-  const signals = [];
+  let signals = [];
   for (let i = 0; i < count; i++) {
     const offset = stride;
     stride += sizes[i] * 2;
@@ -53,11 +53,20 @@ export function readEdf(buffer) {
   if (!first || signals.length > 64 || !first.unit || signals.some(s => !s.name || s.samples !== first.samples || s.unit !== first.unit) ||
       new Set(signals.map(s => s.name)).size !== signals.length)
     throw Error('Replay requires unique labels, matching sampling rates and one shared physical unit.');
+  // Validate every channel above, but materialize only the requested columns.
+  // A full 64-channel baseline exceeds the twin's row budget.
+  const allSignals = signals;
+  if (select !== undefined) {
+    if (!Array.isArray(select) || !select.length || new Set(select).size !== select.length)
+      throw Error('Expected a nonempty list of unique EDF labels.');
+    signals = select.map(name => signals.find(s => s.name === name));
+    if (signals.some(s => !s)) throw Error('Requested EDF channel is missing.');
+  }
   const samples = records * first.samples;
   if (samples < 2 || samples > 100000 || samples * signals.length > 240000)
     throw Error('Replay accepts 2–100,000 frames and at most 240,000 channel values.');
   if (plus && annotationOffset < 0) throw Error('Missing EDF+ record clock.');
-  const rows = [];
+  const rows = [], average = includeAverage ? new Float64Array(samples) : null;
   let origin = 0;
   for (let r = 0; r < records; r++) {
     const start = header + r * stride;
@@ -71,11 +80,13 @@ export function readEdf(buffer) {
     }
     for (let j = 0; j < first.samples; j++) {
       const time = 1000 * (origin + duration * (r + j / first.samples));
-      rows.push([time, ...signals.map(s => s.low + (view.getInt16(start + s.offset + 2*j, true) - s.lo)*s.scale)]);
+      const value = s => s.low + (view.getInt16(start + s.offset + 2*j, true) - s.lo)*s.scale;
+      if (average) average[rows.length] = allSignals.reduce((sum,s) => sum+value(s),0)/allSignals.length;
+      rows.push([time, ...signals.map(value)]);
     }
   }
   const weights = signals.map((_, i) => Number(i === 0));
-  return { channels: signals.map(s => s.name), unit: first.unit, rows, tolerance: 0,
+  return { ...(average ? {average} : {}), channels: signals.map(s => s.name), unit: first.unit, rows, tolerance: 0,
     baseline: { version: 'reference', delaySamples: 0, weights },
     candidate: { version: 'candidate', delaySamples: 0, weights: [...weights] } };
 }
