@@ -25,6 +25,19 @@ import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } fr
 import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
+import { evidence as baseline } from '../web/lib/eegmmidb-evidence.mjs';
+import { evidence as imagery } from '../web/lib/motor-imagery-evidence.mjs';
+
+// Only approved aggregate bundles are exposed. No path lookup or file uploads.
+const evidenceRoot = '/api/v1/eeg';
+const releases = new Map([['baseline', baseline], ['motor-imagery', imagery]].map(([key, report]) => {
+  const url = evidenceRoot + '/' + key;
+  const body = JSON.stringify(report, null, 2) + '\n';
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  const { schema, protocol, doi, license, licenseUrl, attribution, limitations, files } = report;
+  return [url, { body, meta:{ url, schema, protocol, doi, license, licenseUrl, attribution, limitations, files, sha256 } }];
+}));
+
 const gzip = promisify(zlib.gzip);
 const brotli = promisify(zlib.brotliCompress);
 
@@ -470,6 +483,17 @@ export function createServer(options = {}) {
           'Retry-After': String(r.retryAfter), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
         });
       }
+    }
+
+    if (rawPath === evidenceRoot)
+      return sendJSON(req, res, 200, { schema:'cerbro-eeg-catalog-v1', studies:[...releases.values()].map(x => x.meta) });
+    if (rawPath.startsWith(evidenceRoot + '/')) {
+      const release = releases.get(rawPath);
+      if (!release) return sendJSON(req, res, 404, { error:'Unknown study.' });
+      return send(req, res, 200, release.body, {
+        'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-cache',
+        'X-Content-SHA256':release.meta.sha256,
+      });
     }
 
     if (rawPath === '/api/policy') return sendJSON(req, res, 200, policyDocument(), { 'Cache-Control': 'no-cache' });
