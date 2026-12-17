@@ -48,3 +48,15 @@ test('EDF subset selection retains sample clock and computes reference across al
   for (const select of [[],['L','L'],['absent'],['EDF Annotations']])
     assert.throws(() => readEdf(bench(true).buffer,{select}));
 });
+test('Opt-in bounded EDF+ events reject ambiguous entries and retain onset and duration',()=>{
+  const bytes=bench(true);
+  const annotation=new TextEncoder().encode('+0\x14\x14\x00+0\x151\x14T1\x14\x00');
+  bytes.fill(0,1032,1048);
+  bytes.set(annotation,1032);
+  bytes.fill(0,1056,1072);
+  bytes.set(new TextEncoder().encode("+1\x14\x14\x00"),1056);
+  assert.deepEqual(readEdf(bytes.buffer,{includeEvents:true}).events,[{onset:0,duration:1,label:'T1'}]);
+  bytes[1032+7]=20;
+  assert.throws(()=>readEdf(bytes.buffer,{includeEvents:true}),/event/);
+  assert.throws(()=>readEdf(bench().buffer,{includeEvents:true}),/annotation/);
+});

@@ -186,3 +186,10 @@ runs per participant and independently reproduce the calculation in a local
 browser worker. The original screen stopped at 25 pairs. An exploratory
 follow-up retained 55 pairs and classified 33 of 44 held-out recordings
 correctly. See [results, source attribution and limitations](docs/PHYSIONET-RESULTS.md).
+
+### Motor imagery and cue history
+
+Open **Research laboratories → Open motor imagery study** to inspect the
+327-file analysis, compare five decoders and rerun the classification in a
+browser worker. Cue history achieved 74.4% balanced accuracy compared with
+57.1% for post-cue EEG. See [the results, limitations and read-only study API](docs/MOTOR-IMAGERY-RESULTS.md).

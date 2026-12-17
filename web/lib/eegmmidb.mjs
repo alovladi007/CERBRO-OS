@@ -119,7 +119,7 @@ export function classify(train,test,method) {
 export async function openRelease(files, expected) {
   const inputs = new Map(Array.from(files, f => [f.name,f]));
   check(files.length === expected.length+1 && inputs.size === files.length && inputs.has(indexName) && expected.every(s => inputs.has(s)),
-    'Select SHA256SUMS.txt and all required EDF files from one verified release.');
+    'Select SHA256SUMS.txt and all '+expected.length+' required EDF files from one verified release.');
   async function verified(name, hash) {
     const file = inputs.get(name);
     check(file.size > 0 && file.size <= 5000000,'Unexpected file size.');

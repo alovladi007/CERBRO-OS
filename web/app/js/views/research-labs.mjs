@@ -1,3 +1,4 @@
+import { renderImagery } from './motor-imagery.mjs';
 import { renderPhysionet } from './physionet.mjs';
 import { renderBrainvision } from './brainvision.mjs';
 import { renderHuman } from './human-eeg.mjs';
@@ -8,11 +9,13 @@ import { lineChart } from '../charts.mjs';
 
 export function render(main,{params=[]}={}) {
   if(params[0]==='mouse-forecast') return renderMouse(main);
+  if(params[0]==='motor-imagery') return renderImagery(main);
   if(params[0]==='physionet') return renderPhysionet(main);
   if(params[0]==='brainvision') return renderBrainvision(main);
   if(params[0]==='human-eeg') return renderHuman(main);
   const selected=LABS.find(l=>l.id===params[0]);
   main.innerHTML=pageHead('Research','Neuroscience laboratories','Twelve research programs with reproducible synthetic experiments and links to the existing scientific tools.')
+    +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor imagery</div><h2>Left or right fist?</h2><p>Compare sensorimotor EEG with cue history and personal calibration across 327 recordings.</p><a class="btn primary" href="#research-labs/motor-imagery">Open motor imagery study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Public data benchmark · Mouse electrophysiology</div><h2>Waveform forecasting</h2><p>Compare two frozen models on 1,422 new sweeps. Explore why performance changed across three mouse studies.</p><a class="btn" href="#research-labs/mouse-forecast">View mouse benchmark</a></section>' : '')

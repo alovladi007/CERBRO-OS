@@ -32,7 +32,7 @@ with sync_playwright() as pw:
               const {TABS} = await import('./js/views/lab.mjs');
               const {LABS} = await import('../lib/research-labs.mjs');
               return [...ROUTES.map(r=>r.id), ...TABS.map(([id])=>'lab/'+id),
-                ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet'];
+                ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery'];
             }""")
             labels = page.locator("#nav .group").all_text_contents()
             assert len(labels) == len(set(labels))
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
                 }""", route)
                 text = page.locator("#main").inner_text()
                 assert text.strip() and "This view failed to load" not in text, (route, text[:120])
-                if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet'):
+                if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             assert not errors, errors
             print(width, len(routes), "routes checked")

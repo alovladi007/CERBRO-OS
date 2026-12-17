@@ -12,6 +12,7 @@ import numpy as np
 import scipy
 from scipy.signal import periodogram
 
+import physionet_controls
 from physionet_fetch import INDEX, PIN, inventory, private, verified, ensure
 from physionet_baseline import TRAIN, SUBJECTS
 
@@ -166,7 +167,7 @@ def evaluate(train, test):
     power = {k:[np.mean([np.mean([r[k] for r in p if r["label"]==label],axis=0)
                          for p in test],axis=0).tolist() for label in (-1,1)] for k in ("pre","post")}
     return dict(train=len(train),test=len(test),trainTrials=len(training),testTrials=sum(map(len,test)),
-                power=power, **compare(results))
+                power=power, exploratory=physionet_controls.diagnose(training,test,models), **compare(results))
 
 
 def analyze(root):
@@ -196,6 +197,7 @@ def analyze(root):
             audit["excludedTrials"] += len(rows)
     return dict(schema="cerbro-motor-imagery-v1",protocol=PROTOCOL,indexSha256=PIN,
                 files=len(checks),audit=dict(audit),scriptSha256=sha256(Path(__file__).read_bytes()).hexdigest(),
+                controlsSha256=sha256(Path(physionet_controls.__file__).read_bytes()).hexdigest(),
                 versions=dict(numpy=np.__version__,scipy=scipy.__version__,mne=mne.__version__),
                 attribution="Schalk G (2009), EEG Motor Movement/Imagery Dataset v1.0.0, PhysioNet",
                 doi="10.13026/C28G6P",license="ODC-By-1.0",

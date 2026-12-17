@@ -135,9 +135,15 @@ export async function reproduce(files,progress=()=>{}) {
 }
 
 export function matches(actual,reference) {
-  function same(a,b) {
-    if (typeof a==='number') return Number.isFinite(b) && Math.abs(a-b)<1e-8;
-    return a && b && Object.keys(a).every(k=>same(a[k],b[k]));
+  const close = (a,b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a-b)<1e-8;
+  if (reference.indexSha256!==indexHash ||
+      !['train','test','trainTrials','testTrials'].every(k=>close(actual?.[k],reference[k])) ||
+      !Object.keys(reference.audit).every(k=>close(actual.audit?.[k],reference.audit[k]))) return false;
+  for (const key of ['post','pre','sequence','personal','frozen']) {
+    const a=actual.models?.[key], b=reference.models[key];
+    if (!a || !['balancedAccuracy','above','tied','below'].every(k=>close(a[k],b[k])) ||
+        JSON.stringify(a.confusion)!==JSON.stringify(b.confusion)) return false;
   }
-  return reference.indexSha256===indexHash && same(actual,reference);
+  return ['post','pre'].every(key=>reference.power[key].every((row,i)=>
+    row.every((v,j)=>close(actual.power?.[key]?.[i]?.[j],v))));
 }

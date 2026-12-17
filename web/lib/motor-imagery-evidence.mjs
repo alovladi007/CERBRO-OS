@@ -10,6 +10,7 @@ export const evidence = {
     "invalidRuns": 9,
     "timing": 3
   },
+  "controlsSha256": "533d7f9107e6595657de32569fd882a6488abc0704f4f69e7e73ac61a84da83b",
   "differences": {
     "order": {
       "bootstrap95": [
@@ -34,6 +35,29 @@ export const evidence = {
     }
   },
   "doi": "10.13026/C28G6P",
+  "exploratory": {
+    "amendment": "a3783afdc8ddfcac3a8a8c0ab19dc210f2731038",
+    "bootstrap95": [
+      0.0027668680501057095,
+      0.030023325404631953
+    ],
+    "controlLoss": 0.5580587690846713,
+    "extendedLoss": 0.5424936515213716,
+    "improvement": 0.015565117563299643,
+    "status": "exploratory",
+    "transitions": {
+      "repeat": {
+        "post": 235,
+        "pre": 187,
+        "total": 425
+      },
+      "switch": {
+        "post": 786,
+        "pre": 773,
+        "total": 1366
+      }
+    }
+  },
   "files": 327,
   "indexSha256": "7f5d16957d8ee7bce86cc7ccba0e5994f63f33781607eb3f838392d49311a208",
   "license": "ODC-By-1.0",
@@ -169,7 +193,7 @@ export const evidence = {
   },
   "protocol": "9aabb1f5ab3c676ce73a0f6f459f330a7ced7f14",
   "schema": "cerbro-motor-imagery-v1",
-  "scriptSha256": "7aab0cf9ae93c39d6d1b7c7469d99006f54fc83d9d039889f4b8e7ea68a22ea9",
+  "scriptSha256": "a1666f0ef2f338e72ef9fe92754f5cca7f2cc663dbc9adb5b70e8201d54b48c7",
   "signFlipP": 3e-05,
   "test": 43,
   "testTrials": 1918,

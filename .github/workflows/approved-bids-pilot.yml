@@ -5,6 +5,8 @@ on:
       - 'scripts/human_eeg.py'
       - 'scripts/physionet_*.py'
       - 'tests/test_physionet.py'
+      - 'tests/test_motor_imagery.py'
+      - 'web/lib/motor-imagery*.mjs'
       - 'web/lib/eegmmidb*.mjs'
       - 'scripts/eeg_replication.py'
       - 'scripts/emn2_*.py'
@@ -34,6 +36,8 @@ on:
       - 'scripts/human_eeg.py'
       - 'scripts/physionet_*.py'
       - 'tests/test_physionet.py'
+      - 'tests/test_motor_imagery.py'
+      - 'web/lib/motor-imagery*.mjs'
       - 'web/lib/eegmmidb*.mjs'
       - 'scripts/eeg_replication.py'
       - 'scripts/emn2_*.py'
@@ -81,4 +85,5 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_neuro_expansion.py' -v
       - run: python -m unittest discover -s tests -p 'test_human_eeg.py' -v
       - run: python -m unittest discover -s tests -p 'test_physionet.py' -v
+      - run: python -m unittest discover -s tests -p 'test_motor_imagery.py' -v
       - run: python -m compileall -q scripts/bids_release_gate.py scripts/bids_subject_split.py scripts/bids_pipelines.py scripts/research_registry.py scripts/registry_backup.py
