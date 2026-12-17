@@ -38,7 +38,7 @@ function trainView(box) {
   if (!models.some(([k]) => k === s.model)) s.model = models[0][0];
   const P = { ...DEFAULTS[s.model], ...(s.params?.[s.model] || {}) }, enet = /enet/.test(s.model), tree = s.model === 'tree', forest = ['rf', 'rsf'].includes(s.model), boost = /gbm/.test(s.model);
   const groups = prof.filter(c => (c.type === 'categorical' || c.type === 'binary') && c.unique <= 12 && !outcomeIdx.includes(c.index));
-  box.innerHTML = `<div class="split"><section class="card"><h2>Train and validate a model</h2><p class="muted small">Cross-validated performance, calibration, subgroup checks and a TRIPOD+AI draft. Preprocessing and tuning are redone inside every training fold, so the estimates are not inflated by leakage.</p>
+  box.innerHTML = `<div class="split"><section class="card"><h2>Train and validate a model</h2><p class="muted small">Cross-validated performance, calibration, subgroup checks and a TRIPOD+AI draft. Cross-validation splits rows. Use one row per independent participant. Repeated sessions or EEG windows from the same person can inflate scores. Exclude identifiers and any information collected after the outcome.</p>
     <div class="chips">${[['binary', 'Binary outcome'], ['survival', 'Time to event']].map(([k, l]) => `<button class="chip ${s.task === k ? 'on' : ''}" data-task="${k}">${l}</button>`).join('')}</div>
     ${s.task === 'binary'
       ? `<div class="form-grid"><label class="field">Outcome<select id="y">${opts(bin, s.y)}</select></label><label class="field">Positive class<select id="pos">${levels.map(l => `<option ${l === s.pos ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>`

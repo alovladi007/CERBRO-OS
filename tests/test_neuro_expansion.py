@@ -135,3 +135,16 @@ class NeuroExpansion(unittest.TestCase):
         result = benchmark("cpu")
         self.assertLess(result["eegToMriMse"],result["mriMeanBaselineMse"])
         self.assertLess(result["mriToEegMse"],result["eegMeanBaselineMse"])
+
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "Optional paired model runtime")
+    def test_scaled_paired_cpu(self):
+        from neuro_pair_scale import benchmark, fixture
+        _, groups = fixture()
+        self.assertFalse(set(groups[:3072]) & set(groups[3072:]))
+        self.assertFalse(set(groups[3072:3584]) & set(groups[3584:]))
+        result = benchmark()
+        self.assertEqual(result["pairs"], [3072, 512, 512])
+        for direction in ["eegToImaging", "imagingToEeg"]:
+            scores = result[direction]
+            self.assertLess(scores["networkMse"], scores["meanMse"])
+            self.assertLess(scores["networkMse"], scores["shiftedMse"])

@@ -2,11 +2,16 @@ name: Public BIDS offline pilot tests
 on:
   pull_request:
     paths:
+      - 'scripts/human_eeg.py'
+      - 'scripts/eeg_replication.py'
+      - 'scripts/emn2_*.py'
+      - 'tests/test_human_eeg.py'
+      - 'web/lib/emn2.mjs'
       - 'scripts/bids_*.py'
       - 'scripts/dandi*'
       - 'scripts/mouse_forecast.py'
       - 'scripts/forecast_holdout.py'
-      - 'scripts/neuro_pair.py'
+      - 'scripts/neuro_pair*.py'
       - 'scripts/batch_gpu_plan.py'
       - 'tests/test_neuro_expansion.py'
       - 'tests/test_mouse_forecast.py'
@@ -21,11 +26,16 @@ on:
       - '.github/workflows/approved-bids-pilot.yml'
   push:
     paths:
+      - 'scripts/human_eeg.py'
+      - 'scripts/eeg_replication.py'
+      - 'scripts/emn2_*.py'
+      - 'tests/test_human_eeg.py'
+      - 'web/lib/emn2.mjs'
       - 'scripts/bids_*.py'
       - 'scripts/dandi*'
       - 'scripts/mouse_forecast.py'
       - 'scripts/forecast_holdout.py'
-      - 'scripts/neuro_pair.py'
+      - 'scripts/neuro_pair*.py'
       - 'scripts/batch_gpu_plan.py'
       - 'tests/test_neuro_expansion.py'
       - 'tests/test_mouse_forecast.py'
@@ -58,4 +68,5 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_registry_backup.py' -v
       - run: python -m unittest discover -s tests -p 'test_mouse_forecast.py' -v
       - run: python -m unittest discover -s tests -p 'test_neuro_expansion.py' -v
+      - run: python -m unittest discover -s tests -p 'test_human_eeg.py' -v
       - run: python -m compileall -q scripts/bids_release_gate.py scripts/bids_subject_split.py scripts/bids_pipelines.py scripts/research_registry.py scripts/registry_backup.py

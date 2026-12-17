@@ -4,7 +4,7 @@
 // bootstrap optimism correction. Pure functions on plain data.
 import { kaplanMeier } from './stats.mjs';
 import { concordance } from './oncology.mjs';
-import { rng, fitPreprocessor, transform, extractOutcome, fitModel, predictModel, aucDeLong, calibrationLogistic, brierIPCW, MODELS, DEFAULTS } from './ml.mjs';
+import { validateTrainingColumns, rng, fitPreprocessor, transform, extractOutcome, fitModel, predictModel, aucDeLong, calibrationLogistic, brierIPCW, MODELS, DEFAULTS } from './ml.mjs';
 
 const range = (lo, hi, step) => { const out = []; for (let v = lo; v <= hi + 1e-12; v += step) out.push(+v.toFixed(10)); return out; };
 const meanOf = a => a.reduce((s, v) => s + v, 0) / a.length;
@@ -64,7 +64,7 @@ export function timeDependentAUC(time, status, marker, t) {
 export function optimismBootstrap(spec, { B = 50 } = {}) {
   const t0 = Date.now();
   const { headers, rows, outcome, features, model: type, params = {}, seed = 2026 } = spec;
-  if (!MODELS[type]) throw Error(`Unknown model type: ${type}`);
+  validateTrainingColumns(spec);
   const oc = extractOutcome(headers, rows, outcome), R = oc.keep.map(k => rows[k]), n = R.length, surv = outcome.type === 'survival';
   const horizon = surv ? (Number.isFinite(spec.horizon) ? spec.horizon : medianEventTime(oc.time, oc.status)) : null;
   const sub = idx => (surv ? { time: idx.map(i => oc.time[i]), status: idx.map(i => oc.status[i]) } : idx.map(i => oc.y[i]));

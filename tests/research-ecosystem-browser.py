@@ -39,6 +39,15 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert page.locator("#on-export").is_disabled()
         go("research-labs")
         assert page.get_by_text("Open experiment",exact=True).count()==12
+        go("research-labs/human-eeg")
+        for i, n in enumerate([35,8,6,10,8,29]):
+            page.locator("#eeg-analysis").select_option(str(i))
+            assert f"{n} participants." in page.locator("#eeg-panel").inner_text()
+        assert "65.5%" in page.locator("#eeg-panel").text_content()
+        with page.expect_download() as d:page.locator("#eeg-download").click()
+        evidence=json.loads(Path(d.value.path()).read_text())
+        assert evidence["files"]==80 and evidence["timingTests"]==15
+        assert evidence["primary"]["confusion"]==[[16,19],[15,20]]
         go("research-labs/mouse-forecast")
         assert page.locator("#mouse-benchmark table").count() == 3
         assert page.locator("#frozen-study tbody tr").count() == 4

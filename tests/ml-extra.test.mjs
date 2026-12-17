@@ -77,3 +77,13 @@ test('training report adds decision curves, time-dependent AUC and SHAP that ran
   assert.equal(rb.shap.values[0].length, feats.length); // dummy columns are summed back to features
   assert.equal(r.oof, undefined);
 });
+
+test('bootstrap rejects target features and SHAP uses the same eligible rows as training', () => {
+  const spec = {headers:H, rows, outcome:bin, features:feats, model:'rf', params:{nTrees:8}, folds:3, importance:false};
+  assert.throws(() => E.optimismBootstrap({...spec,features:[{name:bin.column}]}), /outcome columns/);
+  const bad = rows[0].slice();
+  bad[H.indexOf(bin.column)] = 'N/A';
+  const r = trainReport({...spec,rows:[bad,...rows]});
+  assert.equal(r.dropped, 1);
+  assert.equal(r.shap.of, r.n);
+});
