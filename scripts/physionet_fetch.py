@@ -49,9 +49,12 @@ def verified(path, expected):
     return raw
 
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+class ReleaseRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = req.full_url.replace("https://physionet.org/files/", "https://physionet-open.s3.amazonaws.com/")
+        if not req.full_url.startswith(BASE) or newurl.split("?", 1)[0] != target:
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def retrieve(root, name, digest):
@@ -62,7 +65,7 @@ def retrieve(root, name, digest):
     url = BASE + (name if name == INDEX else name[:4]+"/"+name)
     for attempt in range(3):
         try:
-            with build_opener(NoRedirect()).open(url, timeout=75) as response:
+            with build_opener(ReleaseRedirect()).open(url, timeout=75) as response:
                 raw = response.read(LIMIT+1)
             ensure(0 < len(raw) <= LIMIT and sha256(raw).hexdigest() == digest, "Download verification failed")
             break
@@ -80,7 +83,7 @@ def acquire(root):
     retrieve(root, INDEX, PIN)
     checks = inventory(verified(root/INDEX, PIN))
     failures = 0
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         pending = [pool.submit(retrieve, root, name, checks[name]) for name in NAMES]
         for i, job in enumerate(pending, 1):
             if job.exception():
