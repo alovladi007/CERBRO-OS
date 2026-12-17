@@ -769,6 +769,17 @@ function bootstrapC(time, status, risk, B, seed) {
   return { lower: vals[Math.floor(0.025 * (vals.length - 1))], upper: vals[Math.ceil(0.975 * (vals.length - 1))], B: vals.length };
 }
 
+export function validateTrainingColumns({headers, outcome, features, model: type}) {
+  if (!MODELS[type]) throw Error(`Unknown model type: ${type}`);
+  if (MODELS[type].task !== outcome.type) throw Error(`${MODELS[type].label} needs a ${MODELS[type].task} outcome.`);
+  if (!features.length) throw Error('Select at least one predictor.');
+  const targets = outcome.type === 'binary' ? [outcome.column] : [outcome.time, outcome.event];
+  if (new Set(headers).size !== headers.length) throw Error('Use unique column names for training.');
+  if (new Set(targets).size !== targets.length) throw Error('Use distinct survival time and event columns.');
+  if (features.some(f => targets.includes(f.name))) throw Error('Remove outcome columns from the predictors.');
+  if (new Set(features.map(f => f.name)).size !== features.length) throw Error('Each predictor must occur only once.');
+}
+
 /**
  * Train and evaluate a model with stratified k-fold cross-validation.
  * spec = { headers, rows, outcome, features, model, params, folds, repeats, seed, horizon, subgroup, site, importance }
@@ -777,9 +788,7 @@ function bootstrapC(time, status, risk, B, seed) {
 export function trainEvaluate(spec) {
   const t0 = Date.now();
   const { headers, rows, outcome, features, model: type, params = {}, folds = 5, repeats = 1, seed = 2026, subgroup = null, site = null, importance = true } = spec;
-  if (!MODELS[type]) throw Error(`Unknown model type: ${type}`);
-  if (MODELS[type].task !== outcome.type) throw Error(`${MODELS[type].label} needs a ${MODELS[type].task} outcome.`);
-  if (!features.length) throw Error('Select at least one predictor.');
+  validateTrainingColumns(spec);
   const oc = extractOutcome(headers, rows, outcome), R = oc.keep.map(k => rows[k]), n = R.length;
   const survival = outcome.type === 'survival';
   const horizon = survival ? (Number.isFinite(spec.horizon) ? spec.horizon : defaultHorizon(oc.time, oc.status)) : null;

@@ -72,6 +72,10 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             context.set_offline(True)
             page.reload(wait_until="domcontentloaded")
             page.get_by_text("Run synthetic experiment", exact=True).wait_for()
+            page.goto(origin+prefix+'/app/#research-labs/human-eeg')
+            page.locator('#eeg-panel svg').wait_for()
+            page.reload(wait_until='domcontentloaded')
+            page.locator('#eeg-panel svg').wait_for()
             assert not errors, errors
             context.close()
     finally:

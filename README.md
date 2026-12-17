@@ -161,3 +161,12 @@ The [third study evaluation](docs/FORECAST-HOLDOUT.md) compares both frozen
 waveform models on held-out mice with overlap and duplicate checks. The
 [research methods guide](docs/NEURO-EXPANSION.md) distinguishes this evidence
 from the EEG, imaging and paired-learning tests on generated fixtures.
+
+### Human EEG and cardiac validation
+
+Open **Research laboratories → View human EEG evidence** to compare the
+EMN-2 results, inspect cohort loss and download the aggregate report.
+The [audit and reproduction guide](docs/EMN2-RESULTS.md) covers the source
+experiment, 80 verified raw files, participant holdouts, paired cardiac tests
+and the independent-lab evaluation command. No model reliably identified session
+timing across the full set of comparisons. Separate-lab evaluation remains open.
