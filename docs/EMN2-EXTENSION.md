@@ -46,3 +46,11 @@ fraction controls. Score those two models as one Holm family, and repeat the
 three matched cardiac comparisons as another. Use the original ridge and
 participant-level swaps. This post hoc analysis cannot confirm the original
 hypothesis. Never compare model accuracy across different samples as a gain.
+
+## Larger paired comparison
+
+After seeing that raw artifact screening left only six and eight matched
+participants, also report a post hoc comparison using the original Pz
+five-band summary features and the same two cardiac measures in every person
+eligible under protocol 1 with both cardiac time points. Use the same three
+models and Holm family as above. This analysis reuses the same cohort.
