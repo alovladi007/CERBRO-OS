@@ -178,3 +178,11 @@ task pairs from OpenNeuro ds004148, save or export a study plan and inspect
 an offline aggregate report. The [study guide](docs/BRAINVISION.md) covers
 the 900-recording metadata audit, named review, signal verification and
 participant-held-out testing. Human signal validation for this study is pending.
+
+### PhysioNet human EEG benchmark
+
+Open **Research laboratories → Open EEG benchmark** to inspect two baseline
+runs per participant and independently reproduce the calculation in a local
+browser worker. The original screen stopped at 25 pairs. An exploratory
+follow-up retained 55 pairs and classified 33 of 44 held-out recordings
+correctly. See [results, source attribution and limitations](docs/PHYSIONET-RESULTS.md).

@@ -128,7 +128,7 @@ No off-account copying, automated schedule, live AWS restore drill, monitoring o
 
 The Terraform configuration adds two subnets per plane in a VPC **without an internet gateway or NAT**, plus an S3 gateway endpoint and a private KMS interface endpoint. Commercial and research must use **different authorized AWS accounts, state backends and identities**. No AWS resources were applied. KMS interface endpoints have hourly charges if applied; independent budget and security review are mandatory.
 
-DANDI, PhysioNet and BDSP are still discovery-only. Research-plane local processing is deliberately blocked, rather than pretending a noncommercial organization, data-use agreement or production research environment exists. PostgreSQL, GPU workers and controlled-data transfers remain gated.
+The [PhysioNet EEGMMIDB benchmark](PHYSIONET-RESULTS.md) covers only the public 1.0.0 baseline recordings. Other PhysioNet datasets, DANDI and BDSP remain outside this intake. Research-plane local processing is deliberately blocked, rather than pretending a noncommercial organization, data-use agreement or production research environment exists. PostgreSQL, GPU workers and controlled-data transfers remain gated.
 
 ## Sources
 

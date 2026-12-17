@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.26.0';
+const VERSION = CACHE_PREFIX + '1.27.0';
 const SHELL = [
+  '/lib/eegmmidb.mjs', '/lib/eegmmidb-evidence.mjs', '/lib/eegmmidb-worker.mjs', '/app/js/views/physionet.mjs',
   '/lib/brainvision-inventory.mjs', '/lib/brainvision.mjs', '/app/js/views/brainvision.mjs',
   '/lib/emn2.mjs', '/app/js/views/human-eeg.mjs',
   '/lib/mouse-holdout.mjs', '/lib/mouse-model.mjs', '/lib/mouse-forecast.mjs', '/app/js/views/mouse-forecast.mjs',

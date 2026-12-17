@@ -48,7 +48,7 @@ export const hann = n => Array.from({ length: n }, (_, i) => n === 1 ? 1 : .5 * 
 export const hannPeriodic = n => Array.from({ length: n }, (_, i) => .5 * (1 - Math.cos(2 * Math.PI * i / n)));
 
 /** One-sided PSD of a single segment (density scaling). */
-function segmentPSD(seg, fs, win) {
+export function segmentPSD(seg, fs, win) {
   const n = seg.length, m = seg.reduce((a, b) => a + b, 0) / n, scale = fs * win.reduce((a, b) => a + b * b, 0);
   const { re, im } = fft(seg.map((x, i) => (x - m) * win[i])), out = [];
   for (let k = 0; k <= Math.floor(n / 2); k++) out.push({ hz: k * fs / n, power: (re[k] ** 2 + im[k] ** 2) / scale * (k === 0 || (n % 2 === 0 && k === n / 2) ? 1 : 2) });
