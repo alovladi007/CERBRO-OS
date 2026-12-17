@@ -1,3 +1,4 @@
+import { buildPlan } from '../web/lib/brainvision.mjs';
 import { randomBytes, randomUUID, createHash, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import path from 'node:path';
@@ -127,6 +128,40 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
         await db.transaction(state => { session(state, req); state.sessions = state.sessions.filter(s => s.hash !== auth.session.hash); audit(state, auth.user.id, 'session.deleted'); });
         reply(200, { ok: true }, { 'Set-Cookie': cookie('') }); return true;
       }
+      // Persist only a canonical comparison. No filenames, notes, approvals or measurements.
+      const plans = (state, user) => (state.brainvision || []).filter(p => p.userId === user.id)
+        .map(({ id, createdAt, plan }) => ({ id, createdAt, plan }));
+      if (urlPath === '/api/sync/brainvision' && req.method === 'GET') {
+        reply(200, { plans: await db.read(state => plans(state, session(state, req).user)) });
+        return true;
+      }
+      if (urlPath === '/api/sync/brainvision' && req.method === 'POST') {
+        const data = await body(req), plan = buildPlan(data);
+        if (!plan || Object.keys(data).length !== 2) throw fail(400, 'Expected a supported task pair and pinned commit.');
+        reply(200, await db.transaction(state => {
+          const { user } = session(state, req);
+          const previous = plans(state, user).find(p => p.plan.commit === plan.commit &&
+            p.plan.tasks.every((task, i) => task === plan.tasks[i]));
+          if (previous) return previous;
+          const record = { id: randomUUID(), createdAt: new Date(now()).toISOString(), plan };
+          (state.brainvision ??= []).push({ userId: user.id, ...record });
+          audit(state, user.id, 'brainvision.saved', record.id);
+          return record;
+        }));
+        return true;
+      }
+      const planId = urlPath.match(/^\/api\/sync\/brainvision\/([0-9a-f-]{36})$/)?.[1];
+      if (planId && req.method === 'DELETE') {
+        await db.transaction(state => {
+          const { user } = session(state, req);
+          const index = (state.brainvision || []).findIndex(p => p.id === planId && p.userId === user.id);
+          if (index < 0) throw fail(404, 'Study plan not found.');
+          state.brainvision.splice(index, 1);
+          audit(state, user.id, 'brainvision.deleted', planId);
+        });
+        reply(200, { ok: true });
+        return true;
+      }
       if (urlPath === '/api/sync/quota' && req.method === 'GET') {
         reply(200, await db.read(state => {
           const { user } = session(state, req), own = state.projects.filter(p => p.userId === user.id);
@@ -170,12 +205,12 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
         }
       }
       if (urlPath === '/api/sync/account/export' && req.method === 'GET') {
-        reply(200, await db.read(state => { const { user } = session(state, req); return { schema: 'cerebro-account-export-v1', exportedAt: new Date(now()).toISOString(), user: safeUser(user), projects: state.projects.filter(p => p.userId === user.id).map(p => ({ ...projectMeta(p), project: p.project })), audit: state.audit.filter(a => a.userId === user.id) }; }), { 'Content-Disposition': 'attachment; filename="cerebro-account.json"' }); return true;
+        reply(200, await db.read(state => { const { user } = session(state, req); return { schema: 'cerebro-account-export-v1', exportedAt: new Date(now()).toISOString(), user: safeUser(user), brainvision: plans(state, user), projects: state.projects.filter(p => p.userId === user.id).map(p => ({ ...projectMeta(p), project: p.project })), audit: state.audit.filter(a => a.userId === user.id) }; }), { 'Content-Disposition': 'attachment; filename="cerebro-account.json"' }); return true;
       }
       if (urlPath === '/api/sync/account' && req.method === 'DELETE') {
         const data = await body(req);
         if (data.confirmUsername !== auth.user.username) throw fail(400, 'Type your username to confirm deletion.');
-        await db.transaction(state => { const { user } = session(state, req); for (const k of ['sessions', 'projects', 'audit']) state[k] = state[k].filter(v => v.userId !== user.id); state.users = state.users.filter(u => u.id !== user.id); });
+        await db.transaction(state => { const { user } = session(state, req); for (const k of ['sessions', 'projects', 'audit', 'brainvision']) state[k] = (state[k] || []).filter(v => v.userId !== user.id); state.users = state.users.filter(u => u.id !== user.id); });
         reply(200, { ok: true }, { 'Set-Cookie': cookie('') }); return true;
       }
       throw fail(404, 'Sync endpoint not found.');

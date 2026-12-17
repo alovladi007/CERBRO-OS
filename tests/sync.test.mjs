@@ -195,3 +195,32 @@ test('client refuses an upload on repeated local-storage failures and recognizes
   const staticClient = createSyncClient({ baseURL: 'https://research.example/api/sync/', fetchImpl: async () => new Response('<html>Static page</html>', { headers: { 'Content-Type': 'text/html' } }) });
   await assert.rejects(staticClient.connect(), e => e.unavailable === true);
 });
+
+test('BrainVision plans are canonical, encrypted, owner-only and included in account lifecycle', async t => {
+  const { inventory } = await import('../web/lib/brainvision.mjs');
+  const { decodeSnapshot } = await import('../server/sync-store.mjs');
+  const s = await start(t), alice = await s.register('alice'), bob = await s.register('bob');
+  const data = { tasks: ['eyesclosed', 'eyesopen'], commit: inventory.commit };
+  const save = (payload, auth = alice) => s.request('brainvision', { auth, method: 'POST', data: payload });
+  assert.equal((await s.request('brainvision')).status, 401);
+  assert.equal((await save(data, { ...alice, csrf: 'x' })).status, 403);
+  for (const bad of [{ ...data, eeg: 'private' }, { ...data, commit: 'draft' }, { ...data, tasks: ['music','music'] }])
+    assert.equal((await save(bad)).status, 400);
+  const [a,b] = await Promise.all([save(data), save(data)]);
+  assert.equal(a.status, 200);
+  assert.deepEqual(a.body,b.body);
+  assert.equal(a.body.plan.candidatePeople,33);
+  assert.equal(a.body.userId, undefined);
+  const route = 'brainvision/'+a.body.id;
+  assert.deepEqual((await s.request('brainvision',{auth:bob})).body.plans, []);
+  assert.equal((await s.request(route,{method:'DELETE',auth:bob})).status,404);
+  assert.deepEqual((await s.request('account/export',{auth:alice})).body.brainvision,[a.body]);
+  assert.equal((await s.request(route,{method:'DELETE',auth:alice})).status,200);
+  for (const c of inventory.contrasts) await save({ ...data, tasks:c.tasks });
+  const disk = () => readFile(path.join(s.directory,'workspace.enc'));
+  assert.equal((await disk()).includes('eyesclosed'),false);
+  assert.equal(decodeSnapshot(await disk(),key).brainvision.length,10);
+  await save(data,bob);
+  assert.equal((await s.request('account',{auth:alice,method:'DELETE',data:{confirmUsername:'alice'}})).status,200);
+  assert.deepEqual(decodeSnapshot(await disk(),key).brainvision.map(p => p.userId),[bob.user.id]);
+});
