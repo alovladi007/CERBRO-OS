@@ -34,6 +34,8 @@ with sync_playwright() as pw:
               return [...ROUTES.map(r=>r.id), ...TABS.map(([id])=>'lab/'+id),
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg'];
             }""")
+            labels = page.locator("#nav .group").all_text_contents()
+            assert len(labels) == len(set(labels))
             for route in routes:
                 page.evaluate("""async route => {
                   history.replaceState(null, '', '#'+route);

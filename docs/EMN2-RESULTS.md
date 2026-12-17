@@ -144,7 +144,7 @@ release review. No eligible second laboratory was verified in this round.
   research pilots and two evidence views at two widths. Separate flows cover
   offline hosting, project preservation, provenance, twins and the phantom kit.
   Rendering a route does not validate every interaction or scientific method.
-- EEG data never enter synchronization or the service worker. No live ingress,
+- The EMN-2 page caches aggregate results only. No individual data enter sync. No live ingress,
   AWS account isolation, alert delivery, off-site restore, PostgreSQL migration,
   restricted research deployment or clinical validation was exercised.
 - The separate CPU simulation `python scripts/neuro_pair_scale.py` uses 4,096

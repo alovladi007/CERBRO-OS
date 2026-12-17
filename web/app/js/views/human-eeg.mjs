@@ -7,17 +7,17 @@ const names = { spectral:'EEG power', cardiac:'Heart-rate variability', combined
 const sets = [
   ['Pz summary', [{...e.primary,model:'primary'}], 'Five bands from the deposited Pz table. Four people had study flags and one lacked a complete Pz pair.'],
   ['Five raw channels', e.raw, 'The quality-only control matched EEG power. Both sessions needed at least 15 usable windows across all five channels.'],
-  ['Raw EEG + cardiac', e.matched, 'Only six people passed both the five-channel screen and the cardiac completeness check.'],
+  ['Raw EEG + cardiac', e.matched, 'Includes people who passed both the five-channel screen and the cardiac completeness check.'],
   ['Three positions', e.sensitivity.raw, 'Post hoc check using positions 2, 3 and 5 with independent window rejection. Scalp locations are unconfirmed.'],
-  ['Three positions + cardiac', e.sensitivity.matched, 'Post hoc comparison on eight people with paired cardiac measurements.'],
-  ['Pz + cardiac', e.summaryFusion.matched, 'Post hoc comparison on the same 29 people. Adding EEG did not improve on heart-rate variability alone.']
+  ['Three positions + cardiac', e.sensitivity.matched, 'Post hoc analysis with paired cardiac measurements.'],
+  ['Pz + cardiac', e.summaryFusion.matched, 'Post hoc comparison. Adding EEG did not improve on heart-rate variability alone.']
 ];
 
 function intervalPlot(rows) {
   const x = v => 190 + 430*v;
   const bottom = 44*rows.length+15;
-  return `<svg role="img" aria-label="Balanced accuracy and participant bootstrap intervals. The dashed reference is 50 percent." viewBox="0 0 700 ${bottom+35}" width="100%">
-    ${[0,.25,.5,.75,1].map(v=>`<path d="M${x(v)} 6V${bottom}" stroke="currentColor" opacity="${v===.5?.7:.13}" stroke-dasharray="${v===.5?'4 4':'none'}"/>
+  return `<svg style="display:block;max-width:780px;margin:12px auto" role="img" aria-label="Balanced accuracy and participant bootstrap intervals. The dashed reference is 50 percent." viewBox="0 0 700 ${bottom+35}" width="100%">
+    ${[0,.25,.5,.75,1].map(v=>`<path d="M${x(v)} 6V${bottom}" stroke="currentColor" opacity="${v === .5 ? .7 : .13}" stroke-dasharray="${v===.5?'4 4':'none'}"/>
       <text text-anchor="middle" fill="currentColor" x="${x(v)}" y="${bottom+22}">${100*v}%</text>`).join('')}
     ${rows.map((r,i)=>`<g transform="translate(0 ${28+i*44})" fill="currentColor">
       <text y="5">${names[r.model]}</text><path d="M${x(r.bootstrap95[0])} 0H${x(r.bootstrap95[1])}" stroke="currentColor" stroke-width="3"/>
@@ -29,7 +29,7 @@ export function renderHuman(main) {
   main.innerHTML = pageHead('Neural Signal Reliability Lab','Human EEG evidence',
     'Can a model tell whether a resting recording came before or after a meditation session?')
     + '<p><a href="#research-labs">All laboratories</a></p>'
-    + notice('Single-study research result. No timing model cleared the 5% threshold across all 15 tests. Independent replication is pending.','warn')
+    + notice('Single-study research result. No timing model reached statistical significance after correction for 15 tests. Independent replication is pending.','warn')
     + `<section class="card"><div class="eyebrow">EMN-2 · Participant holdout</div>
     <div class="grid3">${metric('Pz accuracy',pct(e.primary.balancedAccuracy),'50% constant baseline')}
       ${metric('Raw recordings',e.files,'40 people, two sessions each')}
