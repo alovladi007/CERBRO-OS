@@ -1,0 +1,103 @@
+// Only published group counts and the reviewed aggregate audit belong in this module.
+import { snapshot } from './input-checks.mjs';
+import { report, reportSha256 } from './mouse-model.mjs';
+import { holdout } from './mouse-holdout.mjs';
+import { evidence as baseline } from './eegmmidb-evidence.mjs';
+import { evidence as motor } from './motor-imagery-evidence.mjs';
+import { evidence as graz } from './eeg-transfer-evidence.mjs';
+import { evidence as cho } from './cho-evidence.mjs';
+import { evidence as meditation } from './emn2.mjs';
+import { evidence as paired } from './connectome-evidence.mjs';
+
+const mouse = [report.development, report.external, holdout];
+const totals = key => mouse.reduce((n, study) => n + study[key], 0);
+const { phys, bnci, cho: reduced, connect, sleep } = snapshot.studies;
+
+export function inventory() {
+  const studies = mouse.map((r, i) => ({
+    title: ['DANDI 001544', 'DANDI 000292', 'DANDI 001261'][i],
+    kind: 'mouse', route: 'mouse-forecast', doi: i === 2 ? r.doi : '10.48324/dandi.' + r.accession + '/' + r.version,
+    counts: { files: r.files, samples: r.samples, sweeps: r.sweeps, windows: r.windows,
+      [i === 1 ? 'recording dates' : 'mouse IDs']: i === 2 ? r.subjects : r.groups },
+    note: ['Original development study. Sweeps from one mouse stay together.',
+      'Recording dates serve as a proxy for animal identity. The five dates may represent fewer independent animals.',
+      'Held-out IDs with shared investigators. Fifteen duplicate sweeps were excluded.'][i]
+  }));
+  studies.push(
+    { title:'EMN-2', kind:'human', route:'human-eeg', doi:'10.5683/SP3/EM7LQJ',
+      counts:{ recordings:meditation.files, 'screened pairs':meditation.flow.screened, 'included pairs':meditation.flow.included },
+      note:'The primary analysis pairs recordings before and after meditation within a participant.' },
+    { title:'PhysioNet baseline', kind:'human', route:'physionet', doi:baseline.doi,
+      counts:{ recordings:baseline.files, windows:baseline.windows, 'training people':baseline.train, 'test people':baseline.test },
+      note:'Resting recordings come from the same source population as the imagery task. Do not sum the people.' },
+    { title:'PhysioNet imagery', kind:'human', route:'motor-imagery', doi:motor.doi, check:'phys',
+      counts:{ recordings:motor.files, cues:motor.audit.cues, 'training trials':motor.trainTrials, 'test trials':motor.testTrials,
+        'training people':motor.train, 'test people':motor.test },
+      note:'The transfer models reuse the training group. These recordings appear here once.' },
+    { title:'Graz 2a', kind:'human', route:'eeg-transfer', check:'bnci',
+      counts:{ recordings:bnci.recordings, participants:graz.external.participants, 'retained trials':graz.external.trials },
+      note:'Both recording days belong to the same people. The transfer report also counts the PhysioNet source files.' },
+    { title:'Cho 2017', kind:'human', route:'eeg-transfer', check:'cho', doi:cho.doi,
+      counts:{ 'reduced files':cho.files, 'channel values':reduced.channelValues, 'candidate trials':cho.audit.original,
+        'retained trials':cho.external.trials, participants:cho.external.participants },
+      note:'Fourteen retained channels per time point. The audit covers numeric reductions from the original files.' },
+    { title:'Sleep Cassette', kind:'human', route:'sleep', check:'sleep', doi:'10.13026/C2X676',
+      counts:{ nights:sleep.nights, participants:sleep.participants, 'candidate epochs':sleep.screening.total,
+        'retained epochs':sleep.retained, 'feature values':sleep.retained * 36 },
+      note:'Each 30-second epoch contributes 12 features per channel across three channels. Nights stay grouped by person.' },
+    { title:'Paired EEG and fMRI', kind:'human', route:'connectome', check:'connect', doi:paired.doi,
+      counts:{ archives:paired.files, centers:Object.keys(paired.sites).length,
+        'full sessions':paired.studies['desikan-full'].sessions, participants:paired.participants },
+      note:'The two atlases and the shorter recordings reuse participants. Each outer test fold holds out a center.' }
+  );
+  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot,
+    mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
+    limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses can overlap.' };
+}
+
+// Exact structural equality, independent of JSON key order. Never copy imported values into the DOM.
+const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+function equal(a, b) {
+  if (a === b) return true;
+  return object(a) && object(b) && Object.keys(a).length === Object.keys(b).length &&
+    Object.keys(a).every(k => Object.hasOwn(b, k) && equal(a[k], b[k]));
+}
+
+export function compareAudit(local) {
+  const expected = snapshot.studies;
+  if (!object(local) || local.schema !== snapshot.schema || typeof local.complete !== 'boolean' ||
+      !object(local.studies) || Object.keys(local).length !== 3 || !Object.keys(local.studies).length ||
+      Object.keys(local.studies).some(k => !Object.hasOwn(expected, k) || !object(local.studies[k]))) {
+    throw new Error('Unrecognized audit format');
+  }
+  const entries = Object.values(local.studies);
+  if (local.complete !== entries.every(r => r.status === 'verified')) throw new Error('Inconsistent audit status');
+  const results = {};
+  for (const [k, ref] of Object.entries(expected)) {
+    const r = local.studies[k];
+    if (!r) results[k] = 'Omitted';
+    else if (r.status === 'failed') results[k] = 'Failed';
+    else if (k === 'connect' && r.status === 'partial' && r.complete === false &&
+        Number.isInteger(r.archives) && r.archives >= 0 && r.archives < ref.expected &&
+        r.expected === ref.expected && r.manifestSha256 === ref.manifestSha256) results[k] = 'Partial';
+    else if (k === 'phys' && Number.isInteger(r.restored) && r.restored >= 0 && r.restored <= ref.recordings &&
+        equal(ref, { ...r, restored:ref.restored })) results[k] = 'Match';
+    else results[k] = equal(ref, r) ? 'Match' : 'Different';
+  }
+  return results;
+}
+
+export function checkInventory() {
+  const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
+  const screen = sleep.screening;
+  return snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
+    holdout.modelSha256 === reportSha256 && phys.recordings === motor.files &&
+    phys.indexSha256 === motor.indexSha256 && phys.verifiedBytes === motor.audit.bytes &&
+    motor.files + bnci.recordings === graz.files && graz.sourceTraining.people === motor.train &&
+    graz.sourceTraining.trials === motor.trainTrials && graz.sourceTest.trials === motor.testTrials &&
+    graz.sourceTest.participants === motor.test && graz.audit.hand - graz.audit.marked === graz.external.trials &&
+    reduced.reducedFiles === cho.files && reduced.beforeScreening === cho.audit.original &&
+    cho.audit.original-cho.audit.voltage-cho.audit.muscle+cho.audit.both-cho.audit.amplitude-cho.audit.excludedTrials === cho.external.trials &&
+    connect.archives === paired.files && connect.expected === paired.files && sum(paired.sites) === paired.participants &&
+    sum(sleep.stages) === sleep.retained && screen.total-screen.movement-screen.unknown-screen.amplitude === sleep.retained;
+}

@@ -226,6 +226,20 @@ describe('server', () => {
     assert.equal((await request(srv.port, '/readyz')).status, 200);
   });
 
+  test('study inventory returns only aggregate counts and rejects writes', async () => {
+    const url = '/api/v1/study-inventory';
+    const res = await request(srv.port,url);
+    assert.equal(res.status,200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.schema,'cerbro-study-inventory-v1');
+    assert.equal(body.studies.length,10);
+    assert.equal(body.audit.studies.phys.verifiedBytes,833940288);
+    assert.equal(body.audit.studies.sleep.retained,408916);
+    assert.doesNotMatch(res.body.toString(), /S[0-9]{3}R[0-9]{2}|\.edf|\.npz|\.mat|\/workspace\//);
+    assert.equal((await request(srv.port,url,{method:'HEAD'})).body.length,0);
+    assert.equal((await request(srv.port,url,{method:'POST'})).status,405);
+  });
+
   test('EEG catalog serves only pinned aggregate JSON with matching digests', async () => {
     const catalog = JSON.parse((await request(srv.port, '/api/v1/eeg')).body);
     assert.deepEqual(catalog.studies.map(s=>s.files),[218,327,345,5,52,18]);

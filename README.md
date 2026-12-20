@@ -6,6 +6,10 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 > Research use only. Cerebro OS is not a medical device and does not provide diagnosis, prognosis or treatment recommendations.
 
+## Study inventory
+
+Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Compare the reviewed counts for ten studies, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
+
 ## Quick start
 
 ```sh

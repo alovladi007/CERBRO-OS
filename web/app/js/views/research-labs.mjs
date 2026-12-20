@@ -6,6 +6,7 @@ import { renderPhysionet } from './physionet.mjs';
 import { renderBrainvision } from './brainvision.mjs';
 import { renderHuman } from './human-eeg.mjs';
 import { $, $$, esc, pageHead, notice, table, download, logRun } from '../ui.mjs';
+import { renderInventory } from './study-inventory.mjs';
 import { renderMouse } from './mouse-forecast.mjs';
 import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/research-labs.mjs';
 import { lineChart } from '../charts.mjs';
@@ -13,13 +14,14 @@ import { lineChart } from '../charts.mjs';
 export function render(main,{params=[]}={}) {
   if(params[0]==='connectome') return renderConnectome(main);
   if(params[0]==='eeg-transfer') return renderTransfer(main);
+  if(params[0]==='study-inventory') return renderInventory(main);
   if(params[0]==='mouse-forecast') return renderMouse(main);
   if(params[0]==='motor-imagery') return renderImagery(main);
   if(params[0]==='physionet') return renderPhysionet(main);
   if(params[0]==='brainvision') return renderBrainvision(main);
   if(params[0]==='human-eeg') return renderHuman(main);
   const selected=LABS.find(l=>l.id===params[0]);
-  main.innerHTML=pageHead('Research','Neuroscience laboratories','Explore studies of public recordings, analyze your own signals locally or run twelve synthetic experiments.')
+  main.innerHTML=pageHead('Research','Neuroscience laboratories','Explore studies of public recordings, analyze your own signals locally or run twelve synthetic experiments.', '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>')
     +(!selected || ['signal-reliability','bci','multimodal','foundation'].includes(selected.id) ? `<div class="grid2">
       <section class="card"><div class="eyebrow">Independent EEG study</div><h2>Transfer across laboratories</h2>
         <p>Compare frozen and personally calibrated models for hand imagery with timing and eye-channel controls.</p>

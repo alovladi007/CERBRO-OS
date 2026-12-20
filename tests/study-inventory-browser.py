@@ -1,0 +1,79 @@
+"""Exercise local comparison, export and cross-study navigation without external requests."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check(page, origin):
+    page.goto(origin+"app/#research-labs")
+    page.locator('.page-head a[href="#research-labs/study-inventory"]').click()
+    page.locator("#inventory-filter").wait_for()
+    rows = page.locator("#inventory-rows tbody tr")
+    assert rows.count() == 10
+    assert "82,447,308" in page.locator("main").inner_text()
+    for kind, n in (("mouse",3), ("human",7), ("checked",5)):
+        page.select_option("#inventory-filter",kind)
+        assert rows.count() == n
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert page.locator("#inventory-rows .table-wrap").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    with page.expect_download() as file:
+        page.click("#inventory-export")
+    data = json.loads(file.value.path().read_text())
+    assert len(data["studies"]) == 10 and data["mouseTotals"]["windows"] == 15844243
+    with page.expect_download() as file:
+        page.click("#inventory-reference")
+    ref = file.value.path()
+    assert json.loads(ref.read_text()) == data["audit"]
+    page.set_input_files("#inventory-file", ref)
+    page.get_by_text("5 of 5 study reports match", exact=False).wait_for()
+    page.click("#inventory-clear")
+    assert not page.locator("#inventory-status").inner_text()
+    report = data["audit"]
+    report["studies"]["phys"]["indexSha256"] = "<img src=x onerror=alert(1)>"
+    del report["studies"]["cho"]
+    for payload, msg in ((json.dumps(report).encode(),"3 of 5"),(b"{" , "Choose a valid"),(b" "*16385, "Choose a valid")):
+        page.set_input_files("#inventory-file", dict(name="test.json", mimeType="application/json", buffer=payload))
+        page.locator("#inventory-status").get_by_text(msg,exact=False).wait_for()
+        assert not page.locator("#inventory-status img").count()
+    page.locator('#inventory-rows a[href="#research-labs/motor-imagery"]').click()
+    page.wait_for_function("!document.querySelector('#inventory-filter') && location.hash.endsWith('motor-imagery')")
+
+
+web = Path(__file__).resolve().parents[1] / "web"
+with ThreadingHTTPServer(("127.0.0.1",4701),partial(Quiet,directory=web)) as server:
+    Thread(target=server.serve_forever,daemon=True).start()
+    origin = "http://127.0.0.1:4701/"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"), args=["--no-sandbox","--disable-gpu","--disable-dev-shm-usage","--renderer-process-limit=1"])
+            for width in (1440,390):
+                page = browser.new_page(viewport=dict(width=width,height=940), service_workers="block")
+                errors = []
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+                def guard(route):
+                    if route.request.method == "GET" and route.request.url.startswith(origin):
+                        route.continue_()
+                    else:
+                        errors.append("Unexpected request")
+                        route.abort()
+
+                page.route("**/*",guard)
+                page.set_default_timeout(45000)
+                check(page,origin)
+                assert not errors,errors
+                page.close()
+                print(width,"verified",flush=True)
+            browser.close()
+    finally:
+        server.shutdown()

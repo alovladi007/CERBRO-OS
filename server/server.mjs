@@ -25,6 +25,7 @@ import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } fr
 import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
+import { inventory, checkInventory } from '../web/lib/study-inventory.mjs';
 import { evidence as baseline } from '../web/lib/eegmmidb-evidence.mjs';
 import { evidence as cho } from '../web/lib/cho-evidence.mjs';
 import { evidence as transfer } from '../web/lib/eeg-transfer-evidence.mjs';
@@ -489,6 +490,10 @@ export function createServer(options = {}) {
       }
     }
 
+    if (rawPath === '/api/v1/study-inventory') {
+      if (!checkInventory()) return sendJSON(req, res, 503, { error:'Inconsistent study counts.' });
+      return sendJSON(req, res, 200, inventory(), { 'Cache-Control':'no-cache' });
+    }
     if (rawPath === evidenceRoot)
       return sendJSON(req, res, 200, { schema:'cerbro-eeg-catalog-v1', studies:[...releases.values()].map(x => x.meta) });
     if (rawPath.startsWith(evidenceRoot + '/')) {
