@@ -413,9 +413,10 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 #align-edge { min-height:30px; }
 
 /* Cross-session EEG comparisons */
-#gb-primary, #gb-source { margin-top: 16px; }
+#gb-primary, #gb-matched, #gb-source { margin-top: 16px; }
 #gb-mix { width: 100%; accent-color: var(--accent); }
-#gb-view { max-width: 100%; }
+#gb-view, #gb-contrast { max-width: 100%; }
+#gb-matched .field { grid-template-columns: minmax(0,1fr); min-width: 0; max-width: 100%; }
 #gb-plot { display: grid; gap: 10px; margin: 18px 0; }
 .gb-row { display: grid; align-items: center; grid-template-columns: minmax(115px, 1fr) 3fr 66px; gap: 10px; font-size: 13px; }
 .gb-row svg { width: 100%; height: 22px; }

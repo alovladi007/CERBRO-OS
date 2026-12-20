@@ -34,3 +34,34 @@ paired 95% interval, resample those nine participant means together
 the 250 group-mean changes over training draws, holding people fixed.
 The draws are not additional participants. Check predictions with
 augmented least squares. Publish no individual scores or features.
+
+## Observed results
+
+The [plan](https://github.com/alovladi007/CERBRO-OS/commit/6c0bb27726dc8719692674e4098279cc0a11d768)
+preceded these follow-up fits. On the same 2,241 test trials, the
+40-trial base averaged 65.48% balanced accuracy. Training on 80 screening
+trials reached 67.88%. Training on the 40-trial base and 40 feedback
+trials reached 70.03%.
+
+| Comparison | After cue | Participant interval | Training draw range | Before cue |
+| --- | ---: | ---: | ---: | ---: |
+| Feedback mix minus screening at 80 | +2.15 pp | +0.11 to +4.79 | +0.06 to +5.18 | +0.18 pp |
+| 80 screening minus 40 screening | +2.40 pp | +1.21 to +3.80 | −0.53 to +5.95 | −0.18 pp |
+
+Seven of nine people improved on the first contrast, averaged across
+draws. The group mean was positive in 245 of 250 draws. The 13,500
+fitted models produced 3,361,500 decisions across repeated evaluations of
+the same trials. These are not independent observations. Participant
+intervals and training draw ranges measure different sources of
+variation. Neither is a simultaneous interval across analyses.
+
+To reproduce, prepare the [private checkpoints](GRAZ-B-RESULTS.md#restart-and-reproduce)
+and run the following commands. Open the same study in Research
+laboratories to compare the two windows and export the follow-up JSON.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python scripts/graz_b_matched.py "$P" > "$P/matched.json"
+python tests/test_graz_b_matched.py
+node --test tests/graz-b.test.mjs
+```

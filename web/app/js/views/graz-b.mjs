@@ -1,6 +1,6 @@
 import { $, download, metric, notice, pageHead, table } from '../ui.mjs';
-import { calibration as study } from '../../../lib/graz-b-evidence.mjs';
-import { plans, days, bands, calibrationCSV, checkCalibration, classMix, matchesReport } from '../../../lib/graz-b.mjs';
+import { calibration as study, matched } from '../../../lib/graz-b-evidence.mjs';
+import { plans, days, bands, calibrationCSV, checkCalibration, checkMatched, classMix, matchesReport } from '../../../lib/graz-b.mjs';
 
 const num=n=>n.toLocaleString('en-US');
 const pct=x=>x.toFixed(2)+'%';
@@ -23,7 +23,7 @@ function chart(values,chosen) {
 }
 
 export function renderCalibration(main) {
-  try { checkCalibration(study); }
+  try { checkCalibration(study); checkMatched(matched,study); }
   catch { main.innerHTML=notice('Calibration counts disagree. Results and export are disabled.','warn'); return; }
   const p=study.results.post.full.both.all;
   main.innerHTML=pageHead('Research laboratories · Graz 2b','EEG calibration across days',
@@ -53,6 +53,18 @@ export function renderCalibration(main) {
       <input type="range" id="gb-mix" min="0" max="100" step="1" value="50"></label>
     <div id="gb-effect" aria-live="polite"></div>
     <p>The slider reweights pooled recalls while holding them fixed. It cannot predict how a different cue sequence would change behavior. The participant average stays fixed.</p>
+    </section>
+    <section class="card" id="gb-matched">
+    <div class="eyebrow">Follow-up · Same nine people · 250 training draws</div>
+    <h2>Does the training session matter at equal size?</h2>
+    <p>Start with 40 balanced screening trials per person. Add 40 more from screening or from session 3. Both larger plans share the first 40 examples and have 40 cues for each hand. Compare them on the same 2,241 held-out trials.</p>
+    <div class="actions">
+      <label class="field">Question<select id="gb-contrast"><option value="session">Feedback versus screening · 80 each</option><option value="size">Screening · 80 versus 40</option></select></label>
+      <label class="field">Follow-up window<select id="gb-period"><option value="post">After cue</option><option value="pre">Before cue</option></select></label>
+      <button class="btn small" id="gb-matched-export">Export follow-up</button>
+    </div>
+    <div id="gb-comparison" aria-live="polite"></div>
+    <p>The first interval resamples people. The second shows the spread from choosing different training trials for the same people. Repeated predictions add no new participants. Session order and recording settings could still explain the difference.</p>
     </section>
     <section class="card" id="gb-source"><div class="eyebrow">Source and checks</div><h2>From recordings to trials</h2>
     ${metrics(metric('EEG channel samples',num(study.totals.samples),'Three channels, 250 Hz'),
@@ -109,5 +121,18 @@ export function renderCalibration(main) {
     } catch { /* Do not display imported text. */ }
     if(get('file')?.files[0]===file) get('status').textContent=message;
   };
+  function followup() {
+    const mode=get('contrast').value, row=matched.results[get('period').value], a=row[mode];
+    const session=mode==='session', scores=row.scores;
+    get('comparison').innerHTML=metrics(
+      metric(session?'80 screening':'40 screening',pct(100*(session?scores.extraScreen:scores.base))),
+      metric(session?'40 + 40 feedback':'80 screening',pct(100*(session?scores.extraFeedback:scores.extraScreen))),
+      metric('Paired change',diff(a.change),a.improved+' of 9 improved'),
+      metric('Positive draws',a.positiveDraws+' / 250','Group mean above reference'))+
+      table(['Variation','95% range'],[['Participants',range(a.participant95)],['Training examples',range(a.sampling95)]],numeric);
+  }
+  get('contrast').onchange=get('period').onchange=followup;
+  get('matched-export').onclick=()=>download('Graz-2b-matched.json',JSON.stringify(matched,null,2));
+  followup();
   get('reset').onclick();
 }

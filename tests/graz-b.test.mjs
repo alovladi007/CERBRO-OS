@@ -54,3 +54,17 @@ test('summary comparison rejects extra fields and CSV enumerates all published s
   assert.ok(rows.every(row=>row.split(',').length===21));
   assert.equal(new Set(rows.slice(1).map(row=>row.split(',').slice(0,4).join(','))).size,144);
 });
+
+test('equal-size calibration matches the script, paired differences and trial counts',async()=>{
+  const {matched}=await import('../web/lib/graz-b-evidence.mjs');
+  const {checkMatched}=await import('../web/lib/graz-b.mjs');
+  const source=readFileSync(new URL('../scripts/graz_b_matched.py',import.meta.url));
+  assert.equal(createHash('sha256').update(source).digest('hex'),matched.scriptSha256);
+  assert.ok(checkMatched(matched,report));
+  for(const mutate of [a=>a.training[1]--,a=>a.decisions--,a=>a.results.post.session.change+=.01,
+      a=>a.results.pre.size.positiveDraws=251,a=>a.results.post.session.participant95.reverse()]) {
+    const a=structuredClone(matched);
+    mutate(a);
+    assert.throws(()=>checkMatched(a,report));
+  }
+});

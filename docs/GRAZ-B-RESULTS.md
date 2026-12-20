@@ -93,3 +93,5 @@ and frequency. The paired trial review stays fixed to the primary
 comparison. CSV values are fractions. The JSON and offline comparison
 include every field and allow absolute numeric differences up to 1e−12.
 No participant records are required for that comparison.
+
+See the [equal-size training follow-up](GRAZ-B-MATCHED.md) for a comparison that holds the number of examples per hand fixed.

@@ -75,3 +75,21 @@ export function calibrationCSV(r) {
     }
   return rows.join('\r\n')+'\r\n';
 }
+
+export function checkMatched(a, study) {
+  check(a.schema==='cerbro-graz-b-matched-v1' && a.sourceProtocol===study.protocol &&
+    a.participants===study.participants && a.testTrials===study.totals.retained-study.training.all &&
+    a.draws===250 && a.resamples===20000 && a.fits===6*a.draws*a.participants &&
+    a.decisions===a.testTrials*a.draws*6 && equal(a.training,[40,80,80]));
+  for(const window of ['post','pre']) {
+    const {scores,session,size}=a.results[window];
+    check(Object.values(scores).every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+    check(close(session.change,scores.extraFeedback-scores.extraScreen) && close(size.change,scores.extraScreen-scores.base));
+    for(const contrast of [session,size]) {
+      check(pair(contrast.participant95) && pair(contrast.sampling95) &&
+        count(contrast.improved) && count(contrast.declined) && contrast.improved+contrast.declined<=a.participants &&
+        count(contrast.positiveDraws) && contrast.positiveDraws<=a.draws);
+    }
+  }
+  return true;
+}

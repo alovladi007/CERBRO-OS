@@ -44,6 +44,14 @@ def check(pw, origin, width, standalone):
         }""")
         assert total == 144 and page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         page.click("#gb-reset")
+        assert "70.03%" in page.locator("#gb-comparison").inner_text()
+        page.select_option("#gb-contrast", "size")
+        assert "+2.40 pp" in page.locator("#gb-comparison").inner_text()
+        page.select_option("#gb-period", "pre")
+        assert "-0.18 pp" in page.locator("#gb-comparison").inner_text()
+        with page.expect_download() as matched:
+            page.click("#gb-matched-export")
+        assert json.loads(matched.value.path().read_text())["fits"] == 13500
         for key, text in [("End", "+5.37 pp"), ("Home", "-1.42 pp")]:
             page.locator("#gb-mix").press(key)
             assert text in page.locator("#gb-effect .metric").last.inner_text()

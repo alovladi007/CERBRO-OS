@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.42.1-graz-complete';
+const VERSION = CACHE_PREFIX + '1.42.2-graz-matched';
 const SHELL = [
   '/lib/graz-b.mjs', '/lib/graz-b-evidence.mjs', '/app/js/views/graz-b.mjs',
   '/lib/history-balance.mjs', '/lib/history-balance-evidence.mjs',
