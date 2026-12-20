@@ -47,18 +47,20 @@ export async function localFiles(dir){
   return files;
 }
 
-export async function replay(dir,progress){
+export async function replay(dir,progress,uncertainty=false){
   const result=await reproduce(await localFiles(dir),progress);
   check(matches(result,evidence));
-  return pairExport(result.overlap,evidence);
+  const pairs=pairExport(result.overlap,evidence);
+  return uncertainty?{pairs,uncertainty:result.uncertainty}:pairs;
 }
 
 if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   try{
-    check(process.argv.length===3);
+    const intervals=process.argv.length===4 && process.argv[3]==='--uncertainty';
+    check(process.argv.length===3 || intervals);
     const aggregate=await replay(process.argv[2],done=>{
       if(done%10===0||done===109)console.error('Participants processed:',done);
-    });
+    },intervals);
     process.stdout.write(JSON.stringify(aggregate,null,2)+'\n');
   }catch{
     console.error('Replay stopped. Check the private flat directory, release, dependencies and study version.');

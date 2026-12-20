@@ -155,3 +155,45 @@ the incomplete high tail before taking indices modulo 43. Verify against
 a separate implementation. These exploratory intervals condition on
 the fitted models. They omit training variation and multiplicity adjustment.
 Do not use a test assuming trials are independent or release person rows.
+
+## Participant uncertainty results
+
+The [analysis plan](https://github.com/alovladi007/CERBRO-OS/commit/07bde3a46795d6b6b9414218af5eea461b5e855b)
+preceded these resamples. The point estimates pool screened instructions.
+The intervals keep people together. Each column uses a different denominator
+as shown in the heading. Brackets give the 95% percentile interval.
+
+| Comparison | Corrected / original errors | Lost / original correct | Changed / all | Net accuracy change, points |
+| --- | ---: | ---: | ---: | ---: |
+| Before → after | 36.63% [29.97, 43.50] | 25.02% [20.36, 29.73] | 30.34% [25.55, 35.06] | +3.23 [−0.05, +6.58] |
+| History → after | 55.98% [51.58, 60.40] | 42.11% [38.78, 45.30] | 45.67% [43.53, 47.84] | −16.89 [−20.22, −13.46] |
+| General → personal | 45.91% [38.38, 53.41] | 30.00% [23.61, 36.83] | 36.97% [31.06, 42.86] | +3.28 [−0.78, +7.34] |
+
+For instance, 276 corrections among 493 history errors is a larger percentage
+than 600 losses among 1,425 originally correct cues. The net uses the same
+denominator for both counts, giving 324 fewer correct on 1,918 trials.
+The timing and personalization intervals both include zero. The pooled
+rate change answers a different question from the primary balanced score.
+
+Both implementations used xorshift32 with shifts 13, 17 and 5. Subtract
+one from each nonzero output and reject values at or above the largest
+multiple of 43 no greater than 2³²−1. The browser sums drawn vectors.
+NumPy multiplies a participant multiplicity matrix by grouped counts.
+The original-release runs agreed on 12 estimates and 24 interval endpoints
+within 1e−12. The same two commands also compare the paired counts.
+
+```sh
+umask 077
+node scripts/replay_imagery.mjs "$P/phys" --uncertainty > "$P/intervals.json"
+OPENBLAS_NUM_THREADS=1 python scripts/imagery_uncertainty.py "$P/phys" \
+  --compare "$P/intervals.json" > "$P/verified-intervals.json"
+node --test tests/imagery-uncertainty.test.mjs
+python -m unittest discover -s tests -p 'test_imagery_uncertainty.py'
+```
+
+The offline view shows the net interval for each fitted comparison. Expand
+the participant resampling table for conditional rates or the separate
+bounds table to inspect what hand margins alone could establish. Selecting
+a new local release invalidates the earlier export. The browser worker
+checks the paired counts and all uncertainty results before permitting a
+local aggregate export.

@@ -1,5 +1,7 @@
 import {metric, table, download} from '../ui.mjs';
 import {evidence} from '../../../lib/motor-imagery-evidence.mjs';
+import {intervals as participantResults} from '../../../lib/imagery-intervals-evidence.mjs';
+import {checkIntervals} from '../../../lib/imagery-uncertainty.mjs';
 import {measured} from '../../../lib/imagery-pairs-evidence.mjs';
 import {switchRule, marginalBounds, verifiedExport, outcomes} from '../../../lib/imagery-overlap.mjs';
 
@@ -29,6 +31,27 @@ export const pairSection=`<section class="card" aria-labelledby="mi-pair-title">
   <p id="mi-pair-note" class="small muted">The reference counts are available offline. To export your own verified replay, select the original release below.</p>
 </section>`;
 
+function uncertaintyTable(choice){
+  const data=participantResults.estimates[choice];
+  const label={correctionRate:'Corrected / first method wrong',lossRate:'Lost / first method right',
+    changed:'Changed / all trials',net:'Net accuracy change'};
+  const pp=x=>(x>0?'+':'')+(100*x).toFixed(2)+' pp';
+  const rows=Object.entries(label).map(([key,title])=>{
+    const row=data[key], format=key==='net'?pp:pct;
+    return [title,format(row.estimate),row.bootstrap95.map(format).join(' to ')];
+  });
+  const [low,high]=data.net.bootstrap95;
+  const conclusion=low<=0 && high>=0?'The interval includes zero.':
+    (high<0?'The first method had higher pooled accuracy throughout the interval.':'The second method had higher pooled accuracy throughout the interval.');
+  return `<h4>How much did pooled accuracy change?</h4>
+    <p>${pp(data.net.estimate)} · 95% interval ${pp(low)} to ${pp(high)}. ${conclusion}</p>
+    <details class="mi-resampling"><summary>Correction and loss rates by participant resampling</summary>
+      ${table(['Measure','Estimate','95% interval'],rows,{numeric:[1,2]})}
+      <p>Each of 10,000 draws sampled 43 people with replacement, keeping their trials together. Rates pool the selected trials. The fits stayed fixed. The main study weights people equally and balances hands within each person.</p>
+      <p class="small muted">pp = percentage points. These exploratory intervals omit retraining uncertainty and multiple-comparison adjustment.</p>
+    </details>`;
+}
+
 export function comparisonBody(choice,verified) {
   if(choice==='pre' || choice==='post'){
     const r=switchRule(evidence,choice);
@@ -56,7 +79,8 @@ export function comparisonBody(choice,verified) {
       ${metric('Changed',pct((cells[1]+cells[2])/bounds.n),'Share of all trials')}</div>
     ${table(['Cue',...names,'Net correct'],rows,{numeric:[1,2,3,4,5]})}
     <p class="small muted">JavaScript and Python agreed on every cell using the same 327 verified recordings. Both calculations used the same test people.</p>
-    <details><summary>Compare with possible counts from hand totals alone</summary>
+    ${uncertaintyTable(choice)}
+    <details class="mi-bounds"><summary>Compare with possible counts from hand totals alone</summary>
       <p>These bounds describe what the separate confusion tables allow. They are not uncertainty intervals. The measured counts above use the two predictions on each trial.</p>
       ${table(['Cue',...names],intervals,{numeric:[1,2,3,4]})}</details>`;
 }
@@ -76,7 +100,10 @@ export function wirePairs(get) {
   return report=>{
     verified=null;
     save.disabled=true;
-    if(report)verified=verifiedExport(report.overlap,evidence);
+    if(report){
+      checkIntervals(report.uncertainty,participantResults);
+      verified=verifiedExport(report.overlap,evidence);
+    }
     save.disabled=!verified;
     note.textContent=verified?'All three fitted comparisons are ready. The export contains only aggregate counts and study metadata.':initial;
     if(verified && ['pre','post'].includes(selector.value))selector.value='timing';

@@ -1,5 +1,6 @@
 import {imageryInputs} from './eeg-release-files.mjs';
 // Local reanalysis of the exact unilateral motor imagery release. No network calls.
+import { participantIntervals } from './imagery-uncertainty.mjs';
 import { countPairs } from './imagery-overlap.mjs';
 import { readEdf } from './edf.mjs';
 import { hannPeriodic, segmentPSD } from './signal.mjs';
@@ -95,7 +96,7 @@ function score(groups,key) {
   return {balancedAccuracy:mean(values),confusion,above,below,tied:values.length-above-below};
 }
 
-export function evaluate(training,test) {
+export function evaluate(training,test,{uncertainty=false}={}) {
   if (training.length<30 || test.length<20) throw Error('Insufficient eligible participants.');
   const rows = training.flat(), models = {}, power = {};
   const post=fit(rows,'post'), pre=fit(rows,'pre'), sequence=fit(rows,'sequence');
@@ -113,7 +114,7 @@ export function evaluate(training,test) {
   for(const key of ['frozen','personal'])models[key]=score(last,key);
   for(const key of ['post','pre'])power[key]=sides.map(side=>[0,1,2].map(i=>
     mean(test.map(p=>mean(p.filter(r=>r.label===side).map(r=>r[key][i]))))));
-  return {models,power,overlap:countPairs(aligned),train:training.length,test:test.length,trainTrials:rows.length,testTrials:test.flat().length};
+  return {...(uncertainty?{uncertainty:participantIntervals(aligned)}:{}),models,power,overlap:countPairs(aligned),train:training.length,test:test.length,trainTrials:rows.length,testTrials:test.flat().length};
 }
 
 export async function reproduce(files,progress=()=>{}) {
@@ -137,7 +138,7 @@ export async function reproduce(files,progress=()=>{}) {
     else { audit.excluded++; audit.excludedTrials+=person.length; }
     progress(++done);
   }
-  return {audit,...evaluate(train,test)};
+  return {audit,...evaluate(train,test,{uncertainty:true})};
 }
 
 export function matches(actual,reference) {

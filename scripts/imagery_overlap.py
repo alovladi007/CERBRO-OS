@@ -79,7 +79,7 @@ def decoder(rows, key):
     return predict
 
 
-def summarize(train, test):
+def summarize(train, test, *, clusters=None):
     pooled = [r for group in train for r in group]
     frozen = {key: decoder(pooled, key) for key in ("pre", "post", "sequence")}
     pairs = {name: np.zeros((2, 4), dtype=np.int64) for name in METHODS}
@@ -103,6 +103,8 @@ def summarize(train, test):
             truth = y[final] if name == "personalization" else y
             # Failure of A contributes one bit, failure of B contributes two.
             code = (~hit[a]).astype(int) + 2*(~hit[b])
+            if clusters is not None:
+                clusters[name].append(np.bincount(code, minlength=4))
             for i, label in enumerate((-1, 1)):
                 side = truth == label
                 ensure(side.any(), "Missing side")
@@ -115,8 +117,8 @@ def summarize(train, test):
     return counts, changes, scores
 
 
-def checked_report(train, test, ref):
-    pairs, changes, scores = summarize(train, test)
+def checked_report(train, test, ref, *, clusters=None):
+    pairs, changes, scores = summarize(train, test, clusters=clusters)
     ensure(changes == ref["exploratory"]["transitions"], "Transition disagreement")
     for name, (a, b) in METHODS.items():
         for i, row in enumerate(pairs[name]):
