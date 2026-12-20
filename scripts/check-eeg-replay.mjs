@@ -1,12 +1,16 @@
 // Compare an offline rerun to its reviewed aggregate before checkpointing it.
 import {readFileSync} from 'node:fs';
 import {sameReport} from '../web/lib/cross-task.mjs';
-import {study} from '../web/lib/cross-task-evidence.mjs';
+import {historyTransfer} from '../web/lib/history-transfer-evidence.mjs';
+import {study,stability} from '../web/lib/cross-task-evidence.mjs';
 import {balance} from '../web/lib/history-balance-evidence.mjs';
 import {pca} from '../web/lib/covariance-pca-evidence.mjs';
 import {calibration, matched} from '../web/lib/graz-b-evidence.mjs';
 
-const studies = new Map([['movement',study],['history',balance],['pca',pca],
+const studies = new Map([
+  ['unilateral',stability.unilateral],['bilateral',stability.bilateral],
+  ['balance-unilateral',historyTransfer.unilateral],['balance-bilateral',historyTransfer.bilateral],
+  ['movement',study],['history',balance],['pca',pca],
   ['calibration',calibration],['matched',matched]]);
 const [key,path] = process.argv.slice(2);
 if(!studies.has(key) || !path) throw Error('Choose a reviewed study and its aggregate JSON');

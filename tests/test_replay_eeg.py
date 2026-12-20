@@ -51,6 +51,38 @@ class VerifiedReplay(unittest.TestCase):
                 self.assertEqual(check.call_count, 3)
                 self.assertEqual((root/"calibration.json").read_bytes(), b"existing")
 
+    def test_cache_worker_is_offline_by_default_and_failures_stop_fitting(self):
+        with TemporaryDirectory() as src, patch.object(r.subprocess, "run") as call:
+            call.return_value = subprocess.CompletedProcess([], 0, stdout=b'{"complete": true}')
+            self.assertTrue(r.motor_state(Path(src), "refits", False, 20, 2)["complete"])
+            args = call.call_args.args[0]
+            self.assertIn("--offline", args)
+            self.assertIn("--status", args)
+            self.assertNotIn("--imagery-only", args)
+            call.return_value = subprocess.CompletedProcess([], 1, stdout=b'{"complete": true}')
+            with self.assertRaises(ValueError):
+                r.motor_state(Path(src), "imagery", True, 3, 1)
+            args = call.call_args.args[0]
+            self.assertNotIn("--offline", args)
+            self.assertIn("--imagery-only", args)
+
+    def test_refits_require_full_release_and_each_task_resumes_separately(self):
+        with TemporaryDirectory() as src, TemporaryDirectory() as out:
+            root, source = Path(out), Path(src)
+            with patch.object(r, "motor_state", return_value={"complete":False,"imageryRemaining":0}) as inspect, \
+                    patch.object(r, "verify"), patch.object(r.subprocess, "run") as fit:
+                self.assertFalse(r.run("refits", source, root)["complete"])
+                fit.assert_not_called()
+                inspect.return_value = {"complete":True}
+                (root/"balance-unilateral.json").write_bytes(b"saved")
+                state = r.run("refits", source, root)
+                self.assertTrue(state["complete"])
+                self.assertEqual(state["reports"]["balance-unilateral"], "verified")
+                self.assertEqual(fit.call_count, 3)
+                self.assertEqual(fit.call_args.args[0][-1], "bilateral")
+                self.assertTrue(r.run("refits", source, root, status=True)["complete"])
+                self.assertEqual(fit.call_count, 3)
+
     def test_empty_motor_status_and_path_guards(self):
         with TemporaryDirectory() as src, TemporaryDirectory() as out:
             source, output = Path(src), Path(out)

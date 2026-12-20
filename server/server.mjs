@@ -25,6 +25,9 @@ import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } fr
 import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
+import { historyTransfer } from '../web/lib/history-transfer-evidence.mjs';
+import { transferReport } from '../web/lib/history-transfer.mjs';
+import { balance } from '../web/lib/history-balance-evidence.mjs';
 import { calibration } from '../web/lib/graz-b-evidence.mjs';
 import { checkCalibration } from '../web/lib/graz-b.mjs';
 import { study as motorStudy, stability as motorStability } from '../web/lib/cross-task-evidence.mjs';
@@ -42,7 +45,8 @@ import { evidence as imagery } from '../web/lib/motor-imagery-evidence.mjs';
 const evidenceRoot = '/api/v1/eeg';
 checkCalibration(calibration);
 const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy],
-  ['cross-task', motorReport(motorStudy,motorStability)], ['graz-b',calibration]].map(([key, report]) => {
+  ['cross-task', motorReport(motorStudy,motorStability)], ['graz-b',calibration],
+  ['history-transfer',transferReport(historyTransfer,motorStudy,balance)]].map(([key, report]) => {
   const url = evidenceRoot + '/' + key;
   const body = JSON.stringify(report, null, 2) + '\n';
   const sha256 = createHash('sha256').update(body).digest('hex');

@@ -277,3 +277,7 @@ branch, on persistent storage. The reviewed aggregate report is already
 available in the app even if a new private replay is incomplete.
 
 The [matched PCA comparison](COVARIANCE-PCA-RESULTS.md) uses the same unilateral imagery holdout and 12 features in both classifiers.
+
+The [paired history transfer analysis](HISTORY-TRANSFER-RESULTS.md) compares
+both training strategies across movement and imagery. It also estimates how
+the conclusions change when the models are refitted on resampled people.

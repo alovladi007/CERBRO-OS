@@ -48,11 +48,14 @@ existing caches using the [collector](CROSS-TASK-RESULTS.md#combine-work-from-in
 | graz | 18 Graz 2b feature checkpoints | Five-session calibration and matched training |
 | imagery | 327 unilateral imagery reductions | Log-covariance PCA |
 | motor | 1,526 PhysioNet reductions, including the imagery subset | PCA, main movement study and all four history-balanced comparisons |
+| refits | Same full motor cache | Original transfer refits and history-balanced transfer refits, separated by instruction pair |
 
 ```sh
 python scripts/replay_eeg.py imagery "$P/motor" "$P/results" --fetch --workers 2 --limit 25
 python scripts/replay_eeg.py motor "$P/motor" "$P/results" --fetch --workers 4 --limit 100
 python scripts/replay_eeg.py motor "$P/motor" "$P/results" --status
+python scripts/replay_eeg.py refits "$P/motor" "$P/results"
+python scripts/replay_eeg.py refits "$P/motor" "$P/results" --status
 ```
 
 Use the same motor cache for both commands to reuse the imagery subset.
@@ -62,12 +65,14 @@ writers to the same output directory or reduction cache are rejected.
 Do not mix acquisition tools on the same directory while a run is active.
 
 The verifier compares the full aggregate structure using absolute numeric
-tolerance 10⁻¹². It does not reproduce the separate training bootstrap
-refits or authenticate an untrusted cache. For a fresh independent run,
+tolerance 10⁻¹². Run the optional `refits` group to include the training bootstrap.
+Each of the four reports has its own checkpoint. The verifier does
+not authenticate an untrusted cache. For a fresh independent run,
 use **new** source and report directories. A preserved report is evidence of
 a previous run, not a fresh fit. To compare a single aggregate externally,
 use `node scripts/check-eeg-replay.mjs pca "$P/results/pca.json"` with
-one of the keys `pca`, `movement`, `history`, `calibration` or `matched`.
+one of the keys `pca`, `movement`, `history`, `calibration`, `matched`,
+`unilateral`, `bilateral`, `balance-unilateral` or `balance-bilateral`.
 
 ## Offline previews
 

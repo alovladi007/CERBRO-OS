@@ -33,6 +33,15 @@ def check(browser, origin, width):
             page.select_option("#ct-mode", mode)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             assert page.locator("#ct-route").is_disabled()
+            for effect in ("within", "interaction", "cross"):
+                page.select_option("#ct-effect", effect)
+                assert page.locator("#ct-transfer-result svg").count() == 1
+                assert page.locator("#ct-transfer-test").input_value() == task+"-"+mode
+                assert page.locator("#ct-transfer-result .table-wrap, #ct-transfer-result .transfer-plot").evaluate_all(
+                    "items => items.every(item => item.scrollWidth <= item.clientWidth+1)")
+                assert "1,000" in page.locator("#ct-transfer-result").inner_text()
+                assert page.locator("#ct-transfer-result tbody tr").count() == (2 if effect == "interaction" else 4)
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             assert page.locator("#ct-run option").count() == 4
             for index in ("1", "2", "3", "0"):
                 page.select_option("#ct-run", index)
@@ -45,6 +54,8 @@ def check(browser, origin, width):
                     assert page.locator("#ct-pairs tbody tr").count() == 2
             page.select_option("#ct-pair", "shift")
             if task == "bilateral" and mode == "imagery":
+                assert "58.65%" in page.locator("#ct-transfer-result").inner_text()
+                assert "439 draws" in page.locator("#ct-transfer-result").inner_text()
                 page.locator("#ct-share").press("End")
                 assert "-14.98 pp" in page.locator("#ct-mix").inner_text()
                 assert "27.95%" in page.locator("#ct-mix").inner_text()
@@ -72,6 +83,8 @@ def check(browser, origin, width):
         page.select_option("#ct-pca-pair", key)
         assert page.locator("#ct-pca-result tbody tr").count() == 2
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    with page.expect_download() as transfer:
+        page.click("#ct-transfer-export")
     with page.expect_download() as pca:
         page.click("#ct-pca-export")
     with page.expect_download() as comparison:
@@ -82,6 +95,8 @@ def check(browser, origin, width):
     data = json.loads(path.read_text())
     assert data["study"]["totals"]["files"] == 1526
     page.get_by_text("Methods and reproducibility", exact=True).click()
+    page.set_input_files("#ct-file", transfer.value.path())
+    page.get_by_text("Paired refit report matches", exact=False).wait_for()
     page.set_input_files("#ct-file", pca.value.path())
     page.get_by_text("PCA study matches", exact=False).wait_for()
     page.set_input_files("#ct-file", comparison.value.path())
@@ -110,6 +125,10 @@ def offline(browser, origin):
     assert page.locator("#ct-strata tbody tr").count() == 2
     page.select_option("#ct-pca-pair", "pcaTiming")
     assert "+1.88 pp" in page.locator("#ct-pca-result").inner_text()
+    page.select_option("#ct-transfer-test", "bilateral-imagery")
+    assert page.locator("#ct-task").input_value() == "bilateral"
+    page.select_option("#ct-effect", "interaction")
+    assert "+0.98 pp" in page.locator("#ct-transfer-result").inner_text()
     context.close()
     print("Passed offline reload")
 

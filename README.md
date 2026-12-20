@@ -10,6 +10,12 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 [Resume a stopped EEG study](docs/EEG-RESTART.md) from verified recording and analysis checkpoints, or regenerate both offline previews from the repository.
 
+Open **Research laboratories → Compare motor tasks** at `/app/#research-labs/cross-task`
+to [compare cue-balanced training](docs/HISTORY-TRANSFER-RESULTS.md) across
+movement and imagery. Change the test group and inspect both fixed-training
+and paired refit intervals. The aggregate is available at
+`GET /api/v1/eeg/history-transfer`.
+
 Open **Research laboratories → Explore calibration** at `/app/#research-labs/graz-b`
 to compare six personal EEG training plans across five recording sessions.
 Read the [results and reproduction steps](docs/GRAZ-B-RESULTS.md) or request

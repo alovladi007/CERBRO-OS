@@ -1,3 +1,5 @@
+import { historyTransfer } from '../../../lib/history-transfer-evidence.mjs';
+import { transferReport } from '../../../lib/history-transfer.mjs';
 import { pca } from '../../../lib/covariance-pca-evidence.mjs';
 import { balance } from '../../../lib/history-balance-evidence.mjs';
 import { checkBalance, equalHistory, transitionSummary } from '../../../lib/history-balance.mjs';
@@ -116,6 +118,47 @@ function wireBalance(el,arm,labels) {
   changeRun();
 }
 
+function drawTransfer(el,report,task,mode) {
+  const arm=report.tasks[task], data=arm.targets[mode], labels=tasks[task];
+  const source=modeNames[other(mode)], target=modeNames[mode];
+  const comparison=el('effect').value, result=data[comparison], refit=result.refit;
+  const interaction=comparison==='interaction';
+  const caption=interaction?'How much more does balancing help across modes than within the test mode?':
+    'Train on '+(comparison==='cross'?source:target).toLowerCase()+', test on '+target.toLowerCase()+'.';
+  const scores=interaction?metrics(metric('Other mode change',diff(data.cross.mean)),
+    metric('Same mode change',diff(data.within.mean)),metric('Difference of changes',diff(result.mean))):
+    metrics(metric('Ordinary fit',pct(result.ordinary)),metric('Balanced fit',pct(result.balanced)),
+      metric('Change',diff(result.mean),'Balanced minus ordinary'));
+  const limit=Math.max(1,Math.ceil(100*Math.max(...[...result.interval,...refit.interval,result.mean].map(Math.abs))));
+  const points=pair=>pair.map(n=>diff(n).replace(' pp','')).join(' to ');
+  const x=v=>340+184*v*100/limit;
+  const marks=[result.interval,refit.interval].map(([lo,hi],i)=>{
+    const y=27+41*i;
+    return `<text x="2" y="${y+5}">${i?'Both groups':'Test only'}</text>
+      <path d="M${x(lo)} ${y}H${x(hi)}" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${x(result.mean)}" cy="${y}" r="5" fill="currentColor"/>`;
+  }).join('');
+  const counts=interaction?'<p>Both changes use the same held-out people. A positive difference means balancing helped more, or hurt less, when training used the other mode.</p>':
+    table(['Instruction','Both correct','Gained','Lost','Both wrong'],result.cells.map((row,i)=>[labels[i],...row]),numbers)+
+    '<p>Gained and lost count individual trials after balancing. Accuracy averages the two instruction recalls within each person, then averages people.</p>';
+  el('transfer-result').innerHTML=`
+    <p>${labels.join(' / ')} · ${caption} All runs, ${arm.held} held-out people.</p>
+    ${scores}
+    <div class="transfer-plot" role="region" aria-label="Paired intervals in percentage points" tabindex="0">
+      <svg viewBox="0 0 555 112" role="img" aria-label="Two 95% intervals with the observed change marked by dots. Exact numbers below.">
+        <path d="M340 4V83" stroke="currentColor" opacity=".65" stroke-dasharray="4 4"/>${marks}
+        <text x="156" y="104" text-anchor="middle">−${limit}</text>
+        <text x="340" y="104" text-anchor="middle">0</text>
+        <text x="524" y="104" text-anchor="middle">+${limit} pp</text>
+      </svg>
+    </div>
+    ${table(['Resampled','Draws','95% interval (pp)'],[['Test only','10,000',points(result.interval)],
+      ['Both groups','1,000',points(refit.interval)]],numbers)}
+    <p>${refit.interval[0]<=0 && refit.interval[1]>=0?'The refit interval includes zero. The direction remains uncertain.':'The refit interval excludes zero in this exploratory analysis.'}
+    With both groups resampled, the change was positive in ${refit.positive} draws and negative in ${refit.negative}.${refit.tied?' Ties occurred in '+refit.tied+' draws.':''}</p>
+    ${counts}`;
+}
+
 function wirePca(main) {
   const root=$('#ct-pca',main);
   try { checkPca(pca,study); }
@@ -161,6 +204,11 @@ export function renderCrossTask(main) {
   catch { main.innerHTML=notice('The motor study totals disagree. Results and export are disabled.','warn');return; }
   let verified=false;
   try { verified=checkBalance(balance,study,stability); } catch { /* Keep the original report available. */ }
+  let transfer;
+  if(verified) {
+    try { transfer=transferReport(historyTransfer,study,balance); }
+    catch { /* Earlier comparisons remain available. */ }
+  }
   main.innerHTML=pageHead('Research laboratories · Human EEG','Movement and imagery',
     'Can a model trained on actual movement recognize instructions for imagined movement? Compare both directions on the same held-out people.',
     '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="ct-export">Export study</button>')+
@@ -180,6 +228,22 @@ export function renderCrossTask(main) {
     </section>
     <section class="card" id="ct-pca"></section>
     <section class="card" id="ct-balance"></section>
+    <section class="card" id="ct-transfer">
+      <div class="eyebrow">Cue history · paired refits</div>
+      <h2>Does balancing help across movement and imagery?</h2>
+      <p>Each refit resamples training and test participants, recalculates cue weights and learns the spatial filters again. The test selection also updates the rest of the page.</p>
+      <div class="actions"><label class="field">Test group<select id="ct-transfer-test">
+        <option value="unilateral-imagery">Left / right · imagery</option>
+        <option value="unilateral-execution">Left / right · movement</option>
+        <option value="bilateral-imagery">Fists / feet · imagery</option>
+        <option value="bilateral-execution">Fists / feet · movement</option>
+      </select></label><label class="field">Balancing comparison<select id="ct-effect">
+        <option value="cross">Train on the other mode</option>
+        <option value="within">Train on the same mode</option>
+        <option value="interaction">Other change minus same change</option>
+      </select></label><button class="btn small" id="ct-transfer-export">Export paired refits</button></div>
+      <div id="ct-transfer-result" aria-live="polite"></div>
+    </section>
     <section class="card"><h2>Which answers changed?</h2>
       <div class="actions"><label class="field">Paired comparison<select id="ct-pair">${options(contrasts)}</select></label>
       <label class="field">Training data<select id="ct-route"><option value="cross">Other mode</option><option value="within">Same mode</option></select></label></div>
@@ -204,12 +268,25 @@ export function renderCrossTask(main) {
       <p class="small muted">Uses information from <a href="https://doi.org/10.13026/C28G6P">Schalk G (2009), PhysioNet EEGMMIDB 1.0.0</a> · <a href="https://physionet.org/content/eegmmidb/view-license/1.0.0/">ODC-By 1.0</a>. BCI2000, Schalk et al. (2004). PhysioNet, Pollard et al. (2026).</p>
     </section>`;
   const el=k=>$('#ct-'+k,main);
+  if(!transfer) el('transfer').innerHTML=notice('The paired training refits could not be verified.','warn');
+  else el('transfer-export').onclick=()=>download('Cerebro-History-Transfer.json',JSON.stringify(transfer,null,2));
   function update() {
     const task=el('task').value, mode=el('mode').value, arm=study.tasks[task], target=arm.targets[mode];
     const ref=stability[task].targets[mode], rows=Object.entries(ref.transitions);
     el('score').innerHTML=scorePanel(arm,target,mode,ref);
     const fit=verified && balance.tasks[task][mode];
     el('balance').innerHTML=fit?balancePanel(fit):notice('The training comparison could not be verified.','warn');
+    if(transfer) {
+      el('transfer-test').value=task+'-'+mode;
+      el('transfer-test').onchange=()=>{
+        const [pair,recording]=el('transfer-test').value.split('-');
+        el('task').value=pair;
+        el('mode').value=recording;
+        update();
+      };
+      el('effect').onchange=()=>drawTransfer(el,transfer,task,mode);
+      el('effect').onchange();
+    }
     if(fit) wireBalance(el,fit,tasks[task]);
     el('screen').innerHTML=screening(arm);
     const totals=kind=>ref.transitions.history.cells[kind].reduce((s,c)=>s+c[1],0);
@@ -267,7 +344,10 @@ export function renderCrossTask(main) {
       const data=JSON.parse(await file.text());
       if(current!==revision)return;
       const match=[['Full study',report],['Main study',study],['Unilateral sensitivity',stability.unilateral],
-        ['Bilateral sensitivity',stability.bilateral],...(verified?[['Training comparison',balance]]:[]),...(pcaReady?[['PCA study',pca]]:[])].find(([,expected])=>sameReport(data,expected));
+        ['Bilateral sensitivity',stability.bilateral],
+        ...(transfer?[['Paired refit report',transfer],['Unilateral refit report',transfer.tasks.unilateral],
+          ['Bilateral refit report',transfer.tasks.bilateral]]:[]),
+        ...(verified?[['Training comparison',balance]]:[]),...(pcaReady?[['PCA study',pca]]:[])].find(([,expected])=>sameReport(data,expected));
       status.textContent=match?match[0]+' matches the reviewed aggregate.':'This report differs from the reviewed results.';
     } catch { if(current===revision)status.textContent='Choose a valid study JSON file up to 128 KiB.'; }
   };

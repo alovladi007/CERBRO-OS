@@ -426,3 +426,13 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
   .gb-row svg { grid-column: 1 / -1; grid-row: 2; }
   #gb-source input, .actions .field:has(#gb-view) { min-width: 0; max-width: 100%; }
 }
+
+#ct-transfer .field { min-width: 0; max-width: 100%; }
+#ct-transfer .transfer-plot { max-width: 720px; margin: 12px auto; }
+#ct-transfer .transfer-plot svg { min-width: 0; }
+@media (max-width: 620px) {
+  #ct-transfer .transfer-plot svg { font-size: 21px; }
+  #ct-transfer :is(td,th) { white-space: normal; padding-right: 5px; }
+  #ct-transfer :is(td,th):last-child { padding-right: 0; }
+  #ct-transfer .actions { gap: 10px; }
+}

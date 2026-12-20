@@ -15,6 +15,10 @@ HERE = Path(__file__).resolve().parent
 GROUPS = {
     "graz": {"calibration": ["graz_b.py"], "matched": ["graz_b_matched.py"]},
     "imagery": {"pca": ["covariance_pca.py"]},
+    "refits": {"unilateral": ["cross_task_stability.py", "unilateral"],
+               "bilateral": ["cross_task_stability.py", "bilateral"],
+               "balance-unilateral": ["history_transfer.py", "unilateral"],
+               "balance-bilateral": ["history_transfer.py", "bilateral"]},
     "motor": {"pca": ["covariance_pca.py"], "movement": ["cross_task.py"],
               "history": ["history_balance.py", "--full"]}
 }
@@ -49,6 +53,19 @@ def checkpoint(key, command, source, output):
     return "created"
 
 
+def motor_state(source, group, fetch, limit, workers):
+    # Release the scientific stack and acquisition buffers before starting a fit.
+    args = [sys.executable, HERE/"motor_resume.py", source, "--workers", str(workers),
+            "--limit", str(limit)]
+    if not fetch:
+        args.extend(["--offline", "--status"])
+    if group == "imagery":
+        args.append("--imagery-only")
+    result = subprocess.run(args, stdout=subprocess.PIPE, check=False)
+    ensure(result.returncode == 0, "Motor cache check failed. See diagnostic above.")
+    return json.loads(result.stdout)
+
+
 def run(group, source, output, fetch=False, limit=20, workers=2, status=False):
     ensure(group in GROUPS and type(limit) is int and limit > 0 and type(workers) is int and
            1 <= workers <= 8 and not (status and fetch), "Invalid acquisition settings")
@@ -62,10 +79,8 @@ def run(group, source, output, fetch=False, limit=20, workers=2, status=False):
             state = stage(source, fetch=fetch, limit=min(18, limit), status=status or not fetch)
             ready = state["complete"]
         else:
-            from motor_resume import resume
-            state = resume(source, workers=workers, offline=not fetch, limit=limit, status=status or not fetch,
-                           imagery_only=group == "imagery")
-            ready = state["complete"] if group == "motor" else state["imageryRemaining"] == 0
+            state = motor_state(source, group, fetch, limit, workers)
+            ready = state["imageryRemaining"] == 0 if group == "imagery" else state["complete"]
         reports = {}
         for key, command in GROUPS[group].items():
             path = output/(key+".json")
