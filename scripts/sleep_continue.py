@@ -1,5 +1,6 @@
 """Continue the original Sleep Cassette replay with bounded private work units."""
 import argparse
+from importlib.metadata import version
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -11,23 +12,21 @@ from time import monotonic
 
 import numpy as np
 import scipy
-import sklearn
 
 from eeg_continue import lease
 from physionet_fetch import ensure, private
-import sleep_batches as batches
 import sleep_cassette as release
 import sleep_overlap
-import sleep_study as study
 
 
 def pinned():
     ref = sleep_overlap.published()
+    source = sleep_overlap.original
     ensure(ref["protocol"] == release.PROTOCOL and ref["indexSha256"] == release.INDEX and
-           ref["featuresSha256"] == study.LOCK.read_text().strip(), "Study commitments differ")
+           ref["featuresSha256"] == source.LOCK.read_text().strip(), "Study commitments differ")
     ensure(ref["versions"] == dict(numpy=np.__version__, scipy=scipy.__version__,
-                                   sklearn=sklearn.__version__), "Use the original environment")
-    expected = [Path(study.__file__), Path(release.__file__), study.LOCK]
+                                   sklearn=version("scikit-learn")), "Use the original environment")
+    expected = [source.SCRIPT, Path(release.__file__), source.LOCK]
     ensure(ref["sha256"] == {p.name: sha256(p.read_bytes()).hexdigest() for p in expected},
            "Original study source changed")
 
@@ -75,6 +74,8 @@ class Pause(Exception):
 
 
 def train(root, files, budget, stop):
+    import sleep_batches as batches
+    import sleep_study as study
     prefix = batches.version()
     remaining = budget
     completed = 0
@@ -126,6 +127,9 @@ def run(root, nights=0, workers=1, budget=0, seconds=None):
         status = dict(schema="cerbro-sleep-progress-v1", cachedNights=count, featureDigestVerified=False,
                       completePredictions=None, newBatches=0)
         if count == 153:
+            # Only load the training stack when all feature files exist.
+            import sleep_batches as batches
+            ensure(batches.sklearn.__version__ == version("scikit-learn"), "Loaded training version changed")
             files = batches.files_and_lengths(root)
             ensure(len(files) == 153 and sum(row[2] for row in files) == 408916, "Unexpected cohort")
             completed, spent = train(root, files, budget, stop)
