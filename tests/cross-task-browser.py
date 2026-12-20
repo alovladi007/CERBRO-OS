@@ -50,12 +50,24 @@ def check(browser, origin, width):
     assert "76.27%" in page.locator("#ct-history").inner_text()
     assert "50.00%" in page.locator("#ct-history").inner_text()
     assert "-0.63 pp" in page.locator("#ct-score").inner_text()
+    assert "58.47%" in page.locator("#ct-fit").inner_text()
+    for i, trials in enumerate(("1,918", "637", "640", "641")):
+        page.select_option("#ct-run", str(i))
+        assert trials+" test trials" in page.locator("#ct-fit").inner_text()
+        for kind in ("first", "repeat", "switch"):
+            page.select_option("#ct-stratum", kind)
+            assert page.locator("#ct-strata tbody tr").count() == 2
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    with page.expect_download() as comparison:
+        page.click("#ct-fit-export")
     with page.expect_download() as download:
         page.click("#ct-export")
     path = download.value.path()
     data = json.loads(path.read_text())
     assert data["study"]["totals"]["files"] == 1526
     page.get_by_text("Methods and reproducibility", exact=True).click()
+    page.set_input_files("#ct-file", comparison.value.path())
+    page.get_by_text("Training comparison matches", exact=False).wait_for()
     page.set_input_files("#ct-file", path)
     page.get_by_text("Full study matches", exact=False).wait_for()
     for body, message in [(b'{"test":"<img>"}', "differs"), (b" "*131073, "Choose a valid")]:
@@ -66,14 +78,36 @@ def check(browser, origin, width):
     page.close()
 
 
+def offline(browser, origin):
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    page = context.new_page()
+    page.goto(origin+"app/#research-labs/cross-task")
+    page.locator("#ct-run").wait_for()
+    page.wait_for_function("!!navigator.serviceWorker.controller", timeout=60000)
+    context.set_offline(True)
+    page.reload(wait_until="domcontentloaded")
+    page.select_option("#ct-run", "3")
+    assert "59.93%" in page.locator("#ct-fit").inner_text()
+    page.select_option("#ct-stratum", "repeat")
+    assert page.locator("#ct-strata tbody tr").count() == 2
+    context.close()
+    print("Passed offline reload")
+
+
 web = Path(__file__).resolve().parents[1]/"web"
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=web)) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"), args=["--no-sandbox"])
+    origin = f"http://127.0.0.1:{server.server_port}/"
     try:
-        for w in (1440, 390):
-            check(browser, f"http://127.0.0.1:{server.server_port}/", w)
-            print(f"Passed at {w} pixels")
+        for width in (390, 1440, None):
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"), args=["--no-sandbox"])
+            try:
+                if width:
+                    check(browser, origin, width)
+                    print(f"Passed at {width} pixels")
+                else:
+                    offline(browser, origin)
+            finally:
+                browser.close()
     finally:
-        browser.close()
         server.shutdown()

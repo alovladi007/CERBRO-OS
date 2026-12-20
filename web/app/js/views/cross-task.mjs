@@ -1,3 +1,5 @@
+import { balance } from '../../../lib/history-balance-evidence.mjs';
+import { checkBalance, equalHistory, transitionSummary } from '../../../lib/history-balance.mjs';
 import { $, download, metric, notice, pageHead, table } from '../ui.mjs';
 import { study, stability } from '../../../lib/cross-task-evidence.mjs';
 import { instructionMix, motorReport, modeNames, modelNames, reweight, sameReport } from '../../../lib/cross-task.mjs';
@@ -74,10 +76,51 @@ function screening(arm) {
   ],numbers)+`<p>Only people eligible in both modes enter this comparison. ${arm.training} were assigned to training and ${arm.held} to testing. Every run from one person stays on one side of that split.</p>`;
 }
 
+function balancePanel(arm) {
+  return `<div class="eyebrow">Same-mode training · ${arm.training} training participants · ${arm.held} held out</div>
+    <h2>Does balancing cue history during training help?</h2>
+    <p>Both models predict from EEG alone after the cue. The second fit gives equal total weight to each combination of previous and current instructions. First cues keep their original weight.</p>
+    <label class="field">Test runs<select id="ct-run">${arm.rows.map((r,i)=>
+      `<option value="${i}">${i?'Run '+r.run+' only · omitted from training':'All runs · primary fit'}</option>`).join('')}</select></label>
+    <div id="ct-fit" aria-live="polite"></div>
+    <label class="field">Cue history<select id="ct-stratum">${options({repeat:'Repeat',switch:'Switch',first:'First cue'})}</select></label>
+    <div id="ct-strata" aria-live="polite"></div>
+    <p>These counts pool trials by instruction. The model receives no cue history at prediction time. Each run check trains on the other two runs from different people. Runs share participants, so their estimates overlap.</p>
+    <button class="btn small" id="ct-fit-export">Export training comparison</button>`;
+}
+
+function wireBalance(el,arm,labels) {
+  function changeRun() {
+    const row=arm.rows[Number(el('run').value)], equal=equalHistory(row);
+    const total=Object.values(row.training.counts).flat().reduce((s,n)=>s+n,0);
+    el('fit').innerHTML=metrics(metric('Ordinary training',pct(row.ordinary),num(row.trials)+' test trials'),
+      metric('Balanced training',pct(row.balanced),row.improved+' people higher · '+row.declined+' lower'),
+      metric('Change',diff(row.balanced-row.ordinary),'95% interval · '+bounds(row.interval)))+
+      `<p>Each person contributes equally after averaging both instruction recalls. The interval resamples test participants 10,000 times with training fixed.</p>
+       <details><summary>Training counts and equal-history scores</summary>
+       <p>Reweighting ${num(total)} training trials gives an effective size of ${num(Math.round(row.training.effective))}. This describes how concentrated the weights are. Trials from a single person can be correlated.</p>
+       ${table(['Training cues',...labels],['first','repeat','switch'].map((k,i)=>[['First','Repeat','Switch'][i],...row.training.counts[k]]),numbers)}
+       <p>Giving both instructions and both transitions equal weight at evaluation yields ${pct(equal.ordinary)} for ordinary training and ${pct(equal.balanced)} for balanced training. This pooled calculation excludes first cues.</p></details>`;
+    function changeStratum() {
+      const result=transitionSummary(row,el('stratum').value);
+      const format=x=>x===null?'—':pct(x);
+      el('strata').innerHTML=table(['Instruction','Trials','Ordinary recall','Balanced recall','Gained','Lost'],
+        result.classes.map((r,i)=>[labels[i],num(r.n),format(r.ordinary),format(r.balanced),r.gain,r.loss]),numbers);
+    }
+    el('stratum').onchange=changeStratum;
+    changeStratum();
+  }
+  el('run').onchange=changeRun;
+  el('fit-export').onclick=()=>download('Cerebro-History-Balance.json',JSON.stringify(balance,null,2));
+  changeRun();
+}
+
 export function renderCrossTask(main) {
   let report;
   try { report=motorReport(study,stability); }
   catch { main.innerHTML=notice('The motor study totals disagree. Results and export are disabled.','warn');return; }
+  let verified=false;
+  try { verified=checkBalance(balance,study,stability); } catch { /* Keep the original report available. */ }
   main.innerHTML=pageHead('Research laboratories · Human EEG','Movement and imagery',
     'Can a model trained on actual movement recognize instructions for imagined movement? Compare both directions on the same held-out people.',
     '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="ct-export">Export study</button>')+
@@ -95,6 +138,7 @@ export function renderCrossTask(main) {
       <div id="ct-history"></div>
       <details><summary>Correct and total counts by instruction</summary><div id="ct-counts"></div></details>
     </section>
+    <section class="card" id="ct-balance"></section>
     <section class="card"><h2>Which answers changed?</h2>
       <div class="actions"><label class="field">Paired comparison<select id="ct-pair">${options(contrasts)}</select></label>
       <label class="field">Training data<select id="ct-route"><option value="cross">Other mode</option><option value="within">Same mode</option></select></label></div>
@@ -123,6 +167,16 @@ export function renderCrossTask(main) {
     const task=el('task').value, mode=el('mode').value, arm=study.tasks[task], target=arm.targets[mode];
     const ref=stability[task].targets[mode], rows=Object.entries(ref.transitions);
     el('score').innerHTML=scorePanel(arm,target,mode,ref);
+    const fit=balance.tasks[task]?.[mode];
+    el('balance').innerHTML=!verified?notice('The training comparison could not be verified.','warn'):
+      fit?balancePanel(fit):'<h2>History-balanced training</h2><p>The training comparison is available for left versus right fist imagery.</p><button class="btn small" id="ct-open-fit">Show imagery comparison</button>';
+    if(verified && fit) wireBalance(el,fit,tasks[task]);
+    if(verified && !fit) el('open-fit').onclick=()=>{
+      el('task').value='unilateral';
+      el('mode').value='imagery';
+      update();
+      el('run').focus();
+    };
     el('screen').innerHTML=screening(arm);
     const totals=kind=>ref.transitions.history.cells[kind].reduce((s,c)=>s+c[1],0);
     const share=totals('switch')/(totals('switch')+totals('repeat'));
@@ -178,7 +232,7 @@ export function renderCrossTask(main) {
       const data=JSON.parse(await file.text());
       if(current!==revision)return;
       const match=[['Full study',report],['Main study',study],['Unilateral sensitivity',stability.unilateral],
-        ['Bilateral sensitivity',stability.bilateral]].find(([,expected])=>sameReport(data,expected));
+        ['Bilateral sensitivity',stability.bilateral],...(verified?[['Training comparison',balance]]:[])].find(([,expected])=>sameReport(data,expected));
       status.textContent=match?match[0]+' matches the reviewed aggregate.':'This report differs from the reviewed results.';
     } catch { if(current===revision)status.textContent='Choose a valid study JSON file up to 128 KiB.'; }
   };

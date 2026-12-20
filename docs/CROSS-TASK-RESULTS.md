@@ -166,3 +166,57 @@ python scripts/motor_resume.py "$P/cache" --originals "$EDF" --offline --imagery
 The imagery gap count is separate from the full release count. A complete
 imagery subset does not establish full coverage. A damaged local file
 fails verification, even if a second copy or a network source is available.
+
+## History-balanced training
+
+In **Compare motor tasks**, select **Left versus right fist** and **Imagery**.
+In the training comparison, change the test run to see fits trained on
+the other two runs. Use the cue history selector to inspect the two
+instruction recalls, corrections and losses. The training comparison
+has its own JSON export. The original study export and API stay unchanged.
+
+The [frozen extension](HISTORY-BALANCE-PROTOCOL.md) asked whether balancing
+transition frequencies during training helps a model that only sees EEG at
+prediction time. The 327 original imagery files were reconstructed and
+verified against the release checksums. The original five models matched
+their published scores and confusion counts before the new fits.
+
+| Imagery test runs | Training runs | Test trials | Ordinary | Balanced | Change in points | Paired 95% interval |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| All | 4, 8, 12 | 1,918 | 59.00% | 58.47% | −0.53 | −1.96 to +0.99 |
+| 4 | 8, 12 | 637 | 56.60% | 55.80% | −0.80 | −3.44 to +1.61 |
+| 8 | 4, 12 | 640 | 60.03% | 58.50% | −1.53 | −5.18 to +2.19 |
+| 12 | 4, 8 | 641 | 58.76% | 59.93% | +1.18 | −1.60 to +3.91 |
+
+Training used 60 people. Of the 43 test participants, 14 scored higher,
+24 lower and 5 tied in the all-run comparison. Balanced fitting corrected
+96 decisions and lost 107. Averaging pooled recall equally across the four
+non-first transition and instruction cells gave 57.53% for ordinary fitting
+and 57.20% for balanced fitting. This is a separate measure from the table.
+The training set contained 180 first cues, 631 repeats and 1,881 switches.
+The dispersion of the new weights reduced effective trial count from
+2,692 to about 2,059. It does not measure independent sample size.
+
+The direction varied by run and every interval included zero. This study
+provides no clear evidence that balancing improved left/right imagery
+decoding. Intervals resample the same held-out people in pairs, conditional
+on fixed training. Run estimates reuse participants and the smaller fits
+also use fewer trials. The holdout had been examined in earlier work.
+
+### Offline reproduction
+
+Use the same environment and private storage as above. The imagery-only
+command accepts the public EDFs or the existing private packed copies.
+Run with a fresh directory to repeat the reduction from source.
+
+```sh
+python3 scripts/motor_resume.py "$P/imagery" --originals "$EDF" --offline --imagery-only --workers 1
+python3 scripts/history_balance.py "$P/imagery" > "$P/history.json"
+python3 tests/test_history_balance.py
+node --test tests/history-balance.test.mjs
+```
+
+The solver compares unit weights to the original unweighted classifier
+and checks each weighted decision by Cholesky whitening and augmented
+least squares. Use **Methods and reproducibility** to compare aggregate
+JSON locally. Only the public EEGMMIDB release credited above was used.
