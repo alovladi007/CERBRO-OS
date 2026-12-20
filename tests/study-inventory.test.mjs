@@ -6,8 +6,8 @@ import { checkInventory, compareAudit, inventory, replaySummary, recoverySummary
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,11);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,11);
+  assert.equal(report.studies.length,12);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,12);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));

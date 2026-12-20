@@ -19,9 +19,9 @@ def check(page, origin):
     page.locator('.page-head a[href="#research-labs/study-inventory"]').click()
     page.locator("#inventory-filter").wait_for()
     rows = page.locator("#inventory-rows tbody tr")
-    assert rows.count() == 11
+    assert rows.count() == 12
     assert "82,447,308" in page.locator("main").inner_text()
-    for kind, n in (("mouse",3), ("human",8), ("checked",5)):
+    for kind, n in (("mouse",3), ("human",9), ("checked",5)):
         page.select_option("#inventory-filter",kind)
         assert rows.count() == n
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -45,7 +45,7 @@ def check(page, origin):
         page.set_input_files("#replay-file", dict(name="local.json", mimeType="application/json",
                                                   buffer=json.dumps(body).encode()))
         page.locator("#replay-status").get_by_text(msg, exact=False).wait_for()
-    assert len(data["studies"]) == 11 and data["mouseTotals"]["windows"] == 15844243
+    assert len(data["studies"]) == 12 and data["mouseTotals"]["windows"] == 15844243
     with page.expect_download() as file:
         page.click("#inventory-reference")
     ref = file.value.path()

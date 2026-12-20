@@ -69,6 +69,7 @@ python scripts/graz_b_input.py "$P" --status
 python scripts/graz_b_input.py "$P" --fetch
 python scripts/graz_b.py "$P" > "$P/report.json"
 python scripts/verify_graz_b.py "$P" "$P/report.json"
+node scripts/check-graz-b.mjs "$P/report.json"
 python tests/test_graz_b.py
 ```
 
@@ -83,3 +84,16 @@ Credit R. Leeb, C. Brunner, G. R. Müller-Putz, A. Schlögl and G. Pfurtscheller
 Graz University of Technology, [BCI Competition IV dataset 2b](https://bnci-horizon-2020.eu/database/data-sets).
 The source is listed under [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).
 Only original code and aggregate study findings are published here.
+
+## Published summary
+
+The app and read-only endpoint `/api/v1/eeg/graz-b` carry a compact
+summary. The summary includes all six post-cue training plans for each of
+six comparisons and the primary paired error counts. Pre-cue controls
+cover all plans for the primary comparison and the two principal plans
+for each secondary comparison. Blank CSV cells and null JSON entries
+indicate omitted controls. The offline analysis returns all 144 combinations,
+including separate sessions within individual bands. The comparison
+command checks the published subset, including rounding to two decimals
+for percentages and five decimals for interval fractions. No participant
+records are required for that comparison.

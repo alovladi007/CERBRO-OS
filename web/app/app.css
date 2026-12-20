@@ -411,3 +411,17 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 #align-omit, #align-atlas, #align-class, #align-mode { max-width:100%; min-width:0; }
 #align-selected { overflow-wrap:anywhere; }
 #align-edge { min-height:30px; }
+
+/* Cross-session EEG comparisons */
+#gb-primary, #gb-source { margin-top: 16px; }
+#gb-mix { width: 100%; accent-color: var(--accent); }
+#gb-view { max-width: 100%; }
+#gb-plot { display: grid; gap: 10px; margin: 18px 0; }
+.gb-row { display: grid; align-items: center; grid-template-columns: minmax(115px, 1fr) 3fr 66px; gap: 10px; font-size: 13px; }
+.gb-row svg { width: 100%; height: 22px; }
+.gb-row > strong { text-align: right; font-family: var(--font-mono); }
+@media (max-width: 620px) {
+  .gb-row { grid-template-columns: 1fr auto; gap: 0; }
+  .gb-row svg { grid-column: 1 / -1; grid-row: 2; }
+  #gb-source input, .actions .field:has(#gb-view) { min-width: 0; max-width: 100%; }
+}
