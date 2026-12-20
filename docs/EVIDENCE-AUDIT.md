@@ -159,3 +159,37 @@ inspected alongside it without uploading data or replacing the reference.
 Source credit for these training checks goes to Schalk G (2009),
 [EEG Motor Movement/Imagery Dataset v1.0.0](https://doi.org/10.13026/C28G6P),
 PhysioNet, [ODC-By 1.0](https://physionet.org/content/eegmmidb/view-license/1.0.0/).
+
+### Recovering interrupted fits across private caches
+
+Use the pinned training cache and one or more trusted checkpoint directories.
+This command uses NumPy alone and reads no evaluation data.
+
+```sh
+umask 077
+python scripts/eeg_recovery.py "$P/enc-input.npz" "$P/enc" "$OTHER/enc"
+```
+
+With no output option the inputs are read only. To assemble a fresh private
+directory, stop all writers first, then append `--output "$P/recovered"`.
+The parent must already be private. The target must be new. Keep the source
+directories until replay succeeds. A status of 1 with a JSON report means
+some fits still need training, even if the directory was assembled successfully.
+An exception means verification failed. Resume with a single writer using
+`python scripts/eeg_training_cache.py train "$P/enc-input.npz" "$P/recovered"`.
+
+A verified completed fit takes precedence over any leftover epoch snapshots.
+For an unfinished fit the reader verifies the source and optimizer implementation
+fingerprints, pinned input tensors, fold-specific seed, window, 40-epoch target,
+array layout, checksum, AdamW counters and moments, normalization statistics,
+selected state and CPU random-state layout. It takes the highest saved epoch.
+Two different valid snapshots at the same epoch for a fit are an error. The
+check detects inconsistent contents, but cannot prove an uninterrupted training
+history. Each snapshot still needs the original trainer to restore its random
+state. Only completed models can pass the scoring gate.
+
+The recovery report separates absent fits from interrupted fits. Remaining
+epochs exclude saved work and use 40 epochs per missing fit, regardless of
+the epoch selected for validation. The December 20 recovery check found
+81 completed fits plus 35 saved epochs across two interrupted fits. At that
+point 17 fits had no saved epochs, leaving 725 training epochs in total.
