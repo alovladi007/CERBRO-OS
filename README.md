@@ -217,7 +217,9 @@ preprocessed regional series with motion confounds and censoring.
 
 ### Sleep Cassette
 
-Open **Research laboratories → Sleep and Circadian Neuroscience Lab**.
+Open **Research laboratories → Explore sleep validation** to inspect the
+[five-fold results](docs/SLEEP-CASSETTE-RESULTS.md) or use the Sleep and
+Circadian Neuroscience Lab.
 [Inspect a verified public recording](docs/SLEEP-CASSETTE-PROTOCOL.md)
 and its technician hypnogram in a local worker. Navigate by epoch,
 stage or transition and examine calibrated EEG and EOG power. The viewer

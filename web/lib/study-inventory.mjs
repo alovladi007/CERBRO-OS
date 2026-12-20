@@ -7,6 +7,7 @@ import { evidence as motor } from './motor-imagery-evidence.mjs';
 import { evidence as graz } from './eeg-transfer-evidence.mjs';
 import { evidence as cho } from './cho-evidence.mjs';
 import { evidence as meditation } from './emn2.mjs';
+import { evidence as sleepResults } from './sleep-evidence.mjs';
 import { evidence as paired } from './connectome-evidence.mjs';
 
 const mouse = [report.development, report.external, holdout];
@@ -41,7 +42,7 @@ export function inventory() {
       counts:{ 'reduced files':cho.files, 'channel values':reduced.channelValues, 'candidate trials':cho.audit.original,
         'retained trials':cho.external.trials, participants:cho.external.participants },
       note:'Fourteen retained channels per time point. The audit covers numeric reductions from the original files.' },
-    { title:'Sleep Cassette', kind:'human', route:'sleep', check:'sleep', doi:'10.13026/C2X676',
+    { title:'Sleep Cassette', kind:'human', route:'sleep-validation', check:'sleep', doi:'10.13026/C2X676',
       counts:{ nights:sleep.nights, participants:sleep.participants, 'candidate epochs':sleep.screening.total,
         'retained epochs':sleep.retained, 'feature values':sleep.retained * 36 },
       note:'Each 30-second epoch contributes 12 features per channel across three channels. Nights stay grouped by person.' },
@@ -99,5 +100,9 @@ export function checkInventory() {
     reduced.reducedFiles === cho.files && reduced.beforeScreening === cho.audit.original &&
     cho.audit.original-cho.audit.voltage-cho.audit.muscle+cho.audit.both-cho.audit.amplitude-cho.audit.excludedTrials === cho.external.trials &&
     connect.archives === paired.files && connect.expected === paired.files && sum(paired.sites) === paired.participants &&
+    sleepResults.featuresSha256 === sleep.featuresSha256 && sleepResults.indexSha256 === sleep.indexSha256 &&
+    sleepResults.full.epochs === sleep.retained && sleepResults.nights === sleep.nights &&
+    sleepResults.participants === sleep.participants && equal(sleep.screening,sleepResults.audit) &&
+    sleepResults.stages.every((k,i) => sleep.stages[k] === sleepResults.full.models.eeg.support[i]) &&
     sum(sleep.stages) === sleep.retained && screen.total-screen.movement-screen.unknown-screen.amplitude === sleep.retained;
 }

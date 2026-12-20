@@ -14,6 +14,7 @@ test('count each study once and keep animal, person and observation units separa
   const human = report.studies.filter(s => s.check);
   assert.equal(human.length,5);
   assert.equal(human.find(s => s.check === 'bnci').counts.recordings,18);
+  assert.equal(human.find(s => s.check === 'sleep').route,'sleep-validation');
   assert.equal(human.find(s => s.check === 'sleep').counts['feature values'],14720976);
   assert.equal(human.find(s => s.check === 'cho').counts['channel values'],527851520);
   assert.equal(report.audit.studies.cho.channelValues,report.audit.studies.cho.beforeScreening * 3584 * 14);
