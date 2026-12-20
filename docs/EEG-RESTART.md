@@ -86,3 +86,29 @@ The browser can compare and export study results locally. See the
 [calibration](GRAZ-B-RESULTS.md), [matched training](GRAZ-B-MATCHED.md),
 [PCA](COVARIANCE-PCA-RESULTS.md) and [movement](CROSS-TASK-RESULTS.md)
 notes for methods, limitations, source attribution and other checks.
+
+## Collect completed reports from different runs
+
+If a private workspace stops between fits, reuse any complete reports you
+already have. The collector accepts the same four group names as the
+replay command. The first folder is the destination and all remaining
+folders are trusted, private inputs. Stop any writers first.
+
+```sh
+umask 077
+python3 scripts/collect_eeg_reports.py refits "$P/results" "$P/first-run" "$P/second-run"
+python3 scripts/replay_eeg.py refits "$P/motor" "$P/results" --status
+python3 scripts/replay_eeg.py refits "$P/motor" "$P/results"
+```
+
+The collector locks all folders and checks each recognized JSON report
+against the research branch's published aggregates. Even a duplicate must
+pass. It checks staged copies again before installation, leaves existing
+files in place and ignores unrelated files. A failed validation prevents
+installation. After an interrupted installation, rerun the same command.
+The collector requires only Node and the Python standard library.
+
+`allReportsPresent` describes the reports alone. The status command also
+checks the source cache. The last command recomputes missing reports only.
+Each incomplete report must start again from its first draw. A verified
+copy records earlier work and does not count as a fresh computation.
