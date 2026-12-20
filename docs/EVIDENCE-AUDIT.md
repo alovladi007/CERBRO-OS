@@ -81,3 +81,21 @@ python scripts/eeg_fit_audit.py "$P/enc"
 This local audit loads numeric arrays with NumPy and does not import PyTorch or open evaluation data. It targets the pinned Linux CPU 2.8.0 build. It checks filenames against seed and window metadata, source fingerprints, selected epoch range, finite validation loss, tensor shapes, types, running statistics and state digests. Repeated fitted states fail the check. Paired counts require both windows of the same start in the same fold. Partial epoch snapshots do not count as completed models. Only the full 100-fit set returns success.
 
 This structural audit cannot authenticate model authorship or establish which data were actually used by a third party. Retain the original training environment, use only trusted local checkpoints, and let the scoring program verify them again.
+
+## Sleep scoring replay results
+
+The full run finished on December 20, 2026. All 20 completed predictions passed the byte, length and class checks. The independent aggregation matched all eight confusion matrices exactly across five held-out folds of 16, 16, 16, 15 and 15 people. The public comparison covers the same 78 participants in both analyses. All pooled metrics, paired differences and conditional interval endpoints checked by the replay agreed within 1e-12.
+
+| Model inputs | Full recordings, macro F1 | Sleep context, macro F1 |
+| --- | ---: | ---: |
+| EEG | 0.6649 | 0.6559 |
+| EOG | 0.5622 | 0.5579 |
+| EEG and EOG | 0.7024 | 0.6889 |
+| Recording progress | 0.3282 | 0.2879 |
+| Epochs evaluated | 408,916 | 194,374 |
+
+Adding the horizontal eye channel improved full-recording macro F1 by 0.0376 (paired 95% conditional interval 0.0287 to 0.0464). The EEG-only model had 84.1% accuracy on the full recordings, but wake accounted for 279,547 epochs. Its stage 1 F1 was only 0.307 compared with 0.950 for wake. Overall accuracy alone obscures the difficulty of identifying stage 1.
+
+These are historical technician labels from a single cohort. The second column of results uses a reference-dependent interval around sleep, which cannot be selected prospectively. This exercise checks the published calculation using the original predictions. It does not validate clinical use or performance on another cohort.
+
+Uses information from Kemp B (2013), [Sleep-EDF Database Expanded v1.0.0](https://doi.org/10.13026/C2X676), PhysioNet, [ODC-By 1.0](https://physionet.org/content/sleep-edfx/view-license/1.0.0/). The [protocol](SLEEP-CASSETTE-PROTOCOL.md) describes the derivations and study scope.
