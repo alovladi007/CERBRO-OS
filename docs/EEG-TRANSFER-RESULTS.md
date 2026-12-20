@@ -84,3 +84,63 @@ Leeb, Müller-Putz, Schlögl and Pfurtscheller, Graz University of Technology,
 Institute for Knowledge Discovery, [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).
 See [Tangermann et al. (2012)](https://doi.org/10.3389/fnins.2012.00055).
 No redistribution of modified datasets or endorsement by the source teams.
+
+## Second external cohort
+
+The [Cho evaluation](CHO-TRANSFER-PROTOCOL.md) and [gain amendment](CHO-GAIN-AMENDMENT.md)
+were both committed before target scoring. All 52 original MAT downloads
+matched the recorded sizes and ETags, totaling 10,704,036,837 bytes. The
+subsequent SHA-256 pins identify the observed original data and each reduced
+numeric cache. They are project fingerprints, not signatures from GigaDB.
+
+The initial amplitude check stopped with **zero eligible participants**.
+A secondary source reported a gain of 32. Dividing EEG values by 32 before
+the original fixed physical check produced the amended results below.
+This assumption matters for exclusions. The authors flagged 746 trials for
+muscle activity and 30 for voltage, including one in both sets. Of 10,520
+trials, 775 were removed by these flags, 32 by amplitude and 37 by the
+minimum count per hand. Fifty people contributed 9,676 trials.
+
+| Decoder | Balanced accuracy | Setting |
+| --- | ---: | --- |
+| Spatial EEG after cue | 59.32% | Frozen PhysioNet model |
+| Spatial EEG before cue | 51.14% | Frozen PhysioNet model |
+| Local EEG after cue | 55.34% | Frozen PhysioNet model |
+| Local EEG before cue | 50.10% | Frozen PhysioNet model |
+| Muscle channels after cue | 51.18% | Train on other Cho participants |
+| Muscle channels before cue | 50.03% | Train on other Cho participants |
+
+Forty-four people exceeded 50% with the spatial model, one tied and five
+were below. The conditional interval was 56.82–62.10%. The Monte Carlo
+sign-flip p-value was 0.00001 under symmetry. Refitting both models while
+resampling both groups gave a 95% range of +1.06 to +5.88 percentage
+points for the spatial advantage. Using only the authors' artifact flags
+retained 9,708 trials from the same number of people and gave 59.31% for
+the spatial model. Neither result resolves the visual cue confound.
+
+The training-size comparison sampled 2,000 orders of training people. The
+median spatial score at 5 versus 50 training people was 55.40% versus
+59.24% for Cho and 59.51% versus 64.48% for Graz. No subset was used
+to replace the full model. Within each file the source stored left and
+right trials separately, so previous instructions cannot be reconstructed
+without leaking the target. No cue-history score is shown for Cho.
+
+```sh
+python scripts/cho_fetch.py "$P/cho"
+python scripts/cho_study.py "$P/phys" "$P/graz" "$P/cho" > "$P/cho.json"
+python scripts/verify_cho.py "$P/phys" "$P/cho"
+```
+
+The acquisition processes one MAT file at a time in memory and keeps a
+private cache of only ten EEG and four EMG channels, onset markers and
+artifact indices. Allow about 2.2 GB for this cache in addition to the source
+files from the earlier steps. No questionnaire, demographics or overt
+movement trials are used.
+
+Credit [Cho H, Ahn M, Ahn S, Kwon M and Jun SC (2017), GigaDB](https://doi.org/10.5524/100295)
+and [their GigaScience article](https://doi.org/10.1093/gigascience/gix034).
+
+The numerical check independently reconstructed the accepted trial indices,
+compared 208 pre/post-cue transforms against direct Fourier sums and confirmed
+all 58,056 model decisions with independent linear algebra. Both checks reuse
+the released channel-order assumption. They do not validate that assumption.

@@ -162,3 +162,23 @@ class Nested(unittest.TestCase):
             nested.nested(x, y, [idx[0], idx[0], *idx[2:]])
         result = nested.bootstrap(x, y, idx, 4)
         self.assertEqual([sum(row) for row in result["selectionCounts"]], [4]*4)
+
+
+class SecondTransfer(unittest.TestCase):
+    def test_evidence_and_reductions(self):
+        data = evidence("cho")
+        self.assertEqual(data["amendment"], cho.AMENDMENT)
+        self.assertEqual(data["gain"], cho.GAIN)
+        self.assertEqual(len(cho.cho_fetch.manifest()), 52)
+        for audit, reference in (("audit", "external"), ("authorOnlyAudit", "sensitivity")):
+            a, result = data[audit], data[reference]
+            kept = a["original"]-a["muscle"]-a["voltage"]+a["both"]-a["amplitude"]-a["excludedTrials"]
+            self.assertEqual(result["trials"], kept)
+            self.assertEqual(result["participants"]+a["excluded"], 52)
+            self.assertNotIn("sequence", result["models"])
+            for row in result["models"].values():
+                self.assertEqual(np.sum(row["confusion"]), kept)
+        for method in data["curves"]["ranges"].values():
+            for experiment in method.values():
+                self.assertEqual(len(experiment), len(data["curves"]["sizes"]))
+                self.assertTrue(all(0 <= a <= b <= c <= 1 for a, b, c in experiment))

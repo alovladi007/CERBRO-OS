@@ -60,6 +60,15 @@ def inspect(page, width):
     page.locator("#transfer-arm").select_option("calibrated")
     page.locator("#transfer-model").select_option("eye")
     assert "74.7%" in page.locator("#transfer-detail").inner_text()
+    page.locator("#transfer-arm").select_option("cho")
+    page.locator("#transfer-model").select_option("spatial")
+    assert "59.3%" in page.locator("#transfer-detail").inner_text()
+    assert "9,676" in page.locator("#transfer-chart").inner_text()
+    page.locator("#curve-study").select_option("graz")
+    assert "64.5%" in page.locator("#curve").inner_text()
+    with page.expect_download() as output:
+        page.locator("#cho-export").click()
+    assert json.loads(output.value.path().read_text())["audit"]["original"] == 10520
     page.locator("#transfer-arm").select_option("source")
     assert "74.4%" in page.locator("#transfer-chart").text_content()
     page.locator("#transfer-arm").select_option("external")
