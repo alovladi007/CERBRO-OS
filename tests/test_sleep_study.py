@@ -10,6 +10,7 @@ from sklearn.metrics import balanced_accuracy_score, cohen_kappa_score, f1_score
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import sleep_cassette as acquisition
 import sleep_study as analysis
+import sleep_batches as batches
 
 
 def hypno(events):
@@ -93,6 +94,32 @@ class Sleep(unittest.TestCase):
             p.write_bytes(b"0"*232)
             with self.assertRaises(ValueError):
                 analysis.predict(test[:1000], y, test[1000:], p)
+
+    def test_resume_inside_forest_is_exact(self):
+        rng = np.random.default_rng(3819)
+        x = rng.normal(size=(800, 12)).astype(np.float32)
+        y = rng.integers(5, size=700)
+        train, test = x[:700], x[700:]
+        expected = analysis.classifier(150, 817).fit(train, y).predict_proba(test)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"partial.npz"
+
+            def interrupt(file, key, part, total):
+                batches.write_state(file, key, part, total)
+                if part == 35:
+                    raise InterruptedError
+
+            with self.assertRaises(InterruptedError):
+                batches.forest(train, y, test, path, "fold", interrupt)
+            with self.assertRaises(ValueError):
+                batches.forest(train, y, test, path, "other")
+            np.testing.assert_array_equal(expected, batches.forest(train, y, test, path, "fold"))
+            with np.load(path, allow_pickle=False) as a:
+                corrupt = dict(a)
+            corrupt["total"][0, 0] += 1
+            np.savez(path, **corrupt)
+            with self.assertRaises(ValueError):
+                batches.forest(train, y, test, path, "fold")
 
     def test_pooled_metrics_and_paired_uncertainty(self):
         rng = np.random.default_rng(68)

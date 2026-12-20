@@ -82,10 +82,19 @@ def analyze(phys, bnci, gigadb, checkpoints, references):
             people = original
         for k in ("label", "spatial", "post"):
             np.testing.assert_array_equal(eeg.column(people, k), eeg.column(reference, k))
-        x, _, _ = enc.tensors(people)
         scores = {}
         for window, fitted in models.items():
-            scores[window] = np.stack([enc.probabilities(net, x[window]).numpy() for net, _ in fitted])
+            # Stack one window at a time without an intermediate float64 copy.
+            feature = {"pre": "before", "post": "after"}[window]
+            x = enc.torch.from_numpy(np.stack([row.pop(feature) for group in people for row in group])[:, None])
+            ensure(x.dtype == enc.torch.float32 and x.shape[1:] == (1, 10, 320), "Unexpected encoder tensor")
+            samples = []
+            for j, (net, _) in enumerate(fitted, 1):
+                samples.append(enc.probabilities(net, x).numpy())
+                if j % 10 == 0:
+                    print(key, window, j, "of", len(fitted), file=sys.stderr, flush=True)
+            scores[window] = np.stack(samples)
+            del x
             ensure(np.isfinite(scores[window]).all(), "Invalid held-out probability")
         spatial = eeg.assess(training, people, ("spatial",))["spatial"]
         result = summarize(people, scores, spatial)
@@ -94,6 +103,7 @@ def analyze(phys, bnci, gigadb, checkpoints, references):
                and result["models"]["spatial"]["confusion"] == expected["models"]["spatial"]["confusion"],
                "Original held-out trials changed")
         studies[key] = result
+        del people, scores
         print(key, "verified", file=sys.stderr, flush=True)
     return dict(schema="cerbro-encoder-transfer-v1", training=enc.identity(), validation=validation,
                 studies=studies, protocol=enc.PROTOCOL, fits=100, files=397,

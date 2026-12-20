@@ -128,3 +128,25 @@ reader agreed on every mapped epoch label. All 684 spectral features from
 accepts `SLEEP_PRIVATE` pointing to a directory with both example pairs.
 The generated digest map can be reproduced with
 `python scripts/sleep_pairs.py "$P/sleep/index"`.
+
+### Recovery on smaller machines
+
+The earlier ten-tree batching reduced peak memory but the shared host
+continued to interrupt some fits. The optional streaming command reads
+one fold and feature group at a time and saves numeric probability sums
+every five trees. It validates the original ordered input digest before
+training. A generated regression test interrupts the classifier after
+35 trees and requires exactly the same probabilities after resumption
+as the ordinary 150-tree classifier. It also tests rejection of a changed
+fold identifier or corrupted class sums.
+
+```sh
+python scripts/sleep_batches.py "$P/sleep"
+python scripts/sleep_study.py "$P/sleep" --resume > "$P/sleep.json"
+```
+
+Repeat the first command after an interruption. For the final summary
+the second command checks input and cache digests and recomputes the
+grouped confusion metrics. Keep these files in operator-only storage.
+A digest detects accidental changes and cannot establish who generated
+a cache. Use a clean directory for independent replication.

@@ -40,3 +40,24 @@ instructed side from the preceding fixation period.
   project, written as numeric arrays. Record training manifests, verify before
   replay, never deserialize executable model objects. Do not send weights or
   participant data to any server.
+
+## Running the comparison
+
+Follow the [acquisition and training data guide](EEG-TRANSFER-RESULTS.md)
+first, including the Cho section and both reference JSON files. Install
+the CPU build of PyTorch 2.8.0 alongside the pinned transfer environment.
+Use an operator-only directory outside the repository.
+
+```sh
+umask 077
+export OPENBLAS_NUM_THREADS=1
+python scripts/eeg_encoder.py "$P/phys" "$P/enc"
+python scripts/eeg_encoder_score.py "$P/phys" "$P/graz" "$P/cho" "$P/enc" "$P/graz.json" "$P/cho.json" > "$P/encoder.json"
+```
+
+Rerunning the first command checks every completed fit and resumes missing
+ones. An interrupted fit restarts from its original seed. The second command
+checks all 100 checkpoints before opening any evaluation recordings. It
+matches each participant's trials to the original analysis and evaluates
+one time window at a time to bound the working memory. Use the same CPU
+stack for replay. Never load weights from an untrusted source.
