@@ -1,0 +1,67 @@
+# Sleep cassette EEG and eye-channel validation
+
+Protocol before feature extraction or scoring. The checksum index, a sample
+header and corresponding annotation layout were inspected. This evaluates
+retrospective agreement with technicians, never a clinical diagnosis.
+
+## Corpus and integrity
+
+Uses information from Bob Kemp (2013), [Sleep-EDF Database Expanded v1.0.0](https://doi.org/10.13026/C2X676),
+PhysioNet, [ODC-By 1.0](https://physionet.org/content/sleep-edfx/view-license/1.0.0/).
+See [the corpus description and citations](https://physionet.org/content/sleep-edfx/1.0.0/),
+Kemp et al., IEEE TBME 47, 1185–1194 (2000) and Goldberger et al., Circulation
+101, e215–e220 (2000). No endorsement implied.
+
+Take all 153 public Sleep Cassette PSG and hypnogram pairs only. Exclude Sleep
+Telemetry. Require 78 participant groups using the published filename scheme.
+Verify index SHA-256 1bc88e19e2e921f7851d7cf61e31ceb8f6d670211ca546a323e9db5a77525edf
+and every file digest. Verify recording identifiers by the matched file prefixes,
+check clocks and annotation alignment, never export headers or unaggregated
+measurements. Use private temporary storage and only local computation.
+
+## Retained epochs
+
+Use 30-second epochs of Fpz-Cz, Pz-Oz and horizontal EOG, sampled at 100 Hz.
+Require matching start clocks, calibrated physical units and complete epochs
+with a single label. Exclude unknown, movement or uncovered windows. Map
+Rechtschaffen–Kales 3 and 4 to one deep-sleep class. Preserve W, 1, 2 and R
+separately. These are historical ratings, not modern rescoring. Require finite
+waveforms and peak-to-peak span from 1 to 1000 microvolts inclusive for each
+of the three channels. Report losses. Do not trim long wake periods using
+test labels in the primary analysis. Do not use night, age, participant,
+file order, clock time or previous labels in signal models.
+
+For each of the three channels use Welch power density with a periodic Hann
+window of 400 samples, 50% overlap and constant detrending. Integrate power
+in [0.5,4), [4,8), [8,12), [12,16), [16,30), [30,45) Hz. Use six log10
+powers (floor 1e-12) and six fractions of their sum per channel.
+
+## Validation
+
+Order participant codes by the hex digest SHA-256 of the ASCII string
+`cerbro-sleep-v1|SC4ss` with ss replaced by the two release digits. Assign
+rank modulo five as held-out fold. Keep both nights together. Require all five
+classes in each training and test partition. No tuning or label smoothing.
+Predict each retained epoch out of fold with four fixed ExtraTrees classifiers
+(150 trees, sqrt feature selection, minimum leaf 10, balanced classes,
+seed 817, no bootstrap). Compare both EEG leads together
+(primary), EOG alone, EEG plus EOG and a recording-progress control (the
+fractional position at the center of the epoch within the recording). Both
+EEG leads are midline derivations. EOG can carry brain activity as well as eye
+movements. Importance of this control does not imply artifact separation.
+
+Use macro F1 of the pooled five-class out-of-fold confusion as primary outcome.
+Report per-class recall, precision, F1 and support, accuracy, balanced accuracy,
+Cohen kappa and confusion. Resample participants with replacement (10,000
+draws, seed 818) retaining nights together for conditional percentile intervals
+and paired macro F1 differences. Cross-validation training sets overlap.
+The intervals describe the fixed predictions and do not account for refitting.
+As a secondary analysis only, restrict each recording to the first through
+last scored sleep epoch plus 30 minutes of wake context at either end,
+before signal rejection, and rescore the same predictions without refitting.
+This label-dependent subset cannot be constructed prospectively.
+
+The released group is demographically narrow. Long wake periods, nonclinical
+recordings and legacy scoring limit applicability. Do not expose records,
+night summaries, weights or individual predictions. No new sleep-stage
+annotations or medical recommendations are offered.
