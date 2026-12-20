@@ -1,3 +1,4 @@
+import { renderCrossTask } from './cross-task.mjs';
 import { renderAlignment } from './atlas-alignment.mjs';
 import { renderSensitivity } from './eeg-sensitivity.mjs';
 import { attachNight, localPanel } from './sleep-recording.mjs';
@@ -15,6 +16,7 @@ import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/researc
 import { lineChart } from '../charts.mjs';
 
 export function render(main,{params=[]}={}) {
+  if(params[0]==='cross-task') return renderCrossTask(main);
   if(params[0]==='cue-sensitivity') return renderSensitivity(main);
   if(params[0]==='sleep-sensitivity') return renderSensitivity(main,true);
   if(params[0]==='sleep-validation') return renderSleep(main);
@@ -40,7 +42,7 @@ export function render(main,{params=[]}={}) {
       <div class="eyebrow">Sleep physiology · 153 nights</div><h2>Sleep-stage agreement</h2>
       <p>Inspect stage errors in 78 held-out participants and explore original Sleep Cassette waveforms locally.</p>
       <a class="btn primary" href="#research-labs/sleep-validation">Explore sleep validation</a> <a class="btn" href="#research-labs/sleep-sensitivity">Sleep-stage sensitivity</a></section>` : '')
-    +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor imagery</div><h2>Left or right fist?</h2><p>Compare sensorimotor EEG with cue history and personal calibration across 327 recordings.</p><a class="btn primary" href="#research-labs/motor-imagery">Open motor imagery study</a></section>' : '')
+    +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor tasks</div><h2>Movement and imagery</h2><p>Compare left and right fists or both fists and feet. Test whether models transfer between actual and imagined movement, and inspect cue order across the full PhysioNet release.</p><a class="btn primary" href="#research-labs/cross-task">Compare motor tasks</a> <a class="btn" href="#research-labs/motor-imagery">Open motor imagery study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Public data benchmark · Mouse electrophysiology</div><h2>Waveform forecasting</h2><p>Compare two frozen models on 1,422 new sweeps. Explore why performance changed across three mouse studies.</p><a class="btn" href="#research-labs/mouse-forecast">View mouse benchmark</a></section>' : '')

@@ -25,6 +25,8 @@ import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } fr
 import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
+import { study as motorStudy, stability as motorStability } from '../web/lib/cross-task-evidence.mjs';
+import { motorReport } from '../web/lib/cross-task.mjs';
 import { inventory, checkInventory } from '../web/lib/study-inventory.mjs';
 import { evidence as baseline } from '../web/lib/eegmmidb-evidence.mjs';
 import { evidence as cho } from '../web/lib/cho-evidence.mjs';
@@ -36,7 +38,8 @@ import { evidence as imagery } from '../web/lib/motor-imagery-evidence.mjs';
 
 // Only approved aggregate bundles are exposed. No path lookup or file uploads.
 const evidenceRoot = '/api/v1/eeg';
-const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy]].map(([key, report]) => {
+const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy],
+  ['cross-task', motorReport(motorStudy,motorStability)]].map(([key, report]) => {
   const url = evidenceRoot + '/' + key;
   const body = JSON.stringify(report, null, 2) + '\n';
   const sha256 = createHash('sha256').update(body).digest('hex');

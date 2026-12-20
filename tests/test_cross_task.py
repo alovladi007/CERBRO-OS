@@ -10,6 +10,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import cross_task as ct
 import motor_release as mr
+import cross_task_stability as sensitivity
 
 
 def synthetic_edf():
@@ -83,6 +84,15 @@ class MotorTransferTest(unittest.TestCase):
         self.assertEqual(result["shift"]["declined"], 1)
         self.assertEqual(result["shift"]["cells"], [[1, 0, 1, 0], [1, 0, 5, 0]])
 
+    def test_transition_weights_exclude_first_cue(self):
+        trials = [dict(label=side, sequence=[previous, 2 if previous else 1])
+                  for side in (-1, 1) for previous in (0, side, -side, -side, -side)]
+        pred = np.array([-row["sequence"][0] or row["label"] for row in trials])
+        scores = sensitivity.transitions([trials], dict.fromkeys(ct.MODELS, pred))
+        self.assertEqual(scores["history"]["equal"], .5)
+        self.assertEqual(scores["history"]["observed"], .75)
+        self.assertEqual(scores["history"]["cells"]["first"], [[1, 1], [1, 1]])
+
     def test_independent_prediction_and_no_target_fit(self):
         rng = np.random.default_rng(41)
         def cov():
@@ -93,6 +103,14 @@ class MotorTransferTest(unittest.TestCase):
             return [dict(spatial=cov(), earlySpatial=cov(), sequence=[rng.choice([-1,1]), i+1],
                          label=1 if i % 2 else -1) for i in range(n)]
         train, test = [rows(40)], [rows(12)]
+        people = [rows(31), rows(39), rows(45)]
+        chosen = np.array([0, 2, 0])
+        weighted = sensitivity.Spatial(people, [test]).decisions(chosen)
+        explicit = ct.predict([people[j] for j in chosen], test)["post"]
+        np.testing.assert_array_equal(weighted, explicit)
+        controls = sensitivity.recalls(test)
+        self.assertAlmostEqual(controls(weighted)[0],
+                               ct.eeg.mi.balanced(ct.eeg.mi.matrix(test[0], explicit)))
         a = ct.predict(train, test)
         for row in test[0]:
             row["label"] *= -1

@@ -1,10 +1,19 @@
 # Movement and imagery in the same people
 
-The same 60 training participants contributed both movement and imagery
-in each comparison. We tested both training modes on identical held-out
-instructions. All four point estimates favored training on the same mode.
-When training and test people were both resampled, all four intervals
-included zero. This does not establish equivalence.
+Open **Research laboratories → Compare motor tasks** at
+`/app/#research-labs/cross-task`. Change the instruction pair and the
+test mode. The first panel compares two training groups made up of the
+same people performing different tasks. The second panel tests how much
+the instruction sequence influences accuracy. The last comparison shows
+exactly which answers change on the same trials.
+
+## Findings
+
+For left versus right fist imagery, a spatial EEG model trained on movement
+scored 58.37% versus 59.00% when trained on imagery. For both fists versus
+both feet imagery, the corresponding scores were 58.34% and 62.88%. In all
+four comparisons, allowing the training sample to vary gave an interval
+that included zero. These data do not establish equivalence between modes.
 
 | Test instructions | Test people | Trials | Same mode | Other mode | Change in points | 95% test only | 95% with refits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -13,40 +22,40 @@ included zero. This does not establish equivalence.
 | Fists / feet movement | 41 | 1,823 | 64.13% | 62.24% | −1.89 | −5.17 to +1.40 | −5.74 to +2.67 |
 | Fists / feet imagery | 41 | 1,833 | 62.88% | 58.34% | −4.54 | −7.13 to −1.95 | −6.95 to +0.88 |
 
-The [analysis plan](CROSS-TASK-PROTOCOL.md) preceded scoring. Values are
-post-cue spatial EEG balanced accuracy, averaging the two class recalls
-within each person before averaging people. Differences use unrounded
-values. Participant sets overlap across rows. The conditional interval
-uses 10,000 participant draws. The last column uses 1,000 paired training
-draws per task, fitting both modes again for each draw and independently
-resampling test participants. The [refit plan](CROSS-TASK-STABILITY.md)
-followed inspection of the unilateral results. These exploratory intervals
-omit multiplicity adjustment.
+Each entry averages the two class recalls within each person before
+averaging people. Differences use unrounded values. Both modes use
+60 training people for each task pair. Participant sets overlap across rows.
+The conditional interval uses 10,000 participant draws. The last column
+uses 1,000 paired training draws per task, fitting both modes again for
+each draw and independently resampling the test participants. The
+[refit plan](CROSS-TASK-STABILITY.md) followed the initial unilateral results.
+These are exploratory comparisons without multiple-testing adjustment.
 
-## Why cue history matters
+### Why cue history matters
 
-Across 1,791 non-first unilateral imagery trials, a history-only model
-trained on movement correctly predicted all 1,366 switches and missed
-all 425 repeats. That gives 76.27% pooled accuracy. Giving each transition
-and both instruction classes equal weight lowered the score to 50%.
+On 1,791 non-first unilateral imagery trials, the history model trained
+on movement predicted the next cue correctly 76.27% of the time. It
+correctly predicted switches and missed repeats. Equally weighting repeat
+and switch recalls and both instruction classes lowered its score to 50%.
 Post-cue spatial EEG went from 58.46% to 58.48% under the same reweighting.
-For bilateral imagery, history went from 75.22% to 50% and spatial EEG
-from 58.09% to 57.67%.
+For bilateral imagery, the corresponding history scores were 75.22% and
+50%, and spatial EEG scored 58.09% and 57.67%.
 
-These pooled rates exclude first cues. Their denominator differs from
-the person-mean table. Reweighting observed recalls cannot simulate how
-people would behave under a different sequence. Target location, visual
-processing, muscle and eye activity can all influence the results.
-Instruction prediction cannot establish voluntary control or clinical
-performance.
+These are pooled rates on non-first cues. They use a different denominator
+from the table. The interactive slider changes the weights of observed
+conditional recalls. It does not simulate a person's behavior under a
+new sequence. Target location, visual processing, muscle and eye activity
+can all influence the results. Cue decoding does not verify intention,
+task compliance or voluntary device control.
 
 ## Coverage and checks
 
-All 1,526 EDFs matched the pinned release checksums. They contain
+The [original plan](CROSS-TASK-PROTOCOL.md) preceded scoring. Every
+recording matched the pinned release checksum. The 1,526 EDFs contain
 3,613,708,800 bytes and 1,780,056,064 EEG channel samples, excluding
 annotation channels. Of those recordings, 218 are inventory-only baselines
 and 1,308 are task recordings. The 981 additional motor recordings complement
-the existing 327 unilateral imagery runs from the same source cohort.
+the existing 327 unilateral imagery runs. No new people are implied.
 
 | Task | Invalid runs | Cues in valid runs | Timing | Amplitude | Ineligible trials | Unpaired trials | Train | Test |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -57,17 +66,20 @@ the existing 327 unilateral imagery runs from the same source cohort.
 
 The primary replay matched the five original unilateral imagery confusion
 matrices and person-mean scores. Across 7,494 held-out trials, two training
-modes and five models, a second implementation using Cholesky whitening
-and augmented SVD least squares agreed on 74,940 decisions. Both solvers
-use the same inputs. This is a numerical cross-check within one study,
-separate from the neural encoder training audit.
+modes and five models, a second numerical implementation using Cholesky
+whitening and augmented SVD least squares matched 74,940 decisions.
+Both solvers use the same inputs. This is a numerical cross-check within
+one study. It is separate from the neural encoder training audit.
 
-## Reproduce the main analysis
+## Reproduction
 
 Use Python 3.12 and [the pinned scientific stack](../scripts/requirements-transfer.txt).
-Keep the cache outside the repository. It contains individual features and labels.
-For offline use, append `--local "$EDF"` to the first Python command with the
-complete release and checksum list in a flat private directory.
+Choose private storage outside the checkout. The first command streams
+the public release and retains only private numeric reductions. To work
+offline from a complete flat release directory, append `--local "$EDF"`.
+Use a new cache for a fresh independent run. Only process trusted local
+reductions. Their internal hashes detect accidental changes and cannot
+authenticate an untrusted file.
 
 ```sh
 umask 077
@@ -76,8 +88,21 @@ P="$HOME/cerebro-motor-study"
 mkdir -p "$P"
 python3 scripts/motor_release.py "$P/cache"
 python3 scripts/cross_task.py "$P/cache" > "$P/study.json"
+python3 scripts/cross_task_stability.py "$P/cache" unilateral > "$P/unilateral.json"
+python3 scripts/cross_task_stability.py "$P/cache" bilateral > "$P/bilateral.json"
 python3 tests/test_cross_task.py
+node --test tests/cross-task.test.mjs
+python3 tests/cross-task-browser.py
 ```
+
+The browser test uses Playwright with Chromium. Set `CHROMIUM_BIN` to
+an installed binary if needed. The read-only server endpoint
+`/api/v1/eeg/cross-task` serves the same combined report with an
+X-Content-SHA256 header. Under **Methods and reproducibility**,
+compare any of the three JSON outputs with the reviewed aggregate, or
+export the combined study for offline review. The comparison is local
+and checks numeric fields to an absolute tolerance of 1e−12. Keep the
+cache private. It contains individual feature values and cue labels.
 
 Uses information from [Schalk G (2009), PhysioNet EEG Motor
 Movement/Imagery Dataset v1.0.0](https://doi.org/10.13026/C28G6P),

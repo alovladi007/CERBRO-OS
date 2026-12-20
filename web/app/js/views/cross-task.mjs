@@ -1,0 +1,165 @@
+import { $, download, metric, notice, pageHead, table } from '../ui.mjs';
+import { study, stability } from '../../../lib/cross-task-evidence.mjs';
+import { motorReport, modeNames, modelNames, reweight, sameReport } from '../../../lib/cross-task.mjs';
+
+const num=n=>n.toLocaleString('en-US');
+const pct=x=>(100*x).toFixed(2)+'%';
+const diff=x=>(x>0?'+':'')+(100*x).toFixed(2)+' pp';
+const bounds=(a,format=diff)=>a.map(format).join(' to ');
+const tasks={unilateral:['Left fist','Right fist'],bilateral:['Both fists','Both feet']};
+const contrasts={shift:'Change training mode', timing:'After versus before', order:'After versus history',
+  increment:'Add EEG after the cue'};
+const options=labels=>Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const other=mode=>mode==='imagery'?'execution':'imagery';
+const metrics=(...items)=>'<div class="metrics">'+items.join('')+'</div>';
+const numbers={numeric:[1,2,3,4,5]};
+
+function plot(routes) {
+  const x=v=>185+490*v, ticks=[0,.25,.5,.75,1];
+  const marks=Object.entries(modelNames).map(([k,label],i)=>{
+    const y=37+54*i;
+    return `<text x="0" y="${y+4}">${label}</text>`+['within','cross'].map((name,j)=>{
+      const v=routes[name].models[k], cy=y+(j?10:-10), cx=x(v.mean);
+      const dot=j?`<circle cx="${cx}" cy="${cy}" r="5"/>`:`<rect x="${cx-4}" y="${cy-4}" width="8" height="8"/>`;
+      return `<g fill="var(--${j?'accent':'accent-2'})">
+        <path d="M${x(v.interval[0])} ${cy}H${x(v.interval[1])}" stroke="var(--${j?'accent':'accent-2'})" stroke-width="2.4"/>
+        ${dot}<text x="760" y="${cy+5}" text-anchor="end">${pct(v.mean)}</text></g>`;
+    }).join('');
+  }).join('');
+  return `<div class="transfer-plot" tabindex="0" role="region" aria-label="Model performance chart">
+    <svg viewBox="0 0 770 307" role="img" aria-label="Balanced accuracy and participant intervals. Square for same training mode and circle for the other mode. Exact values below.">
+    ${ticks.map(v=>`<path d="M${x(v)} 8V277" stroke="currentColor" opacity="${v===.5?.65:.14}" stroke-dasharray="${v===.5?'4 4':'none'}"/>
+      <text x="${x(v)}" y="299" text-anchor="middle">${100*v}%</text>`).join('')}
+    ${marks}</svg></div>`;
+}
+
+function scorePanel(arm,target,mode,ref) {
+  const {routes,shift}=target;
+  return `<div class="eyebrow">Held-out ${modeNames[mode].toLowerCase()} · ${arm.held} people · ${num(target.trials)} trials</div>
+    <h2>What changes when training switches?</h2>
+    ${metrics(metric('Same mode',pct(routes.within.models.post.mean),modeNames[mode]+' training'),
+      metric('Other mode',pct(routes.cross.models.post.mean),modeNames[other(mode)]+' training'),
+      metric('Difference',diff(shift.mean),'EEG after the cue'),
+      metric('People scoring higher',arm.held ? shift.improved+' / '+arm.held : '—',shift.declined+' scoring lower'))}
+    <p>Each person contributes the average of two class recalls. Squares show training on ${modeNames[mode].toLowerCase()}. Circles show training on ${modeNames[other(mode)].toLowerCase()}. The dashed line marks 50%.</p>
+    ${plot(routes)}
+    <details><summary>View exact scores and 95% intervals</summary>
+    ${table(['Model','Same mode','Other mode'],Object.entries(modelNames).map(([k,name])=>[name,...[routes.within,routes.cross].map(r=>{
+      const m=r.models[k];return pct(m.mean)+' ('+bounds(m.interval,pct)+')';
+    })]),numbers)}</details>
+    <h3>How sensitive is the difference to the people sampled?</h3>
+    ${table(['Resampled groups','Draws','95% interval'],[['Test only','10,000',bounds(shift.interval)],
+      ['Training and test','1,000',bounds(ref.interval)]],numbers)}
+    <p>The other mode scored higher in ${ref.positive} of 1,000 refits, lower in ${ref.negative} and tied in ${ref.tied}. Each draw keeps one person’s trials together across both modes. Intervals are descriptive. A range spanning zero leaves the direction uncertain.</p>`;
+}
+
+function pairedPanel(row,labels,description) {
+  const changed=sumColumn(row,1)+sumColumn(row,2);
+  return `<p>${description}</p>${metrics(metric('Mean change',diff(row.mean)),
+    metric('95% interval',bounds(row.interval)),metric('Changed answers',num(changed)))}
+    ${table(['Instruction','Both right','Gained','Lost','Both wrong'],row.cells.map((cells,i)=>[labels[i],...cells]),numbers)}
+    <p>Gained means only the second model was correct. Lost means only the first was correct. These counts pool trials. The change above gives each person equal weight.</p>`;
+}
+function sumColumn(row,k) { return row.cells[0][k]+row.cells[1][k]; }
+
+function screening(arm) {
+  const rows=[['Verified recordings','files'],['Channel samples','samples'],['Invalid runs','invalidRuns'],
+    ['Cues in valid runs','cues'],['Timing exclusions','timing'],['Amplitude exclusions','amplitude'],
+    ['Trials from ineligible people','excludedTrials'],['Trials without a paired mode','unpairedTrials'],
+    ['Eligible participants','eligible']];
+  return table(['Screening step','Movement','Imagery'],[
+    ...rows.map(([label,k])=>[label,...Object.values(arm.audits).map(a=>num(a[k]))]),
+    ['Training trials',...Object.values(arm.trainTrials).map(num)],
+    ['Test trials',...Object.values(arm.targets).map(t=>num(t.trials))]
+  ],numbers)+`<p>Only people eligible in both modes enter this comparison. ${arm.training} were assigned to training and ${arm.held} to testing. Every run from one person stays on one side of that split.</p>`;
+}
+
+export function renderCrossTask(main) {
+  let report;
+  try { report=motorReport(study,stability); }
+  catch { main.innerHTML=notice('The motor study totals disagree. Results and export are disabled.','warn');return; }
+  main.innerHTML=pageHead('Research laboratories · Human EEG','Movement and imagery',
+    'Can a model trained on actual movement recognize instructions for imagined movement? Compare both directions on the same held-out people.',
+    '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="ct-export">Export study</button>')+
+    `<section class="card">
+      <div class="actions"><label class="field">Instruction pair<select id="ct-task"><option value="unilateral">Left versus right fist</option><option value="bilateral">Both fists versus both feet</option></select></label>
+      <label class="field">Test recordings<select id="ct-mode"><option value="imagery">Imagery</option><option value="execution">Movement</option></select></label></div>
+      <div id="ct-score" aria-live="polite"></div>
+    </section>
+    <section class="card"><div class="eyebrow">Cue history · other training mode</div><h2>What if the cue switched less often?</h2>
+      <p>Change the share of trials where the instruction differs from the previous one. This recalculates pooled recall from observed counts, giving both instructions equal weight within each transition. First cues are excluded.</p>
+      <label class="field">Switch share <output id="ct-value" for="ct-rate"></output>
+        <input id="ct-rate" type="range" min="0" max="100" value="50" step="1"></label>
+      <div class="actions"><button class="btn small" id="ct-equal">Equal repeats and switches</button>
+        <button class="btn small" id="ct-observed">Use rounded study share</button></div>
+      <div id="ct-history"></div>
+      <details><summary>Correct and total counts by instruction</summary><div id="ct-counts"></div></details>
+    </section>
+    <section class="card"><h2>Which answers changed?</h2>
+      <div class="actions"><label class="field">Paired comparison<select id="ct-pair">${options(contrasts)}</select></label>
+      <label class="field">Training data<select id="ct-route"><option value="cross">Other mode</option><option value="within">Same mode</option></select></label></div>
+      <div id="ct-pairs" aria-live="polite"></div>
+    </section>
+    <section class="card"><h2>Source and screening</h2>
+      ${metrics(metric('Verified recordings',num(study.totals.files)),metric('People in release','109'),
+        metric('Channel samples',num(study.totals.samples)))}
+      <p>The release includes 218 baseline recordings counted only in the inventory. Each person contributed repeated measurements. The training and test counts below refer to the selected task.</p>
+      <div id="ct-screen"></div>
+      ${notice('The models predict instructions. Visual targets, cue order and muscle activity can all affect predictions. These results do not establish voluntary control or clinical performance.','warn')}
+      <details><summary>Methods and reproducibility</summary>
+      <p>Ten electrodes, three frequency bands and four spatial components per band. Two-second windows begin 2.25 seconds before or 0.75 seconds after the cue. The history model uses cue position and the previous instruction. Ridge regression and spatial filters are fitted on training participants only. Another numerical solver checks every prediction in the main study.</p>
+      <p>Compare the JSON from the offline analysis or a study export with this reference. The comparison runs on your device. A match checks aggregate values only.</p>
+      <label class="field">Local JSON report<input type="file" id="ct-file" accept=".json,application/json"></label>
+      <p role="status" id="ct-status"></p></details>
+      <p class="small muted">Uses information from <a href="https://doi.org/10.13026/C28G6P">Schalk G (2009), PhysioNet EEGMMIDB 1.0.0</a> · <a href="https://physionet.org/content/eegmmidb/view-license/1.0.0/">ODC-By 1.0</a>. BCI2000, Schalk et al. (2004). PhysioNet, Pollard et al. (2026).</p>
+    </section>`;
+  const el=k=>$('#ct-'+k,main);
+  function update() {
+    const task=el('task').value, mode=el('mode').value, arm=study.tasks[task], target=arm.targets[mode];
+    const ref=stability[task].targets[mode], rows=Object.entries(ref.transitions);
+    el('score').innerHTML=scorePanel(arm,target,mode,ref);
+    el('screen').innerHTML=screening(arm);
+    const totals=kind=>ref.transitions.history.cells[kind].reduce((s,c)=>s+c[1],0);
+    const share=totals('switch')/(totals('switch')+totals('repeat'));
+    function history() {
+      const rate=Number(el('rate').value);
+      el('value').textContent=rate+'%';
+      el('history').innerHTML=`<p>Observed switch share was ${pct(share)}. Observed accuracy uses the original class mix, so matching the switch share alone can yield a small difference.</p>`+
+        table(['Model','Observed accuracy','Reweighted recall'],rows.map(([key,v])=>[modelNames[key],pct(v.observed),pct(reweight(v,rate/100))]),numbers);
+    }
+    el('counts').innerHTML=table(['Model','Transition',...tasks[task]],rows.flatMap(([key,m])=>
+      ['first','repeat','switch'].map(kind=>[modelNames[key],kind,...m.cells[kind].map(c=>c.join(' / '))])),{numeric:[2,3]});
+    el('rate').oninput=history;
+    el('equal').onclick=()=>{el('rate').value=50;history();};
+    el('observed').onclick=()=>{el('rate').value=Math.round(100*share);history();};
+    history();
+    const pairs=()=>{
+      const key=el('pair').value;
+      el('route').disabled=key==='shift';
+      const shift=key==='shift';
+      const description=shift?'First, train on the same mode. Then train on the other mode. Both models use EEG after the cue.':
+        ({timing:'Compare EEG before the cue with EEG after it.',order:'Compare cue history alone with EEG after the cue.',
+          increment:'Start with cue history and EEG before the cue. Then add EEG after it.'})[key];
+      el('pairs').innerHTML=pairedPanel(shift?target.shift:target.routes[el('route').value].contrasts[key],tasks[task],description);
+    };
+    el('pair').onchange=el('route').onchange=pairs;
+    pairs();
+  }
+  el('mode').onchange=el('task').onchange=update;
+  el('export').onclick=()=>download('Cerebro-Movement-Imagery.json',JSON.stringify(report,null,2));
+  let revision=0;
+  el('file').onchange=async()=>{
+    const current=++revision, file=el('file').files[0], status=el('status');
+    status.textContent='';
+    if(!file) return;
+    try {
+      if(file.size>131072)throw new Error();
+      const data=JSON.parse(await file.text());
+      if(current!==revision)return;
+      const match=[['Full study',report],['Main study',study],['Unilateral sensitivity',stability.unilateral],
+        ['Bilateral sensitivity',stability.bilateral]].find(([,expected])=>sameReport(data,expected));
+      status.textContent=match?match[0]+' matches the reviewed aggregate.':'This report differs from the reviewed results.';
+    } catch { if(current===revision)status.textContent='Choose a valid study JSON file up to 128 KiB.'; }
+  };
+  update();
+}

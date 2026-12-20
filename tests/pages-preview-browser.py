@@ -78,6 +78,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.locator('#eeg-panel svg').wait_for()
             # Each new study must survive a fresh navigation with no network.
             for study, selector in (("eeg-transfer", "#transfer-arm"),
+                                    ("cross-task", "#ct-task"),
                                     ("connectome", "#fc-atlas-map canvas"),
                                     ("sleep-validation", "#sleep-method")):
                 page.goto(origin+prefix+"/app/#research-labs/"+study)

@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { study, stability } from '../web/lib/cross-task-evidence.mjs';
+import { checkStudy, reweight, sameReport } from '../web/lib/cross-task.mjs';
+import { evidence } from '../web/lib/motor-imagery-evidence.mjs';
+
+test('provenance binds both reports to the pinned measurements and calculations',()=>{
+  assert.ok(checkStudy(study,stability));
+  assert.equal(study.indexSha256,evidence.indexSha256);
+  const hash=files=>{
+    const digest=createHash('sha256');
+    for(const file of files) digest.update(readFileSync(new URL('../scripts/'+file,import.meta.url)));
+    return digest.digest('hex');
+  };
+  assert.equal(study.scriptSha256,hash(['cross_task.py']));
+  assert.equal(study.reductionSha256,hash(['motor_release.py','eeg_transfer.py','physionet_imagery.py','physionet_baseline.py']));
+  for(const report of Object.values(stability))
+    assert.equal(report.scriptSha256,hash(['cross_task_stability.py']));
+  const shell=readFileSync(new URL('../web/sw.js',import.meta.url),'utf8');
+  for(const asset of ['lib/cross-task','lib/cross-task-evidence','app/js/views/cross-task'])
+    assert.ok(shell.includes('/'+asset+'.mjs'));
+});
+
+test('inconsistent cohorts, counts, matched errors and refits disable the report',()=>{
+  for(const corrupt of [
+    s=>s.totals.samples--,
+    s=>s.tasks.unilateral.audits.imagery.unpairedTrials++,
+    s=>s.tasks.bilateral.targets.execution.shift.cells[1][0]++,
+    s=>s.tasks.unilateral.targets.imagery.routes.cross.contrasts.order.mean+=.001,
+    s=>s.tasks.bilateral.targets.imagery.routes.within.models.post.confusion[0][1]++,
+    (_,r)=>r.unilateral.targets.imagery.negative--,
+    (_,r)=>r.bilateral.targets.execution.transitions.post.cells.switch[0][1]--,
+    (_,r)=>r.bilateral.targets.execution.interval.reverse(),
+    (_,r)=>r.bilateral.targets.imagery.transitions.control.equal=NaN
+  ]) {
+    const s=structuredClone(study),r=structuredClone(stability);
+    corrupt(s,r);
+    assert.throws(()=>checkStudy(s,r));
+  }
+});
+
+test('reweighting preserves the measured conditional recalls at both endpoints',()=>{
+  for(const r of Object.values(stability)) for(const t of Object.values(r.targets)) {
+    for(const m of Object.values(t.transitions)) {
+      const rate=key=>m.cells[key].reduce((s,[a,n])=>s+.5*a/n,0);
+      assert.equal(reweight(m,0),rate('repeat'));
+      assert.equal(reweight(m,1),rate('switch'));
+      assert.equal(reweight(m,.5),m.equal);
+      assert.throws(()=>reweight(m,NaN));
+      assert.throws(()=>reweight(m,1.2));
+    }
+  }
+});
+
+test('offline comparison rejects extra fields, numeric strings and distorted paired tables',()=>{
+  const copy=JSON.parse(JSON.stringify(study));
+  assert.ok(sameReport(copy,study));
+  assert.ok(!sameReport({...copy,extra:true},study));
+  assert.ok(!sameReport({...copy,draws:'10000'},study));
+  const row=copy.tasks.unilateral.targets.imagery.shift.cells[0];
+  row[0]++;row[1]--;row[2]--;row[3]++;
+  assert.ok(!sameReport(copy,study));
+  assert.ok(!sameReport({__proto__:study},study));
+});

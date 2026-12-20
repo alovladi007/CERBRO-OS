@@ -6,11 +6,14 @@ import { checkInventory, compareAudit, inventory, replaySummary, recoverySummary
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,10);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,10);
+  assert.equal(report.studies.length,11);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,11);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
+  const physio = report.studies.filter(s=>s.title.startsWith('PhysioNet'));
+  assert.equal(physio.reduce((a,b)=>a+b.counts.recordings,0),1526);
+  assert.equal(physio.find(s=>s.route==='cross-task').counts.recordings,981);
   const human = report.studies.filter(s => s.check);
   assert.equal(human.length,5);
   assert.equal(human.find(s => s.check === 'bnci').counts.recordings,18);
