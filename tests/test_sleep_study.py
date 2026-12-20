@@ -1,0 +1,68 @@
+"""Generated sleep fixture checks. No data download."""
+from pathlib import Path
+import sys
+import unittest
+
+import numpy as np
+from sklearn.metrics import balanced_accuracy_score, cohen_kappa_score, f1_score, confusion_matrix
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+import sleep_cassette as acquisition
+import sleep_study as analysis
+
+
+def hypno(events):
+    contents = b"+0\x14\x14\x00"+b"".join(f"+{start}\x15{length}\x14{label}\x14\x00".encode()
+                                          for start, length, label in events)
+    data = bytearray(512)
+    data[184:192] = b"512     "
+    data[192:197] = b"EDF+C"
+    data[236:244] = b"1       "
+    data[252:256] = b"1   "
+    data[256:272] = b"EDF Annotations "
+    data[472:480] = b"512     "
+    return bytes(data) + contents.ljust(1024, b"\x00")
+
+
+class Sleep(unittest.TestCase):
+    def test_coding_and_invalid_clock(self):
+        x = hypno([(0, 30, "Sleep stage W"), (30, 60, "Sleep stage 3"), (90, 30, "Sleep stage 4"),
+                   (120, 30, "Movement time"), (150, 30, "Sleep stage R"), (180, 120, "Sleep stage ?")])
+        np.testing.assert_array_equal(acquisition.annotation(x, 8), [0, 3, 3, 3, -2, 4, -1, -1])
+        for invalid in [[(0, 31, "Sleep stage W")], [(0, 60, "Sleep stage 2"), (30, 30, "Sleep stage 1")],
+                        [(10, 30, "Sleep stage R")], [(0, 30, "Sleep stage 7")]]:
+            with self.assertRaises(ValueError):
+                acquisition.annotation(hypno(invalid), 4)
+
+    def test_bands_match_sinusoidal_power_and_no_mixing(self):
+        t = np.arange(3000)/100
+        x = np.array([np.sin(2*np.pi*f*t) for f in (2, 6, 10)])
+        values = acquisition.spectral(x[None, :, :])[0]
+        np.testing.assert_allclose(np.diag(values[:, :3]), np.log10(.5), atol=1e-10)
+        np.testing.assert_allclose(values[:, 6:9], np.eye(3), atol=1e-10)
+        groups = analysis.columns(values[None], np.array([.3]))
+        np.testing.assert_array_equal(groups["eog"].ravel(), values[2])
+        np.testing.assert_array_equal(groups["eeg"].ravel(), values[:2].ravel())
+
+    def test_subject_split_and_forbidden_inputs(self):
+        keys = [f"SC4{i:02d}{j}E" for i in range(78) for j in (1, 2)]
+        ids = analysis.partition(keys)
+        self.assertTrue(all(ids[k] == ids[k[:5]+"2E"] for k in keys))
+        self.assertEqual(set(ids.values()), set(range(78)))
+        self.assertEqual(ids, analysis.partition(keys[::-1]))
+        with self.assertRaises(ValueError):
+            acquisition.inventory(b"bad index")
+
+    def test_pooled_metrics_and_paired_uncertainty(self):
+        rng = np.random.default_rng(68)
+        y = rng.integers(5, size=1000)
+        pred = rng.integers(4, size=1000)
+        matrix = confusion_matrix(y, pred)
+        scores = analysis.metrics(matrix)
+        self.assertAlmostEqual(scores["kappa"], cohen_kappa_score(y, pred))
+        self.assertAlmostEqual(scores["macroF1"], f1_score(y, pred, average="macro"))
+        self.assertAlmostEqual(scores["balanced"], balanced_accuracy_score(y, pred))
+        by_person = np.stack([matrix, 2*matrix, matrix.T+matrix])
+        result = analysis.summarize(dict.fromkeys(analysis.METHODS, by_person))
+        for d in result["differences"].values():
+            self.assertEqual(d["bootstrap95"], [0., 0.])
