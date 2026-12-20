@@ -1,0 +1,127 @@
+"""Cross-check real aggregate interactions and generated local time series against NumPy."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+from threading import Thread
+
+import numpy as np
+from playwright.sync_api import sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def local_test(page):
+    rng = np.random.default_rng(24)
+    x = rng.normal(size=(150, 8))
+    x[:, 1] += 0.72*x[:, 0]
+    x[:, 3] += 1.2*x[:, 5]
+    keep = np.arange(len(x)) % 11 != 0
+    headers = [f"roi_R{i}" for i in range(5)] + [f"confound_C{i}" for i in range(3)] + ["keep"]
+    csv = ",".join(headers)+"\n"+"\n".join(",".join(map(str, row)) for row in np.c_[x, keep])
+    select = page.locator("#local-file")
+    run = page.locator("#local-run")
+    status = page.locator("#local-status")
+
+    def load(data):
+        select.set_input_files(dict(name="regions.csv", mimeType="text/csv", buffer=data.encode()))
+        run.click()
+
+    load(csv)
+    page.locator("#local-period").wait_for()
+    assert "136 of 150" in status.inner_text()
+    page.locator("#local-period").select_option("first")
+    with page.expect_download() as out:
+        page.locator("#local-export").click()
+    report = json.loads(out.value.path().read_text())
+    assert report["halves"] == [68, 68] and report["residualDf"] == 131
+    t = np.arange(len(x))
+    for key, mask in (("values", keep), ("first", keep & (t < 75)), ("second", keep & (t >= 75))):
+        design = np.c_[np.ones(len(x)), t, x[:, 5:]][mask]
+        y = x[mask, :5]
+        residuals = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+        np.testing.assert_allclose(np.corrcoef(residuals.T)[np.triu_indices(5, 1)], report[key], atol=1e-11)
+    load(csv.replace("roi_R1", "roi_R0"))
+    page.get_by_text("Column names must be unique", exact=False).wait_for()
+    assert not page.locator("#local-export").count()
+    load(csv)
+    page.locator("#local-clear").click()
+    assert "Cleared" in status.inner_text() and run.is_disabled()
+    assert not page.locator("#local-export").count()
+
+
+def inspect(page, width):
+    page.goto(origin+"app/#research-labs")
+    page.locator('a[href="#research-labs/eeg-transfer"]').first.click()
+    page.locator("#transfer-arm").select_option("calibrated")
+    page.locator("#transfer-model").select_option("eye")
+    assert "74.7%" in page.locator("#transfer-detail").inner_text()
+    page.locator("#transfer-arm").select_option("source")
+    assert "74.4%" in page.locator("#transfer-chart").text_content()
+    page.locator("#transfer-arm").select_option("external")
+    assert "59.5%" in page.locator("#transfer-chart").text_content()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator('a[href="#research-labs/connectome"]').first.click()
+    page.locator("#fc-atlas-map canvas").wait_for()
+    if os.environ.get("CHECK_SCREEN"):
+        page.screenshot(path=f"../connect-{width}.png")
+    assert page.locator("#fc-from option").count() == 68
+    page.locator("#fc-atlas").select_option("destrieux")
+    assert page.locator("#fc-from option").count() == 148
+    page.locator("#fc-signal").select_option("alpha")
+    page.locator("#fc-from").select_option("102")
+    page.locator("#fc-to").select_option("8")
+    val = page.locator(".fc-readout").inner_text()
+    page.locator("#fc-from").select_option("8")
+    assert "different" in page.locator(".fc-readout").inner_text()
+    page.locator("#fc-to").select_option("102")
+    assert val == page.locator(".fc-readout").inner_text()
+    page.locator(".fc-ranks button").first.click()
+    page.locator("#fc-atlas-map canvas").click(position=dict(x=83, y=28))
+    assert page.locator("#fc-from").input_value() != "8"
+    page.locator("#fc-direction").select_option("reverse")
+    page.locator("#fc-method").select_option("hilb_Ortho")
+    page.locator("#fc-study").select_option("destrieux-short")
+    assert page.locator("#fc-method option").count() == 1
+    page.locator("#fc-direction").select_option("forward")
+    assert "gamma" in page.locator("#fc-detail").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    with page.expect_download() as out:
+        page.locator("#fc-export").click()
+    report = json.loads(out.value.path().read_text())
+    assert report["studies"]["desikan-full"]["permutation"]["repeats"] == 99999
+    local_test(page)
+
+
+web = Path(__file__).resolve().parents[1] / "web"
+server = ThreadingHTTPServer(("127.0.0.1", 4701), partial(Quiet, directory=web))
+Thread(target=server.serve_forever, daemon=True).start()
+origin = "http://127.0.0.1:4701/"
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"), args=["--no-sandbox"])
+        for width in (1440, 390):
+            page = browser.new_page(viewport=dict(width=width, height=980), service_workers="block")
+            errors = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+            def guard(route):
+                if route.request.method == "GET" and route.request.url.startswith(origin):
+                    route.continue_()
+                else:
+                    errors.append("Unexpected network request")
+                    route.abort()
+
+            page.route("**/*", guard)
+            page.set_default_timeout(8000)
+            inspect(page, width)
+            assert not errors, errors
+            print(width, "verified")
+            page.close()
+        browser.close()
+finally:
+    server.shutdown()

@@ -351,3 +351,19 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 .sync-section { margin-top: 1.25rem; }
 .sync-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 #sync-feedback, #account-feedback { overflow-wrap: anywhere; }
+
+/* Local and group connectivity matrix inspector */
+.fc-grid { align-items: start; margin: 12px 0; }
+.fc-grid select, #local-file { width: 100%; min-width: 0; }
+.fc-grid .field { grid-template-columns: minmax(0,1fr); }
+.fc-map { display: block; width: 100%; aspect-ratio: 1; cursor: crosshair; image-rendering: pixelated; }
+.fc-key, .fc-ranks button { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.fc-key { margin: 8px 0; font: 12px var(--font-mono); }
+.fc-key i { display: inline-block; width: 14px; height: 10px; margin-right: 4px; border: 1px solid var(--line-strong); }
+.fc-readout { font: 500 24px var(--font-mono); color: var(--accent); margin-bottom: 16px; }
+.fc-ranks button { width: 100%; background: transparent; color: var(--ink); padding: 8px 0; text-align: left; font-size: 13px; border: 0; border-top: 1px solid var(--line); cursor: pointer; }
+.fc-ranks button:hover { background: var(--accent-soft); }
+.fc-ranks button span { overflow-wrap: anywhere; }
+.fc-ranks b { font: 13px var(--font-mono); }
+.transfer-plot { max-width: 100%; overflow-x: auto; }
+.transfer-plot svg { display: block; width: 100%; min-width: 590px; font: 15px var(--font-sans); fill: currentColor; }

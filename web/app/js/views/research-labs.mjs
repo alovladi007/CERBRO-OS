@@ -1,3 +1,5 @@
+import { renderConnectome } from './connectome.mjs';
+import { renderTransfer } from './eeg-transfer.mjs';
 import { renderImagery } from './motor-imagery.mjs';
 import { renderPhysionet } from './physionet.mjs';
 import { renderBrainvision } from './brainvision.mjs';
@@ -8,6 +10,8 @@ import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/researc
 import { lineChart } from '../charts.mjs';
 
 export function render(main,{params=[]}={}) {
+  if(params[0]==='connectome') return renderConnectome(main);
+  if(params[0]==='eeg-transfer') return renderTransfer(main);
   if(params[0]==='mouse-forecast') return renderMouse(main);
   if(params[0]==='motor-imagery') return renderImagery(main);
   if(params[0]==='physionet') return renderPhysionet(main);
@@ -15,6 +19,13 @@ export function render(main,{params=[]}={}) {
   if(params[0]==='human-eeg') return renderHuman(main);
   const selected=LABS.find(l=>l.id===params[0]);
   main.innerHTML=pageHead('Research','Neuroscience laboratories','Twelve research programs with reproducible synthetic experiments and links to the existing scientific tools.')
+    +(!selected || ['signal-reliability','bci','multimodal','foundation'].includes(selected.id) ? `<div class="grid2">
+      <section class="card"><div class="eyebrow">Independent EEG study</div><h2>Transfer across laboratories</h2>
+        <p>Compare frozen and personally calibrated models for hand imagery with timing and eye-channel controls.</p>
+        <a class="btn primary" href="#research-labs/eeg-transfer">Explore EEG transfer</a></section>
+      <section class="card"><div class="eyebrow">Simultaneous EEG and fMRI</div><h2>Functional connectivity</h2>
+        <p>Inspect two atlases, compare four imaging centers or analyze regional time series locally.</p>
+        <a class="btn primary" href="#research-labs/connectome">Explore connectivity</a></section></div>` : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor imagery</div><h2>Left or right fist?</h2><p>Compare sensorimotor EEG with cue history and personal calibration across 327 recordings.</p><a class="btn primary" href="#research-labs/motor-imagery">Open motor imagery study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')

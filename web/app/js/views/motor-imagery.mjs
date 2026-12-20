@@ -29,7 +29,7 @@ export function renderImagery(main) {
   const a = e.audit, f = e.exploratory, t = f.transitions;
   main.innerHTML = pageHead('Human EEG / Motor imagery','Left or right fist?',
     'People imagined moving a fist in response to a visual target. Can an EEG model predict the instructed side in someone new?')
-    + '<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/physionet">Compare resting EEG</a></p>'
+    + '<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/physionet">Compare resting EEG</a> · <a href="#research-labs/eeg-transfer">External transfer study</a></p>'
     + `<section class="card">
       <div class="eyebrow">PhysioNet · EEGMMIDB · Runs 04, 08 and 12</div>
       <div class="grid3">${metric('EEG after cue',pct(models.post.balancedAccuracy),'95% interval '+ci(models.post))}
