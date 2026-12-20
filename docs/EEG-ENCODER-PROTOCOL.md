@@ -86,3 +86,19 @@ and epoch count. It is removed once the final fit passes verification. The
 scorer accepts completed fits only. CI uses generated trials to interrupt
 training after two epochs, reject the wrong window and compare the final
 weights, selected epoch and validation loss with uninterrupted training.
+
+## Inspecting the final report in the workspace
+
+Use **Research laboratories → Study inventory → Inspect a held-out evaluation** for the JSON emitted by the offline scorer. The file limit is 64 KiB. The reader recognizes the frozen CPU implementation and the reviewed scoring files. It requires the completed PyTorch validation replay, 50 starts in each window, 10 five-fold estimates per window and the following evaluation cohorts.
+
+| Cohort | Participants | Trials |
+| --- | ---: | ---: |
+| PhysioNet holdout | 43 | 1,918 |
+| Graz | 9 | 2,346 |
+| Cho | 50 | 9,676 |
+
+For each cohort the reader checks the two reference class counts, the spatial confusion matrix, the participant-mean spatial score and the counts of people above, below or tied at chance. It compares reported changes against differences of participant means. It does not infer those means from pooled counts. Bootstrap interval endpoints are screened for order and range. They cannot be independently reproduced from this aggregate report. In particular, ordering the source people by split hash changes the mapping from resampled indices to people.
+
+File hashes for the two external JSON references are operator-supplied identifiers. The browser checks their format and that the identifiers differ. They are not proof of origin. Script fingerprints are pinned and covered by a test against repository bytes. Verify the source checkout, training data, model states and reference files independently before relying on any reported score.
+
+Export inspection writes a reduced report with a different schema. It excludes operator text, individual epochs and individual starts. Clearing or leaving the view drops the in-memory comparison. The inspector never writes to a project or enables held-out scoring. Tests use conventional model summaries as structural fixtures. No learned evaluation scores ship in this view.

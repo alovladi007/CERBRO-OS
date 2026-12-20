@@ -386,7 +386,7 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 /* Give longer interpretations a readable measure, including on phones. */
 #inventory-rows td:last-child { white-space: normal; min-width: 24ch; max-width: 48ch; line-height: 1.55; }
 #inventory-rows td { vertical-align: top; }
-#inventory-file { max-width: 100%; }
+#inventory-file, #encoder-file, #replay-file { max-width: 100%; min-width: 0; }
 @media (max-width: 760px) {
   #inventory-rows table, #inventory-rows tbody, #inventory-rows td { display: block; }
   #inventory-rows thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }

@@ -1,3 +1,4 @@
+import { encoderPanel, wireEncoder } from './encoder-report.mjs';
 import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
 import { inventory, compareAudit, checkInventory, replaySummary, recoverySummary } from '../../../lib/study-inventory.mjs';
 
@@ -45,6 +46,7 @@ export function renderInventory(main) {
       <p class="small muted">Choose aggregate output from eeg_recovery.py, eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
       <div id="replay-status" role="status"></div>
     </section>
+    ${encoderPanel}
     <section class="card"><div class="eyebrow">Offline verification</div><h2>Compare a local audit</h2>
       <p>Choose the aggregate JSON produced by <code>scripts/evidence_audit.py</code>. The comparison checks counts and fingerprints against the reviewed snapshot. It cannot authenticate the report or inspect its underlying recordings.</p>
       <div class="actions"><label>Audit JSON <input type="file" id="inventory-file" accept=".json,application/json"></label>
@@ -52,6 +54,7 @@ export function renderInventory(main) {
       <button class="btn" id="inventory-clear">Clear</button></div>
       <div id="inventory-status" role="status"></div>
     </section>`;
+  wireEncoder(main);
   function describe(report, title) {
     if (report?.schema === 'cerbro-recovery-v1') {
       const r = recoverySummary(report);
