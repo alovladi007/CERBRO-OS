@@ -1,3 +1,4 @@
+import { renderFoundation } from './foundation-validation.mjs';
 import { renderAlignment } from './atlas-alignment.mjs';
 import { renderSensitivity } from './eeg-sensitivity.mjs';
 import { attachNight, localPanel } from './sleep-recording.mjs';
@@ -15,6 +16,7 @@ import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/researc
 import { lineChart } from '../charts.mjs';
 
 export function render(main,{params=[]}={}) {
+  if(params[0]==='foundation-validation') return renderFoundation(main);
   if(params[0]==='cue-sensitivity') return renderSensitivity(main);
   if(params[0]==='sleep-sensitivity') return renderSensitivity(main,true);
   if(params[0]==='sleep-validation') return renderSleep(main);
@@ -29,6 +31,10 @@ export function render(main,{params=[]}={}) {
   if(params[0]==='human-eeg') return renderHuman(main);
   const selected=LABS.find(l=>l.id===params[0]);
   main.innerHTML=pageHead('Research','Neuroscience laboratories','Explore studies of public recordings, analyze your own signals locally or run twelve synthetic experiments.', '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>')
+    +(!selected || ['foundation','multimodal'].includes(selected.id) ? `<section class="card">
+      <div class="eyebrow">Human EEG · Development study</div><h2>Foundation model validation</h2>
+      <p>Explore a missing-sensor test on 2,692 trials, check pretraining overlap and compare task definitions with NeuralBench.</p>
+      <a class="btn primary" href="#research-labs/foundation-validation">Explore foundation model validation</a></section>` : '')
     +(!selected || ['signal-reliability','bci','multimodal','foundation'].includes(selected.id) ? `<div class="grid2">
       <section class="card"><div class="eyebrow">Independent EEG study</div><h2>Transfer across laboratories</h2>
         <p>Compare frozen and personally calibrated models for hand imagery with timing and eye-channel controls.</p>
