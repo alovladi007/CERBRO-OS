@@ -32,7 +32,9 @@ with sync_playwright() as pw:
               const {TABS} = await import('./js/views/lab.mjs');
               const {LABS} = await import('../lib/research-labs.mjs');
               return [...ROUTES.map(r=>r.id), ...TABS.map(([id])=>'lab/'+id),
-                ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation'];
+                ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
+                 'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
+                 'research-labs/study-inventory','research-labs/atlas-alignment'];
             }""")
             labels = page.locator("#nav .group").all_text_contents()
             assert len(labels) == len(set(labels))
@@ -44,8 +46,41 @@ with sync_playwright() as pw:
                 }""", route)
                 text = page.locator("#main").inner_text()
                 assert text.strip() and "This view failed to load" not in text, (route, text[:120])
-                if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation'):
+                if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
+                 'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
+                 'research-labs/study-inventory','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                if route == "research-labs/atlas-alignment":
+                    for name, n in (("desikan",34), ("destrieux",74)):
+                        page.select_option("#align-atlas",name)
+                        assert page.locator("#align-omit option").count() == n
+                        page.select_option("#align-mode","adjusted")
+                        page.select_option("#align-class","2")
+                        assert int(page.locator("#align-edge").get_attribute("max")) == n
+                        page.locator("#align-edge").press("End")
+                        assert f"Connection {n} of {n}" in page.locator("#align-selected").inner_text()
+                        page.click("#align-run")
+                        page.locator("#align-status").get_by_text("Verified group maps",exact=False).wait_for()
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                if route == "research-labs/cue-sensitivity":
+                    assert "+381" in text and "21.81%" in text
+                    page.locator("#sens-share").press("Home")
+                    assert "-3.05 pp" in page.locator("#sens-scenario").inner_text()
+                    page.click("#sens-reset")
+                    assert "+3.95 pp" in page.locator("#sens-scenario").inner_text()
+                if route == "research-labs/sleep-sensitivity":
+                    assert "+7,259" in text
+                    page.select_option("#sens-target","wake")
+                    page.locator("#sens-share").press("ArrowRight")
+                    assert "21.0%" in page.locator("#sens-value").inner_text()
+                if route == "research-labs/connectome":
+                    page.select_option("#center-weights","people")
+                    assert "-18.60%" in page.locator("#center-review").inner_text()
+                if route == "research-labs/study-inventory":
+                    assert page.locator("#encoder-save").is_disabled()
+                    page.set_input_files("#encoder-file",dict(name="bad.json",mimeType="application/json",buffer=b'{}'))
+                    page.locator("#encoder-check").get_by_text("Evaluation rejected",exact=False).wait_for()
+                    assert page.locator("#encoder-save").is_disabled()
             assert not errors, errors
             print(width, len(routes), "routes checked")
             page.close()

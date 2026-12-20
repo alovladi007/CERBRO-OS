@@ -1,3 +1,4 @@
+import { renderAlignment } from './atlas-alignment.mjs';
 import { renderSensitivity } from './eeg-sensitivity.mjs';
 import { attachNight, localPanel } from './sleep-recording.mjs';
 import { renderSleep } from './sleep-validation.mjs';
@@ -17,6 +18,7 @@ export function render(main,{params=[]}={}) {
   if(params[0]==='cue-sensitivity') return renderSensitivity(main);
   if(params[0]==='sleep-sensitivity') return renderSensitivity(main,true);
   if(params[0]==='sleep-validation') return renderSleep(main);
+  if(params[0]==='atlas-alignment') return renderAlignment(main);
   if(params[0]==='connectome') return renderConnectome(main);
   if(params[0]==='eeg-transfer') return renderTransfer(main);
   if(params[0]==='study-inventory') return renderInventory(main);
@@ -33,7 +35,7 @@ export function render(main,{params=[]}={}) {
         <a class="btn primary" href="#research-labs/eeg-transfer">Explore EEG transfer</a> <a class="btn" href="#research-labs/cue-sensitivity">Hand-cue sensitivity</a></section>
       <section class="card"><div class="eyebrow">Simultaneous EEG and fMRI</div><h2>Functional connectivity</h2>
         <p>Inspect two atlases, compare four imaging centers or analyze regional time series locally.</p>
-        <a class="btn primary" href="#research-labs/connectome">Explore connectivity</a></section></div>` : '')
+        <a class="btn primary" href="#research-labs/connectome">Explore connectivity</a> <a class="btn" href="#research-labs/atlas-alignment">Group map alignment</a></section></div>` : '')
     +(!selected || ['sleep','signal-reliability','multimodal'].includes(selected.id) ? `<section class="card">
       <div class="eyebrow">Sleep physiology · 153 nights</div><h2>Sleep-stage agreement</h2>
       <p>Inspect stage errors in 78 held-out participants and explore original Sleep Cassette waveforms locally.</p>

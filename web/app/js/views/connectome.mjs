@@ -171,7 +171,7 @@ export function renderConnectome(main){
   const primary=full.measures.cohi.forward.overall;
   main.innerHTML=pageHead('Research / Simultaneous EEG and fMRI','Functional connectivity',
     'Explore connections across two cortical atlases and test how well EEG predicts fMRI at a new imaging center.')
-    + '<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/eeg-transfer">EEG transfer</a></p>'
+    + '<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/atlas-alignment">Group map alignment</a> · <a href="#research-labs/eeg-transfer">EEG transfer</a></p>'
     + `<section class="card"><div class="eyebrow">72 people · 121 sessions · 4 imaging centers</div>
     <h2>Group connectivity atlas</h2><p>Each cell links two cortical regions. Sessions are averaged within people, people within centers, and the four centers receive equal weight.</p>
     <div class="grid2">${field('fc-atlas','Parcellation',option('desikan','Desikan · 68 regions')+option('destrieux','Destrieux · 148 regions'))}

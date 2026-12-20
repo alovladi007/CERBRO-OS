@@ -8,6 +8,8 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 ## Study inventory
 
+Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desikan and Destrieux, inspect individual connections and replay 9,999 paired shuffles per atlas in the browser.
+
 Explore [hand-cue and sleep-stage sensitivity](docs/EEG-SENSITIVITY.md) in **Research laboratories**. Compare errors for each class, change the class proportions and export the analysis locally.
 
 Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Compare the reviewed counts for ten studies, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.

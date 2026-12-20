@@ -402,3 +402,12 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 #sens-scenario .transfer-plot { max-width: 830px; margin: auto; }
 #sens-scenario .transfer-plot svg { font-size: 14px; }
 :is(#sens-group,#sens-a,#sens-b,#sens-target) { min-width: 0; max-width: 100%; }
+
+.align-frame { overflow-x: auto; max-width: 100%; }
+#align-map { display:block; width:100%; min-width:550px; max-width:910px; cursor:crosshair; }
+.align-key { display:flex; flex-wrap:wrap; gap:8px 18px; margin:10px 0 16px; font-size:14px; }
+.align-key i { display:inline-block; width:10px; height:10px; margin-right:7px; border-radius:50%; }
+#align-progress { width:100%; margin:16px 0 0; height:10px; accent-color:var(--accent); }
+#align-omit, #align-atlas, #align-class, #align-mode { max-width:100%; min-width:0; }
+#align-selected { overflow-wrap:anywhere; }
+#align-edge { min-height:30px; }
