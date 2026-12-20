@@ -66,3 +66,40 @@ Their small endpoint differences are examined [separately](IMAGERY-RESAMPLING-PL
 
 See [attribution and study limits](TRANSFER-PAIRS-PLAN.md). The aggregate
 contains no waveforms, modified recordings, person rows or trained weights.
+
+## Restarting the training-refit sensitivity
+
+The separate training-and-test resampling check is more expensive than
+a fixed-model replay. An interrupted monolithic refit produces no new
+interval. To limit repeated work, create a private restart directory
+outside the repository. Use the same pinned environment on every run.
+
+```sh
+umask 077
+mkdir -p "$P/refit-check"
+OPENBLAS_NUM_THREADS=1 python scripts/transfer_refits.py \
+  "$P/phys" "$P/graz" "$P/refit-check" --blocks 10 --seconds 1200
+```
+
+The helper reopens and checks the original recordings and transfer margins
+on every run. Each block saves 100 new paired draws. It resamples the same
+training people and test people for both model families, preserving both
+days and the original order, with seed 743. A private numeric restart
+file retains two aggregate scores per draw. Its checksum binds the ordered
+inputs, helper source and score bytes. It detects accidental drift and
+cannot authenticate a replacement made with a new checksum. Use trusted
+private storage only. No model parameters are saved by this procedure.
+
+Omit the budgets to check progress without drawing. The time budget includes
+input processing and is checked between blocks. With fewer than 10,000
+draws the helper reports counts only and returns status 1. A full run must
+match every published refit endpoint before returning status 0. The helper
+checks that part of the existing report only. It cannot replace a complete
+transfer study report for encoder scoring.
+
+The recovery test uses small generated training and target groups. It
+interrupts after ten draws, resumes to forty, compares every draw with the
+continuous helper, and checks all endpoints against the original study
+calculation. It also rejects changed group order, damaged restart bytes
+and symbolic links. Run
+`python -m unittest discover -s tests -p 'test_transfer_refits.py'`.
