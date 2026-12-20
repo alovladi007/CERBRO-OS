@@ -40,3 +40,16 @@ All five input groups passed together. Three missing connectivity archives were 
 The stored mouse and imagery exports matched the reference results, including the mouse model digest. Across the three DANDI reports, 82,447,308 samples contributed to 15,844,243 overlapping windows from 2,327 sweeps. The DANDI recordings, PhysioNet baseline runs and EMN-2 raw records were outside this cache replay. The inventory marks them as report only.
 
 Use **Study inventory → Compare a local audit** to check the JSON output. The reference matches across original and compressed storage when the restored bytes agree. Missing studies are marked omitted even when the selected checks succeeded. File comparisons stay in the browser. A reference file compared with itself tests the interface only. Use a freshly computed report for evidence about local data.
+
+## Independent check of completed sleep predictions
+
+Use the same private operator cache and software versions as the [sleep study](SLEEP-CASSETTE-PROTOCOL.md). The streaming replay requires every completed fold and method. It cannot train a missing model or use a partially accumulated forest.
+
+```sh
+python scripts/sleep_replay.py "$P/sleep" > "$P/sleep-replay.json"
+python scripts/sleep_replay.py "$P/sleep" --compare "$P/sleep.json" > "$P/comparison.json"
+```
+
+The first form works without loading the full feature matrix into memory. The second additionally compares against the original evaluation JSON. Both commands check all 20 prediction digests, class ranges, lengths, whole-night assignments and the ordered feature commitment. The replay streams one night at a time and accumulates counts by person. It recomputes the four pooled metrics and three paired macro F1 contrasts with 10,000 participant resamples for both time windows. It uses a count of each participant's multiplicity in a draw in place of repeated matrix addition. Comparison requires identical confusion matrices, folds and epoch counts, and agreement within 1e-12 for the four scores, contrasts and interval endpoints.
+
+A match verifies aggregation of the same cached predictions. A cache checksum covers prediction bytes only. It cannot detect a deliberate replacement with a newly checksummed file or an exchange of equal-length predictions between methods. A clean refit from source remains necessary for independent model replication. The secondary sleep-context analysis depends on reference ratings.
