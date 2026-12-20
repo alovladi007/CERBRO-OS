@@ -76,6 +76,30 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.locator('#eeg-panel svg').wait_for()
             page.reload(wait_until='domcontentloaded')
             page.locator('#eeg-panel svg').wait_for()
+            # Each new study must survive a fresh navigation with no network.
+            for study, selector in (("eeg-transfer", "#transfer-arm"),
+                                    ("connectome", "#fc-atlas-map canvas"),
+                                    ("sleep-validation", "#sleep-method")):
+                page.goto(origin+prefix+"/app/#research-labs/"+study)
+                page.locator(selector).wait_for()
+                page.reload(wait_until="domcontentloaded")
+                page.locator(selector).wait_for()
+            page.locator("#sleep-method").select_option("combined")
+            assert "70.2%" in page.locator("#sleep-metrics").inner_text()
+            # Exercise the worker import chain, even when the app is offline.
+            page.locator("#night-file").set_input_files([
+                dict(name=f"sample{i}.edf", mimeType="application/octet-stream", buffer=bytes(n))
+                for i, n in enumerate((3000, 800))])
+            page.locator("#night-load").click()
+            page.get_by_text("Checksums do not match", exact=False).wait_for()
+            page.locator("#night-clear").click()
+            assert page.evaluate("""async () => {
+                const names = (await caches.keys()).filter(k => k.startsWith('cerebro-shell:'));
+                const urls = (await Promise.all(names.map(async k => (await caches.open(k)).keys())))
+                    .flat().map(r => new URL(r.url).pathname);
+                return urls.some(k => k.endsWith('/lib/sleep-worker.mjs')) &&
+                    !urls.some(k => k.includes('/api/') || k.endsWith('.edf'));
+            }""")
             assert not errors, errors
             context.close()
     finally:
