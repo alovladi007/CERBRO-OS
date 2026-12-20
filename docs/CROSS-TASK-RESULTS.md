@@ -149,3 +149,20 @@ a separate fresh cache for that purpose. Keep the cache outside the
 repository in a private local directory. The resume command uses POSIX
 directory locking. Run only one writer and do not mix it with the original
 staging command on the same cache.
+
+### Work in bounded batches
+
+Run `python scripts/motor_resume.py "$P/cache" --status` to verify installed
+reductions without starting downloads. A partial cache returns valid JSON
+with `complete: false`. Use `--limit 20 --workers 2` to process at most 20
+gaps, then repeat. The release index also installs atomically. Both the
+standard and packed unilateral imagery inputs are accepted from the same
+private folder. For a local imagery-only pass use the command below.
+
+```sh
+python scripts/motor_resume.py "$P/cache" --originals "$EDF" --offline --imagery-only --workers 1
+```
+
+The imagery gap count is separate from the full release count. A complete
+imagery subset does not establish full coverage. A damaged local file
+fails verification, even if a second copy or a network source is available.

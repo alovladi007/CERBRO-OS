@@ -53,9 +53,15 @@ class ResumeTest(unittest.TestCase):
             for name in names:
                 if name != names[3]:
                     (raw/name).write_bytes(name.encode())
+            self.assertEqual(r.resume(root, status=True)["remaining"], 11)
+            self.assertEqual(r.resume(root, raw, 2, True, limit=2),
+                             dict(verified=2, remaining=9, created=2, complete=False))
+            self.assertEqual(r.resume(root, status=True)["verified"], 2)
+            load.reset_mock()
             with self.assertRaisesRegex(ValueError,"1 missing"):
                 r.resume(root, raw, 3, True)
             self.assertEqual(store.call_count, 10)
+            load.reset_mock()
             (raw/names[3]).write_bytes(names[3].encode())
             r.resume(root, raw, 3, True)
             self.assertEqual(load.call_count, 10)
@@ -67,6 +73,9 @@ class ResumeTest(unittest.TestCase):
 
     def test_offline_empty_and_invalid_concurrency(self):
         with TemporaryDirectory() as d, patch.object(r, "retrieve") as fetch:
+            for limit in (0, False, -1):
+                with self.assertRaises(ValueError):
+                    r.resume(Path(d), limit=limit)
             for workers in (False, 0, 9):
                 with self.assertRaises(ValueError):
                     r.resume(Path(d), workers=workers)
