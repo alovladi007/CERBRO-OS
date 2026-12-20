@@ -103,3 +103,20 @@ continuous helper, and checks all endpoints against the original study
 calculation. It also rejects changed group order, damaged restart bytes
 and symbolic links. Run
 `python -m unittest discover -s tests -p 'test_transfer_refits.py'`.
+
+## Private compressed sources
+
+The paired comparison and training-refit runners also accept a private
+directory containing a mix of original imagery EDFs and losslessly
+delta-coded EDF caches supported by the imagery replay. They restore
+one recording at a time and verify the original SHA-256 before use.
+A damaged original never falls back to a packed alternative. The original
+EDF-only path remains available without conversion.
+
+The mixed reader reuses the imagery audit and identifies the cue by its
+original ordinal, including previously rejected cues. It then checks the
+ten-sensor montage, recovers both spatial windows, compares every local
+spectrum against the original reader and requires the frozen aggregate
+study to match. Standard output contains only aggregate results. Keep
+packed recordings and restart files under the same restrictions as the
+original data.

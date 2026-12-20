@@ -9,6 +9,7 @@ import sys
 import numpy as np
 
 import eeg_transfer as study
+import imagery_overlap as imagery
 from physionet_fetch import ensure, private
 import verify_transfer as independent
 
@@ -128,9 +129,31 @@ def cohort(training, held, ref):
     return dict(participants=n, trials=len(truth), comparisons=out)
 
 
+def spatial_features(raw, local, events, accepted):
+    """Enrich the original accepted rows without expanding the private release on disk."""
+    eeg = study.electrodes(raw)
+    ensure(np.array_equal(study.local(eeg), local), "Channel order mismatch")
+    onsets = [at for at, _, code in events if code != "T0"]
+    for row in accepted:
+        index = row["sequence"][1]-1
+        ensure(0 <= index < len(onsets), "Unknown cue position")
+        for scalar, name, offset in (("post","spatial",120), ("pre","earlySpatial",-360)):
+            first = onsets[index]+offset
+            value, covariance = study.features(eeg[:,first:first+320])
+            ensure(np.allclose(value,row[scalar],rtol=0,atol=1e-9), "Spectrum mismatch")
+            row[name] = covariance
+
+
+def source_groups(root):
+    root = private(root)
+    if any(root.glob("*.edf.z")):
+        return imagery.groups(root, imagery.reference(), enrich=spatial_features)
+    return study.physionet(root)
+
+
 def replay(phys, graz=None):
     ref = reference()
-    training, held = study.physionet(private(phys))
+    training, held = source_groups(phys)
     compare(dict(people=len(training), trials=sum(map(len, training))), ref["sourceTraining"])
     groups = dict(source=cohort(training, held, ref["sourceTest"]))
     anchor = read_module("imagery-pairs-evidence.mjs", "measured")

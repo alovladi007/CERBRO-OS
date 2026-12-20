@@ -106,7 +106,7 @@ def replay(phys, graz, output, blocks, seconds):
     deadline = None if seconds is None else monotonic()+seconds
     with lease(output):
         ref = paired.reference()
-        training, held = study.physionet(private(phys))
+        training, held = paired.source_groups(phys)
         paired.cohort(training, held, ref["sourceTest"])
         del held
         days, audit = study.graz(private(graz))
