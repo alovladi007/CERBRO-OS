@@ -1,3 +1,4 @@
+import { renderSensitivity } from './eeg-sensitivity.mjs';
 import { attachNight, localPanel } from './sleep-recording.mjs';
 import { renderSleep } from './sleep-validation.mjs';
 import { renderConnectome } from './connectome.mjs';
@@ -13,6 +14,8 @@ import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/researc
 import { lineChart } from '../charts.mjs';
 
 export function render(main,{params=[]}={}) {
+  if(params[0]==='cue-sensitivity') return renderSensitivity(main);
+  if(params[0]==='sleep-sensitivity') return renderSensitivity(main,true);
   if(params[0]==='sleep-validation') return renderSleep(main);
   if(params[0]==='connectome') return renderConnectome(main);
   if(params[0]==='eeg-transfer') return renderTransfer(main);
@@ -27,14 +30,14 @@ export function render(main,{params=[]}={}) {
     +(!selected || ['signal-reliability','bci','multimodal','foundation'].includes(selected.id) ? `<div class="grid2">
       <section class="card"><div class="eyebrow">Independent EEG study</div><h2>Transfer across laboratories</h2>
         <p>Compare frozen and personally calibrated models for hand imagery with timing and eye-channel controls.</p>
-        <a class="btn primary" href="#research-labs/eeg-transfer">Explore EEG transfer</a></section>
+        <a class="btn primary" href="#research-labs/eeg-transfer">Explore EEG transfer</a> <a class="btn" href="#research-labs/cue-sensitivity">Hand-cue sensitivity</a></section>
       <section class="card"><div class="eyebrow">Simultaneous EEG and fMRI</div><h2>Functional connectivity</h2>
         <p>Inspect two atlases, compare four imaging centers or analyze regional time series locally.</p>
         <a class="btn primary" href="#research-labs/connectome">Explore connectivity</a></section></div>` : '')
     +(!selected || ['sleep','signal-reliability','multimodal'].includes(selected.id) ? `<section class="card">
       <div class="eyebrow">Sleep physiology · 153 nights</div><h2>Sleep-stage agreement</h2>
       <p>Inspect stage errors in 78 held-out participants and explore original Sleep Cassette waveforms locally.</p>
-      <a class="btn primary" href="#research-labs/sleep-validation">Explore sleep validation</a></section>` : '')
+      <a class="btn primary" href="#research-labs/sleep-validation">Explore sleep validation</a> <a class="btn" href="#research-labs/sleep-sensitivity">Sleep-stage sensitivity</a></section>` : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor imagery</div><h2>Left or right fist?</h2><p>Compare sensorimotor EEG with cue history and personal calibration across 327 recordings.</p><a class="btn primary" href="#research-labs/motor-imagery">Open motor imagery study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')

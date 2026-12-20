@@ -55,7 +55,7 @@ export function renderSleep(main){
   const a=study.audit;
   main.innerHTML=pageHead('Research / Sleep physiology','Where do sleep-stage ratings disagree?',
     'Compare technician ratings with five-stage predictions across 153 nights from 78 people. Each person was held out of training for both nights when available.')
-    +'<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/eeg-transfer">EEG transfer</a></p>'
+    +'<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/sleep-sensitivity">Sleep-stage sensitivity</a> · <a href="#research-labs/eeg-transfer">EEG transfer</a></p>'
     +`<section class="card"><div class="eyebrow">Sleep Cassette · 30-second windows · five participant folds</div>
     <h2>Agreement on held-out people</h2>
     <p>Wake makes up ${pct(study.full.models.eeg.support[0]/study.full.epochs)} of the full sample. Stage 1 was the hardest stage for EEG alone, with an F1 of ${pct(study.full.models.eeg.f1[1])}. Adding the eye channel raised overall macro F1 by ${delta(study.full.differences['combined-eeg'].change)} percentage points.</p>

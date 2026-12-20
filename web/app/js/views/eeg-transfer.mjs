@@ -95,7 +95,7 @@ export function renderTransfer(main) {
   const r=graz.external.models;
   main.innerHTML=pageHead('Research / Motor imagery','Does EEG transfer between laboratories?',
     'A model trained on 60 people was tested without recalibration on nine people in Graz and 50 in the Cho study.')
-    +'<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/motor-imagery">Original benchmark</a> · <a href="#research-labs/connectome">Functional connectivity</a></p>'
+    +'<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/cue-sensitivity">Hand-cue sensitivity</a> · <a href="#research-labs/motor-imagery">Original benchmark</a> · <a href="#research-labs/connectome">Functional connectivity</a></p>'
     +`<section class="card"><div class="eyebrow">Graz · 2,346 trials across two days</div>
     <div class="metrics">${metric('Original decoder',pct(r.post.balancedAccuracy),'Primary transfer score')}
     ${metric('Spatial filter bank',pct(r.spatial.balancedAccuracy),'Ten EEG channels')}

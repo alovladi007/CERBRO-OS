@@ -395,3 +395,10 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
   #inventory-rows td:first-child { font-size: 16px; font-weight: 600; }
   #inventory-rows td:nth-child(3)::before { content: "Input check · "; color: var(--muted); }
 }
+
+#sens-slider { margin: 18px 0; }
+#sens-slider output { font-family: var(--font-mono); font-weight: 600; }
+#sens-share { margin: 8px 0; min-height: 32px; }
+#sens-scenario .transfer-plot { max-width: 830px; margin: auto; }
+#sens-scenario .transfer-plot svg { font-size: 14px; }
+:is(#sens-group,#sens-a,#sens-b,#sens-target) { min-width: 0; max-width: 100%; }
