@@ -41,12 +41,12 @@ def replay_one(net, meta, arrays):
     return error
 
 
-def replay(root, training_cache, *, require_complete=True):
+def replay(root, training_cache, *, require_complete=True, mapped=False):
     """Return only the exact models replayed. Never read an evaluation input here."""
     root = private(root)
     report = fits.audit(root)
     ensure(report["complete"] or not require_complete, "All 100 fits required before scoring")
-    arrays = cache.load(training_cache)
+    arrays = cache.load(training_cache, mapped=mapped)
     models = {k: [] for k in enc.WINDOWS}
     seen = set()
     worst = 0.
@@ -70,8 +70,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoints", type=Path)
     parser.add_argument("training_cache", type=Path)
+    parser.add_argument("--mapped", action="store_true",
+                        help="Use private memory maps for the uncompressed training cache")
     args = parser.parse_args()
     enc.setup()
-    _, result = replay(args.checkpoints, args.training_cache, require_complete=False)
+    _, result = replay(args.checkpoints, args.training_cache, require_complete=False, mapped=args.mapped)
     print(json.dumps(result, allow_nan=False, sort_keys=True, indent=2))
     raise SystemExit(0 if result["complete"] else 1)

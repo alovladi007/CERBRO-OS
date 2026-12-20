@@ -117,7 +117,7 @@ Uses information from Kemp B (2013), [Sleep-EDF Database Expanded v1.0.0](https:
 
 ### Replay selected epochs
 
-Run either command on a stable directory of completed fits. Both accept partial
+Run either command on a stable directory of completed fits. For uncompressed training caches the replay commands and scorer also accept `--mapped`. Both paths require the same pinned input digest. Both accept partial
 sets for progress checks and return status 1 until the full set passes. A failed
 check raises an error instead of producing a report. Epoch snapshots are ignored.
 
@@ -153,14 +153,14 @@ checks and do not estimate generalization.
 ### December 20 encoder snapshot
 
 The [offline Study Inventory](../web/lib/study-inventory.mjs) includes the
-aggregate replays of a fixed 81-fit snapshot. The first 80 fits were
-rechecked against the completed inventory and the additional fit was
+aggregate replays of a fixed 87-fit snapshot. The first 80 fits were
+rechecked against the completed inventory and the additional 7 fits were
 replayed separately with both implementations. The maximum absolute
 difference in mean per-person validation loss across the NumPy batches
 was 7.224e-09, below 1e-6. The PyTorch maximum was
 2.22e-16, below 1e-12. Both reports describe the same models.
-There were 41 pre-cue and 40 post-cue models, with 10, 10, 7, 3, 10
-complete pairs in fold order. The 19 missing fits prevented scoring.
+There were 44 pre-cue and 43 post-cue models, with 10, 10, 7, 6, 10
+complete pairs in fold order. The 13 missing fits prevented scoring.
 The snapshot counts completed fits only. Later local reports can be
 inspected alongside it without uploading data or replacing the reference.
 

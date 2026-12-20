@@ -111,8 +111,8 @@ def summarize(people, predictions, spatial):
     return result
 
 
-def analyze(phys, bnci, gigadb, checkpoints, training_cache, graz_json, cho_json):
-    models, replay = validation_replay.replay(checkpoints, training_cache)
+def analyze(phys, bnci, gigadb, checkpoints, training_cache, graz_json, cho_json, *, mapped=False):
+    models, replay = validation_replay.replay(checkpoints, training_cache, mapped=mapped)
     raw_graz, raw_cho = graz_json.read_bytes(), cho_json.read_bytes()
     original_report, cho_report = json.loads(raw_graz), json.loads(raw_cho)
     ensure(original_report["schema"] == "cerbro-eeg-transfer-v1" and
@@ -179,8 +179,10 @@ if __name__ == "__main__":
     for key in ("phys", "graz", "cho", "checkpoints", "graz_json", "cho_json"):
         parser.add_argument(key, type=Path)
     parser.add_argument("--training-cache", required=True, type=Path)
+    parser.add_argument("--mapped", action="store_true",
+                        help="Use private memory maps for the uncompressed training cache")
     args = parser.parse_args()
     enc.setup()
     print(json.dumps(analyze(args.phys, args.graz, args.cho, args.checkpoints,
-                             args.training_cache, args.graz_json, args.cho_json),
+                             args.training_cache, args.graz_json, args.cho_json, mapped=args.mapped),
                      allow_nan=False, sort_keys=True, indent=2))

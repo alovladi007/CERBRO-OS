@@ -42,10 +42,10 @@ def logits(x, state):
     return z.reshape(len(x), 224) @ state["14.weight"][0] + state["14.bias"][0]
 
 
-def evaluate(root, training_cache):
+def evaluate(root, training_cache, *, mapped=False):
     root = private(root)
     report = fits.audit(root)
-    arrays = cache.load(training_cache)
+    arrays = cache.load(training_cache, mapped=mapped)
     worst = None
     for window in fits.WINDOWS:
         count = 0
@@ -79,7 +79,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("checkpoints", type=Path)
     parser.add_argument("training_cache", type=Path)
+    parser.add_argument("--mapped", action="store_true",
+                        help="Use private memory maps for the uncompressed training cache")
     args = parser.parse_args()
-    result = evaluate(args.checkpoints, args.training_cache)
+    result = evaluate(args.checkpoints, args.training_cache, mapped=args.mapped)
     print(json.dumps(result, allow_nan=False, sort_keys=True, indent=2))
     raise SystemExit(0 if result["complete"] else 1)
