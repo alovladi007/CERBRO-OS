@@ -33,6 +33,11 @@ def check(browser, origin, width):
             page.select_option("#ct-mode", mode)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
             assert page.locator("#ct-route").is_disabled()
+            assert page.locator("#ct-run option").count() == 4
+            for index in ("1", "2", "3", "0"):
+                page.select_option("#ct-run", index)
+                assert page.locator("#ct-strata tbody tr").count() == 2
+                assert "test trials" in page.locator("#ct-fit").inner_text()
             for key in ("order", "timing", "increment"):
                 page.select_option("#ct-pair", key)
                 for route in ("cross", "within"):

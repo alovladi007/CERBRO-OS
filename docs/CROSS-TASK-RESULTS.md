@@ -203,6 +203,32 @@ decoding. Intervals resample the same held-out people in pairs, conditional
 on fixed training. Run estimates reuse participants and the smaller fits
 also use fewer trials. The holdout had been examined in earlier work.
 
+
+### Four-task replay
+
+After all 1,526 reductions passed the pinned checks, the main report
+matched the reviewed aggregate at 10⁻¹² absolute tolerance. The extended
+training comparison then ran the same analysis for both task pairs and
+both modes. It includes 16 comparisons, four with all runs and twelve
+with a run omitted from training and used alone for testing.
+
+| Test task | Held-out trials | Ordinary | Balanced | Paired 95% interval for change, points |
+| --- | ---: | ---: | ---: | ---: |
+| Left or right movement | 1,920 | 61.22% | 61.11% | −1.36 to +1.10 |
+| Left or right imagery | 1,918 | 59.00% | 58.47% | −1.96 to +0.99 |
+| Fists or feet movement | 1,823 | 64.13% | 64.24% | −1.44 to +1.64 |
+| Fists or feet imagery | 1,833 | 62.88% | 62.21% | −1.89 to +0.52 |
+
+All 16 intervals included zero. Rebalancing the history of training cues
+gave no consistent improvement on these 7,494 held-out trials. The single-run
+checks reuse those trials. The balanced model uses EEG only at prediction
+time. This is distinct from reweighting observed test recalls in the slider.
+
+Use `python scripts/history_balance.py "$P/cache" --full` to reproduce
+the complete published training comparison. The imagery-only version
+returns just one arm. Use the [restart command](EEG-RESTART.md) to verify
+the entire aggregate and continue from saved work.
+
 ### Offline reproduction
 
 Use the same environment and private storage as above. The imagery-only
@@ -221,7 +247,7 @@ and checks each weighted decision by Cholesky whitening and augmented
 least squares. Use **Methods and reproducibility** to compare aggregate
 JSON locally. Only the public EEGMMIDB release credited above was used.
 
-### Combine work from interrupted sessions
+## Combine work from interrupted sessions
 
 When several **trusted** private folders each contain a subset of the same
 release, collect them into a separate private destination. Each source

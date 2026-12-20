@@ -46,7 +46,8 @@ export function checkBalance(data,study,stability) {
   check(data.schema==='cerbro-history-balance-v1' && data.draws===10000
     && data.protocol==='abe88ea56f172e14a102382ac6f24f2422d5a658'
     && data.indexSha256===study.indexSha256 && data.reductionSha256===study.reductionSha256
-    && data.tasks.unilateral.imagery);
+    && Object.keys(data.tasks).length===2 && ['unilateral','bilateral'].every(task=>
+      Object.keys(data.tasks[task]).length===2 && data.tasks[task].imagery && data.tasks[task].execution));
   for(const [task,modes] of Object.entries(data.tasks)) for(const [mode,arm] of Object.entries(modes)) {
     const original=study.tasks[task], target=original.targets[mode], base=target.routes.within.models.post;
     const [all,...parts]=arm.rows, order=[null,...runs[task][mode]];

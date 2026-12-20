@@ -208,16 +208,9 @@ export function renderCrossTask(main) {
     const task=el('task').value, mode=el('mode').value, arm=study.tasks[task], target=arm.targets[mode];
     const ref=stability[task].targets[mode], rows=Object.entries(ref.transitions);
     el('score').innerHTML=scorePanel(arm,target,mode,ref);
-    const fit=balance.tasks[task]?.[mode];
-    el('balance').innerHTML=!verified?notice('The training comparison could not be verified.','warn'):
-      fit?balancePanel(fit):'<h2>History-balanced training</h2><p>The training comparison is available for left versus right fist imagery.</p><button class="btn small" id="ct-open-fit">Show imagery comparison</button>';
-    if(verified && fit) wireBalance(el,fit,tasks[task]);
-    if(verified && !fit) el('open-fit').onclick=()=>{
-      el('task').value='unilateral';
-      el('mode').value='imagery';
-      update();
-      el('run').focus();
-    };
+    const fit=verified && balance.tasks[task][mode];
+    el('balance').innerHTML=fit?balancePanel(fit):notice('The training comparison could not be verified.','warn');
+    if(fit) wireBalance(el,fit,tasks[task]);
     el('screen').innerHTML=screening(arm);
     const totals=kind=>ref.transitions.history.cells[kind].reduce((s,c)=>s+c[1],0);
     const share=totals('switch')/(totals('switch')+totals('repeat'));

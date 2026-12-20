@@ -44,3 +44,15 @@ test('invalid aggregates cannot be exported as verified',()=>{
     assert.throws(()=>checkBalance(altered,study,stability));
   }
 });
+
+test('the full replay covers all four paired cohorts and each disjoint run',()=>{
+  for(const task of ['unilateral','bilateral']) for(const mode of ['execution','imagery']) {
+    const rows=balance.tasks[task][mode].rows;
+    assert.equal(rows.length,4);
+    assert.equal(rows[0].trials,study.tasks[task].targets[mode].trials);
+    assert.equal(rows[0].trials,rows.slice(1).reduce((n,row)=>n+row.trials,0));
+    const broken=structuredClone(balance);
+    delete broken.tasks[task][mode];
+    assert.throws(()=>checkBalance(broken,study,stability));
+  }
+});

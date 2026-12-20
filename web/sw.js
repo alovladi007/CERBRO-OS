@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.43.0-covariance-pca';
+const VERSION = CACHE_PREFIX + '1.43.1-motor-replay';
 const SHELL = [
   '/lib/covariance-pca-evidence.mjs',
   '/lib/graz-b.mjs', '/lib/graz-b-evidence.mjs', '/app/js/views/graz-b.mjs',

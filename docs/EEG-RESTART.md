@@ -1,0 +1,83 @@
+# Resume EEG work after an interruption
+
+The reviewed results and source live on the
+[EEG research branch](https://github.com/alovladi007/CERBRO-OS/tree/research/eeg-cross-task-validation).
+Use that branch when restoring this work. The repository's default
+branch can point elsewhere. Check for newer commits before starting
+a new analysis or pushing from a second checkout.
+
+## What survives
+
+* A fresh checkout contains the app, tests, aggregate study results,
+  acquisition code, input checksums and analysis plans. It can display
+  results even when the original data are unavailable.
+* Keep public recordings, per-trial features and the private replay
+  directory outside Git. Use a persistent, trusted filesystem that
+  supports POSIX directory locks and hard links. Temporary workspaces
+  can disappear when a session disconnects.
+* Each verified report is installed separately. A stopped fit repeats
+  only that report. The runner rechecks earlier results and never
+  replaces a conflicting report. This cannot restart the chat or
+  restore a deleted private directory.
+
+## Run an analysis
+
+Use Node 20 or later, Python 3.12 and the [scientific environment](../scripts/requirements-transfer.txt).
+Start in the repository root. Existing cache locations may be substituted
+for the example paths. The source and reports folders must be distinct.
+
+```sh
+umask 077
+P="$HOME/cerebro-replay"
+mkdir -p "$P"
+python scripts/replay_eeg.py graz "$P/graz" "$P/results" --fetch --limit 2
+python scripts/replay_eeg.py graz "$P/graz" "$P/results" --status
+```
+
+Repeat the first command until the top-level `complete` flag is true.
+Each invocation with `--fetch` processes at most the requested number
+of missing source files. The final batch starts the remaining reports.
+To start from existing reductions offline, omit `--fetch`. The status
+command checks checkpoints and report contents without downloading or
+fitting. An empty motor cache requires a pinned release index before
+offline verification. First use `--fetch` to acquire it, or collect
+existing caches using the [collector](CROSS-TASK-RESULTS.md#combine-work-from-interrupted-sessions).
+
+| Group | Required inputs | Verified outputs |
+| --- | --- | --- |
+| graz | 18 Graz 2b feature checkpoints | Five-session calibration and matched training |
+| imagery | 327 unilateral imagery reductions | Log-covariance PCA |
+| motor | 1,526 PhysioNet reductions, including the imagery subset | PCA, main movement study and all four history-balanced comparisons |
+
+```sh
+python scripts/replay_eeg.py imagery "$P/motor" "$P/results" --fetch --workers 2 --limit 25
+python scripts/replay_eeg.py motor "$P/motor" "$P/results" --fetch --workers 4 --limit 100
+python scripts/replay_eeg.py motor "$P/motor" "$P/results" --status
+```
+
+Use the same motor cache for both commands to reuse the imagery subset.
+The imagery group's top-level completion concerns that subset only. Its
+nested cache count describes the whole PhysioNet release. Parallel
+writers to the same output directory or reduction cache are rejected.
+Do not mix acquisition tools on the same directory while a run is active.
+
+The verifier compares the full aggregate structure using absolute numeric
+tolerance 10⁻¹². It does not reproduce the separate training bootstrap
+refits or authenticate an untrusted cache. For a fresh independent run,
+use **new** source and report directories. A preserved report is evidence of
+a previous run, not a fresh fit. To compare a single aggregate externally,
+use `node scripts/check-eeg-replay.mjs pca "$P/results/pca.json"` with
+one of the keys `pca`, `movement`, `history`, `calibration` or `matched`.
+
+## Offline previews
+
+```sh
+python scripts/eeg_preview.py graz-b "$P/calibration.html"
+python scripts/eeg_preview.py cross-task "$P/movement.html"
+```
+
+Each command creates a new standalone HTML file from checked-in sources.
+The browser can compare and export study results locally. See the
+[calibration](GRAZ-B-RESULTS.md), [matched training](GRAZ-B-MATCHED.md),
+[PCA](COVARIANCE-PCA-RESULTS.md) and [movement](CROSS-TASK-RESULTS.md)
+notes for methods, limitations, source attribution and other checks.

@@ -8,6 +8,8 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 ## Study inventory
 
+[Resume a stopped EEG study](docs/EEG-RESTART.md) from verified recording and analysis checkpoints, or regenerate both offline previews from the repository.
+
 Open **Research laboratories → Explore calibration** at `/app/#research-labs/graz-b`
 to compare six personal EEG training plans across five recording sessions.
 Read the [results and reproduction steps](docs/GRAZ-B-RESULTS.md) or request
