@@ -1,0 +1,91 @@
+"""Generated features and predictions only. Offline, no live source calls."""
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
+import sleep_continue as runner
+
+
+class SleepBlocks(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        (self.root/"index").write_bytes(b"generated")
+        self.pairs = {i: {"PSG": ("", str(i))} for i in range(153)}
+        self.enterContext(patch.object(runner.release, "inventory", return_value=self.pairs))
+        self.download = self.enterContext(patch.object(runner.release, "fetch",
+                                          side_effect=AssertionError("network")))
+
+    def test_default_offline_bounded_acquisition_and_incomplete_gate(self):
+        def store(root, spec):
+            runner.release.cache_path(root, spec).write_bytes(b"synthetic")
+        with patch.object(runner.release, "process", side_effect=store) as process, \
+                patch.object(runner.batches, "files_and_lengths", side_effect=ValueError("digest")) as digest:
+            self.assertEqual(runner.run(self.root, budget=600)["cachedNights"], 0)
+            process.assert_not_called()
+            first = runner.run(self.root, nights=4, workers=2, budget=10)
+            self.assertEqual(first["cachedNights"], 4)
+            self.assertFalse(first["featureDigestVerified"])
+            self.assertIsNone(first["completePredictions"])
+            self.assertEqual(first["newBatches"], 0)
+            digest.assert_not_called()
+            self.assertEqual(runner.run(self.root, nights=1)["cachedNights"], 5)
+            with self.assertRaisesRegex(ValueError, "digest"):
+                runner.run(self.root, nights=153)
+            self.assertEqual(process.call_count, 153)
+            self.download.assert_not_called()
+
+    def test_resume_after_five_trees_matches_all_150_and_checks_completed_cache(self):
+        rng = np.random.default_rng(851)
+        train, labels, held = rng.normal(size=(200, 3)), np.tile(np.arange(5), 40), rng.normal(size=(15, 3))
+        expected = runner.study.predict(train, labels, held, None)
+        files = [(None, f, len(held)) for f in range(5)]
+        path = self.root/"example-0-eeg.pred"
+        with patch.object(runner.batches, "version", return_value="example"), \
+             patch.object(runner.batches, "design", return_value=(train, labels, held)):
+            self.assertEqual(runner.train(self.root, files, 1, lambda: False), (0, 1))
+            self.assertFalse(path.exists())
+            self.assertTrue(path.with_suffix(".partial.npz").exists())
+            self.assertEqual(runner.train(self.root, files, 50, lambda: True), (0, 0))
+            self.assertEqual(runner.train(self.root, files, 29, lambda: False), (1, 29))
+            self.assertFalse(path.with_suffix(".partial.npz").exists())
+            np.testing.assert_array_equal(expected, runner.study.predict(None, None, held, path))
+            self.assertEqual(runner.train(self.root, files, 0, lambda: False), (1, 0))
+            path.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                runner.train(self.root, files, 0, lambda: False)
+
+    def test_stop_at_boundary_and_check_accumulator_before_resume(self):
+        files = [(None, f, 15) for f in range(5)]
+        train = np.random.default_rng(376).normal(size=(100, 2))
+        with patch.object(runner.batches, "version", return_value="example"), \
+             patch.object(runner.batches, "design", return_value=(train, np.tile(np.arange(5), 20), train[:15])):
+            first = iter([False])
+            self.assertEqual(runner.train(self.root, files, 30, lambda: next(first, True)), (0, 1))
+            path = self.root/"example-0-eeg.partial.npz"
+            with np.load(path, allow_pickle=False) as f:
+                data = dict(f)
+            data["total"][0, 1] += 1
+            np.savez(path, **data)
+            with self.assertRaisesRegex(ValueError, "drift"):
+                runner.train(self.root, files, 1, lambda: False)
+
+    def test_lock_invalid_arguments_missing_index_and_link(self):
+        for kwargs in ({"nights": -1}, {"workers": 3}, {"seconds": 0}, {"budget": True}, {"budget": 601}):
+            with self.assertRaises(ValueError):
+                runner.run(self.root, **kwargs)
+        with runner.lease(self.root), self.assertRaises(RuntimeError):
+            runner.run(self.root)
+        (self.root/"0.npz").symlink_to(self.root/"missing")
+        with self.assertRaises(ValueError):
+            runner.run(self.root)
+        (self.root/"index").unlink()
+        with self.assertRaises(ValueError):
+            runner.run(self.root)
+        self.download.assert_not_called()

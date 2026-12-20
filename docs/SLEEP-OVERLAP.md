@@ -131,3 +131,39 @@ recordings and annotations from the release, the MNE reader agreed on signals
 and labels for 5,454 epochs. JavaScript and SciPy agreed on 720 spectral
 features from 20 windows. Those reader checks do not measure paired model
 accuracy. No recordings, annotations or per-person statistics are bundled.
+
+## Bounded recovery
+
+Use an existing operator-only directory outside the source tree. Use only
+one writer. The helper takes a local directory lock. Earlier commands do
+not take that lock, so stop them first. With an index present the default
+command inventories local files and does no downloading or training.
+
+```sh
+umask 077
+mkdir -p "$P/sleep"
+export OPENBLAS_NUM_THREADS=1
+python scripts/sleep_continue.py "$P/sleep" --nights 153 --workers 2 --seconds 900
+python scripts/sleep_continue.py "$P/sleep" --batches 60 --seconds 900
+python scripts/sleep_continue.py "$P/sleep"
+```
+
+A positive night budget permits indexed public downloads. It limits new
+night pairs. The pinned processor discards the original recordings after
+feature extraction. One or two workers may acquire separate nights.
+A partial count reports cache files present. Only the complete ordered
+digest can verify the 408,916 retained feature rows. Training requires
+that digest, the pinned source files and the original numerical versions.
+
+Each batch adds five trees to one of the 20 original classifiers. Both
+the training and acquisition budgets default to zero. The full study
+requires 600 batches. A deadline prevents starting another night or
+another training batch after a saved boundary. Allow time for in-flight
+downloads, a final batch and verification. Partial numeric accumulators
+remain private and are checked by the original recovery code on resume.
+
+A JSON inventory with status 1 means the prediction set is incomplete.
+Status 0 means all 20 prediction files passed cache checks. Neither is
+a performance result. Run the independent paired verifier above to check
+the historical summaries and joint outcomes. A failure without JSON
+requires investigation of the release, cache or environment.
