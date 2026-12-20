@@ -76,6 +76,28 @@ assert not {"sleep_batches", "sleep_study", "sklearn", "torch"} & sys.modules.ke
             with self.assertRaises(ValueError):
                 runner.train(self.root, files, 0, lambda: False)
 
+    def test_parallel_reverse_matches_original_from_serial_partial(self):
+        rng = np.random.default_rng(138)
+        x = rng.normal(size=(1000, 12)).astype(np.float32)
+        y = rng.permutation(np.tile(np.arange(5), 200))
+        test = rng.normal(size=(210, 12)).astype(np.float32)
+        files = [(None, f, len(test)) for f in range(5)]
+        expected = study.probabilities(x, y, test)
+        with patch.object(batches, "version", return_value="test"), \
+             patch.object(batches, "design", return_value=(x, y, test)):
+            self.assertEqual(runner.train(self.root, files, 1, lambda: False, reverse=True), (0, 1))
+            path = self.root/"test-4-progress.partial.npz"
+            self.assertTrue(path.exists())
+            actual = batches.forest(x, y, test, path, "test-4-progress.pred", tree_workers=5)
+            np.testing.assert_array_equal(expected, actual)
+            self.assertEqual(runner.train(self.root, files, 1, lambda: False,
+                                          reverse=True, tree_workers=5), (1, 1))
+            cache = self.root/"test-4-progress.pred"
+            np.testing.assert_array_equal(expected.argmax(axis=1), study.predict(None, None, test, cache))
+        for options in (dict(tree_workers=6), dict(tree_workers=0), dict(reverse=1)):
+            with self.assertRaises(ValueError):
+                runner.run(self.root, **options)
+
     def test_stop_at_boundary_and_check_accumulator_before_resume(self):
         files = [(None, f, 15) for f in range(5)]
         train = np.random.default_rng(376).normal(size=(100, 2))

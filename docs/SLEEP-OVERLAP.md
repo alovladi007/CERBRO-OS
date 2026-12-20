@@ -167,3 +167,21 @@ Status 0 means all 20 prediction files passed cache checks. Neither is
 a performance result. Run the independent paired verifier above to check
 the historical summaries and joint outcomes. A failure without JSON
 requires investigation of the release, cache or environment.
+
+### Local recovery on a limited host
+
+The default runner fits one tree at a time. With adequate memory, use
+`python scripts/sleep_continue.py "$P/sleep" --tree-workers 5 --batches 600`.
+The optional thread count ranges from one to five. Only trees within a
+batch fit concurrently. The random seed stream, 150 trees per fit,
+summation order and final argmax stay fixed. The separate `--workers`
+option controls acquisition only. The optional `--reverse` visits the
+same 20 fits from the other end, useful when recovering later folds.
+Use one writer per private directory. Feature verification always comes
+before fitting, including after an interruption.
+
+A generated-array regression checks all five probabilities for each
+held example against the original serial forest after a serial first
+batch and a parallel restart. Completing any subset of these fits is
+insufficient for an overlap report. Run the full independent check before
+using aggregate results.
