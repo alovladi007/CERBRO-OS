@@ -42,6 +42,21 @@ def check(browser, origin, width):
                 assert "1,000" in page.locator("#ct-transfer-result").inner_text()
                 assert page.locator("#ct-transfer-result tbody tr").count() == (2 if effect == "interaction" else 4)
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            assert page.locator("#ct-position-test").input_value() == task+"-"+mode
+            grid = page.locator("#ct-position-grid")
+            assert grid.locator("button").count() == 9
+            for strategy in ("balanced", "change", "ordinary"):
+                page.select_option("#ct-position-metric", strategy)
+                grid.locator("button").first.press("End")
+                assert grid.locator('[aria-pressed="true"]').get_attribute("data-index") == "8"
+                grid.locator("button").last.press("ArrowUp")
+                assert grid.locator('[aria-pressed="true"]').get_attribute("data-index") == "5"
+                assert grid.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            if task == "bilateral" and mode == "imagery":
+                assert "58.11%" in page.locator("#ct-position-summary").inner_text()
+                grid.locator("button").last.click()
+                assert "Omit run 13" in page.locator("#ct-position-detail").inner_text()
+                assert "test run 14" in page.locator("#ct-position-detail").inner_text()
             assert page.locator("#ct-run option").count() == 4
             for index in ("1", "2", "3", "0"):
                 page.select_option("#ct-run", index)
@@ -83,6 +98,8 @@ def check(browser, origin, width):
         page.select_option("#ct-pca-pair", key)
         assert page.locator("#ct-pca-result tbody tr").count() == 2
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    with page.expect_download() as position:
+        page.click("#ct-position-export")
     with page.expect_download() as transfer:
         page.click("#ct-transfer-export")
     with page.expect_download() as pca:
@@ -95,6 +112,8 @@ def check(browser, origin, width):
     data = json.loads(path.read_text())
     assert data["study"]["totals"]["files"] == 1526
     page.get_by_text("Methods and reproducibility", exact=True).click()
+    page.set_input_files("#ct-file", position.value.path())
+    page.get_by_text("Run study matches", exact=False).wait_for()
     page.set_input_files("#ct-file", transfer.value.path())
     page.get_by_text("Paired refit report matches", exact=False).wait_for()
     page.set_input_files("#ct-file", pca.value.path())
@@ -129,6 +148,11 @@ def offline(browser, origin):
     assert page.locator("#ct-task").input_value() == "bilateral"
     page.select_option("#ct-effect", "interaction")
     assert "+0.98 pp" in page.locator("#ct-transfer-result").inner_text()
+    page.select_option("#ct-position-test", "unilateral-execution")
+    assert page.locator("#ct-transfer-test").input_value() == "unilateral-execution"
+    page.select_option("#ct-position-metric", "change")
+    page.locator("#ct-position-grid button").last.click()
+    assert "Omit run 12" in page.locator("#ct-position-detail").inner_text()
     context.close()
     print("Passed offline reload")
 

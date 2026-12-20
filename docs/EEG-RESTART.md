@@ -48,6 +48,7 @@ existing caches using the [collector](CROSS-TASK-RESULTS.md#combine-work-from-in
 | graz | 18 Graz 2b feature checkpoints | Five-session calibration and matched training |
 | imagery | 327 unilateral imagery reductions | Log-covariance PCA |
 | motor | 1,526 PhysioNet reductions, including the imagery subset | PCA, main movement study and all four history-balanced comparisons |
+| position | Same full motor cache | Cross-mode run-position grid |
 | refits | Same full motor cache | Original transfer refits and history-balanced transfer refits, separated by instruction pair |
 
 ```sh
@@ -71,7 +72,7 @@ not authenticate an untrusted cache. For a fresh independent run,
 use **new** source and report directories. A preserved report is evidence of
 a previous run, not a fresh fit. To compare a single aggregate externally,
 use `node scripts/check-eeg-replay.mjs pca "$P/results/pca.json"` with
-one of the keys `pca`, `movement`, `history`, `calibration`, `matched`,
+one of the keys `position`, `pca`, `movement`, `history`, `calibration`, `matched`,
 `unilateral`, `bilateral`, `balance-unilateral` or `balance-bilateral`.
 
 ## Offline previews
@@ -90,7 +91,7 @@ notes for methods, limitations, source attribution and other checks.
 ## Collect completed reports from different runs
 
 If a private workspace stops between fits, reuse any complete reports you
-already have. The collector accepts the same four group names as the
+already have. The collector accepts the same group names as the
 replay command. The first folder is the destination and all remaining
 folders are trusted, private inputs. Stop any writers first.
 

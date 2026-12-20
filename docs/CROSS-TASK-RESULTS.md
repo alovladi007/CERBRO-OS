@@ -281,3 +281,7 @@ The [matched PCA comparison](COVARIANCE-PCA-RESULTS.md) uses the same unilateral
 The [paired history transfer analysis](HISTORY-TRANSFER-RESULTS.md) compares
 both training strategies across movement and imagery. It also estimates how
 the conclusions change when the models are refitted on resampled people.
+
+The [run-position grid](RUN-TRANSFER-RESULTS.md) tests all nine combinations
+of omitted training run and opposite-mode test run for each direction.
+Both strategies use two training runs per person throughout.

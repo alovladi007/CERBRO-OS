@@ -436,3 +436,27 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
   #ct-transfer :is(td,th):last-child { padding-right: 0; }
   #ct-transfer .actions { gap: 10px; }
 }
+
+/* Compare run positions without relying on color to identify the diagonal. */
+#ct-position .field { min-width: 0; max-width: 100%; }
+.ct-run-layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 14px 0; }
+#ct-position-detail h3 { margin-top: 0; }
+#ct-position-grid table { border-spacing: 4px; border-collapse: separate; table-layout: fixed; }
+#ct-position-grid :is(th,td) { padding: 0; border: 0; text-align: center; }
+#ct-position-grid th:first-child { width: 48px; text-align: left; }
+#ct-position-grid button {
+  border: 1px solid var(--line-strong); background: var(--bg-sunken); color: var(--ink);
+  font: 12px var(--font-mono); width: 100%; padding: 0; min-height: 56px; border-radius: var(--radius); cursor: pointer;
+}
+#ct-position-grid button:is([data-index="0"],[data-index="4"],[data-index="8"]) {
+  border: 2px solid var(--accent); font-weight: 600;
+}
+#ct-position-grid button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+#ct-position-grid button:is(:hover,:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 1000px) {
+  .ct-run-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+}
+@media (max-width: 420px) {
+  #ct-position-grid button { font-size: 11px; }
+  #ct-position-detail :is(th,td) { padding-right: 5px; }
+}

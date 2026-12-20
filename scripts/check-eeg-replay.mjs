@@ -1,6 +1,7 @@
 // Compare an offline rerun to its reviewed aggregate before checkpointing it.
 import {readFileSync} from 'node:fs';
 import {sameReport} from '../web/lib/cross-task.mjs';
+import {runTransfer} from '../web/lib/run-transfer-evidence.mjs';
 import {historyTransfer} from '../web/lib/history-transfer-evidence.mjs';
 import {study,stability} from '../web/lib/cross-task-evidence.mjs';
 import {balance} from '../web/lib/history-balance-evidence.mjs';
@@ -8,6 +9,7 @@ import {pca} from '../web/lib/covariance-pca-evidence.mjs';
 import {calibration, matched} from '../web/lib/graz-b-evidence.mjs';
 
 const studies = new Map([
+  ['position',runTransfer],
   ['unilateral',stability.unilateral],['bilateral',stability.bilateral],
   ['balance-unilateral',historyTransfer.unilateral],['balance-bilateral',historyTransfer.bilateral],
   ['movement',study],['history',balance],['pca',pca],

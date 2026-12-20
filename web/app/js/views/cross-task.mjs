@@ -1,3 +1,5 @@
+import { runTransfer } from '../../../lib/run-transfer-evidence.mjs';
+import { checkRunTransfer } from '../../../lib/run-transfer.mjs';
 import { historyTransfer } from '../../../lib/history-transfer-evidence.mjs';
 import { transferReport } from '../../../lib/history-transfer.mjs';
 import { pca } from '../../../lib/covariance-pca-evidence.mjs';
@@ -159,6 +161,59 @@ function drawTransfer(el,report,task,mode) {
     ${counts}`;
 }
 
+function wirePosition(el,task,mode) {
+  const data=runTransfer.tasks[task].targets[mode], {rows,summary}=data;
+  const metricNames={ordinary:'Ordinary accuracy',balanced:'Balanced training accuracy',change:'Effect of balancing'};
+  const context=modeNames[data.source]+' training → '+modeNames[mode].toLowerCase()+' test';
+  el('position-test').value=task+'-'+mode;
+  el('position-title').textContent=context+' · '+tasks[task].join(' / ');
+  let current=0;
+  function detail(index) {
+    current=index;
+    const i=Math.floor(index/3), j=index%3, row=rows[i], cell=row.tests[j];
+    for(const b of el('position-grid').querySelectorAll('button'))
+      b.setAttribute('aria-pressed',String(Number(b.dataset.index)===current));
+    el('position-detail').innerHTML=`
+      <h3>Omit run ${row.omitted} · test run ${cell.run}</h3>
+      <p>Train on runs ${rows.filter(r=>r!==row).map(r=>r.omitted).join(' and ')} with ${num(row.trainingTrials)} trials. Test on ${num(cell.trials)} trials in ${runTransfer.tasks[task].held} different people.</p>
+      ${metrics(metric('Ordinary fit',pct(cell.ordinary)),metric('Balanced fit',pct(cell.balanced)),
+        metric('Change',diff(cell.change.mean),'95% interval · '+bounds(cell.change.interval)))}
+      ${table(['Cue','Gained','Lost','Net correct'],cell.cells.map((v,k)=>
+        [tasks[task][k],v[1],v[2],(v[1]>v[2]?'+':'')+(v[1]-v[2])]),numbers)}
+      <p class="small muted">Gains and losses count trials that changed after balancing. Scores give both instructions and each person equal weight.</p>`;
+  }
+  function renderGrid() {
+    const key=el('position-metric').value;
+    const value=c=>key==='change'?diff(c.change.mean):pct(c[key]);
+    const display=x=>key==='change'?diff(x.change.mean):pct(x[key]);
+    const effect=summary[key==='change'?'interaction':key];
+    el('position-summary').innerHTML=metrics(
+      metric('Same position',display(summary.same),'3 combinations'),
+      metric('Other position',display(summary.other),'6 combinations'),
+      metric('Same minus other',diff(effect.mean),'95% interval · '+bounds(effect.interval)))+
+      '<p>'+(key==='change'?'The difference compares the effect of balancing between the two groups of cells. ':'')+
+      'The interval resamples test participants 10,000 times with training fixed. '+
+      (effect.interval[0]<=0&&effect.interval[1]>=0?'It includes zero.':'It excludes zero in this exploratory comparison.')+'</p>';
+    el('position-grid').innerHTML=`<table aria-label="${metricNames[key]} by omitted and tested run">
+      <thead><tr><th scope="col">Omit</th>${rows[0].tests.map(c=>'<th scope="col">Test '+c.run+'</th>').join('')}</tr></thead>
+      <tbody>${rows.map((row,i)=>`<tr><th scope="row">Run ${row.omitted}</th>${row.tests.map((cell,j)=>
+        `<td><button type="button" data-index="${3*i+j}" aria-label="Omit run ${row.omitted}, test run ${cell.run}, ${metricNames[key]} ${value(cell)}${i===j?', same position':''}">${value(cell)}</button></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    const buttons=Array.from(el('position-grid').querySelectorAll('button'));
+    buttons.forEach((btn,index)=>{
+      btn.onclick=()=>detail(index);
+      btn.onkeydown=event=>{
+        const next={ArrowUp:index-3,ArrowDown:index+3,ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:8}[event.key];
+        if(next===undefined) return;
+        event.preventDefault();
+        if(buttons[next]) { buttons[next].focus(); detail(next); }
+      };
+    });
+    detail(current);
+  }
+  el('position-metric').onchange=renderGrid;
+  renderGrid();
+}
+
 function wirePca(main) {
   const root=$('#ct-pca',main);
   try { checkPca(pca,study); }
@@ -204,6 +259,9 @@ export function renderCrossTask(main) {
   catch { main.innerHTML=notice('The motor study totals disagree. Results and export are disabled.','warn');return; }
   let verified=false;
   try { verified=checkBalance(balance,study,stability); } catch { /* Keep the original report available. */ }
+  let positionReady=false;
+  try { positionReady=verified && checkRunTransfer(runTransfer,study,balance); }
+  catch { /* Preserve the other independently checked panels. */ }
   let transfer;
   if(verified) {
     try { transfer=transferReport(historyTransfer,study,balance); }
@@ -244,6 +302,24 @@ export function renderCrossTask(main) {
       </select></label><button class="btn small" id="ct-transfer-export">Export paired refits</button></div>
       <div id="ct-transfer-result" aria-live="polite"></div>
     </section>
+    <section class="card" id="ct-position">
+      <div class="eyebrow" id="ct-position-title"></div>
+      <h2>Does it matter which run we leave out?</h2>
+      <p>Each mode has three runs. Omit one training run and test on the other mode in different people. The diagonal compares runs in the same position, such as the first movement run and the first imagery run.</p>
+      <div class="actions"><label class="field">Test group<select id="ct-position-test"></select></label>
+        <label class="field">Grid values<select id="ct-position-metric">
+          <option value="ordinary">Ordinary fit</option><option value="balanced">Balanced fit</option>
+          <option value="change">Change after balancing</option>
+        </select></label>
+        <button class="btn small" id="ct-position-export">Export run study</button>
+      </div>
+      <div id="ct-position-summary" aria-live="polite"></div>
+      <p>Select a cell or use the arrow keys to inspect the paired results. Each column reuses the same test trials.</p>
+      <div class="ct-run-layout"><div id="ct-position-grid"></div><div id="ct-position-detail" aria-live="polite"></div></div>
+      <details><summary>How the comparison works</summary>
+        <p>All models train on two runs from 60 people. Compare the three diagonal cells with the six remaining cells. Each test position counts equally within each person. The same participant draws are used throughout. Training size in trials can vary slightly because of screening. This study cannot separate run order from changes in attention, artifacts or other conditions.</p>
+      </details>
+    </section>
     <section class="card"><h2>Which answers changed?</h2>
       <div class="actions"><label class="field">Paired comparison<select id="ct-pair">${options(contrasts)}</select></label>
       <label class="field">Training data<select id="ct-route"><option value="cross">Other mode</option><option value="within">Same mode</option></select></label></div>
@@ -270,6 +346,19 @@ export function renderCrossTask(main) {
   const el=k=>$('#ct-'+k,main);
   if(!transfer) el('transfer').innerHTML=notice('The paired training refits could not be verified.','warn');
   else el('transfer-export').onclick=()=>download('Cerebro-History-Transfer.json',JSON.stringify(transfer,null,2));
+  function changeTest(event) {
+    const [pair,recording]=event.target.value.split('-');
+    el('task').value=pair;
+    el('mode').value=recording;
+    update();
+  }
+  if(transfer) el('transfer-test').onchange=changeTest;
+  if(positionReady) {
+    el('position-test').innerHTML=Object.keys(tasks).flatMap(task=>['imagery','execution'].map(mode=>
+      '<option value="'+task+'-'+mode+'">'+(task==='unilateral'?'Left / right':'Fists / feet')+' · '+modeNames[mode].toLowerCase()+'</option>')).join('');
+    el('position-test').onchange=changeTest;
+    el('position-export').onclick=()=>download('Cerebro-Run-Transfer.json',JSON.stringify(runTransfer,null,2));
+  } else el('position').innerHTML=notice('The run study could not be verified.','warn');
   function update() {
     const task=el('task').value, mode=el('mode').value, arm=study.tasks[task], target=arm.targets[mode];
     const ref=stability[task].targets[mode], rows=Object.entries(ref.transitions);
@@ -278,15 +367,10 @@ export function renderCrossTask(main) {
     el('balance').innerHTML=fit?balancePanel(fit):notice('The training comparison could not be verified.','warn');
     if(transfer) {
       el('transfer-test').value=task+'-'+mode;
-      el('transfer-test').onchange=()=>{
-        const [pair,recording]=el('transfer-test').value.split('-');
-        el('task').value=pair;
-        el('mode').value=recording;
-        update();
-      };
       el('effect').onchange=()=>drawTransfer(el,transfer,task,mode);
       el('effect').onchange();
     }
+    if(positionReady) wirePosition(el,task,mode);
     if(fit) wireBalance(el,fit,tasks[task]);
     el('screen').innerHTML=screening(arm);
     const totals=kind=>ref.transitions.history.cells[kind].reduce((s,c)=>s+c[1],0);
@@ -345,6 +429,7 @@ export function renderCrossTask(main) {
       if(current!==revision)return;
       const match=[['Full study',report],['Main study',study],['Unilateral sensitivity',stability.unilateral],
         ['Bilateral sensitivity',stability.bilateral],
+        ...(positionReady?[['Run study',runTransfer]]:[]),
         ...(transfer?[['Paired refit report',transfer],['Unilateral refit report',transfer.tasks.unilateral],
           ['Bilateral refit report',transfer.tasks.bilateral]]:[]),
         ...(verified?[['Training comparison',balance]]:[]),...(pcaReady?[['PCA study',pca]]:[])].find(([,expected])=>sameReport(data,expected));
