@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -14,7 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 class Encoder(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        global enc, torch
+        global enc, torch, replay, score
+        import eeg_validation_replay as replay
+        import eeg_encoder_score as score
         import eeg_encoder as enc
         import torch
         torch.set_num_threads(1)
@@ -75,3 +78,57 @@ class Encoder(unittest.TestCase):
             state, picked, score = resume.fit(x, y, ids, 6126, "pre", path, epochs=4)
             self.assertEqual((picked, score), (epoch, best))
             self.assertEqual(enc.digest_state(ref), enc.digest_state(state))
+
+    def test_person_weight_and_extreme_logits(self):
+        logits = np.array([1000., 1000., -1000.])
+        self.assertEqual(replay.person_loss(logits, np.ones(3), np.array([0, 0, 1])), 500.)
+        with self.assertRaises(ValueError):
+            replay.person_loss(logits, np.ones(2), np.array([0, 0, 1]))
+
+    def test_unequal_groups_and_wrong_metadata(self):
+        rng = np.random.default_rng(742)
+        ids = np.repeat(np.arange(60), 1 + np.arange(60) % 4)
+        x = rng.standard_normal((len(ids), 1, 10, 320), dtype=np.float32)
+        y = rng.integers(0, 2, len(ids)).astype(np.float32)
+        arrays = dict(pre=x, y=y, ids=ids)
+        state, epoch, loss = enc.fit(*map(torch.from_numpy, (x, y, ids)), 6137, epochs=2)
+        meta = dict(seed=6137, window="pre", validation=loss, epoch=epoch)
+        net = enc.network()
+        net.load_state_dict({k:torch.from_numpy(v) for k,v in state.items()})
+        self.assertLessEqual(replay.replay_one(net, meta, arrays), replay.TOLERANCE)
+        x[ids % 5 != 3] = np.nan
+        self.assertLessEqual(replay.replay_one(net, meta, arrays), replay.TOLERANCE)
+        with self.assertRaisesRegex(ValueError, "counts"):
+            replay.replay_one(net, dict(meta, epoch=epoch+1), arrays)
+        with self.assertRaisesRegex(ValueError, "loss mismatch"):
+            replay.replay_one(net, dict(meta, validation=loss+.001), arrays)
+
+    def test_partial_set_stops_before_inputs(self):
+        with TemporaryDirectory() as folder, patch.object(replay.cache, "load") as load:
+            with self.assertRaisesRegex(ValueError, "100 fits"):
+                score.analyze(None, None, None, Path(folder), None, None, None)
+            load.assert_not_called()
+
+    def test_ensemble_order_threshold_and_pairing(self):
+        groups = [[dict(label=-1), dict(label=1)], [dict(label=1), dict(label=-1)]]
+        pre = np.full((50, 4), .5)
+        post = np.tile([.1, .9, .9, .1], (50, 1))
+        post[3::10] = 1 - post[3::10]
+        spatial = np.array([[[0, 1], [0, 1]], [[1, 0], [1, 0]]])
+        result = score.summarize(groups, dict(pre=pre, post=post), spatial)
+        self.assertEqual(result["starts"]["post"], [1.]*3+[0.]+[1.]*6)
+        self.assertEqual(result["models"]["pre"]["confusion"], [[0, 2], [0, 2]])
+        for key in ("post-pre", "post-spatial"):
+            self.assertEqual(result["differences"][key], dict(change=.5, bootstrap95=[.5, .5]))
+
+    def test_numpy_forward_matches_cpu_and_frozen_statistics(self):
+        import eeg_numpy_replay as independent
+        torch.manual_seed(84)
+        model = enc.network()
+        x = torch.randn(7, 1, 10, 320)
+        with torch.no_grad():
+            model(x)
+            model.eval()
+            reference = model(x).flatten().numpy()
+        state = {k:v.numpy().astype(float) for k,v in model.state_dict().items()}
+        np.testing.assert_allclose(independent.logits(x.numpy(), state), reference, atol=1e-6, rtol=0)

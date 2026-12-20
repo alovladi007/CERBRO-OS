@@ -57,3 +57,35 @@ class FitAudit(unittest.TestCase):
             write(root,6100,"post",2)
             with self.assertRaisesRegex(ValueError,"Repeated fitted"):
                 fits.audit(root)
+
+    def test_numpy_replay_checks_loss_and_batch_counters(self):
+        from unittest.mock import patch
+        import eeg_numpy_replay as independent
+
+        arrays = dict(ids=np.arange(60), y=np.zeros(60, dtype=np.float32),
+                      pre=np.zeros((60, 1, 10, 320), dtype=np.float32))
+        with tempfile.TemporaryDirectory() as d, patch.object(independent.cache, "load", return_value=arrays):
+            root = Path(d)
+            path = write(root, 6100, "pre", 0)
+            with np.load(path) as z:
+                state = dict(z)
+            info = json.loads(str(state.pop("metadata")))
+            with self.assertRaisesRegex(ValueError, "Batch count"):
+                independent.evaluate(root, None)
+            for key in state:
+                if key.endswith("tracked"):
+                    state[key] += 2
+            digest = sha256()
+            for key in sorted(state):
+                digest.update(key.encode())
+                digest.update(state[key].tobytes())
+            info["digest"] = digest.hexdigest()
+            np.savez(path, metadata=json.dumps(info), **state)
+            with self.assertRaisesRegex(ValueError, "Validation mismatch"):
+                independent.evaluate(root, None)
+            info["validation"] = float(np.log(2))
+            np.savez(path, metadata=json.dumps(info), **state)
+            report = independent.evaluate(root, None)
+            self.assertEqual(report["verified"], dict(pre=1, post=0))
+            self.assertLess(report["maxAbsoluteError"], 1e-15)
+            self.assertFalse(report["complete"])

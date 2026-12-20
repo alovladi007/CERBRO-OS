@@ -99,3 +99,38 @@ Adding the horizontal eye channel improved full-recording macro F1 by 0.0376 (pa
 These are historical technician labels from a single cohort. The second column of results uses a reference-dependent interval around sleep, which cannot be selected prospectively. This exercise checks the published calculation using the original predictions. It does not validate clinical use or performance on another cohort.
 
 Uses information from Kemp B (2013), [Sleep-EDF Database Expanded v1.0.0](https://doi.org/10.13026/C2X676), PhysioNet, [ODC-By 1.0](https://physionet.org/content/sleep-edfx/view-license/1.0.0/). The [protocol](SLEEP-CASSETTE-PROTOCOL.md) describes the derivations and study scope.
+
+### Replay selected epochs
+
+Run either command on a stable directory of completed fits. Both accept partial
+sets for progress checks and return status 1 until the full set passes. A failed
+check raises an error instead of producing a report. Epoch snapshots are ignored.
+
+```sh
+python scripts/eeg_numpy_replay.py "$P/enc" "$P/enc-input.npz"
+python scripts/eeg_validation_replay.py "$P/enc" "$P/enc-input.npz"
+```
+
+Both readers verify the frozen tensor commitment and structural audit first.
+Each selects the 12 validation people using the training rank modulo five,
+leaving 48 for fitting. The five validation folds contain 538, 540, 539, 536
+and 539 trials. Each training epoch therefore has 34 batches including the
+last partial batch. All three batch normalization counters must equal 34
+times the selected epoch. Each replay averages binary log loss within a
+person before averaging across those 12 people.
+
+* The NumPy implementation computes the forward pass independently in float64.
+  It uses grouped cross-correlations, frozen normalization statistics, ELU,
+  average pooling and a linear readout. Its absolute loss tolerance is 1e-6
+  to accommodate the original float32 kernels. It needs no PyTorch runtime.
+* The CPU scorer requires the second replay, including all 50 paired starts.
+  It uses the original PyTorch architecture and batch order, then recomputes
+  log loss with NumPy. The absolute tolerance is 1e-12 on the pinned stack.
+  Scoring reuses exactly the in-memory models checked in that pass. A prior
+  JSON report cannot unlock scoring. Source extraction accepts the checked
+  lossless recordings described above.
+
+Neither replay uses held-out recordings. Agreement checks the selected weights
+and saved loss. It cannot establish that a lower loss never occurred at an
+unsaved epoch, or rule out contamination during fitting. These are training
+checks and do not estimate generalization.

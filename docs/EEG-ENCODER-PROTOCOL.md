@@ -52,12 +52,16 @@ Use an operator-only directory outside the repository.
 umask 077
 export OPENBLAS_NUM_THREADS=1
 python scripts/eeg_encoder.py "$P/phys" "$P/enc"
-python scripts/eeg_encoder_score.py "$P/phys" "$P/graz" "$P/cho" "$P/enc" "$P/graz.json" "$P/cho.json" > "$P/encoder.json"
+python scripts/eeg_training_cache.py stage "$P/phys" "$P/enc-input.npz"
+python scripts/eeg_encoder_score.py "$P/phys" "$P/graz" "$P/cho" "$P/enc" "$P/graz.json" "$P/cho.json" --training-cache "$P/enc-input.npz" > "$P/encoder.json"
 ```
 
 Rerunning the first command checks every completed fit and resumes missing
-ones. An interrupted fit restarts from its original seed. The second command
-checks all 100 checkpoints before opening any evaluation recordings. It
+ones. An interrupted fit restarts from its original seed. Stage the training
+cache once, skipping that step if the verified file already exists. The
+scorer rechecks the pinned cache, all 100 checkpoint structures and all
+[inner validation losses](EVIDENCE-AUDIT.md#replay-selected-epochs)
+before opening any evaluation recordings or reference reports. It
 matches each participant's trials to the original analysis and evaluates
 one time window at a time to bound the working memory. Use the same CPU
 stack for replay. Never load weights from an untrusted source.
