@@ -34,6 +34,29 @@ class Sleep(unittest.TestCase):
             with self.assertRaises(ValueError):
                 acquisition.annotation(hypno(invalid), 4)
 
+    def test_record_layout_30_and_60_seconds(self):
+        samples = np.arange(4*3*3000, dtype="<i2").reshape(4, 3, 3000)
+        for blocks in (1, 2):
+            raw = bytearray(b" "*1024)
+            raw[184:192] = b"1024    "
+            raw[236:244] = str(4//blocks).encode().ljust(8)
+            raw[244:252] = str(blocks*30).encode().ljust(8)
+            raw[252:256] = b"3   "
+            raw[256:304] = b"".join(name.encode().ljust(16) for name in acquisition.CHANNELS)
+            for at, value in [(96, "uV"), (104, "-2"), (112, "2"), (120, "-4"),
+                              (128, "4"), (216, str(blocks*3000))]:
+                raw[256+at*3:280+at*3] = value.encode().ljust(8)*3
+            data = samples.reshape(-1, blocks, 3, 3000).transpose(0, 2, 1, 3).tobytes()
+            windows, scale, offset = acquisition.header(raw+data)
+            np.testing.assert_array_equal(windows.reshape(-1, 3, 3000), samples)
+            np.testing.assert_array_equal(scale, [.5]*3)
+            np.testing.assert_array_equal(offset, [0]*3)
+            with self.assertRaises(ValueError):
+                acquisition.header(raw+data[:-2])
+            raw[244:252] = b"45      "
+            with self.assertRaises(ValueError):
+                acquisition.header(raw+data)
+
     def test_bands_match_sinusoidal_power_and_no_mixing(self):
         t = np.arange(3000)/100
         x = np.array([np.sin(2*np.pi*f*t) for f in (2, 6, 10)])

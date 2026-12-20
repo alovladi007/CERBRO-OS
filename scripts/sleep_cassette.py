@@ -87,8 +87,9 @@ def header(raw):
     n = int(raw[252:256])
     start = int(raw[184:192])
     frames = int(raw[236:244])
-    ensure(3 <= n <= 16 and start == 256*(n+1) and float(raw[244:252]) == 30
-           and 1 <= frames <= 2880, "Unexpected PSG structure")
+    duration = float(raw[244:252])
+    ensure(3 <= n <= 16 and start == 256*(n+1) and duration in (30, 60)
+           and 1 <= frames and frames*duration <= 86400, "Unexpected PSG structure")
 
     def fields(offset, width):
         return [raw[256+n*offset+j*width:256+n*offset+(j+1)*width].strip().decode("ascii") for j in range(n)]
@@ -96,11 +97,16 @@ def header(raw):
     ensure(tuple(fields(0, 16)[:3]) == CHANNELS and fields(96, 8)[:3] == ["uV"]*3, "Unexpected channels")
     counts = list(map(int, fields(216, 8)))
     stride = sum(counts)
-    ensure(counts[:3] == [3000]*3 and min(counts) > 0 and len(raw) == start+frames*stride*2, "Bad sampling")
+    ensure(counts[:3] == [100*duration]*3 and min(counts) > 0 and len(raw) == start+frames*stride*2, "Bad sampling")
     low, high, dmin, dmax = (np.array(fields(i, 8)[:3], dtype=float) for i in (104, 112, 120, 128))
     ensure((high > low).all() and (dmax > dmin).all(), "Invalid calibration")
     scale = (high-low)/(dmax-dmin)
-    return np.frombuffer(raw, dtype="<i2", offset=start).reshape(frames, stride), scale, low-dmin*scale
+    # Each EDF record contains *all* samples for each channel in sequence.
+    # Split within each channel before interleaving the 30-second windows.
+    blocks = int(duration)//30
+    samples = np.frombuffer(raw, dtype="<i2", offset=start).reshape(frames, stride)
+    epochs = samples[:, :9000*blocks].reshape(frames, 3, blocks, 3000).transpose(0, 2, 1, 3)
+    return epochs.reshape(-1, 9000), scale, low-dmin*scale
 
 
 def spectral(x):
