@@ -230,3 +230,36 @@ Every trial is assigned to validation once and fitting four times. These are
 the same 2,692 training trials across repeated starts. The offline Study
 Inventory checks the fold report against both replay reports before it
 displays the breakdown. The counts are internal training coverage only.
+
+### Continuing in short CPU blocks
+
+Use an existing private recovery directory and the uncompressed, verified
+training cache. The first command below checks the inventory without loading
+PyTorch. The second allows up to eight new epochs across all pending fits.
+
+```sh
+umask 077
+export OPENBLAS_NUM_THREADS=1
+python scripts/eeg_continue.py "$P/enc-input.npz" "$P/recovered"
+python scripts/eeg_continue.py "$P/enc-input.npz" "$P/recovered" --epochs 8
+```
+
+Each command prints the aggregate recovery inventory. An incomplete inventory
+returns status 1 with JSON. A failed check raises an error. Status 0 indicates
+all 100 completed fits passed the inventory check. The budget counts training
+epochs, so elapsed time varies. Use a single process on a local Linux filesystem.
+The directory lock excludes other copies of this helper only. Stop earlier
+trainers and keep the training cache unchanged throughout.
+
+The helper checks the inner folds, resumes the furthest advanced fit first
+and prioritizes completing a pre/post pair when epoch counts tie. It uses
+the original CPU trainer and a fixed 40-epoch target even for a one-epoch
+block. Every newly completed fit must reproduce its selected validation loss
+before and after serialization. Only then does a hard link publish it under
+the final filename, without replacing any existing fit. A failed replay
+leaves the epoch snapshot in place. With a positive budget a saved epoch 40
+can be finalized without spending another epoch.
+
+The inventory does not replay older completed models. Preserve the separate
+full validation and held-out scoring checks. This helper reads no evaluation
+cohort. Rehearsals with generated arrays test restart behavior only.
