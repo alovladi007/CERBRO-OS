@@ -52,6 +52,64 @@ const cpuReplay = {
   }
 };
 
+const encoderFolds = {
+  "complete": false,
+  "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
+  "rows": [
+    {
+      "batchesPerEpoch": 34,
+      "fold": 1,
+      "pairs": 10,
+      "post": 10,
+      "pre": 10,
+      "trainingTrials": 2154,
+      "validationLeft": 267,
+      "validationRight": 271
+    },
+    {
+      "batchesPerEpoch": 34,
+      "fold": 2,
+      "pairs": 10,
+      "post": 10,
+      "pre": 10,
+      "trainingTrials": 2152,
+      "validationLeft": 275,
+      "validationRight": 265
+    },
+    {
+      "batchesPerEpoch": 34,
+      "fold": 3,
+      "pairs": 7,
+      "post": 7,
+      "pre": 8,
+      "trainingTrials": 2153,
+      "validationLeft": 275,
+      "validationRight": 264
+    },
+    {
+      "batchesPerEpoch": 34,
+      "fold": 4,
+      "pairs": 3,
+      "post": 3,
+      "pre": 3,
+      "trainingTrials": 2156,
+      "validationLeft": 266,
+      "validationRight": 270
+    },
+    {
+      "batchesPerEpoch": 34,
+      "fold": 5,
+      "pairs": 10,
+      "post": 10,
+      "pre": 10,
+      "trainingTrials": 2153,
+      "validationLeft": 270,
+      "validationRight": 269
+    }
+  ],
+  "schema": "cerbro-encoder-folds-v1",
+  "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf"
+};
 const mouse = [report.development, report.external, holdout];
 const totals = key => mouse.reduce((n, study) => n + study[key], 0);
 const { phys, bnci, cho: reduced, connect, sleep } = snapshot.studies;
@@ -93,7 +151,7 @@ export function inventory() {
         'full sessions':paired.studies['desikan-full'].sessions, participants:paired.participants },
       note:'The two atlases and the shorter recordings reuse participants. Each outer test fold holds out a center.' }
   );
-  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot, encoderReplay, cpuReplay,
+  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
     mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
     limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses can overlap.' };
 }
@@ -133,7 +191,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  return snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
+  return checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
     holdout.modelSha256 === reportSha256 && phys.recordings === motor.files &&
     phys.indexSha256 === motor.indexSha256 && phys.verifiedBytes === motor.audit.bytes &&
     motor.files + bnci.recordings === graz.files && graz.sourceTraining.people === motor.train &&
@@ -188,4 +246,26 @@ export function recoverySummary(r) {
       savedEpochs > 40*partialFits || remainingEpochs !== 40*fits.remaining - savedEpochs)
     throw new Error('Inconsistent epoch counts');
   return { ...fits, partialFits, absentFits, savedEpochs, remainingEpochs };
+}
+
+// The paired and single-window counts must describe the very same two replays.
+export function checkEncoderFolds(report, numpy, cpu) {
+  try {
+    const { rows } = report;
+    const a = replaySummary(numpy), b = replaySummary(cpu);
+    const sum = key => rows.reduce((n,r) => n+r[key], 0);
+    return report.schema === 'cerbro-encoder-folds-v1' && report.trainingSha256 === numpy.trainingSha256 &&
+      report.protocol === numpy.protocol && report.complete === numpy.complete &&
+      a.engine === 'NumPy' && b.engine === 'PyTorch' && rows.length === 5 &&
+      rows.every((r,i) => Object.values(r).every(Number.isSafeInteger) &&
+        r.fold === i+1 && r.pairs === a.folds[i] && r.pairs === b.folds[i] &&
+        r.pre >= r.pairs && r.post >= r.pairs && r.pre+r.post-r.pairs <= 10 &&
+        r.validationLeft > 0 && r.validationRight > 0 &&
+        r.trainingTrials+r.validationLeft+r.validationRight === motor.trainTrials &&
+        r.batchesPerEpoch === 34 && Math.ceil(r.trainingTrials/64) === r.batchesPerEpoch) &&
+      sum('pre') === a.pre && a.pre === b.pre && sum('post') === a.post && a.post === b.post &&
+      sum('validationLeft') === 1353 && sum('validationRight') === 1339;
+  } catch {
+    return false;
+  }
 }

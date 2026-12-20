@@ -32,6 +32,14 @@ export function renderInventory(main) {
       <h2>EEG encoder validation</h2>
       <p>The same 60 training participants contribute 2,692 trials. Each of five folds holds out 12 people for model selection. Each start pairs a pre-cue model with a post-cue model.</p>
       <div id="replay-snapshot"></div>
+      <details id="encoder-folds"><summary>Inspect the five validation folds</summary>
+        <p>Each person contributes to validation once. Within each fold, the 12 people have equal weight in model selection, even if their trial counts differ.</p>
+        ${table(['Fold','Training trials','Validation cues','Completed models','Pairs'], data.encoderFolds.rows.map(r =>
+          [r.fold, fmt(r.trainingTrials), r.validationLeft+' left · '+r.validationRight+' right',
+           r.pre+' pre · '+r.post+' post', r.pairs+' / 10']))}
+        <p>Across all folds, 1,353 left cues and 1,339 right cues account for all 2,692 training trials.
+        A pair requires both windows from the same start.</p>
+      </details>
       <p>Only the offline scorer can verify all 100 models before evaluation. These counts cannot establish transfer accuracy.</p>
       <label>Inspect a local training report <input type="file" id="replay-file" accept=".json,application/json"></label>
       <p class="small muted">Choose aggregate output from eeg_recovery.py, eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>

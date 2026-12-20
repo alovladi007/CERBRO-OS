@@ -203,3 +203,29 @@ epochs exclude saved work and use 40 epochs per missing fit, regardless of
 the epoch selected for validation. The December 20 recovery check found
 81 completed fits plus 35 saved epochs across two interrupted fits. At that
 point 17 fits had no saved epochs, leaving 725 training epochs in total.
+
+### Checking the inner folds
+
+```sh
+python scripts/eeg_fold_audit.py "$P/enc-input.npz" "$P/enc"
+```
+
+This check uses the uncompressed training cache. It verifies that the 60
+participant groups are contiguous, have both classes, and receive equal
+validation weight. It counts only paired models sharing the same seed and
+checks the three batch normalization counters against each fold's actual
+batch count and selected epoch. Status 1 with a JSON report means an
+incomplete inventory. No prediction or evaluation data are read.
+
+| Inner fold | Fitting trials | Left validation cues | Right validation cues |
+| --- | ---: | ---: | ---: |
+| 1 | 2,154 | 267 | 271 |
+| 2 | 2,152 | 275 | 265 |
+| 3 | 2,153 | 275 | 264 |
+| 4 | 2,156 | 266 | 270 |
+| 5 | 2,153 | 270 | 269 |
+
+Every trial is assigned to validation once and fitting four times. These are
+the same 2,692 training trials across repeated starts. The offline Study
+Inventory checks the fold report against both replay reports before it
+displays the breakdown. The counts are internal training coverage only.

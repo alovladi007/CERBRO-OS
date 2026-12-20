@@ -29,6 +29,11 @@ def check(page, origin):
     with page.expect_download() as file:
         page.click("#inventory-export")
     data = json.loads(file.value.path().read_text())
+    page.locator("#encoder-folds summary").click()
+    assert page.locator("#encoder-folds tbody tr").count() == 5
+    assert "267 left" in page.locator("#encoder-folds").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator("#encoder-folds summary").click()
     replay = data["encoderReplay"]
     assert "NumPy" in page.locator("#replay-snapshot").inner_text()
     recovery = dict(schema="cerbro-recovery-v1", savedEpochs=35, partialFits=2,

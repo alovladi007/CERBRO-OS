@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkInventory, compareAudit, inventory, replaySummary, recoverySummary } from '../web/lib/study-inventory.mjs';
+import { checkInventory, compareAudit, inventory, replaySummary, recoverySummary, checkEncoderFolds } from '../web/lib/study-inventory.mjs';
 
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
@@ -82,4 +82,16 @@ test('epoch reports never turn partial fits into completed pairs', () => {
     { completed:{...completed,complete:true} }, { completed:{...completed,protocol:'wrong'} },
     { completed:{...completed, schema:'cerbro-validation-replay-v1'} }, { savedEpochs:'35' }])
     assert.throws(() => recoverySummary({...r,...invalid}));
+});
+
+test('fold coverage must agree with both independent replays and account for all training trials', () => {
+  const { encoderFolds:folds, encoderReplay:a, cpuReplay:b } = inventory();
+  assert.ok(checkEncoderFolds(folds,a,b));
+  for (const key of ['fold','pairs','pre','post','validationLeft','validationRight','batchesPerEpoch','trainingTrials']) {
+    const bad = structuredClone(folds);
+    bad.rows[0][key]--;
+    assert.equal(checkEncoderFolds(bad,a,b),false);
+  }
+  assert.equal(checkEncoderFolds(folds,a,a),false);
+  assert.equal(checkEncoderFolds({...folds,trainingSha256:'x'},a,b),false);
 });
