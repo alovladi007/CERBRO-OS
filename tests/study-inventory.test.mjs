@@ -55,6 +55,9 @@ test('training replay counts pairs and rejects drift, impossible totals and unre
   assert.equal(view.total, r.verified.pre + r.verified.post);
   assert.equal(view.pairs, r.pairedByFold.reduce((x,y) => x+y,0));
   assert.equal(view.engine, 'NumPy');
+  const cpu = replaySummary(inventory().cpuReplay);
+  assert.equal(cpu.engine, 'PyTorch');
+  assert.deepEqual({ ...cpu, engine:view.engine, error:view.error }, view);
   const full = { ...r, schema:'cerbro-validation-replay-v1', tolerance:1e-12, complete:true,
     maxAbsoluteError:1e-15, pairedByFold:[10,10,10,10,10], verified:{ pre:50, post:50 } };
   assert.equal(replaySummary(full).remaining,0);

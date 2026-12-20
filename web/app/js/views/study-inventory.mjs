@@ -52,7 +52,9 @@ export function renderInventory(main) {
       <p>${r.pre} pre-cue and ${r.post} post-cue models. Paired starts in folds 1–5 are ${r.folds.join(', ')}.
       Maximum absolute loss difference between replay and stored validation is ${r.error}.</p>`;
   }
-  $('#replay-snapshot',main).innerHTML = describe(data.encoderReplay,'December 20, 2026 snapshot');
+  const cpu = replaySummary(data.cpuReplay);
+  $('#replay-snapshot',main).innerHTML = describe(data.encoderReplay,'December 20, 2026 snapshot') +
+    `<p>PyTorch also replayed these same ${cpu.total} fits. The largest absolute loss difference was ${cpu.error}.</p>`;
   const replayFile = $('#replay-file',main), output = $('#replay-status',main);
   replayFile.onchange = async () => {
     const selected = replayFile.files[0];

@@ -145,11 +145,14 @@ checks and do not estimate generalization.
 ### December 20 encoder snapshot
 
 The [offline Study Inventory](../web/lib/study-inventory.mjs) includes the
-aggregate NumPy replay of a fixed snapshot. All 79 available fits passed
-the independent forward pass. The largest absolute difference in mean
-per-person validation loss was 7.224 × 10⁻⁹, below the 10⁻⁶ threshold.
-There were 40 pre-cue and 39 post-cue models, with 10, 10, 7, 2 and 10
-complete pairs in fold order. The 21 missing fits prevented scoring.
+aggregate replays of a fixed 80-fit snapshot. The independent NumPy
+forward pass covered the first 79 completed fits and then one new
+post-cue fit. The maximum absolute difference in mean per-person
+validation loss across both batches was 7.224 × 10⁻⁹, below 10⁻⁶.
+The PyTorch replay checked all 80 together and agreed within 2.221 × 10⁻¹⁶.
+Both reports describe the same models. There were 40 pre-cue and 40
+post-cue models, with 10, 10, 7, 2 and 10 complete pairs in fold order.
+Two starts had only one window each. The 20 missing fits prevented scoring.
 The snapshot counts completed fits only. Later local reports can be
 inspected alongside it without uploading data or replacing the reference.
 

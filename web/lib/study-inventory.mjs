@@ -27,7 +27,27 @@ const encoderReplay = {
   "tolerance": 1e-06,
   "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
   "verified": {
-    "post": 39,
+    "post": 40,
+    "pre": 40
+  }
+};
+const cpuReplay = {
+  "complete": false,
+  "expected": 100,
+  "maxAbsoluteError": 2.220446049250313e-16,
+  "pairedByFold": [
+    10,
+    10,
+    7,
+    2,
+    10
+  ],
+  "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
+  "schema": "cerbro-validation-replay-v1",
+  "tolerance": 1e-12,
+  "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
+  "verified": {
+    "post": 40,
     "pre": 40
   }
 };
@@ -73,7 +93,7 @@ export function inventory() {
         'full sessions':paired.studies['desikan-full'].sessions, participants:paired.participants },
       note:'The two atlases and the shorter recordings reuse participants. Each outer test fold holds out a center.' }
   );
-  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot, encoderReplay,
+  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot, encoderReplay, cpuReplay,
     mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
     limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses can overlap.' };
 }
