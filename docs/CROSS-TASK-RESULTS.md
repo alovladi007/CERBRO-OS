@@ -123,3 +123,29 @@ recall changes. It uses all retained trials, including first cues. This
 post hoc sensitivity analysis cannot predict how changing the experiment
 would affect individual behavior. Its estimand differs from both the
 person-balanced primary analysis and the non-first transition analysis.
+
+## Recovery after interrupted acquisition
+
+The optional resume command accepts a partial flat directory of original EDFs.
+For a missing recording only, it tries the exact public PhysioNet S3 object
+and falls back to the pinned publisher path. A local file that disagrees with
+the release is never replaced. Each completed numeric reduction is installed
+only after verification, using an atomic hard link on the same filesystem.
+A failed request leaves a gap that can be filled by the next run. The
+command does not change source recordings, publish data or fit a model.
+
+```sh
+umask 077
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 scripts/motor_resume.py "$P/cache" --originals "$EDF" --workers 4
+python3 scripts/motor_resume.py "$P/cache" --offline
+python3 tests/test_motor_resume.py
+```
+
+Omit `--originals` to start from public files alone. The second command
+rechecks all cached reductions with network access disabled by the script.
+It does not re-fetch or independently authenticate raw recordings. Use
+a separate fresh cache for that purpose. Keep the cache outside the
+repository in a private local directory. The resume command uses POSIX
+directory locking. Run only one writer and do not mix it with the original
+staging command on the same cache.
