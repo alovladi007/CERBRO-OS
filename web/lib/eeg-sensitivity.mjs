@@ -1,7 +1,7 @@
 import { evidence as transfer } from './eeg-transfer-evidence.mjs';
 import { evidence as cho } from './cho-evidence.mjs';
 import { evidence as sleep } from './sleep-evidence.mjs';
-import { cueSensitivity, pairedErrors, reweight } from './paired-errors.mjs';
+import { accuracyTie, cueSensitivity, pairedErrors, reweight } from './paired-errors.mjs';
 
 export const cohorts = {
   cho:['Cho · gain corrected',cho.external],
@@ -36,6 +36,7 @@ export function motorReport(cohort, a, b, right) {
   const ref = cohort === 'cho' || cohort === 'sensitivity' ? cho : transfer;
   return {schema:'cerbro-cue-sensitivity-v1', cohort, title, participants:data.participants,
     baselineKey:a, alternativeKey:b, baselineMatrix:before, alternativeMatrix:after,
+    observedAccuracyTie:accuracyTie(before,after),
     personMeanBalancedChange:data.models[b].balancedAccuracy-data.models[a].balancedAccuracy,
     ...result, protocol:ref.protocol, attribution:ref.attribution,
     amendment:ref.amendment ?? null, limits};
@@ -61,6 +62,7 @@ export function sleepReport(scope, a, b, target='observed', wake=null) {
   }
   return {schema:'cerbro-sleep-sensitivity-v1',scope,target,participants:sleep.participants,
     stages,observed,baselineKey:a,alternativeKey:b,baselineMatrix:before,alternativeMatrix:after,
+    observedAccuracyTie:accuracyTie(before,after),
     comparison,baseline,alternative,delta:alternative.accuracy-baseline.accuracy,
     macroF1Change:alternative.macroF1-baseline.macroF1,attribution:sleep.attribution,
     doi:sleep.doi,featuresSha256:sleep.featuresSha256,limits};

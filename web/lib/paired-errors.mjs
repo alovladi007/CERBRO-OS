@@ -64,3 +64,33 @@ export function cueSensitivity(before, after, right) {
     equalAtRight:crossing !== null && crossing > 0 && crossing < 1 ? crossing : null,
     alwaysEqual:leftDelta === 0 && rightDelta === 0};
 }
+
+// Minimum total variation from the observed mix to an accuracy tie.
+// The objective is linear in the reference proportions. Each unit moved
+// to a lowest-margin class removes the most lead when taken from the
+// highest-margin class that still has mass. Zero class weights are allowed.
+export function accuracyTie(before,after) {
+  const {rows,n,net}=pairedErrors(before,after);
+  const observed=rows.map(row=>row.support/n);
+  if(net===0)return {distance:0,shares:observed,canReverse:rows.some(row=>row.net!==0)};
+  const direction=Math.sign(net);
+  const margin=rows.map(row=>direction*row.recallChange);
+  const order=margin.map((_,i)=>i).sort((i,j)=>margin[j]-margin[i]);
+  const to=order.at(-1), min=margin[to];
+  if(min>0)return {distance:null,shares:null,canReverse:false};
+  const shares=[...observed];
+  let remaining=Math.abs(net)/n, distance=0;
+  for(const from of order) {
+    const rate=margin[from]-min;
+    if(remaining<=0 || rate===0)break;
+    const amount=Math.min(shares[from],remaining/rate);
+    shares[from]-=amount;
+    distance+=amount;
+    remaining-=amount*rate;
+    if(shares[from]>0)break;
+  }
+  // The destination may already have all the complement mass to rounding.
+  shares[to]=Math.min(1,observed[to]+distance);
+  if(Math.abs(sum(shares.map((p,i)=>p*margin[i])))>1e-12)throw Error('Tie calculation failed');
+  return {distance,shares,canReverse:min<0};
+}

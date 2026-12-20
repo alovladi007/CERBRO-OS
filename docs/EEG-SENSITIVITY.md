@@ -31,3 +31,43 @@ Within each reference class let a and b be the correct counts for A and B among 
 Open `/app/#research-labs/cue-sensitivity` or `/app/#research-labs/sleep-sensitivity`. Export analysis saves both matrices, reference metadata, scenario proportions and numeric results to JSON locally. Precision is null for a class without predictions. Only the observed tables enter the error bounds.
 
 Run `node --test tests/paired-errors.test.mjs tests/eeg-sensitivity.test.mjs`. Tests enumerate all feasible correctness overlaps through 12 observations per class, check all displayed model pairs and recover all eight original sleep accuracy and macro F1 estimates to within 1e-12. No recordings, new model fits or individual predictions enter this analysis.
+
+## Smallest change in class shares that ties accuracy
+
+The final panel in both tools starts with the observed proportions and allows
+all classes to vary simultaneously. This differs from changing wake alone or
+selecting five equal stages. It concerns pooled accuracy only. The original
+participant-weighted motor outcome and macro F1 use different objectives.
+
+| Comparison | Minimum share moved | One possible tie |
+| --- | ---: | --- |
+| Cho, spatial vs local | 28.12% | 21.81% right cues |
+| PhysioNet, spatial vs local | 32.61% | 81.99% right cues |
+| Graz both days, spatial vs local | Infeasible | Spatial recall is higher on both sides |
+| Full sleep recordings, combined vs EEG | 43.18% | 53.63% wake and 46.37% pooled stages 3 and 4 |
+| Sleep context, combined vs EEG | 33.17% | 66.61% wake, 26.68% stage 2 and 6.71% pooled stages 3 and 4 |
+
+For observed proportions p and a proposed alternative q, the share moved
+is half the sum of absolute differences between corresponding proportions.
+This total variation distance counts a transfer only once. Give each class
+a margin equal to the leading model's recall minus the other model's recall.
+The pooled lead is the weighted sum of these margins. A unit of probability
+transferred between classes removes at most the difference between the
+highest available margin and the lowest one. Sending mass from the highest
+remaining margin to a lowest one attains that bound at every step. Stop at
+a zero lead. If even the lowest margin is positive, a tie is impossible.
+If it is zero, a tie is possible but a reversal is impossible.
+
+These calculations allow zero proportions and keep conditional error rates
+fixed. The nearest full-recording tie drops three stages entirely. It is an
+extreme hypothetical distribution. It does not estimate a likely change
+between nights or establish a physiological effect. The exported JSON field
+`observedAccuracyTie` includes the distance, a feasible mix in the same order
+as the original matrix rows and whether the ranking can reverse.
+
+Run `python scripts/verify_eeg_ties.py` with Node, SciPy and NumPy installed.
+An independent linear program minimizes half the sum of absolute changes
+subject to nonnegative proportions summing to one and identical accuracies.
+It verified the reported optima or infeasibility for 202 ordered comparisons,
+including reverse order. Of these, 80 allow a tie. Reversing model order
+does not supply independent evidence.

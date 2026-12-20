@@ -77,3 +77,25 @@ test('Both views are linked and available offline',()=>{
     assert.ok(read('app/js/views/'+page+'.mjs').includes('#research-labs/'+path));
   }
 });
+
+test('Nearest accuracy tie depends on the study and the pair, independently of the slider',()=>{
+  for(const [scope,expected] of [['full',.43179510739588],['sleepContext',.331672412507799]]) {
+    const s=sleepReport(scope,'eeg','combined');
+    const t=s.observedAccuracyTie;
+    near(t.distance,expected);
+    assert.deepEqual(sleepReport(scope,'combined','eeg','wake',.77).observedAccuracyTie,t);
+    assert.equal(t.canReverse,true);
+  }
+  for(const [key,[,group]] of Object.entries(cohorts)){
+    for(const a of Object.keys(group.models))for(const b of Object.keys(group.models))if(a!==b){
+      const r=motorReport(key,a,b,.25);
+      const t=r.observedAccuracyTie;
+      if(r.equalAtRight!==null){
+        near(t.distance,Math.abs(r.comparison.rows[1].support/r.comparison.n-r.equalAtRight));
+        near(t.shares[1],r.equalAtRight);
+        assert.ok(t.canReverse);
+      }
+    }
+  }
+  assert.equal(motorReport('graz','post','spatial',.5).observedAccuracyTie.distance,null);
+});

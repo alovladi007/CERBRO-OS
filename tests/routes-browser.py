@@ -63,13 +63,17 @@ with sync_playwright() as pw:
                         page.locator("#align-status").get_by_text("Verified group maps",exact=False).wait_for()
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route == "research-labs/cue-sensitivity":
+                    assert "28.12%" in page.locator("#sens-tie").inner_text()
                     assert "+381" in text and "21.81%" in text
                     page.locator("#sens-share").press("Home")
                     assert "-3.05 pp" in page.locator("#sens-scenario").inner_text()
                     page.click("#sens-reset")
                     assert "+3.95 pp" in page.locator("#sens-scenario").inner_text()
                 if route == "research-labs/sleep-sensitivity":
+                    assert "43.18%" in page.locator("#sens-tie").inner_text()
                     assert "+7,259" in text
+                    page.select_option("#sens-group","sleepContext")
+                    assert "33.17%" in page.locator("#sens-tie").inner_text()
                     page.select_option("#sens-target","wake")
                     page.locator("#sens-share").press("ArrowRight")
                     assert "21.0%" in page.locator("#sens-value").inner_text()

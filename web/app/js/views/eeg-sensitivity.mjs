@@ -21,6 +21,23 @@ function impact(report,labels,unit) {
     '<details><summary>How the bounds work</summary><p>For each reference class with n cases, let a and b denote correct counts. Both models must be right on at least max(0, a + b − n) and at most min(a, b) cases. Subtract that overlap from b for corrections and from a for losses. We add the class bounds. Corrections and losses move together because their difference is fixed.</p></details>';
 }
 
+function tieAnalysis(report,labels) {
+  const {distance,shares,canReverse}=report.observedAccuracyTie;
+  const c=report.comparison;
+  if(distance===null)return '<p>Model '+(c.net>0?'B':'A')+
+    ' has higher recall in every class. No mix of these classes can erase its accuracy lead.</p>';
+  if(distance===0)return '<p>Observed accuracy is tied. '+
+    (canReverse?'Changing the mix can favor either model.':'Recall is identical in every class.')+'</p>';
+  const text=canReverse?'A larger shift can reverse the ranking.':'A change in shares can tie the models but cannot reverse their ranking.';
+  const exact=p=>(100*p).toFixed(2)+'%';
+  return '<p>Starting from the observed mix, at least <strong>'+exact(distance)+
+    '</strong> of the total share must move between classes to tie on pooled accuracy. '+text+'</p>'+
+    table(['Reference','Observed share','One nearest tie','Shift'],c.rows.map((r,i)=>
+      [labels[i],exact(r.support/c.n),exact(shares[i]),points(shares[i]-r.support/c.n)]),{numeric:[1,2,3]})+
+    '<details><summary>How to read the shift</summary><p>Keep recall within each class fixed. Move share from classes where the leading model has the largest recall advantage to a class where it does worst relative to the other model. Stop at equal accuracy. The amount moved is half the sum of the absolute shifts, called total variation distance.</p>'+
+    '<p>All class proportions can vary, including dropping to zero. This calculation starts from the observations even when you adjust the scenario above. It describes a mathematical limit. It cannot tell us whether such a mix would occur in practice or when macro F1 would tie.</p></details>';
+}
+
 function chart(r) {
   const [l,h]=r.comparison.rows.map(row=>row.recallChange);
   const q=r.baseline.shares[1], limit=Math.max(.02, Math.ceil(Math.max(Math.abs(l),Math.abs(h))*100)/100);
@@ -83,6 +100,10 @@ export function renderSensitivity(main,sleep=false) {
       <input type="range" id="sens-share" min="${sleep?1:0}" max="${sleep?99:100}" step="1" value="${sleep?20:50}"></div>
       <div id="sens-scenario" aria-live="polite"></div>
       <p class="small muted">This calculation uses the published aggregate tables. It neither fits models nor estimates performance in new people. Each person can contribute many observations.</p>
+    </section>
+    <section class="card"><div class="eyebrow">All class proportions · observed starting point</div>
+      <h2>How much would the mix have to change for an accuracy tie?</h2>
+      <div id="sens-tie" aria-live="polite"></div>
       <div class="actions"><button class="btn primary" id="sens-export">Export analysis</button><button class="btn" id="sens-reset">Reset comparison</button></div>
     </section>`;
   const get=id=>$('#sens-'+id,main);
@@ -101,6 +122,7 @@ export function renderSensitivity(main,sleep=false) {
         sleepContext:'The subset depends on known sleep labels. It reuses the full-recording predictions.'};
       get('context').textContent=report.participants+' participants. '+(text[key]||'')+
         (sleep?' The same person may appear on two nights.':' Visual cues and instructed side coincide.');
+      get('tie').innerHTML=tieAnalysis(report,sleep?stages:['Left','Right']);
       get('impact').innerHTML=impact(report,sleep?stages:['Left','Right'],sleep?'windows':'trials');
     }
     get('scenario').innerHTML=sleep?sleepScenario(report):motorScenario(report);
