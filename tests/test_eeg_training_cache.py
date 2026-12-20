@@ -51,3 +51,26 @@ class TrainingInputs(unittest.TestCase):
             with self.assertRaises(ValueError):
                 cache.stage(Path(d),path)
             self.assertEqual(path.read_bytes(),b"existing")
+
+    def test_mapped_training_inputs_are_private_and_pinned(self):
+        arrays = dict(x=np.arange(60, dtype="<f4").reshape(5,12), y=np.arange(5, dtype="<i8"))
+        shapes = {k:(v.shape,v.dtype.str) for k,v in arrays.items()}
+        with tempfile.TemporaryDirectory() as d, patch.object(cache, "SHAPES", shapes):
+            path = Path(d)/"data.npz"
+            with patch.object(cache, "PIN", cache.digest(arrays)):
+                np.savez(path, **arrays)
+                original = path.read_bytes()
+                mapped = cache.load(path, mapped=True)
+                for k, a in mapped.items():
+                    self.assertIsInstance(a, np.memmap)
+                    np.testing.assert_array_equal(a, arrays[k])
+                    a[0] = 1000
+                self.assertEqual(path.read_bytes(), original)
+                del a, mapped
+                np.savez(path, x=arrays["x"][::-1], y=arrays["y"])
+                with self.assertRaisesRegex(ValueError, "tensors changed"):
+                    cache.load(path, mapped=True)
+                np.savez_compressed(path, **arrays)
+                with self.assertRaisesRegex(ValueError, "uncompressed"):
+                    cache.load(path, mapped=True)
+                np.testing.assert_array_equal(cache.load(path)["x"], arrays["x"])

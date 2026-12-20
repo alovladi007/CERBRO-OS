@@ -68,6 +68,14 @@ python scripts/eeg_training_cache.py train "$P/enc-input.npz" "$P/enc"
 
 Staging reads only the original training split from the pinned PhysioNet imagery release, using original or compressed recordings. It does not enter the held-out or external cohorts. The source is already at 160 Hz. It independently implements the centering, scaling and clipping steps for these two-second windows. The aggregate commitment was computed from the original training tensors, in order, including shape and dtype. It fixes both sets of windows, the binary labels and the participant grouping. A different order, window, dtype or label fails verification. The numeric cache is sensitive and must remain local.
 
+For an uncompressed NPZ produced by the staging command, append `--mapped`
+to the training command to use private copy-on-write mappings. The loader
+checks each local header and expected type, shape and size, then verifies
+the same ordered tensor digest before fitting. Clean pages can be reclaimed
+by the operating system. Keep the original cache unchanged for the life of
+the process. This option does not reduce optimizer or activation memory.
+Use the default loader for compressed archives.
+
 Run the last command again after an interruption. It uses the original CPU trainer and epoch restart code without changing the identity stored in existing checkpoints. Use a single writer per output directory. The replay of the held-out studies still requires all 100 completed models and the original study inputs described in the protocol.
 
 For this replay, independent reconstruction from the original split and restored EDF bytes reproduced every pre-cue and post-cue sample, binary target and group assignment across 2,692 trials from 60 training participants. This validates the staged inputs only. It gives no estimate of transfer accuracy.

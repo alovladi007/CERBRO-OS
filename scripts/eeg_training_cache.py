@@ -5,7 +5,8 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import tempfile
-from zipfile import ZipFile
+from struct import unpack
+from zipfile import ZIP_STORED, ZipFile
 
 import numpy as np
 
@@ -30,7 +31,29 @@ def digest(arrays):
     return h.hexdigest()
 
 
-def load(path):
+def mapped_arrays(stream, archive):
+    """Map np.savez members privately. The operating system may reclaim clean pages."""
+    arrays = {}
+    for key, (shape, dtype) in SHAPES.items():
+        member = archive.getinfo(key+".npy")
+        ensure(member.compress_type == ZIP_STORED, "Expected uncompressed training cache")
+        # ZIP local header lengths can differ from the central directory (e.g. ZIP64).
+        stream.seek(member.header_offset)
+        signature, name_size, extra_size = unpack("<4s22xHH", stream.read(30))
+        ensure(signature == b"PK\x03\x04", "Invalid ZIP header")
+        start = stream.tell() + name_size + extra_size
+        with archive.open(member) as array:
+            ensure(np.lib.format.read_magic(array) == (1, 0), "Expected NumPy v1 header")
+            dims, fortran, kind = np.lib.format.read_array_header_1_0(array)
+            header_size = array.tell()
+        ensure(dims == shape and not fortran and kind == np.dtype(dtype) and
+               member.file_size == header_size + int(np.prod(shape))*kind.itemsize,
+               "Unexpected training member")
+        arrays[key] = np.memmap(stream, mode="c", dtype=kind, shape=dims, offset=start+header_size)
+    return arrays
+
+
+def load(path, *, mapped=False):
     private(path.parent)
     ensure(path.is_file() and not path.is_symlink() and path.stat().st_size < 70000000,
            "Invalid training cache")
@@ -39,9 +62,12 @@ def load(path):
             members = z.infolist()
             ensure(sorted(i.filename for i in members) == sorted(k+".npy" for k in SHAPES)
                    and sum(i.file_size for i in members) < 70000000, "Invalid cache members")
-        f.seek(0)
-        with np.load(f, allow_pickle=False) as z:
-            arrays = dict(z)
+            if mapped:
+                arrays = mapped_arrays(f, z)
+        if not mapped:
+            f.seek(0)
+            with np.load(f, allow_pickle=False) as z:
+                arrays = dict(z)
     ensure(digest(arrays) == PIN, "Training tensors changed")
     return arrays
 
@@ -113,14 +139,14 @@ def stage(root, path):
             name.unlink(missing_ok=True)
 
 
-def train(path, output):
+def train(path, output, *, mapped=False):
     import eeg_encoder as encoder
     from eeg_encoder_resume import train as resume
 
     output.mkdir(mode=0o700, exist_ok=True)
     private(output)
     encoder.setup()
-    arrays = load(path)
+    arrays = load(path, mapped=mapped)
     tensor = encoder.torch.from_numpy
     resume({k:tensor(arrays[k]) for k in encoder.WINDOWS}, tensor(arrays["y"]), tensor(arrays["ids"]), output)
 
@@ -136,11 +162,12 @@ if __name__ == "__main__":
     fit = commands.add_parser("train")
     fit.add_argument("cache", type=Path)
     fit.add_argument("output", type=Path)
+    fit.add_argument("--mapped", action="store_true", help="Use private memory maps of a staged NPZ")
     args = parser.parse_args()
     if args.action == "stage":
         stage(args.source, args.cache)
     elif args.action == "train":
-        train(args.cache, args.output)
+        train(args.cache, args.output, mapped=args.mapped)
     else:
         load(args.cache)
         print("Verified 2,692 training trials from 60 people, both windows")
