@@ -172,6 +172,12 @@ from the EEG, imaging and paired-learning tests on generated fixtures.
 
 ### Human EEG and cardiac validation
 
+The [human EEG validation workbench](docs/VALIDATION-WORKBENCH.md) links
+the paired motor and sleep replays, independent checks, cue schedule
+controls, foundation model review and group map comparisons to their
+laboratory views. It distinguishes measured pairs from possible ranges
+and separates fixed-model uncertainty from retraining.
+
 Open **Research laboratories → View human EEG evidence** to compare the
 EMN-2 results, inspect cohort loss and download the aggregate report.
 The [audit and reproduction guide](docs/EMN2-RESULTS.md) covers the source
