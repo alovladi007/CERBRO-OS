@@ -120,3 +120,18 @@ spectrum against the original reader and requires the frozen aggregate
 study to match. Standard output contains only aggregate results. Keep
 packed recordings and restart files under the same restrictions as the
 original data.
+
+## Complete retraining check
+
+The bounded refit runner now releases each verified MAT file and its
+decoded arrays before opening the next. The test uses generated blocks
+and checks the order and lifetime of all 18 streams. The frozen transfer
+study and its input hashes are unchanged.
+
+On the original verified recordings, all 10,000 training and test
+resamples at seed 743 completed. The 95% intervals reproduced all
+published endpoints. Local EEG had 52.53% to 67.30% balanced accuracy,
+spatial EEG had 56.05% to 72.54%, and their paired difference was
+−0.63 to +9.31 percentage points. This last interval includes zero.
+The positive fixed-model interval alone is insufficient to demonstrate
+a reliable gain after retraining. Both analyses use the same people.

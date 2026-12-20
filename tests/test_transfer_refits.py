@@ -45,6 +45,35 @@ class Refits(unittest.TestCase):
             with self.assertRaises(ValueError):
                 replay.run(training, target, path, 1)
 
+    def test_release_verified_day_before_next_open(self):
+        from io import BytesIO
+        opened = []
+        def verified(root, name):
+            if opened:
+                self.assertTrue(opened[-1][1].closed)
+            stream = BytesIO(b"generated")
+            opened.append((name, stream))
+            return stream
+        def load(stream, simplify_cells):
+            self.assertFalse(stream.closed)
+            self.assertTrue(simplify_cells)
+            return {"data": [{"trial": []}]+[{}]*6}
+        def one(block, audit):
+            audit["hand"] += 8
+            return [{"label": y} for y in [-1,1]*4]
+        with patch.object(replay.study.graz_fetch, "verified", verified), patch.object(
+                replay.study, "loadmat", load), patch.object(replay.study, "graz_run", one):
+            days, audit = replay.target_days(Path("."))
+        self.assertEqual([name for name, _ in opened], [f"A0{i}{d}.mat" for d in "TE" for i in range(1,10)])
+        self.assertTrue(all(stream.closed for _,stream in opened))
+        self.assertEqual(audit["hand"], 18*48)
+        self.assertEqual([len(d) for d in days.values()], [9,9])
+        with patch.object(replay.study.graz_fetch, "verified", verified), patch.object(
+                replay.study, "loadmat", return_value={"data": [{}]*5}):
+            with self.assertRaises(ValueError):
+                replay.single_day(Path("."), "T", 1, {})
+        self.assertTrue(opened[-1][1].closed)
+
     def test_refuse_link(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp)/"link"

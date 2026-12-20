@@ -100,6 +100,24 @@ def intervals(values):
                 spatial=[float(low[1]), float(high[1])], difference=[float(low[2]), float(high[2])])
 
 
+def single_day(root, day, person, audit):
+    # Release the MAT file and its decoded arrays before opening the next.
+    with study.graz_fetch.verified(root, f"A0{person}{day}.mat") as content:
+        blocks = study.loadmat(content, simplify_cells=True)["data"]
+    ensure(len(blocks) >= 6 and all(np.size(b["trial"]) == 0 for b in blocks[:-6]),
+           "Unexpected calibration block")
+    rows = [row for block in blocks[-6:] for row in study.graz_run(block, audit)]
+    ensure(all(sum(row["label"] == y for row in rows) >= 20 for y in (-1, 1)),
+           "Insufficient target trials")
+    return rows
+
+
+def target_days(root):
+    audit = study.Counter(dict.fromkeys(["hand", "other", "timing", "marked", "amplitude"], 0))
+    days = {d: [single_day(root, d, i, audit) for i in range(1, 10)] for d in "TE"}
+    return days, dict(audit)
+
+
 def replay(phys, graz, output, blocks, seconds):
     ensure(seconds is None or (type(seconds) is int and seconds > 0), "Invalid seconds")
     ensure(type(blocks) is int and 0 <= blocks <= 100, "Invalid block count")
@@ -109,7 +127,7 @@ def replay(phys, graz, output, blocks, seconds):
         training, held = paired.source_groups(phys)
         paired.cohort(training, held, ref["sourceTest"])
         del held
-        days, audit = study.graz(private(graz))
+        days, audit = target_days(private(graz))
         paired.compare(audit, ref["audit"])
         target = [a+b for a, b in zip(days["T"], days["E"], strict=True)]
         paired.cohort(training, target, ref["external"])
