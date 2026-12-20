@@ -71,3 +71,13 @@ Staging reads only the original training split from the pinned PhysioNet imagery
 Run the last command again after an interruption. It uses the original CPU trainer and epoch restart code without changing the identity stored in existing checkpoints. Use a single writer per output directory. The replay of the held-out studies still requires all 100 completed models and the original study inputs described in the protocol.
 
 For this replay, independent reconstruction from the original split and restored EDF bytes reproduced every pre-cue and post-cue sample, binary target and group assignment across 2,692 trials from 60 training participants. This validates the staged inputs only. It gives no estimate of transfer accuracy.
+
+### Check training progress without scoring
+
+```sh
+python scripts/eeg_fit_audit.py "$P/enc"
+```
+
+This local audit loads numeric arrays with NumPy and does not import PyTorch or open evaluation data. It targets the pinned Linux CPU 2.8.0 build. It checks filenames against seed and window metadata, source fingerprints, selected epoch range, finite validation loss, tensor shapes, types, running statistics and state digests. Repeated fitted states fail the check. Paired counts require both windows of the same start in the same fold. Partial epoch snapshots do not count as completed models. Only the full 100-fit set returns success.
+
+This structural audit cannot authenticate model authorship or establish which data were actually used by a third party. Retain the original training environment, use only trusted local checkpoints, and let the scoring program verify them again.
