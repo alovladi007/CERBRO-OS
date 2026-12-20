@@ -82,3 +82,38 @@ New analyses and averages of [Wirsich et al., Zenodo v1](https://doi.org/10.5281
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the
 [NeuroImage article](https://doi.org/10.1016/j.neuroimage.2021.117864).
 Group data only. No endorsement or clinical application implied.
+
+## Exploratory nested model selection
+
+After seeing the primary failure, we [specified a follow-up](CONNECTOME-SHRINKAGE.md)
+in commit `c79edbcb77ba3969332bc57d31a16ee13cc468e8`. Within each training set
+we held out one of the three centers in turn to choose among five penalties
+and the mean. All scaling was refitted inside each fold. The 1.5 T and
+64-electrode 3 T outer tests selected the mean. The other two selected a
+penalty of 100. With this procedure, the increase in MSE fell from 14.39%
+to 0.068%. The training mean remains the simpler benchmark.
+
+Across 10,000 center-stratified participant resamples of the entire procedure,
+the median gain was zero with a central range of −0.246% to +0.175%.
+This describes sensitivity to the observed people, not new imaging centers.
+We found no reliable individual prediction advantage. Inspect the loss and
+selection tables in the workspace or reproduce the analysis locally.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python scripts/connectome_nested.py "$P/connect" > "$P/nested.json"
+```
+
+### Verify the primary analysis in your browser
+
+Choose the original Desikan archive from the public release in **Explore
+connectivity**. The worker checks the entire ZIP digest before reading
+the MATLAB matrices. It reconstructs each person's paired averages and
+the four held-out predictions in memory. It checks individual center losses
+against the aggregate reference, then terminates. It does not recompute
+permutations, alternative atlases or nested selection. The replay needs
+a browser with Web Crypto and raw DEFLATE support. Run the browser check
+against the same verified download directory with
+
+```sh
+CONNECTOME_PRIVATE="$P/connect" python tests/connectivity-browser.py
+```

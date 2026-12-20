@@ -1,4 +1,4 @@
-import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
+import { $, logRun, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
 import { evidence as e } from '../../../lib/connectome-evidence.mjs';
 import { edge, neighbours } from '../../../lib/connectivity.mjs';
 
@@ -8,6 +8,7 @@ const percent = v=>(100*v).toFixed(2)+'%';
 const sites=['1.5 T · 64 channels','3 T · 64 channels','7 T · 64 channels','3 T · 256 channels'];
 const measures={cohi:'Imaginary coherency',hilb_Ortho:'Orthogonalized envelope correlation',hilb_noOrtho:'Envelope correlation'};
 const label = v=>v.replaceAll('_',' ');
+const shrink = e.followup;
 const full = e.studies['desikan-full'];
 
 function matrix(root,labels,values,description,scale,initial=[0,1]) {
@@ -62,6 +63,60 @@ function matrix(root,labels,values,description,scale,initial=[0,1]) {
     select(cellAt((event.clientY-rect.top)/rect.height),cellAt((event.clientX-rect.left)/rect.width));
   };
   select(...initial);
+}
+
+function attachReplay(main) {
+  const get=id=>$('#paired-'+id,main);
+  const file=get('file'), run=get('run'), cancel=get('cancel'), status=get('status'),
+    record=get('save'), progress=get('progress');
+  let job, result;
+  const observer=new MutationObserver(()=>{ if(!file.isConnected) stop(); });
+  function stop(message){
+    job?.terminate();job=null;
+    observer.disconnect();
+    file.disabled=false;
+    run.disabled=!file.files.length;
+    cancel.disabled=true;
+    if(message)status.textContent=message;
+  }
+  function reset(){
+    result=null;record.disabled=true;progress.value=0;
+  }
+  file.onchange=()=>{reset();stop(file.files.length?'Ready to check the archive.':'Choose the full Desikan archive.');};
+  cancel.onclick=()=>{reset();stop('Cancelled. No results saved.');};
+  run.onclick=()=>{
+    if(!file.files.length)return;
+    reset();
+    file.disabled=run.disabled=true;cancel.disabled=false;
+    status.textContent='Verifying the archive fingerprint…';
+    try {
+      const current=job=new Worker(new URL('../../../lib/connectome-worker.mjs',import.meta.url),{type:'module'});
+      observer.observe(main,{childList:true});
+      current.onmessageerror=current.onerror=()=>{if(current===job)stop('Worker unavailable. Try again on HTTPS or localhost.');};
+      current.onmessage=({data})=>{
+        if(current!==job)return;
+        if(data.done){
+          progress.value=data.done;
+          status.textContent=data.done<5?`Read ${data.done} of 4 cohorts.`:`Scored ${data.done-4} of 4 held-out centers.`;
+        } else if(data.result?.confirmed){
+          result=data.result;
+          record.disabled=false;
+          stop('Reproduced 72 people and 121 sessions. All four held-out errors and both group matrices agree with Python.');
+        } else stop(data.error||'Results differ from the reference.');
+      };
+      current.postMessage(file.files[0]);
+    } catch {stop('Unable to start the local worker.');}
+  };
+  record.onclick=async()=>{
+    if(!result||record.disabled)return;
+    const current=result;
+    record.disabled=true;
+    try {
+      const entry=await logRun('connectome-verification',{archive:current.archiveSha256,protocol:e.protocol},
+        {gain:current.gain,people:current.people,matched:true},{methodVersion:'desikan-replay-v1'});
+      if(current===result)status.textContent=entry.persistence==='local'?'Verification saved in local history.':'Verification ran but could not be saved durably.';
+    }catch{if(current===result)status.textContent='Unable to save verification.';}
+  };
 }
 
 function attachLocal(main) {
@@ -128,12 +183,30 @@ export function renderConnectome(main){
     ${metric('Increase in error',percent(-primary.gain),'95% interval '+[...full.bootstrap95].reverse().map(v=>percent(-v)).join(' to '))}</div>
     <p>The five-band EEG model had higher error at every held-out center. Shuffling the EEG and fMRI pairings within each center produced an equal or better score in ${full.permutation.tail.toLocaleString('en-US')} of 99,999 draws (p = ${full.permutation.p}).</p>
     <p class="small muted">Each center was tested once after fitting on the other three. The interval resamples people within centers with predictions fixed. Four centers limit generalization.</p></section>
+    <section class="card"><div class="eyebrow">Exploratory follow-up · same four centers</div>
+    <h2>Did stronger regularization help?</h2>
+    <p>Choosing a model using only the training centers reduced the excess error to ${percent(-shrink.nested)}. Two folds chose the training average outright. The other two heavily reduced the influence of EEG.</p>
+    ${table(['Held-out center','Selected model','Mean MSE','Selected MSE','Mean chosen in refits'],sites.map((site,i)=>
+      [site,shrink.selected[i]==='mean'?'Mean':'Ridge · λ = '+shrink.selected[i],shrink.held[i][0].toFixed(6),shrink.held[i][2].toFixed(6),percent(shrink.bootstrap.selectionCounts[i][0]/shrink.bootstrap.repeats)]),{numeric:[2,3,4]})}
+    <p class="small muted">Across 10,000 full refits, the middle 95% of gains ranged from ${percent(shrink.bootstrap.nested[0])} to ${percent(shrink.bootstrap.nested[2])}. There was no consistent improvement over the mean.</p>
+    <details><summary>Inspect the inner validation losses</summary>
+    <p>Each candidate predicted one training center using the other two. The smallest average error determined the model for the outer test. Lower is better.</p>
+    ${table(['Candidate',...sites],shrink.penalties.map((v,j)=>[v==='mean'?'Mean':'λ = '+v,...shrink.validation.map(row=>row[j].toFixed(7))]),{numeric:[1,2,3,4]})}</details></section>
     <section class="card"><h2>Compare held-out centers</h2>
     <div class="grid2">${field('fc-study','Atlas and recording length',Object.keys(e.studies).map(k=>option(k,k.replace('-full',' · full sessions').replace('-short',' · 298.5 seconds'))).join(''))}
     ${field('fc-direction','Predict',option('forward','fMRI from five-band EEG')+option('reverse','Five-band EEG from fMRI'))}</div>
     ${field('fc-method','EEG connectivity','')}<div id="fc-detail" aria-live="polite"></div>
     <p>Gain measures the reduction in mean squared error relative to the training average. Negative values mean worse predictions. The wrong-pair comparison uses all other people at the same test center.</p>
     <p class="small muted">Compare gains within one target. Absolute errors across modalities use different scales. Alternate measures and durations are exploratory.</p></section>
+    <section class="card"><div class="eyebrow">Independent browser replay</div>
+    <h2>Verify the primary study</h2>
+    <p>Select <code>eeg-fmri_connectomes_desikan.zip</code> (33.9 MB) from <a href="https://doi.org/10.5281/zenodo.3905103">Zenodo v1</a>. The worker checks the original archive and recomputes the four test errors and both Desikan maps on this device.</p>
+    <label class="field">Full Desikan archive<input type="file" id="paired-file" accept=".zip"></label>
+    <div class="row"><button class="btn primary" id="paired-run" disabled>Verify locally</button>
+    <button class="btn" id="paired-cancel" disabled>Cancel</button><button class="btn" id="paired-save" disabled>Record verification</button></div>
+    <progress id="paired-progress" value="0" max="8" aria-label="Verification steps"></progress>
+    <p id="paired-status" role="status"></p>
+    <p class="small muted">Only an aggregate check can be saved to project history. The permutation, uncertainty and alternate model analyses run in Python.</p></section>
     <section class="card"><div class="eyebrow">Local analysis · Preprocessed time series</div><h2>Analyze your own regions</h2>
     <p>Use a UTF-8 CSV or TSV with one frame per line and 3–160 numeric columns named like <code>roi_V1</code>. Add up to 24 columns like <code>confound_motion</code> and an optional <code>keep</code> column (1 to include, 0 to censor). Use at most 5,000 frames and 8 MiB.</p>
     <p>Each half needs at least 20 retained frames. The worker removes an intercept, linear trend and supplied confounds separately for the full series and each half. Split-half differences describe variability within this scan.</p>
@@ -170,5 +243,5 @@ export function renderConnectome(main){
   get('direction').onchange=get('method').onchange=detail;
   get('atlas').onchange=get('signal').onchange=atlas;
   get('export').onclick=()=>download('Cerebro-Connectomes.json',JSON.stringify(e,null,2));
-  get('study').onchange();atlas();attachLocal(main);
+  get('study').onchange();atlas();attachReplay(main);attachLocal(main);
 }

@@ -120,6 +120,12 @@ class Connectivity(unittest.TestCase):
     def test_atlas_and_held_center_accounting(self):
         d = evidence("connectome")
         self.assertEqual(sum(d["sites"].values()), d["participants"])
+        follow = d["followup"]
+        self.assertEqual(follow["sha256"], hashlib.sha256((ROOT/"scripts/connectome_nested.py").read_bytes()).hexdigest())
+        self.assertAlmostEqual(follow["fixed"], d["studies"]["desikan-full"]["measures"]["cohi"]["forward"]["overall"]["gain"])
+        for m, row, counts in zip(follow["selected"], follow["validation"], follow["bootstrap"]["selectionCounts"]):
+            self.assertEqual(m, follow["penalties"][np.argmin(row)])
+            self.assertEqual(sum(counts), 10000)
         for name, study in d["studies"].items():
             self.assertEqual(study["sessions"], 121 if name.endswith("full") else 72)
             if "atlas" in study:

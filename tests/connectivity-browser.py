@@ -103,6 +103,22 @@ def inspect(page, width):
         page.locator("#fc-export").click()
     report = json.loads(out.value.path().read_text())
     assert report["studies"]["desikan-full"]["permutation"]["repeats"] == 99999
+    upload = page.locator("#paired-file")
+    verify = page.locator("#paired-run")
+    upload.set_input_files(dict(name="bad.zip", mimeType="application/zip", buffer=b"broken"))
+    verify.click()
+    page.get_by_text("Cannot reproduce.", exact=False).wait_for()
+    assert page.locator("#paired-save").is_disabled()
+    if os.getenv("CONNECTOME_PRIVATE") and width == 1440:
+        upload.set_input_files(Path(os.environ["CONNECTOME_PRIVATE"])/"eeg-fmri_connectomes_desikan.zip")
+        verify.click()
+        page.locator("#paired-cancel").click()
+        assert "Cancelled" in page.locator("#paired-status").inner_text()
+        verify.click()
+        page.get_by_text("Reproduced 72 people", exact=False).wait_for(timeout=120000)
+        page.locator("#paired-save").click()
+        page.get_by_text("Verification saved in local history.", exact=True).wait_for()
+        print("Independent four-center browser replay passed")
     local_test(page)
 
 

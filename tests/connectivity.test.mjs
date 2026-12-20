@@ -46,3 +46,14 @@ test('Local connectivity rejects unsupported headers, missing measurements and d
       generate(i=>[...row(i).slice(0,4),2]),generate(i=>[...row(i).slice(0,3),i,1]),
       generate(i=>[1,...row(i).slice(1)]),generate(row,39)]) assert.throws(()=>connectivity(bad));
 });
+
+import {predictCenter,replay} from '../web/lib/connectome-replay.mjs';
+
+test('Held-center replay uses training scaling, mean intercept and ridge penalty one',async()=>{
+  const train=[{x:[-1,0],y:[1,2]},{x:[1,0],y:[3,4]}];
+  const held=[{x:[1,4],y:[3,4]}];
+  const result=predictCenter(train,held);
+  assert.ok(Math.abs(result.mse-.25)<1e-12);
+  assert.ok(Math.abs(result.gain-.75)<1e-12);
+  await assert.rejects(replay(new Blob(['test']),{}),/pinned/);
+});
