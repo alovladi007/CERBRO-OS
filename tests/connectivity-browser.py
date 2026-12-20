@@ -55,7 +55,25 @@ def local_test(page):
 
 
 def sleep_test(page, width):
-    page.goto(origin+"app/#research-labs/sleep")
+    page.goto(origin+"app/#research-labs")
+    page.locator('a[href="#research-labs/sleep-validation"]').first.click()
+    assert "408,916" in page.locator("#sleep-metrics").inner_text()
+    for scope in ("full", "sleepContext"):
+        page.locator("#sleep-scope").select_option(scope)
+        if scope == "sleepContext":
+            assert "cannot be selected" in page.locator("#sleep-metrics").inner_text()
+        for method in ("combined", "progress", "eog", "eeg"):
+            page.locator("#sleep-method").select_option(method)
+            for unit in ("precision", "counts", "recall"):
+                page.locator("#sleep-unit").select_option(unit)
+                assert page.locator("#sleep-map button").count() == 25
+                assert ("%" in page.locator("#sleep-map button").first.inner_text()) == (unit != "counts")
+            page.locator('#sleep-map [data-i="2"][data-j="4"]').click()
+            assert "Stage 2 rated → REM predicted" in page.locator("#sleep-cell").inner_text()
+    with page.expect_download() as out:
+        page.locator("#sleep-export").click()
+    report = json.loads(out.value.path().read_text())
+    assert report["full"]["epochs"] == 408916 and report["files"] == 306
     upload, load = page.locator("#night-file"), page.locator("#night-load")
     upload.set_input_files([dict(name=f"test{i}.edf", mimeType="application/octet-stream", buffer=bytes(n))
                             for i, n in enumerate((3000, 900))])

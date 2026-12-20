@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
 import eeg_transfer as eeg
 import gaze_sensitivity as gaze
+import sleep_study as sleep
 import connectome_study as fc
 import cho_study as cho
 from verify_transfer import independent_decode, independent_features
@@ -48,6 +49,33 @@ class External(unittest.TestCase):
             self.assertAlmostEqual(a-b, row["change"])
         for arm in r["models"].values():
             self.assertEqual(np.sum(arm["confusion"]), 1183)
+
+    def test_sleep_release_accounting_and_independent_metrics(self):
+        result = evidence("sleep")
+        self.assertEqual(result["featuresSha256"], sleep.LOCK.read_text().strip())
+        self.assertEqual(result["files"], result["nights"]*2)
+        self.assertEqual(result["participants"], sum(row["people"] for row in result["folds"]))
+        self.assertEqual([r["people"] for r in result["folds"]], [16, 16, 16, 15, 15])
+        self.assertEqual(result["full"]["epochs"], sum(row["epochs"] for row in result["folds"]))
+        audit = result["audit"]
+        self.assertEqual(result["full"]["epochs"], audit["total"]-audit["amplitude"]-audit["movement"]-audit["unknown"])
+        self.assertLess(result["sleepContext"]["epochs"], result["full"]["epochs"])
+        for scope in ("full", "sleepContext"):
+            group = result[scope]
+            self.assertEqual(set(group["models"]), set(sleep.METHODS))
+            for key, model in group["models"].items():
+                c = np.array(model["confusion"])
+                self.assertEqual(c.shape, (5, 5))
+                self.assertEqual(c.sum(), group["epochs"])
+                self.assertEqual(model["support"], group["models"]["eeg"]["support"])
+                self.assertTrue((np.array(result["full"]["models"][key]["confusion"]) >= c).all())
+                for field, value in sleep.metrics(c).items():
+                    np.testing.assert_allclose(model[field], value)
+                for lower, upper in model["bootstrap95"].values():
+                    self.assertLessEqual(lower, upper)
+            for key, pair in group["differences"].items():
+                first, second = [group["models"][k]["macroF1"] for k in key.split("-")]
+                self.assertAlmostEqual(first-second, pair["change"])
 
     def test_spectral_covariance_matches_direct_transform(self):
         rng = np.random.default_rng(33)

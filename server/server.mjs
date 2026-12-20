@@ -29,12 +29,13 @@ import { evidence as baseline } from '../web/lib/eegmmidb-evidence.mjs';
 import { evidence as cho } from '../web/lib/cho-evidence.mjs';
 import { evidence as transfer } from '../web/lib/eeg-transfer-evidence.mjs';
 import { evidence as gaze } from '../web/lib/gaze-evidence.mjs';
+import { evidence as sleepStudy } from '../web/lib/sleep-evidence.mjs';
 import { evidence as paired } from '../web/lib/connectome-evidence.mjs';
 import { evidence as imagery } from '../web/lib/motor-imagery-evidence.mjs';
 
 // Only approved aggregate bundles are exposed. No path lookup or file uploads.
 const evidenceRoot = '/api/v1/eeg';
-const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze]].map(([key, report]) => {
+const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy]].map(([key, report]) => {
   const url = evidenceRoot + '/' + key;
   const body = JSON.stringify(report, null, 2) + '\n';
   const sha256 = createHash('sha256').update(body).digest('hex');
