@@ -67,6 +67,11 @@ with sync_playwright() as pw:
                     for name, n in (("desikan",34), ("destrieux",74)):
                         page.select_option("#align-atlas",name)
                         assert page.locator("#align-omit option").count() == n
+                        page.locator("#align-transform").press("End")
+                        expected = "0.4037" if name == "desikan" else "0.3693"
+                        page.locator("#align-blocks").get_by_text(expected, exact=True).wait_for()
+                        assert page.locator("#align-block-export").is_enabled()
+                        assert ("0.5139" if name == "desikan" else "0.5020") in page.locator("#align-mirror").inner_text()
                         page.select_option("#align-mode","adjusted")
                         page.select_option("#align-class","2")
                         assert int(page.locator("#align-edge").get_attribute("max")) == n

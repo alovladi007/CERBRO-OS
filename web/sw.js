@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.35.0-sleep-pairs';
+const VERSION = CACHE_PREFIX + '1.36.0-mirror';
 const SHELL = [
+  '/lib/atlas-robustness.mjs', '/app/js/views/atlas-robustness.mjs',
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
   '/app/js/views/atlas-alignment.mjs',
   '/lib/center-sensitivity.mjs', '/app/js/views/center-sensitivity.mjs',

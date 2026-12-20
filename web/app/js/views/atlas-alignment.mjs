@@ -1,3 +1,4 @@
+import {robustnessPanel,wireRobustness} from './atlas-robustness.mjs';
 import { $,pageHead,metric,table,esc,download,notice } from '../ui.mjs';
 import { evidence as maps } from '../../../lib/connectome-evidence.mjs';
 import { evidence } from '../../../lib/atlas-alignment-evidence.mjs';
@@ -105,6 +106,7 @@ export function renderAlignment(main) {
       <p>Remove one matching left and right region, drop all their connections and fit the adjustment again. The range across omissions measures sensitivity to those regions.</p>
       <label class="field">Omit both sides<select id="align-omit"></select></label><div id="align-impact" aria-live="polite"></div>
     </section>
+    ${robustnessPanel}
     <section class="card"><h2>What happens when region names are shuffled?</h2>
       <p>Each shuffle reassigns the EEG regions while keeping the two hemispheres paired. The fMRI map stays fixed. We count absolute correlations at least as large as the observed value.</p>
       <div id="align-null"></div>
@@ -118,6 +120,7 @@ export function renderAlignment(main) {
     </section>`;
   const get=id=>$('#align-'+id,main),atlas=get('atlas'),run=get('run'),cancel=get('cancel');
   const progress=get('progress'),status=get('status'),omit=get('omit');
+  const refreshRobustness=wireRobustness(get);
   let job;
   const observer=new MutationObserver(()=>{if(!atlas.isConnected)stop('');});
   function stop(text){
@@ -134,6 +137,7 @@ export function renderAlignment(main) {
       obs.classes.map(row=>[row.name,row.count,f(row.alpha),f(row.fmri)]),{numeric:[1,2,3]});
     get('class').value='all';
     scatter(main,source.atlas);
+    refreshRobustness(atlas.value);
     omit.innerHTML=options(r.omissions.map(o=>o.left.slice(atlas.value==='desikan'?5:1)));
     omit.onchange=()=>{
       const o=r.omissions[Number(omit.value)],d=o.adjusted-obs.adjusted;
