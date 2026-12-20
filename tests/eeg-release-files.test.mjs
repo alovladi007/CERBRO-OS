@@ -99,3 +99,25 @@ test('The folder picker sends selected files only and clearing invalidates prior
   const sw=readFileSync(new URL('../web/sw.js',import.meta.url),'utf8');
   assert.ok(sw.includes("'/lib/eeg-release-files.mjs'"));
 });
+
+import {mkdtemp,writeFile,rm,symlink,chmod,unlink} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {localFiles,replay} from '../scripts/replay_imagery.mjs';
+
+test('Local replay rejects exposed directories, bad checksums and links',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'imagery-replay-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const names=[index.name,...releaseNames('imagery')];
+  await Promise.all(names.map(name=>writeFile(join(root,name),'test')));
+  await chmod(root,0o755);
+  await assert.rejects(localFiles(root),/Invalid private/);
+  await chmod(root,0o700);
+  const files=await localFiles(root);
+  assert.equal(files.length,328);
+  await assert.rejects(replay(root),/checksum/);
+  await unlink(join(root,names[1]));
+  await symlink(names[2],join(root,names[1]));
+  await assert.rejects(localFiles(root),/Invalid private/);
+  await assert.rejects(files[1].arrayBuffer());
+});

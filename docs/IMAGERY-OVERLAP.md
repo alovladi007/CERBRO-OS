@@ -30,7 +30,26 @@ of the cue schedule. It cannot establish voluntary control. The comparison
 pools trials, so it uses different weights from the original participant-mean
 balanced accuracy. No independent-trial significance test is appropriate.
 
-## What needs a replay
+## Measured same-trial outcomes
+
+Two independent implementations replayed all 327 original EDFs and the
+pinned release index. They agreed on all 24 hand-specific joint cells and
+the six transition counts. Both used the frozen screening rules and the
+same 43 evaluation participants. Independent calculation on the same
+recordings checks reproducibility. It provides no new cohort.
+
+| Baseline → comparison | Trials | Both right | Corrected | Lost | Both wrong | Net correct |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pre-cue → post-cue EEG | 1,918 | 779 | 322 | 260 | 557 | +62 |
+| Fitted cue history → post-cue EEG | 1,918 | 825 | 276 | 600 | 217 | −324 |
+| General → personal EEG on run 12 | 641 | 252 | 129 | 108 | 152 | +21 |
+
+The +62 pooled gain combines seven fewer correct left cues with 69 more
+correct right cues. Personalization had the opposite imbalance, with 36
+more left and 15 fewer right cues correct. The primary study gives each
+person equal weight and balances the two sides within person.
+
+## Bounds available before replay
 
 Take the first method as baseline. A correction means the first method was
 wrong and the second right. A loss means the reverse. The marginal confusion
@@ -64,11 +83,14 @@ checks detect drift. Matching margins alone cannot authenticate joint counts.
 For a second calculation use the local analysis dependencies in
 [requirements-transfer.txt](../scripts/requirements-transfer.txt) with a
 private directory outside the source tree. Keep the browser export there.
+Alternatively run the same JavaScript worker calculations in Node 24
+with a flat directory readable only by its owner.
 The Python reader supports the original EDFs and the verified lossless
 [packed recording format](EVIDENCE-AUDIT.md).
 
 ```sh
 umask 077
+node scripts/replay_imagery.mjs "$P/phys" > "$P/CERBRO-Imagery-Pairs.json"
 OPENBLAS_NUM_THREADS=1 python scripts/imagery_overlap.py "$P/phys" \
   --compare "$P/CERBRO-Imagery-Pairs.json" > "$P/checked-pairs.json"
 ```
@@ -81,10 +103,8 @@ when supplied, the entire browser pair export. Neither implementation emits
 participant rows, individual predictions, filenames, weights or waveforms.
 
 The cross-language tests compare independently computed results on three
-generated cohorts with 20, 23 and 43 test groups. The source EDFs were
-unavailable for this implementation check. The table for the fixed switch
-rule is derived directly from the released counts. No measured overlaps
-for the three fitted comparisons are asserted here.
+generated cohorts with 20, 23 and 43 test groups. These checks run without EDFs. The measured table above was
+obtained separately by running both commands on the pinned release.
 
 ```sh
 node --test tests/motor-imagery.test.mjs tests/imagery-overlap.test.mjs
@@ -118,3 +138,20 @@ selection invalidates the current result and releases the selected files.
 Tests exercise a Python-produced wraparound example, 75,000 generated
 words, truncated data, expansion limits, duplicate names and clearing the
 selection. Run `node --test tests/eeg-release-files.test.mjs`.
+
+
+## Plan for participant uncertainty
+
+After inspecting pooled counts, specify the following exploratory analysis
+before computing intervals. Retain all three fitted comparisons, including
+the run 12 restriction. Report pooled corrections per original error,
+losses per originally correct prediction, changed predictions per trial
+and net accuracy change. Use the same 10,000 paired resamples of 43 people
+with replacement across comparisons, keeping each person's trials, run
+order and calibration together. Sum counts within each resample before
+division. Use linear percentile endpoints at 2.5% and 97.5%. Fail if a
+denominator vanishes. Seed a 32-bit xorshift stream with 20261220, reject
+the incomplete high tail before taking indices modulo 43. Verify against
+a separate implementation. These exploratory intervals condition on
+the fitted models. They omit training variation and multiplicity adjustment.
+Do not use a test assuming trials are independent or release person rows.
