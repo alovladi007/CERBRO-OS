@@ -190,6 +190,18 @@ with sync_playwright() as pw:
                     assert "43.18%" in page.locator("#sens-tie").inner_text()
                     assert "+7,259" in text and "7,992" in text
                     assert "+2,768" in page.locator("#sens-wake").inner_text()
+                    forest = page.locator("#sens-forest-status")
+                    assert "17,524" in forest.inner_text() and "10,265" in forest.inner_text()
+                    assert "7,992–62,669" in page.locator("#sens-forest-report").inner_text()
+                    page.select_option("#sens-forest-scope", "sleepContext")
+                    assert "13,518" in forest.inner_text() and "9,027" in forest.inner_text()
+                    page.locator("#sens-forest-scope").press("End")
+                    assert "4,006" in forest.inner_text() and "1,238" in forest.inner_text()
+                    page.locator("#sens-forest-pair").press("End")
+                    assert "21,338" in forest.inner_text() and "6,867" in forest.inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#sens-forest-report .table-wrap:focus").count() == 1
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                     linear = page.locator("#sens-linear-status")
                     assert "17,752" in linear.inner_text() and "9,177" in linear.inner_text()
                     report = page.locator("#sens-linear-report")

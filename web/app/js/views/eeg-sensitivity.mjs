@@ -1,3 +1,4 @@
+import {forestPanel,wireForest} from './sleep-forest.mjs';
 import {linearPanel,wireLinear} from './sleep-linear.mjs';
 import {sleepPanel,wakeTable,wireSleepPairs} from './sleep-overlap.mjs';
 import { $, pageHead, metric, table, download } from '../ui.mjs';
@@ -129,7 +130,7 @@ export function renderSensitivity(main,sleep=false) {
       <div class="grid2"><label class="field">A · Reference model<select id="sens-a"></select></label>
         <label class="field">B · Comparison model<select id="sens-b"></select></label></div>
       <p id="sens-context"></p><div id="sens-impact" aria-live="polite"></div></section>
-    ${sleep?'<section class="card" id="sens-wake" aria-live="polite"></section>':''}
+    ${sleep?'<section class="card" id="sens-wake" aria-live="polite"></section>'+forestPanel:''}
     <section class="card"><div class="eyebrow">Sensitivity analysis · fixed conditional rates</div>
       <h2>${sleep?'How does time awake affect the scores?':'Does the cue mix change the ranking?'}</h2>
       ${sleep?'<label class="field">Stage proportions<select id="sens-target"><option value="observed">Observed</option><option value="equal">Five equal stages</option><option value="wake">Adjust wake share</option></select></label>':''}
@@ -190,6 +191,6 @@ export function renderSensitivity(main,sleep=false) {
   share.oninput=()=>update(false);if(sleep)target.onchange=()=>update(false);
   get('reset').onclick=reset;
   get('export').onclick=()=>download('Cerebro-'+(sleep?'Sleep':'Cue')+'-Sensitivity.json',JSON.stringify(report,null,2));
-  if(sleep){wireLinear(get);wireSleepPairs(get);}
+  if(sleep){wireForest(get,focusTables);wireLinear(get);wireSleepPairs(get);}
   reset();
 }

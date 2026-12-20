@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.47.0-cue-overlap';
+const VERSION = CACHE_PREFIX + '1.48.0-forest-pairs';
 const SHELL = [
+  '/lib/sleep-forest-evidence.mjs', '/app/js/views/sleep-forest.mjs',
   '/lib/cue-overlap.mjs',
   '/lib/sleep-linear-stages-evidence.mjs',
   '/lib/dreyer-transfer-evidence.mjs', '/lib/sleep-linear-evidence.mjs', '/app/js/views/sleep-linear.mjs',

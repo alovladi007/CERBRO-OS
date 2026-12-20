@@ -81,8 +81,9 @@ The software checks cover a generated 153-night, 78-group cache, all 16
 patterns and independently indexed whole-person resampling. Changing a
 prediction and recomputing its local checksum still caused rejection when
 the published confusion matrix changed. Those checks do not rule out a
-replacement that preserves every checked summary. No original prediction
-cache was available here to measure the actual overlap or new intervals.
+replacement that preserves every checked summary. The initial check lacked the original prediction cache.
+The [completed forest replay](SLEEP-FOREST-PAIRS.md) subsequently recovered
+all 20 fits and verified the actual joint counts and intervals.
 
 ## Browser inspection
 
