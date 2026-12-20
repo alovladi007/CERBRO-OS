@@ -108,3 +108,18 @@ Uses information from [Schalk G (2009), PhysioNet EEG Motor
 Movement/Imagery Dataset v1.0.0](https://doi.org/10.13026/C28G6P),
 RRID SCR_007345, [ODC-By 1.0](https://physionet.org/content/eegmmidb/view-license/1.0.0/).
 Credit Schalk et al. (2004), BCI2000, and Pollard et al. (2026), PhysioNet.
+
+## Post hoc instruction mix analysis
+
+The bilateral imagery shift hides changes in opposite directions. For
+both fists, switching the training mode to movement corrected 68 decisions
+and lost 206, a change of −138/921 or −14.98 points in pooled recall.
+For both feet, the corresponding counts were 127 and 74, a change of
++53/912 or +5.81 points. The pooled difference changes sign at a 27.95%
+share of fist cues if both conditional recalls stay fixed.
+
+The instruction slider computes the weighted mean of the two observed
+recall changes. It uses all retained trials, including first cues. This
+post hoc sensitivity analysis cannot predict how changing the experiment
+would affect individual behavior. Its estimand differs from both the
+person-balanced primary analysis and the non-first transition analysis.

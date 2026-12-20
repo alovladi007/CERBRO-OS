@@ -100,3 +100,19 @@ export function motorReport(study,stability) {
     doi:'10.13026/C28G6P',license:'ODC-By-1.0',licenseUrl:'https://physionet.org/content/eegmmidb/view-license/1.0.0/',
     attribution:study.attribution,limitations:study.limitations,study,stability};
 }
+
+// Hold the two observed class-conditional recalls fixed. This estimates a
+// change in pooled accuracy, never the person-balanced primary endpoint.
+export function instructionMix(cells, firstShare) {
+  check(Array.isArray(cells) && cells.length===2 && Number.isFinite(firstShare)
+    && firstShare>=0 && firstShare<=1);
+  const rows=cells.map(v=>{
+    check(Array.isArray(v) && v.length===4 && v.every(count) && sum(v)>0 && count(sum(v)));
+    const [both,gained,lost]=v, n=sum(v);
+    return {n,first:(both+lost)/n,second:(both+gained)/n,change:(gained-lost)/n};
+  });
+  const [a,b]=rows, weighted=key=>firstShare*a[key]+(1-firstShare)*b[key];
+  const crosses=(a.change<0 && b.change>0)||(a.change>0 && b.change<0);
+  return {rows,first:weighted('first'),second:weighted('second'),change:weighted('change'),
+    observed:a.n/(a.n+b.n), crossover:crosses ? b.change/(b.change-a.change) : null};
+}

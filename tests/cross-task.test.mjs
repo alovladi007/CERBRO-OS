@@ -64,3 +64,24 @@ test('offline comparison rejects extra fields, numeric strings and distorted pai
   assert.ok(!sameReport(copy,study));
   assert.ok(!sameReport({__proto__:study},study));
 });
+
+test('class mix changes pooled scores without changing the primary estimate',async()=>{
+  const {instructionMix}=await import('../web/lib/cross-task.mjs');
+  for(const task of Object.values(study.tasks)) for(const target of Object.values(task.targets)) {
+    const rows=[target.shift,...Object.values(target.routes).flatMap(r=>Object.values(r.contrasts))];
+    for(const {cells} of rows) {
+      const {observed,crossover}=instructionMix(cells,.5);
+      const pooled=instructionMix(cells,observed);
+      const net=cells.reduce((n,[,gain,loss])=>n+gain-loss,0);
+      assert.ok(Math.abs(pooled.change-net/target.trials)<1e-12);
+      assert.ok(Math.abs(pooled.second-pooled.first-pooled.change)<1e-12);
+      if(crossover!==null) assert.ok(Math.abs(instructionMix(cells,crossover).change)<1e-12);
+    }
+  }
+  const cells=study.tasks.bilateral.targets.imagery.shift.cells;
+  assert.equal(instructionMix(cells,1).change,-138/921);
+  assert.equal(instructionMix(cells,0).change,53/912);
+  assert.equal(instructionMix([[1,0,0,0],[1,0,0,0]],.2).crossover,null);
+  for(const x of [null,NaN,-1,2,'0.5']) assert.throws(()=>instructionMix(cells,x));
+  assert.throws(()=>instructionMix([[0,0,0,0],cells[1]],.5));
+});

@@ -35,6 +35,12 @@ def check(browser, origin, width):
                     page.select_option("#ct-route", route)
                     assert page.locator("#ct-pairs tbody tr").count() == 2
             page.select_option("#ct-pair", "shift")
+            if task == "bilateral" and mode == "imagery":
+                page.locator("#ct-share").press("End")
+                assert "-14.98 pp" in page.locator("#ct-mix").inner_text()
+                assert "27.95%" in page.locator("#ct-mix").inner_text()
+                page.locator("#ct-share").press("Home")
+                assert "+5.81 pp" in page.locator("#ct-mix").inner_text()
             page.locator("#ct-rate").press("End")
             assert page.locator("#ct-value").inner_text() == "100%"
             page.click("#ct-observed")

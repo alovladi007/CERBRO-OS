@@ -1,6 +1,6 @@
 import { $, download, metric, notice, pageHead, table } from '../ui.mjs';
 import { study, stability } from '../../../lib/cross-task-evidence.mjs';
-import { motorReport, modeNames, modelNames, reweight, sameReport } from '../../../lib/cross-task.mjs';
+import { instructionMix, motorReport, modeNames, modelNames, reweight, sameReport } from '../../../lib/cross-task.mjs';
 
 const num=n=>n.toLocaleString('en-US');
 const pct=x=>(100*x).toFixed(2)+'%';
@@ -99,6 +99,11 @@ export function renderCrossTask(main) {
       <div class="actions"><label class="field">Paired comparison<select id="ct-pair">${options(contrasts)}</select></label>
       <label class="field">Training data<select id="ct-route"><option value="cross">Other mode</option><option value="within">Same mode</option></select></label></div>
       <div id="ct-pairs" aria-live="polite"></div>
+      <h3>How does the instruction mix affect the result?</h3>
+      <p>Keep each model’s observed recall for each instruction fixed. Change the share of the first instruction and see how pooled accuracy changes. The equal-person estimate above stays fixed.</p>
+      <label class="field"><span id="ct-share-label"></span><output id="ct-share-value" for="ct-share"></output>
+        <input id="ct-share" type="range" min="0" max="100" step="1" value="50"></label>
+      <div id="ct-mix"></div>
     </section>
     <section class="card"><h2>Source and screening</h2>
       ${metrics(metric('Verified recordings',num(study.totals.files)),metric('People in release','109'),
@@ -140,7 +145,23 @@ export function renderCrossTask(main) {
       const description=shift?'First, train on the same mode. Then train on the other mode. Both models use EEG after the cue.':
         ({timing:'Compare EEG before the cue with EEG after it.',order:'Compare cue history alone with EEG after the cue.',
           increment:'Start with cue history and EEG before the cue. Then add EEG after it.'})[key];
-      el('pairs').innerHTML=pairedPanel(shift?target.shift:target.routes[el('route').value].contrasts[key],tasks[task],description);
+      const pair=shift?target.shift:target.routes[el('route').value].contrasts[key];
+      el('pairs').innerHTML=pairedPanel(pair,tasks[task],description);
+      const labels=tasks[task], slider=el('share');
+      el('share-label').textContent=labels[0]+' share ';
+      slider.oninput=()=>{
+        const share=Number(slider.value)/100, mix=instructionMix(pair.cells,share);
+        el('share-value').textContent=pct(share)+' · '+labels[1]+' '+pct(1-share);
+        el('mix').innerHTML=metrics(metric('First model',pct(mix.first)),metric('Second model',pct(mix.second)),
+          metric('Pooled change',diff(mix.change)))+
+          table(['Instruction','Trials','First recall','Second recall','Change'],mix.rows.map((r,i)=>
+            [labels[i],num(r.n),pct(r.first),pct(r.second),diff(r.change)]),numbers)+
+          '<p>'+labels[0]+' accounted for '+pct(mix.observed)+' of observed trials. '+
+          (mix.crossover===null?'Neither model switches from leading to trailing as the share changes.':
+            'The two models tie at a '+pct(mix.crossover)+' share of '+labels[0].toLowerCase()+' trials.')+
+          ' This calculation uses pooled class counts. It does not model how people respond to a different sequence.</p>';
+      };
+      slider.oninput();
     };
     el('pair').onchange=el('route').onchange=pairs;
     pairs();
