@@ -193,3 +193,36 @@ Open **Research laboratories → Open motor imagery study** to inspect the
 327-file analysis, compare five decoders and rerun the classification in a
 browser worker. Cue history achieved 74.4% balanced accuracy compared with
 57.1% for post-cue EEG. See [the results, limitations and read-only study API](docs/MOTOR-IMAGERY-RESULTS.md).
+
+### Testing EEG across laboratories
+
+Open **Research laboratories → Explore EEG transfer** for tests in Graz
+and the Cho study with the original PhysioNet training people. The
+[results and reproduction guide](docs/EEG-TRANSFER-RESULTS.md) includes
+the signal gain amendment, training size analysis and eye-channel
+projection. The directional cue limits interpretation of every score.
+
+### Functional connectivity
+
+Open **Research laboratories → Explore connectivity** for the
+[four-center EEG and fMRI study](docs/CONNECTOME-RESULTS.md).
+Inspect group maps in two atlases or reproduce the primary prediction
+errors directly from the public Desikan ZIP. The EEG model failed to
+improve on the training average. A separate local tool processes
+preprocessed regional series with motion confounds and censoring.
+
+### Sleep Cassette
+
+Open **Research laboratories → Sleep and Circadian Neuroscience Lab**.
+[Inspect a verified public recording](docs/SLEEP-CASSETTE-PROTOCOL.md)
+and its technician hypnogram in a local worker. Navigate by epoch,
+stage or transition and examine calibrated EEG and EOG power. The viewer
+requires the two original files. The synthetic exercise runs separately.
+
+### Read-only study API
+
+On the Node server, request `GET /api/v1/eeg` to discover the published
+aggregate studies and their URLs. The catalog lists a checksum of each
+response. The same SHA-256 is in the response's `X-Content-SHA256` header.
+Some comparisons reuse the same sources. File counts are per study.
+The browser uses the bundled summaries directly and needs no API key.

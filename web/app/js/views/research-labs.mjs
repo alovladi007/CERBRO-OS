@@ -1,3 +1,4 @@
+import { attachNight, localPanel } from './sleep-recording.mjs';
 import { renderConnectome } from './connectome.mjs';
 import { renderTransfer } from './eeg-transfer.mjs';
 import { renderImagery } from './motor-imagery.mjs';
@@ -18,7 +19,7 @@ export function render(main,{params=[]}={}) {
   if(params[0]==='brainvision') return renderBrainvision(main);
   if(params[0]==='human-eeg') return renderHuman(main);
   const selected=LABS.find(l=>l.id===params[0]);
-  main.innerHTML=pageHead('Research','Neuroscience laboratories','Twelve research programs with reproducible synthetic experiments and links to the existing scientific tools.')
+  main.innerHTML=pageHead('Research','Neuroscience laboratories','Explore studies of public recordings, analyze your own signals locally or run twelve synthetic experiments.')
     +(!selected || ['signal-reliability','bci','multimodal','foundation'].includes(selected.id) ? `<div class="grid2">
       <section class="card"><div class="eyebrow">Independent EEG study</div><h2>Transfer across laboratories</h2>
         <p>Compare frozen and personally calibrated models for hand imagery with timing and eye-channel controls.</p>
@@ -30,10 +31,12 @@ export function render(main,{params=[]}={}) {
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Public data benchmark · Mouse electrophysiology</div><h2>Waveform forecasting</h2><p>Compare two frozen models on 1,422 new sweeps. Explore why performance changed across three mouse studies.</p><a class="btn" href="#research-labs/mouse-forecast">View mouse benchmark</a></section>' : '')
+    +(selected?.id==='sleep'?localPanel:'')
     +notice('The twelve pilot experiments below use synthetic data. No clinical use or restricted-data access.','warn')
     +(selected?'<section class="card" id="research-experiment"></section>':'')
     +`<div class="grid3" style="margin-top:18px">${LABS.map(l=>`<article class="card"><div class="eyebrow">Synthetic experiment</div><h3>${esc(l.name)}</h3><p>${esc(l.description)}</p><p class="small muted">Candidate sources: ${esc(l.sources)} (authorization pending where required)</p><div class="actions"><a class="btn primary" href="#research-labs/${l.id}">Open experiment</a><a class="btn small" href="#${l.route}">Existing tools</a></div></article>`).join('')}</div>`;
   if(!selected)return;
+  if(selected.id==='sleep')attachNight(main);
   const box=$('#research-experiment',main);
   box.innerHTML=`<h2>${esc(selected.name)}</h2><p>${esc(selected.experiment)}</p><label class="field">Synthetic challenge<select id="lab-challenge"><option value="0">Reference</option><option value="1">Moderate change</option><option value="2">Stronger change</option></select></label><div class="actions"><button class="btn primary" id="lab-run">Run synthetic experiment</button><button class="btn" id="lab-export" disabled>Export synthetic result</button></div><p id="lab-status" role="status"></p><div id="lab-result"></div>`;
   let last=null;

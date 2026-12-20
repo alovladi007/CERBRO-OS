@@ -1,8 +1,10 @@
 # Research methods and qualification
 
-The [third mouse study](FORECAST-HOLDOUT.md) uses real recordings. Tests of the
-following EEG, MRI and paired-learning methods use generated data. None of
-these scores establish human accuracy. Keep records, private event annotations,
+The tests below use generated data to qualify the general-purpose methods.
+Separate studies use [mouse recordings](FORECAST-HOLDOUT.md),
+[human EEG](EEG-TRANSFER-RESULTS.md), [sleep recordings](SLEEP-CASSETTE-PROTOCOL.md)
+and [paired EEG and fMRI matrices](CONNECTOME-RESULTS.md). These public
+studies do not authorize any restricted-data workflow. Keep records, private event annotations,
 model-training permissions, keys and outputs outside Git and Pages.
 
 ## EEG representation, motor imagery and sleep

@@ -83,3 +83,48 @@ division by 150. A generated regression test requires bit-for-bit
 equality with a single ordinary forest. The optional resume flag saves
 only local intermediate predictions in the operator's private cache.
 Use a clean run for independent reproduction.
+
+## Local waveform inspection
+
+Download an original Sleep Cassette PSG and matching Hypnogram EDF directly
+from PhysioNet. In the Sleep and Circadian Neuroscience Lab, choose the two
+files together. **Verify and open** checks the pair of SHA-256 digests against
+the pinned release and verifies the clock and signal layout. The viewer keeps
+the files in a worker on this device. It does not save the measurements to
+history, upload them or run a clinical classifier. **Clear recording** and
+navigation away from the page terminate the worker.
+
+The initial window is the first rated sleep epoch. Use the stage menu for
+the first occurrence of a rating, or step by epoch or stage transition.
+The original stage 3 and 4 ratings remain separate in the viewer. Only
+the study groups them. All three channels determine whether a window passes
+the amplitude screen. The power table uses the selected signal. A zero
+band sum has no defined share. Zero-power windows fail the signal check.
+
+### Reproduction checks
+
+Use [the pinned Python environment](../scripts/requirements-transfer.txt)
+and Node 22 or later. Use an operator-only directory outside the source
+tree. The acquisition script verifies each download, retains derived
+measurements privately and discards raw files. To check the readers,
+also place the two unmodified files for at least one pair in the same
+private directory with the original release names.
+
+```sh
+umask 077
+export OPENBLAS_NUM_THREADS=1
+P="$HOME/cerebro-transfer"
+mkdir -p "$P"
+python scripts/sleep_cassette.py "$P/sleep"
+python scripts/verify_sleep.py "$P/sleep"
+python scripts/verify_sleep_js.py "$P/sleep"
+python scripts/sleep_study.py "$P/sleep" > "$P/sleep.json"
+```
+
+In the implementation check, MNE and the release parser agreed on all
+samples across three signals in 4,916 epochs from two pairs. The JavaScript
+reader agreed on every mapped epoch label. All 684 spectral features from
+19 windows matched SciPy within the test tolerance. The browser test
+accepts `SLEEP_PRIVATE` pointing to a directory with both example pairs.
+The generated digest map can be reproduced with
+`python scripts/sleep_pairs.py "$P/sleep/index"`.

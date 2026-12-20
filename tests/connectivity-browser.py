@@ -54,6 +54,44 @@ def local_test(page):
     assert not page.locator("#local-export").count()
 
 
+def sleep_test(page, width):
+    page.goto(origin+"app/#research-labs/sleep")
+    upload, load = page.locator("#night-file"), page.locator("#night-load")
+    upload.set_input_files([dict(name=f"test{i}.edf", mimeType="application/octet-stream", buffer=bytes(n))
+                            for i, n in enumerate((3000, 900))])
+    load.click()
+    page.get_by_text("Checksums do not match", exact=False).wait_for()
+    assert not page.locator("#night-controls").is_visible()
+    if os.getenv("SLEEP_PRIVATE") and width == 1440:
+        root = Path(os.environ["SLEEP_PRIVATE"])
+        sources = sorted(root.glob("*-PSG.edf"))
+        assert len(sources) >= 2
+        for source in sources:
+            event = next(root.glob(source.name[:7]+"*-Hypnogram.edf"))
+            upload.set_input_files([str(event), str(source)])
+            load.click()
+            page.get_by_text("Verified pair", exact=False).wait_for(timeout=30000)
+            page.locator("#night-chart svg").wait_for()
+            page.locator("#night-index").fill("1")
+            page.locator("#night-index").press("Tab")
+            page.get_by_text("Epoch 1 ·", exact=False).wait_for()
+            assert page.locator("#night-prev").is_disabled()
+            page.locator("#night-next").click()
+            page.get_by_text("Epoch 2 ·", exact=False).wait_for()
+            page.locator("#night-lead").select_option("2")
+            page.get_by_text("EOG horizontal span", exact=False).wait_for()
+            page.locator("#night-change").click()
+            page.locator("#night-stage").select_option("R")
+            page.get_by_text("s · REM ·", exact=False).wait_for()
+            assert page.locator("#night-bands tbody tr").count() == 6
+            page.locator("#night-clear").click()
+            assert not page.locator("#night-chart svg").count() and load.is_disabled()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    if os.getenv("CHECK_SCREEN"):
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=f"../sleep-{width}.png")
+
+
 def inspect(page, width):
     page.goto(origin+"app/#research-labs")
     page.locator('a[href="#research-labs/eeg-transfer"]').first.click()
@@ -148,8 +186,9 @@ try:
                     route.abort()
 
             page.route("**/*", guard)
-            page.set_default_timeout(8000)
+            page.set_default_timeout(16000)
             inspect(page, width)
+            sleep_test(page, width)
             assert not errors, errors
             print(width, "verified")
             page.close()

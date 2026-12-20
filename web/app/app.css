@@ -371,3 +371,14 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 #paired-file, #paired-progress { max-width: 100%; min-width: 0; }
 #paired-progress { width: 100%; height: 8px; margin-top: 16px; accent-color: var(--accent); }
 .card code { overflow-wrap: anywhere; }
+
+/* Accessible stage confusion table. The numerical label always carries the value. */
+.sleep-map { max-width: 780px; table-layout: fixed; min-width: 460px; }
+.sleep-map caption { text-align: left; padding: 16px 0 8px; }
+.sleep-map :is(th,td) { padding: 3px; text-align: center; }
+.sleep-map button { width: 100%; min-height: 48px; cursor: pointer; color: var(--ink); font: 13px var(--font-mono); border: 2px solid transparent;
+  background: color-mix(in srgb, var(--accent) calc(var(--share) * .48), var(--bg-elev)); }
+.sleep-map button:is([aria-pressed="true"],:hover,:focus-visible) { border-color: var(--accent); }
+#night-file, #night-index { max-width: 100%; min-width: 0; }
+#night-chart { max-width: 100%; overflow-x: auto; }
+#night-chart .chart { min-width: 560px; }
