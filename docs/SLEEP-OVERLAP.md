@@ -103,3 +103,31 @@ selected scope and comparison in memory. Clearing the file or leaving the
 view removes the result. File information is excluded from scenario exports.
 Matching a table does not authenticate its origin, equal-person estimate
 or bootstrap limits. Verify those on the original local cache.
+
+## Independent paired calculation
+
+With a complete, trusted feature and prediction directory, run both checks
+before releasing a result.
+
+```sh
+umask 077
+OPENBLAS_NUM_THREADS=1 python scripts/verify_sleep_overlap.py "$P/sleep" > "$P/verified-sleep-pairs.json"
+```
+
+The first path streams the nights, validates the historical metrics and
+counts the four-method correctness patterns. The second path reads the
+feature cache through the original study loader, checks the ordered digest,
+assigns the out-of-fold predictions by Boolean masks, and counts each pair
+directly. It selects the outside windows explicitly. Its bootstrap indexes
+all draws of people directly, keeping their nights together. The two paths
+must agree on every field across three scopes and three comparisons. Counts
+must match exactly, and interval endpoints and point estimates must agree
+within 1e−12. Both use the same files and published split. This check does
+not establish independent training or external validity.
+
+A generated 153-night test covers the entire comparison, including rejection
+of a changed interval or an extra field. Separately, on two original matched
+recordings and annotations from the release, the MNE reader agreed on signals
+and labels for 5,454 epochs. JavaScript and SciPy agreed on 720 spectral
+features from 20 windows. Those reader checks do not measure paired model
+accuracy. No recordings, annotations or per-person statistics are bundled.

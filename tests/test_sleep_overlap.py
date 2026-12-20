@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import sleep_overlap as paired
 import sleep_replay as original
 import sleep_study as study
+import verify_sleep_overlap as check
 
 
 class JointSleep(unittest.TestCase):
@@ -99,7 +100,13 @@ class JointSleep(unittest.TestCase):
         ref.update(featuresSha256=lock.read_text(), folds=folds,
                    **{k:study.summarize(v) for k, v in matrices.items()})
         self.enterContext(patch.object(paired, "published", return_value=ref))
-        report = paired.generate(root)
+        report = check.verified(root)
+        changed = json.loads(json.dumps(report))
+        changed["scopes"]["outside"]["combined-eeg"]["personMeanChange"]["bootstrap95"][0] += .01
+        with self.assertRaises(ValueError):
+            check.check(changed, report)
+        with self.assertRaises(ValueError):
+            check.check(dict(report, persons=[]), report)
         self.assertNotIn(ids[0], json.dumps(report))
         self.assertNotIn(str(root), json.dumps(report))
         for scope, counts in expected.items():
@@ -118,6 +125,22 @@ class JointSleep(unittest.TestCase):
         path.write_bytes(sha256(data).digest()+data)
         with self.assertRaises(AssertionError):
             paired.generate(root)
+
+    def test_direct_branch_rejects_crossed_labels_and_bad_predictions(self):
+        truth = np.array([0, 1, 0, 1])
+        groups = np.array([0, 0, 1, 1])
+        columns = dict.fromkeys(study.METHODS, truth)
+        window = truth.astype(bool)
+        for pred, mask in [(columns, ~window), (dict(columns, eeg=truth[:-1]), window),
+                           (dict(columns, combined=np.full(4, 5)), window)]:
+            with self.assertRaises(ValueError):
+                check.independent_counts(truth, pred, groups, mask)
+        out = check.independent_counts(truth, columns, groups, window)
+        rates = check.direct_rates(out["outside"]["combined-eeg"])
+        self.assertEqual(rates["windows"], 2)
+        self.assertEqual(rates["pooledChange"]["bootstrap95"], [0., 0.])
+        with self.assertRaises(ValueError):
+            check.check(float("nan"), .5)
 
     def test_published_disjoint_subsets(self):
         ref = paired.published()
