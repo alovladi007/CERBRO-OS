@@ -2,7 +2,7 @@ import { logRun } from '../ui.mjs';
 import { store } from '../store.mjs';
 
 // Worker lifetime follows the rendered page. No inputs are copied to project history.
-export function wireReplay(main,get,e,workerURL,tool,success) {
+export function wireReplay(main,get,e,workerURL,tool,success,onResult=()=>{}) {
   const required = e.files + 1;
   const files = get('files'), run = get('run'), cancel = get('cancel'), save = get('record');
   const status = get('status'), progress = get('progress');
@@ -16,29 +16,36 @@ export function wireReplay(main,get,e,workerURL,tool,success) {
     cancel.disabled = true;
     status.textContent = message;
   }
-  files.onchange = () => {
+  function clear() {
     result = null;
+    onResult(null);
     save.disabled = true;
     progress.value = 0;
+  }
+  files.onchange = () => {
+    clear();
     stop(files.files.length === required ? 'Ready to verify file contents.' : 'Select exactly '+required+' release files.');
   };
   cancel.onclick = () => stop('Cancelled. No results saved.');
   run.onclick = () => {
-    run.disabled = files.disabled = save.disabled = true;
+    if (worker || files.files.length!==required) return;
+    clear();
+    run.disabled = files.disabled = true;
     cancel.disabled = false;
-    progress.value = 0;
-    result = null;
     status.textContent = 'Checking release…';
     try {
-      worker = new Worker(workerURL,{type:'module'});
-      observer = new MutationObserver(() => { if (!status.isConnected) stop('Left study.'); });
+      const current = worker = new Worker(workerURL,{type:'module'});
+      observer = new MutationObserver(() => { if (worker===current && !status.isConnected) stop('Left study.'); });
       observer.observe(main,{childList:true});
-      worker.onerror = worker.onmessageerror = () => stop('Worker failed. You can retry.');
+      worker.onerror = worker.onmessageerror = () => { if (worker===current) stop('Worker failed. You can retry.'); };
       worker.onmessage = ({data}) => {
+        if (worker!==current || !status.isConnected) return;
         if (data.done) {
           progress.value = data.done;
           status.textContent = `${data.done} / 109 participants processed`;
-        } else if (data.matched) {
+        } else if (data.matched===true && data.report) {
+          try { onResult(data.report); }
+          catch { clear(); stop('Aggregate checks failed. No results saved.'); return; }
           result = data.report;
           save.disabled = false;
           stop('Reproduced. '+success);
@@ -48,6 +55,7 @@ export function wireReplay(main,get,e,workerURL,tool,success) {
     } catch { stop('Cannot start local analysis. Use a browser with module workers.'); }
   };
   save.onclick = async () => {
+    if (!result || save.disabled) return;
     save.disabled = true;
     const current = result;
     try {

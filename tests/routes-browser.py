@@ -50,6 +50,19 @@ with sync_playwright() as pw:
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/study-inventory','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                if route == "research-labs/motor-imagery":
+                    result = page.locator("#mi-counts")
+                    assert "76.27%" in result.inner_text() and "57.01%" in result.inner_text()
+                    assert page.locator("#mi-pairs-export").is_disabled()
+                    page.locator("#mi-jump").press("Enter")
+                    assert page.locator("#mi-files:focus").count() == 1
+                    page.locator("#mi-back").press("Enter")
+                    assert page.locator("#mi-comparison:focus").count() == 1
+                    page.locator("#mi-comparison").press("End")
+                    assert "641 trials" in result.inner_text()
+                    page.select_option("#mi-comparison","timing")
+                    assert "69–879" in result.inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route == "research-labs/atlas-alignment":
                     for name, n in (("desikan",34), ("destrieux",74)):
                         page.select_option("#align-atlas",name)

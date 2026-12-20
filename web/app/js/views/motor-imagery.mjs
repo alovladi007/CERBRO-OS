@@ -1,4 +1,5 @@
 import { $, pageHead, metric, table, download, notice } from '../ui.mjs';
+import { pairSection, wirePairs } from './imagery-pairs.mjs';
 import { wireReplay } from './eeg-replay.mjs';
 import { evidence as e } from '../../../lib/motor-imagery-evidence.mjs';
 
@@ -46,6 +47,7 @@ export function renderImagery(main) {
       <div id="mi-detail" aria-live="polite"></div>
       <p class="small muted">The table pools trials. For the headline score we average left and right recall within each person, then average across people. Only post-cue EEG on all three runs was the primary test.</p>
     </section>
+    ${pairSection}
     <section class="card"><h2>What changes with personal calibration?</h2>
       ${compare(['frozen','personal'])}
       <p>Both models predict run 12 only. The general model learned from ${e.train} other people. The personal model learned from the same person’s runs 04 and 08. The paired change was ${points(e.differences.personalization)}. The interval includes zero.</p>
@@ -78,7 +80,8 @@ export function renderImagery(main) {
       <p>Select the 327 original imagery EDF files and SHA256SUMS.txt. The browser verifies their hashes and recomputes the trial counts, power and five classification results. Intervals, sign flips and exploratory logistic results come from the Python analysis.</p>
       <label class="field">Local release files<input type="file" id="mi-files" accept=".edf,.txt" multiple></label>
       <div class="actions"><button class="btn primary" id="mi-run" disabled>Reproduce analysis</button>
-      <button class="btn" id="mi-cancel" disabled>Cancel</button><button class="btn" id="mi-record" disabled>Save verification locally</button></div>
+      <button class="btn" id="mi-cancel" disabled>Cancel</button><button class="btn" id="mi-record" disabled>Save verification locally</button>
+      <button class="btn" id="mi-back">Go to paired counts</button></div>
       <progress id="mi-progress" max="109" value="0" aria-label="Participants processed"></progress><p id="mi-status" role="status"></p>
       <p class="small">Files remain on this device. Uses information from <a href="https://doi.org/${e.doi}">${e.attribution}</a>, made available under <a href="${e.licenseUrl}">Open Data Commons Attribution 1.0</a>.</p>
       <p><a href="https://github.com/alovladi007/CERBRO-OS/blob/${e.protocol}/docs/MOTOR-IMAGERY-PROTOCOL.md">Frozen protocol</a> · <a href="https://github.com/alovladi007/CERBRO-OS/blob/${f.amendment}/docs/MOTOR-IMAGERY-CONTROLS.md">Exploratory plan</a></p>
@@ -101,5 +104,5 @@ export function renderImagery(main) {
   windowSelect.onchange();
   get('export').onclick = () => download('CERBRO-Motor-Imagery.json',JSON.stringify(e,null,2));
   wireReplay(main,get,e,new URL('../../../lib/motor-imagery-worker.mjs',import.meta.url),
-    'motor-imagery-verification','Reproduced. Trial counts, power and all five models agree with Python.');
+    'motor-imagery-verification','Trial counts, power, transitions and five model summaries agree. Paired counts are ready.',wirePairs(get));
 }

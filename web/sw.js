@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.34.0-imagery-pairs';
+const VERSION = CACHE_PREFIX + '1.34.1-imagery-pairs';
 const SHELL = [
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
   '/app/js/views/atlas-alignment.mjs',
@@ -17,7 +17,7 @@ const SHELL = [
   '/lib/connectome-replay.mjs', '/lib/connectome-worker.mjs', '/lib/connectivity.mjs', '/lib/connectivity-worker.mjs', '/lib/connectome-evidence.mjs',
   '/lib/cho-evidence.mjs', '/lib/eeg-transfer-evidence.mjs', '/app/js/views/connectome.mjs', '/app/js/views/eeg-transfer.mjs',
   '/lib/imagery-overlap.mjs', '/lib/motor-imagery.mjs', '/lib/motor-imagery-evidence.mjs', '/lib/motor-imagery-worker.mjs',
-  '/app/js/views/eeg-replay.mjs', '/app/js/views/motor-imagery.mjs',
+  '/app/js/views/imagery-pairs.mjs', '/app/js/views/eeg-replay.mjs', '/app/js/views/motor-imagery.mjs',
   '/lib/eegmmidb.mjs', '/lib/eegmmidb-evidence.mjs', '/lib/eegmmidb-worker.mjs', '/app/js/views/physionet.mjs',
   '/lib/brainvision-inventory.mjs', '/lib/brainvision.mjs', '/app/js/views/brainvision.mjs',
   '/lib/emn2.mjs', '/app/js/views/human-eeg.mjs',
