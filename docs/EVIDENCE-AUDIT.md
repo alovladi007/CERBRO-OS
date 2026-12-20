@@ -263,3 +263,18 @@ can be finalized without spending another epoch.
 The inventory does not replay older completed models. Preserve the separate
 full validation and held-out scoring checks. This helper reads no evaluation
 cohort. Rehearsals with generated arrays test restart behavior only.
+
+For a separate rebuild, prioritize folds three and four, which have the fewest
+complete pairs in the earlier inventory. The order changes scheduling only.
+Saved epochs and unfinished pairs still take precedence.
+
+```sh
+python scripts/eeg_continue.py "$P/enc-input.npz" "$P/rebuilt" \
+  --epochs 4000 --first-fold 3 --first-fold 4 --seconds 1200
+```
+
+The optional time budget starts before input verification. Reserve time for
+the last started epoch, final replay and postchecks. This is a cooperative
+pause at a saved boundary. Keep the earlier inventory separate until the
+original files and the rebuilt files can be checked together. Their totals
+cannot be added.

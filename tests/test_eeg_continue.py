@@ -132,6 +132,31 @@ class Blocks(unittest.TestCase):
                 blocks.execute(None, self.root, 1)
             self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_priority_does_not_override_partial_or_split_a_pair(self):
+        self.assertEqual(blocks.fold_order([3, 4]), [3, 4, 1, 2, 5])
+        for priority in [[3, 3], [True], [0], [6]]:
+            with self.assertRaises(ValueError):
+                blocks.execute(None, self.root, 1, priority=priority)
+        for seconds in [0, -1, True, 1.5]:
+            with self.assertRaises(ValueError):
+                blocks.execute(None, self.root, 1, seconds=seconds)
+        self.folds.assert_not_called()
+        self.stage(6148, "post", 39)
+        write(self.root, 6101, "post", 3)
+        jobs = blocks.pending(self.root, self.arrays, blocks.fits.audit(self.root), [3, 4])
+        self.assertEqual([j[2:4] for j in jobs[:4]],
+                         [(6148,"post"), (6101,"pre"), (6120,"pre"), (6120,"post")])
+
+    def test_wall_budget_pauses_at_saved_epoch_boundary(self):
+        with patch.object(blocks, "monotonic", side_effect=[10, 11, 12, 15]):
+            report = blocks.execute(None, self.root, 100, priority=[4], seconds=5)
+        self.assertEqual(report["savedEpochs"], 2)
+        self.assertTrue((self.root/"pre-6130.epoch.npz").is_file())
+        with patch.object(blocks, "monotonic", side_effect=[20, 29]):
+            unchanged = blocks.execute(None, self.root, 10, seconds=5)
+        self.assertEqual(report, unchanged)
+        self.replay.replay_one.assert_not_called()
+
     def test_bad_fold_stops_before_any_model_is_loaded(self):
         self.folds.side_effect = ValueError("fold mismatch")
         with self.assertRaisesRegex(ValueError, "fold mismatch"):
