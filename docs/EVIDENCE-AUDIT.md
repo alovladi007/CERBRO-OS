@@ -80,6 +80,13 @@ python scripts/eeg_fit_audit.py "$P/enc"
 
 This local audit loads numeric arrays with NumPy and does not import PyTorch or open evaluation data. It targets the pinned Linux CPU 2.8.0 build. It checks filenames against seed and window metadata, source fingerprints, selected epoch range, finite validation loss, tensor shapes, types, running statistics and state digests. Repeated fitted states fail the check. Paired counts require both windows of the same start in the same fold. Partial epoch snapshots do not count as completed models. Only the full 100-fit set returns success.
 
+To inspect an additional private cache without writing to either directory, append
+`--also "$OTHER/enc"` to the audit command. Repeat for more caches. Each
+copy must pass verification. Identical states for the same seed and window
+count once, and their epoch and loss must agree. Disagreement is an error.
+A complete union still requires consolidation into one verified directory for
+scoring. Rerun after active writers have finished for a stable count.
+
 This structural audit cannot authenticate model authorship or establish which data were actually used by a third party. Retain the original training environment, use only trusted local checkpoints, and let the scoring program verify them again.
 
 ## Sleep scoring replay results

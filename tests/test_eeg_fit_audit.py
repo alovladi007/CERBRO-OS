@@ -89,3 +89,25 @@ class FitAudit(unittest.TestCase):
             self.assertEqual(report["verified"], dict(pre=1, post=0))
             self.assertLess(report["maxAbsoluteError"], 1e-15)
             self.assertFalse(report["complete"])
+
+    def test_union_counts_shared_fits_once_and_checks_every_copy(self):
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            left, right = Path(a), Path(b)
+            write(left, 6100, "pre", 1)
+            other = write(right, 6100, "pre", 1)
+            write(right, 6100, "post", 2)
+            self.assertEqual(fits.audit(left, right)["verified"], dict(pre=1, post=1))
+            self.assertEqual(fits.audit(right, left)["pairedByFold"], [1, 0, 0, 0, 0])
+            self.assertEqual(fits.audit(left)["verified"]["post"], 0)
+            with np.load(other) as archive:
+                state = dict(archive)
+            info = json.loads(str(state.pop("metadata")))
+            np.savez(other, metadata=json.dumps(dict(info, validation=.99)), **state)
+            with self.assertRaisesRegex(ValueError, "Conflicting copies"):
+                fits.audit(left, right)
+            write(right, 6100, "pre", 3)
+            with self.assertRaisesRegex(ValueError, "Conflicting copies"):
+                fits.audit(left, right)
+            write(right, 6100, "pre", 1, corrupt=True)
+            with self.assertRaisesRegex(ValueError, "content changed"):
+                fits.audit(left, right)

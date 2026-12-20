@@ -53,11 +53,11 @@ def check(path, window, seed, reference):
                 h.update(k.encode())
                 h.update(a.tobytes())
             ensure(h.hexdigest() == info["digest"], "Checkpoint content changed")
-            return h.digest()
+            return h.digest(), info["epoch"], info["validation"]
 
 
-def audit(root):
-    root = private(root)
+def audit(root, *additional):
+    roots = [private(path) for path in (root, *additional)]
     reference = identity()
     counts = dict.fromkeys(WINDOWS, 0)
     seen = set()
@@ -67,11 +67,14 @@ def audit(root):
         for seed in range(6100+10*fold,6110+10*fold):
             complete = True
             for window in WINDOWS:
-                path = root/f"{window}-{seed}.npz"
-                if not path.exists() and not path.is_symlink():
+                paths = (folder/f"{window}-{seed}.npz" for folder in roots)
+                copies = {check(path, window, seed, reference) for path in paths
+                          if path.exists() or path.is_symlink()}
+                if not copies:
                     complete = False
                     continue
-                digest = check(path,window,seed,reference)
+                ensure(len(copies) == 1, "Conflicting copies of the same fit")
+                digest, _, _ = copies.pop()
                 ensure(digest not in seen, "Repeated fitted state")
                 seen.add(digest)
                 counts[window] += 1
@@ -84,6 +87,9 @@ def audit(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    result = audit(parser.parse_args().root)
+    parser.add_argument("--also", action="append", type=Path, default=[],
+                        help="Additional private directory to audit without copying files")
+    args = parser.parse_args()
+    result = audit(args.root, *args.also)
     print(json.dumps(result,sort_keys=True,indent=2))
     raise SystemExit(0 if result["complete"] else 1)
