@@ -47,3 +47,27 @@ test('changing scope and averaging changes the displayed estimand',()=>{
   assert.throws(()=>schedule('all','accuracy'));
   assert.throws(()=>schedule('constructor','balanced'));
 });
+import {direction} from '../web/app/js/views/dreyer-cues.mjs';
+import {evidence as transfer} from '../web/lib/dreyer-transfer-evidence.mjs';
+
+test('transfer directions use disjoint groups with matched positions and hand-specific margins',()=>{
+  assert.equal(transfer.eventsSha256,evidence.eventsSha256);
+  for(const [key,r] of Object.entries(transfer.directions)){
+    assert.equal(r.trainingIdentifiers+r.testIdentifiers,81);
+    assert.equal(r.rules.run.balanced,.5);
+    for(const model of Object.values(r.rules)){
+      const check=scoreTable(model.confusion);
+      assert.equal(check.n,r.events);
+      assert.ok(Math.abs(model.balanced-check.balanced)<1e-12);
+    }
+    assert.ok(Math.abs(r.gain-(r.rules.joint.balanced-r.rules.position.balanced))<1e-12);
+    r.byHand.forEach(([both,corrected,lost,wrong],i)=>{
+      assert.equal(both+corrected,r.rules.joint.confusion[i][i]);
+      assert.equal(both+lost,r.rules.position.confusion[i][i]);
+      assert.equal(lost+wrong,r.rules.joint.confusion[i][1-i]);
+    });
+    assert.match(direction(key).status,key==='AtoB'?/5,040.*67.86%/:/14,272.*67.94%/);
+  }
+  assert.match(direction('BtoA').html,/177 predictions and lost 360/);
+  assert.throws(()=>direction('all'));
+});

@@ -1,3 +1,4 @@
+import {linearPanel,wireLinear} from './sleep-linear.mjs';
 import {sleepPanel,wakeTable,wireSleepPairs} from './sleep-overlap.mjs';
 import { $, pageHead, metric, table, download } from '../ui.mjs';
 import { cohorts,modelNames,sleepModels,sleepScopes,stages,motorReport,sleepReport } from '../../../lib/eeg-sensitivity.mjs';
@@ -93,7 +94,7 @@ export function renderSensitivity(main,sleep=false) {
     '<div class="actions"><a class="btn" href="#research-labs/'+(sleep?'sleep-validation':'eeg-transfer')+'">Original study</a>'+
     '<a class="btn" href="#research-labs/'+(sleep?'cue-sensitivity':'sleep-sensitivity')+'">'+(sleep?'Hand-cue sensitivity':'Sleep-stage sensitivity')+'</a></div>'+
     `<section class="card"><div class="eyebrow">Observed counts · fixed predictions</div>
-      <h2>Which errors changed?</h2>
+      <h2>${sleep?'Which errors could have changed in the forest study?':'Which errors changed?'}</h2>
       <label class="field">Evaluation group<select id="sens-group">${options(scopes)}</select></label>
       <div class="grid2"><label class="field">A · Reference model<select id="sens-a"></select></label>
         <label class="field">B · Comparison model<select id="sens-b"></select></label></div>
@@ -111,7 +112,7 @@ export function renderSensitivity(main,sleep=false) {
       <h2>How much would the mix have to change for an accuracy tie?</h2>
       <div id="sens-tie" aria-live="polite"></div>
       <div class="actions"><button class="btn primary" id="sens-export">Export analysis</button><button class="btn" id="sens-reset">Reset comparison</button></div>
-    </section>${sleep?sleepPanel:''}`;
+    </section>${sleep?linearPanel+sleepPanel:''}`;
   const get=id=>$('#sens-'+id,main);
   const a=get('a'),b=get('b'),group=get('group'),share=get('share'),target=get('target');
   let report;
@@ -152,6 +153,6 @@ export function renderSensitivity(main,sleep=false) {
   share.oninput=()=>update(false);if(sleep)target.onchange=()=>update(false);
   get('reset').onclick=reset;
   get('export').onclick=()=>download('Cerebro-'+(sleep?'Sleep':'Cue')+'-Sensitivity.json',JSON.stringify(report,null,2));
-  if(sleep)wireSleepPairs(get);
+  if(sleep){wireLinear(get);wireSleepPairs(get);}
   reset();
 }

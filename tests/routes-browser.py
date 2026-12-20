@@ -111,6 +111,11 @@ with sync_playwright() as pw:
                     assert "68.07%" in status.inner_text()
                     page.keyboard.press("Tab")
                     assert page.locator("#dreyer-table .table-wrap:focus").count() == 1
+                    assert "67.86%" in page.locator("#dreyer-transfer-status").inner_text()
+                    page.locator("#dreyer-direction").press("End")
+                    assert "67.94%" in page.locator("#dreyer-transfer-status").inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#dreyer-transfer .table-wrap:focus").count() == 1
                     page.locator("#fm-task").press("End")
                     assert "408,916" in page.locator("#fm-comparison").inner_text()
                     page.select_option("#fm-task", "dreyer")
@@ -169,6 +174,15 @@ with sync_playwright() as pw:
                     assert "43.18%" in page.locator("#sens-tie").inner_text()
                     assert "+7,259" in text and "7,992" in text
                     assert "+2,768" in page.locator("#sens-wake").inner_text()
+                    linear = page.locator("#sens-linear-status")
+                    assert "17,752" in linear.inner_text() and "9,177" in linear.inner_text()
+                    page.locator("#sens-linear-scope").press("End")
+                    assert "3,050" in linear.inner_text()
+                    page.locator("#sens-linear-pair").press("End")
+                    assert "205,755" in linear.inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#sens-linear-report .table-wrap:focus").count() == 1
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                     assert page.locator("#sens-pairs-clear").is_disabled()
                     page.set_input_files("#sens-pairs-file",dict(name="test.json",mimeType="application/json",buffer=b'{}'))
                     page.locator("#sens-pairs-status").get_by_text("Report rejected",exact=False).wait_for()
