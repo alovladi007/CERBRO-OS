@@ -40,7 +40,59 @@ def graz(root):
     return people
 
 
+def cho_groups(root):
+    """Transform one eligible recording at a time, in frozen manifest order."""
+    audit = Counter()
+    for name, meta in cho.cho_fetch.manifest().items():
+        data = cho.cho_fetch.read_cache(root, name, meta)
+        group = cho.trials(data, audit, enc.preprocess)
+        del data
+        if all(sum(r["label"] == label for r in group) >= 20 for label in (-1, 1)):
+            yield group
+
+
+def aligned_batches(people, reference):
+    """Keep the original 128-trial batch boundaries even across participants."""
+    pending = []
+    for group, original in zip(people, reference, strict=True):
+        ensure(len(group) == len(original) > 0, "Participant boundaries changed")
+        for key in ("label", "pre", "post", "spatial"):
+            ensure(all(np.array_equal(row[key], ref[key]) for row, ref in zip(group, original)),
+                   "Trial features or labels changed")
+        for row in group:
+            pending.append(row)
+            if len(pending) == 128:
+                yield pending
+                pending = []
+    if pending:
+        yield pending
+
+
+def predict(people, reference, models):
+    """Hold one batch of signals and the study probability matrix in memory."""
+    trials = sum(map(len, reference))
+    ensure(trials > 0 and set(models) == set(enc.WINDOWS), "Invalid study design")
+    scores = {key: np.empty((len(fitted), trials), dtype=np.float64)
+              for key, fitted in models.items()}
+    offset = 0
+    for rows in aligned_batches(people, reference):
+        end = offset + len(rows)
+        for window, feature in (("pre", "before"), ("post", "after")):
+            x = enc.torch.from_numpy(np.stack([row[feature] for row in rows])[:, None])
+            ensure(x.dtype == enc.torch.float32 and x.shape[1:] == (1, 10, 320) and
+                   enc.torch.isfinite(x).all().item(), "Unexpected encoder tensor")
+            for i, (net, _) in enumerate(models[window]):
+                scores[window][i, offset:end] = enc.probabilities(net, x).numpy()
+        offset = end
+    ensure(offset == trials and all(np.isfinite(a).all() and np.all((0 <= a) & (a <= 1))
+                                    for a in scores.values()), "Invalid held-out probability")
+    return scores
+
+
 def summarize(people, predictions, spatial):
+    ensure(set(predictions) == set(enc.WINDOWS) and
+           all(a.shape == (50, sum(map(len, people))) for a in predictions.values()),
+           "Expected 50 fits per window")
     boundaries = np.cumsum(list(map(len, people)))[:-1]
 
     def matrices(scores):
@@ -61,9 +113,14 @@ def summarize(people, predictions, spatial):
 
 def analyze(phys, bnci, gigadb, checkpoints, training_cache, graz_json, cho_json):
     models, replay = validation_replay.replay(checkpoints, training_cache)
-    original_report = json.loads(graz_json.read_bytes())
+    raw_graz, raw_cho = graz_json.read_bytes(), cho_json.read_bytes()
+    original_report, cho_report = json.loads(raw_graz), json.loads(raw_cho)
+    ensure(original_report["schema"] == "cerbro-eeg-transfer-v1" and
+           original_report["protocol"] == eeg.PROTOCOL and
+           cho_report["schema"] == "cerbro-cho-transfer-v1" and
+           cho_report["protocol"] == cho.PROTOCOL, "Reference protocol mismatch")
     references = dict(source=original_report["sourceTest"], graz=original_report["external"],
-                      cho=json.loads(cho_json.read_bytes())["external"])
+                      cho=cho_report["external"])
     validation = {k: dict(epochs=[meta["epoch"] for _, meta in v],
                           meanLoss=float(np.mean([meta["validation"] for _, meta in v])))
                   for k, v in models.items()}
@@ -72,50 +129,39 @@ def analyze(phys, bnci, gigadb, checkpoints, training_cache, graz_json, cho_json
     with patch.object(eeg.source, "verified", packed_imagery.recording):
         training, held = eeg.physionet(private(phys))
         original = enc.phys(phys, False)
-    days, _ = eeg.graz(private(bnci))
-    targets = {"graz": [a+b for a, b in zip(days["T"], days["E"])]}
-    targets["cho"], _ = cho.cohort(private(gigadb))
     # Encoder input is ordered by split hash, original rows by the source listing.
     def signature(rows):
         return hashlib.sha256(np.array([r["post"] for r in rows]).tobytes()).digest()
     by_hash = {signature(rows): rows for rows in held}
     ensure(len(by_hash) == len(held), "Duplicate held-out source features")
-    targets["source"] = [by_hash[signature(rows)] for rows in original]
+    source_reference = [by_hash[signature(rows)] for rows in original]
+    ensure(len(source_reference) == len(held) == len({id(p) for p in source_reference}),
+           "Non-bijective source alignment")
     studies = {}
-    for key, reference in targets.items():
-        if key == "graz":
+    for key, expected in references.items():
+        if key == "source":
+            reference, people = source_reference, original
+            del source_reference, original, by_hash, held
+        elif key == "graz":
+            days, _ = eeg.graz(private(bnci))
+            reference = [a+b for a, b in zip(days["T"], days["E"], strict=True)]
+            del days
             people = graz(private(bnci))
-        elif key == "cho":
-            people, _ = cho.cohort(private(gigadb), enc.preprocess)
         else:
-            people = original
-        ensure(list(map(len, people)) == list(map(len, reference)), "Participant boundaries changed")
-        for k in ("label", "spatial", "post"):
-            np.testing.assert_array_equal(eeg.column(people, k), eeg.column(reference, k))
-        scores = {}
-        for window, fitted in models.items():
-            # Stack one window at a time without an intermediate float64 copy.
-            feature = {"pre": "before", "post": "after"}[window]
-            x = enc.torch.from_numpy(np.stack([row.pop(feature) for group in people for row in group])[:, None])
-            ensure(x.dtype == enc.torch.float32 and x.shape[1:] == (1, 10, 320), "Unexpected encoder tensor")
-            samples = []
-            for j, (net, _) in enumerate(fitted, 1):
-                samples.append(enc.probabilities(net, x).numpy())
-                if j % 10 == 0:
-                    print(key, window, j, "of", len(fitted), file=sys.stderr, flush=True)
-            scores[window] = np.stack(samples)
-            del x
-            ensure(np.isfinite(scores[window]).all(), "Invalid held-out probability")
-        spatial = eeg.assess(training, people, ("spatial",))["spatial"]
-        result = summarize(people, scores, spatial)
-        expected = references[key]
-        ensure(result["trials"] == expected["trials"] and result["participants"] == expected["participants"]
-               and result["models"]["spatial"]["confusion"] == expected["models"]["spatial"]["confusion"],
-               "Original held-out trials changed")
-        studies[key] = result
-        del people, scores
+            reference, _ = cho.cohort(private(gigadb))
+            people = cho_groups(private(gigadb))
+        ensure(len(reference) == expected["participants"] and
+               sum(map(len, reference)) == expected["trials"], "Original cohort changed")
+        spatial = eeg.assess(training, reference, ("spatial",))["spatial"]
+        ensure(spatial.sum(axis=0).tolist() == expected["models"]["spatial"]["confusion"],
+               "Original spatial baseline changed")
+        scores = predict(people, reference, models)
+        studies[key] = summarize(reference, scores, spatial)
+        del people, scores, reference
         print(key, "verified", file=sys.stderr, flush=True)
     return dict(schema="cerbro-encoder-transfer-v1", training=enc.identity(), validation=validation,
+                referenceSha256=dict(transfer=hashlib.sha256(raw_graz).hexdigest(),
+                                     cho=hashlib.sha256(raw_cho).hexdigest()),
                 innerReplay=replay, studies=studies, protocol=enc.PROTOCOL, fits=100, files=397,
                 sha256={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in
                         (Path(__file__), Path(cho.__file__), Path(validation_replay.__file__),

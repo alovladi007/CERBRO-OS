@@ -61,10 +61,20 @@ ones. An interrupted fit restarts from its original seed. Stage the training
 cache once, skipping that step if the verified file already exists. The
 scorer rechecks the pinned cache, all 100 checkpoint structures and all
 [inner validation losses](EVIDENCE-AUDIT.md#replay-selected-epochs)
-before opening any evaluation recordings or reference reports. It
-matches each participant's trials to the original analysis and evaluates
-one time window at a time to bound the working memory. Use the same CPU
-stack for replay. Never load weights from an untrusted source.
+before opening any evaluation recordings or reference reports. It checks
+the two reference protocols and records their file digests. Use the same
+CPU stack for replay. Never load weights from an untrusted source.
+
+For each study the scorer checks participant and trial counts and reproduces
+the original spatial confusion matrix. It verifies one-to-one matching of
+source participants and compares labels, pre-cue and post-cue spectral
+features and spatial features within each participant. The Cho reader
+transforms one recording at a time. Inference keeps the original 128-trial
+batch boundaries, including batches spanning people. Batch normalization
+uses frozen statistics. The probability matrix stays in memory only for
+the current study. Generated fixtures compare streamed and whole-array
+predictions exactly, including a short last batch. They also exercise all
+three study paths without opening any recordings.
 
 On hosts with intermittent resource limits, substitute
 `python scripts/eeg_encoder_resume.py "$P/phys" "$P/enc"` for training.

@@ -132,3 +132,78 @@ class Encoder(unittest.TestCase):
             reference = model(x).flatten().numpy()
         state = {k:v.numpy().astype(float) for k,v in model.state_dict().items()}
         np.testing.assert_allclose(independent.logits(x.numpy(), state), reference, atol=1e-6, rtol=0)
+
+    def test_stream_preserves_cross_person_batches_and_predictions(self):
+        rng = np.random.default_rng(834)
+        groups = [[dict(label=1 if j % 2 else -1, pre=j, post=j+1, spatial=np.eye(2),
+                        before=rng.standard_normal((10, 320), dtype=np.float32),
+                        after=rng.standard_normal((10, 320), dtype=np.float32))
+                   for j in range(n)] for n in [17, 115, 125]]
+        reference = [[{k:r[k] for k in ("label", "pre", "post", "spatial")} for r in g] for g in groups]
+        batches = score.aligned_batches(iter(groups), reference)
+        self.assertEqual([len(b) for b in batches], [128, 128, 1])
+        torch.manual_seed(834)
+        models = {k: [(enc.network(), {}) for _ in range(2)] for k in enc.WINDOWS}
+        streamed = score.predict(iter(groups), reference, models)
+        for key, field in (("pre", "before"), ("post", "after")):
+            x = torch.from_numpy(np.stack([r[field] for g in groups for r in g])[:, None])
+            expected = np.stack([enc.probabilities(net, x).numpy() for net, _ in models[key]])
+            np.testing.assert_array_equal(streamed[key], expected)
+        with self.assertRaisesRegex(ValueError, "50 fits"):
+            score.summarize(reference, streamed, None)
+
+    def test_reject_changed_grouping_labels_and_negative_control(self):
+        a = dict(label=-1, pre=2, post=4, spatial=3)
+        b = dict(label=1, pre=7, post=6, spatial=9)
+        ref = [[a], [b, a]]
+        for groups in ([[a, b], [a]], [[a]], [[a], [b, a], [a]],
+                       [[dict(a, pre=10)], [b, a]], [[a], [a, b]], [[dict(a, label=1)], [b, a]]):
+            with self.assertRaises(ValueError):
+                list(score.aligned_batches(iter(groups), ref))
+
+    def test_cho_stream_applies_frozen_bilateral_minimum(self):
+        groups = [[dict(label=-1)]*n + [dict(label=1)]*m for n,m in [(19,21),(20,20),(21,19),(23,20)]]
+        with patch.object(score.cho.cho_fetch, "manifest", return_value=dict.fromkeys(range(4))), \
+             patch.object(score.cho.cho_fetch, "read_cache", side_effect=range(4)), \
+             patch.object(score.cho, "trials", side_effect=groups) as trials:
+            self.assertEqual(list(score.cho_groups(None)), [groups[1], groups[3]])
+            self.assertEqual(trials.call_count, 4)
+            self.assertTrue(all(c.args[2] is enc.preprocess for c in trials.call_args_list))
+
+    def test_generated_three_study_replay_requires_verified_reference(self):
+        import json
+        from contextlib import ExitStack
+        models = {k:[(None, dict(epoch=1, validation=.5)) for _ in range(50)] for k in enc.WINDOWS}
+        groups = [[dict(label=y, pre=y, post=y, spatial=y, before=np.zeros((10,320), "f4"),
+                        after=np.ones((10,320), "f4")) for y in (-1, 1)]]
+        summary = dict(trials=2, participants=1, models=dict(spatial=dict(confusion=[[1,0],[0,1]])))
+        with TemporaryDirectory() as folder, ExitStack() as stack:
+            root = Path(folder)
+            a, b = root/"first", root/"second"
+            first = dict(schema="cerbro-eeg-transfer-v1", protocol=score.eeg.PROTOCOL,
+                         sourceTest=summary, external=summary)
+            second = dict(schema="cerbro-cho-transfer-v1", protocol=score.cho.PROTOCOL, external=summary)
+            a.write_text(json.dumps(first))
+            b.write_text(json.dumps(second))
+
+            def stub(module, name, value):
+                return stack.enter_context(patch.object(module, name, return_value=value))
+
+            stub(replay, "replay", (models, {"complete":True}))
+            source = stub(score.eeg, "physionet", ([], groups))
+            stub(enc, "phys", groups)
+            stub(score.eeg, "graz", (dict(T=[groups[0][:1]], E=[groups[0][1:]]), {}))
+            stub(score, "graz", groups)
+            stub(score.cho, "cohort", (groups, {}))
+            stub(score, "cho_groups", iter(groups))
+            stub(score.eeg, "assess", {"spatial":np.eye(2,dtype=int)[None]})
+            stub(enc, "probabilities", torch.tensor([.3,.8], dtype=torch.float64))
+            result = score.analyze(root, root, root, root, None, a, b)
+            self.assertEqual(set(result["studies"]), {"graz","cho","source"})
+            for study in result["studies"].values():
+                self.assertEqual(study["models"]["post"]["balancedAccuracy"], 1.)
+            source.reset_mock()
+            b.write_text(json.dumps(dict(second, protocol="drift")))
+            with self.assertRaisesRegex(ValueError, "protocol mismatch"):
+                score.analyze(root, root, root, root, None, a, b)
+            source.assert_not_called()
