@@ -122,6 +122,21 @@ with sync_playwright() as pw:
                     for name, n in (("desikan",34), ("destrieux",74)):
                         page.select_option("#align-atlas",name)
                         assert page.locator("#align-omit option").count() == n
+                        page.locator("#align-duration").press("Home")
+                        page.locator("#align-controls").press("Home")
+                        summary = page.locator("#align-center-summary")
+                        assert ("0.3516" if n == 34 else "0.3241") in summary.inner_text()
+                        page.locator("#align-duration").press("End")
+                        page.locator("#align-controls").press("End")
+                        assert ("0.3351" if n == 34 else "0.2702") in summary.inner_text()
+                        page.keyboard.press("Tab")
+                        assert page.locator("#align-centers .table-wrap:focus").count() == 1
+                        panel = page.locator("details:has(#align-center-matrix) summary")
+                        panel.press("Enter")
+                        assert page.locator("#align-center-matrix td").count() == 20
+                        assert page.locator("#align-center-matrix").is_visible()
+                        panel.press("Enter")
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                         page.locator("#align-transform").press("End")
                         expected = "0.4037" if name == "desikan" else "0.3693"
                         page.locator("#align-blocks").get_by_text(expected, exact=True).wait_for()
