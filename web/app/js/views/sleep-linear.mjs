@@ -2,7 +2,8 @@ import { table, download } from '../ui.mjs';
 import { sleepDetails } from './sleep-overlap.mjs';
 import { evidence as linear } from '../../../lib/sleep-linear-evidence.mjs';
 import { pairs, scopes } from '../../../lib/sleep-overlap.mjs';
-import { sleepModels } from '../../../lib/eeg-sensitivity.mjs';
+import { evidence as stageData } from '../../../lib/sleep-linear-stages-evidence.mjs';
+import { sleepModels, stages } from '../../../lib/eeg-sensitivity.mjs';
 
 const pct=n=>(100*n).toFixed(2)+'%';
 const count=n=>n.toLocaleString('en-US');
@@ -29,6 +30,21 @@ export const linearPanel=`<section class="card">
   <button type="button" class="btn" id="sens-linear-save">Export linear study</button>
 </section>`;
 
+const points=value=>(value>0?'+':'')+(value*100).toFixed(2);
+const estimate=x=>points(x.value)+' ['+x.bootstrap95.map(points).join(', ')+']';
+export function stageTable(scope) {
+  if(!scopes.includes(scope) || stageData.sourcePlan!==linear.plan) throw Error('Wrong stage study');
+  const rows=stageData.scopes[scope];
+  const labels=scope==='full'?stages:[scope==='outside'?'Wake outside context':'Wake in context'];
+  return '<h3>Recall change within reference stages</h3>'+
+    '<p>EEG plus EOG minus EEG, in percentage points. Brackets show 95% intervals from resampling people. Only people with that stage contribute.</p>'+
+    table(['Reference','People','Epochs','Pooled change','Equal-person change'],
+      rows.map((row,i)=>[labels[i],row.people,count(row.epochs),estimate(row.pooled),estimate(row.equalPerson)]),
+      {numeric:[1,2,3,4]})+
+    '<p>The rows share people. These exploratory intervals hold the fits fixed and have no multiple-comparison adjustment.'+
+    (scope==='full'?' The two context views split the wake row. Six people had no retained deep-sleep epochs.':' Only wake changes when we split the recordings by sleep context.')+'</p>';
+}
+
 export function linearResults(scope,key) {
   if (!scopes.includes(scope) || !Object.hasOwn(pairs,key)) throw Error('Unavailable linear comparison');
   const r=tables[scope][key], totals=field=>r.stages.reduce((n,v)=>n+v[field],0);
@@ -38,7 +54,7 @@ export function linearResults(scope,key) {
   const individual=rows?table(['Linear classifier','Accuracy','Mean recall','Macro F1'],
     pairs[key].map(k=>[sleepModels[k],pct(rows[k].accuracy),pct(rows[k].balanced),rows[k].macroF1.toFixed(3)]),
     {numeric:[1,2,3]}):'<p>Only wake occurs outside context. Five-stage scores are undefined in this subset.</p>';
-  return {status,html:sleepDetails(tables,scope,key)+individual};
+  return {status,html:sleepDetails(tables,scope,key)+individual+(key==='combined-eeg'?stageTable(scope):'')};
 }
 
 export function wireLinear(get){
@@ -54,6 +70,6 @@ export function wireLinear(get){
     }
   };
   scope.onchange=pair.onchange=update;
-  get('linear-save').onclick=()=>download('cerebro-linear-sleep.json',JSON.stringify(linear,null,2));
+  get('linear-save').onclick=()=>download('cerebro-linear-sleep.json',JSON.stringify({...linear,stageAnalysis:stageData},null,2));
   update();
 }

@@ -101,7 +101,7 @@ def predict(x, models):
     return a.argmax(axis=1)
 
 
-def evaluate(iterator, models, reference):
+def evaluate(iterator, models, reference, *, observe=None):
     matrices = {s:{k:np.zeros((78,5,5),dtype=np.int64) for k in GROUPS}
                 for s in ("full","sleepContext")}
     joint = {s:np.zeros((78,5,16),dtype=np.int64) for s in matrices}
@@ -142,10 +142,12 @@ def evaluate(iterator, models, reference):
                 ensure(np.array_equal(matrix.sum(axis=1),np.sum(orig,axis=1)), "Label margins changed")
                 models_out[name] = dict(confusion=matrix.tolist(),**{k:float(v) for k,v in scores(matrix).items()})
             results[s]["models"] = models_out
+    if observe is not None:
+        observe(matrices, independent)
     return results
 
 
-def run(root):
+def run(root, *, observe=None):
     root = private(root)
     ref = paired.published()
     ensure(ref["protocol"] == release.PROTOCOL and ref["indexSha256"] == release.INDEX and
@@ -156,7 +158,7 @@ def run(root):
     return dict(schema="cerbro-linear-sleep-v1", plan=PLAN, featuresSha256=ref["featuresSha256"],
                 stages=ref["stages"], attribution=ref["attribution"], doi=ref["doi"], license=ref["license"],
                 bootstrap=dict(seed=818,draws=10000,unit="participant"),
-                scopes=evaluate(nights(root,ref),models,ref))
+                scopes=evaluate(nights(root,ref),models,ref,observe=observe))
 
 
 if __name__ == "__main__":

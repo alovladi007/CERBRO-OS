@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.45.0-linear-pairs';
+const VERSION = CACHE_PREFIX + '1.46.0-stage-recall';
 const SHELL = [
+  '/lib/sleep-linear-stages-evidence.mjs',
   '/lib/dreyer-transfer-evidence.mjs', '/lib/sleep-linear-evidence.mjs', '/app/js/views/sleep-linear.mjs',
   '/app/js/views/dreyer-cues.mjs', '/lib/dreyer-inventory-evidence.mjs', '/lib/dreyer-cues-evidence.mjs',
   '/app/js/views/atlas-centers.mjs', '/lib/atlas-centers-evidence.mjs',

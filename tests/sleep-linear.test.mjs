@@ -61,3 +61,30 @@ test('report labels distinguish corrected and lost windows, wake-only and uncert
   assert.throws(()=>linearResults('all','combined-eeg'));
   assert.throws(()=>linearResults('full','toString'));
 });
+
+import { evidence as stageData } from '../web/lib/sleep-linear-stages-evidence.mjs';
+import { stageTable } from '../web/app/js/views/sleep-linear.mjs';
+
+test('seven stage estimates use stage-specific participants and reproduce observed pairs',()=>{
+  assert.equal(stageData.sourcePlan,evidence.plan);
+  assert.deepEqual(stageData.scopes.full.map(x=>x.people),[78,78,78,72,78]);
+  for(const s of scopes){
+    const cells=evidence.scopes[s].pairs['combined-eeg'].stages;
+    assert.equal(stageData.scopes[s].length,s==='full'?5:1);
+    stageData.scopes[s].forEach((row,i)=>{
+      assert.equal(row.epochs,sum(Object.values(cells[i])));
+      assert.equal(row.corrected,cells[i].corrected);
+      assert.equal(row.lost,cells[i].lost);
+      close(row.pooled.value,(row.corrected-row.lost)/row.epochs);
+      for(const k of ['pooled','equalPerson']){
+        const [lo,hi]=row[k].bootstrap95;
+        assert.ok(-1<=lo && lo<=row[k].value && row[k].value<=hi && hi<=1);
+      }
+    });
+  }
+  assert.ok(stageTable('full').includes('+6.76 [+4.78, +8.82]'));
+  assert.ok(stageTable('outside').includes('+0.74 [+0.16, +1.38]'));
+  assert.ok(stageTable('sleepContext').includes('-1.02 [-2.43, +0.51]'));
+  assert.doesNotMatch(linearResults('full','eeg-eog').html,/Recall change within reference/);
+  assert.throws(()=>stageTable('toString'));
+});
