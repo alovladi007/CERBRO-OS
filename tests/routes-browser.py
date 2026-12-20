@@ -103,10 +103,18 @@ with sync_playwright() as pw:
                     assert "97.29%" in page.locator("#fm-recovery").inner_text()
                     page.keyboard.press("Tab")
                     assert page.locator("#fm-recovery .table-wrap:focus").count() == 1
+                    status = page.locator("#dreyer-status")
+                    assert "19,312" in status.inner_text() and "67.70%" in status.inner_text()
+                    page.locator("#dreyer-scope").press("End")
+                    assert "12,832" in status.inner_text() and "68.02%" in status.inner_text()
+                    page.locator("#dreyer-weight").press("End")
+                    assert "68.07%" in status.inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#dreyer-table .table-wrap:focus").count() == 1
                     page.locator("#fm-task").press("End")
                     assert "408,916" in page.locator("#fm-comparison").inner_text()
                     page.select_option("#fm-task", "dreyer")
-                    assert "No local scores" in page.locator("#fm-comparison").inner_text()
+                    assert "No local EEG scores" in page.locator("#fm-comparison").inner_text()
                     assert page.locator("#fm-comparison table").count() == 0
                     page.locator("#fm-device").press("End")
                     page.locator("#fm-count").fill("0")

@@ -1,3 +1,4 @@
+import {cuePanel,wireCues} from './dreyer-cues.mjs';
 import { $, esc, notice, pageHead, table } from '../ui.mjs';
 import { references, protocols, compareTask, devices, planWindow } from '../../../lib/foundation-validation.mjs';
 import { evidence } from '../../../lib/masked-eeg-evidence.mjs';
@@ -68,6 +69,7 @@ export function renderFoundation(main) {
     '<details><summary>How we hid the signal</summary><p>We held out people in five folds and fit ridge regression separately for each position. Other electrodes never include the target sensor. Other times use the three remaining segments of that sensor and can include future data. The combined model uses both.</p>'+
     '<p>We rotated test trials within each person without changing the fit. Each person has equal weight. Fold ranges describe variation across folds with overlapping training groups. Two solvers checked every prediction. The 43 test participants were excluded.</p>'+
     '<p>Derived from Schalk G (2009), <a href="https://doi.org/10.13026/C28G6P" rel="noreferrer">PhysioNet EEGMMIDB 1.0.0</a> · ODC-By 1.0.</p></details></section>'+
+    cuePanel+
     '<section class="card"><div class="eyebrow">Protocol review · Universal Brain Model</div><h2>Can we compare these results?</h2>'+
     '<p>The released XTiny model card reports 61,000 training hours. The paper describes 113,100 hours for its full corpus. No pretrained model ran here.</p>'+
     '<label class="field">Study and scope<select id="fm-task">'+options(protocols)+'</select></label><div id="fm-comparison"></div></section>'+
@@ -105,6 +107,7 @@ export function renderFoundation(main) {
     calculate();
     if (!el('count').validity.valid) el('count').focus();
   };
+  wireCues(main);
   refresh();
   change();
   calculate();

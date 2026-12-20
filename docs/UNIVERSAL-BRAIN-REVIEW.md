@@ -53,6 +53,10 @@ matrices as the existing views. These weight observations within class.
 Person-averaged balanced accuracy elsewhere can differ. Preserve both
 estimands. No pooled published model score enters these tables.
 
+The [Dreyer event audit](DREYER-CUE-RESULTS.md) now provides a measured
+cue-only control and verifies a release discrepancy. Keep EEG scoring
+separate until event alignment, partitions and model exposure are checked.
+
 ## Experiments and safeguards
 
 1. [Masked EEG baseline](MASKED-EEG-PLAN.md) and

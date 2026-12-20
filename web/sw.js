@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.43.0-center-agreement';
+const VERSION = CACHE_PREFIX + '1.44.0-dreyer-controls';
 const SHELL = [
+  '/app/js/views/dreyer-cues.mjs', '/lib/dreyer-inventory-evidence.mjs', '/lib/dreyer-cues-evidence.mjs',
   '/app/js/views/atlas-centers.mjs', '/lib/atlas-centers-evidence.mjs',
   '/app/js/views/foundation-validation.mjs', '/lib/foundation-validation.mjs',
   '/lib/masked-eeg-evidence.mjs', '/lib/masked-controls-evidence.mjs',
