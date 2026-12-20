@@ -220,3 +220,32 @@ The solver compares unit weights to the original unweighted classifier
 and checks each weighted decision by Cholesky whitening and augmented
 least squares. Use **Methods and reproducibility** to compare aggregate
 JSON locally. Only the public EEGMMIDB release credited above was used.
+
+### Combine work from interrupted sessions
+
+When several **trusted** private folders each contain a subset of the same
+release, collect them into a separate private destination. Each source
+needs its pinned release index. Stop writers on those folders first.
+
+```sh
+umask 077
+python scripts/motor_collect.py "$P/recovered" "$P/first" "$P/second"
+python scripts/motor_resume.py "$P/recovered" --status --imagery-only
+python scripts/motor_resume.py "$P/recovered" --workers 4 --limit 100
+```
+
+The first two commands stay offline. Collection verifies the release,
+source hashes, method identity and contents of each reduction. Overlapping
+copies must agree after decompression. The collector does not overwrite
+a destination record. Each new record is independently copied, rechecked
+and atomically installed. Repeat collection after an interruption. Existing
+destination entries count toward the total, and repeatedCopies counts
+extra instances including those already present at the destination.
+A conflict stops collection and leaves earlier verified progress intact.
+
+The last command requests at most 100 missing recordings. Repeat until
+the full release status reports complete before starting the paired
+analysis. A private folder on temporary storage may vanish during a
+workspace restart. Keep recovered inputs and caches off the public Git
+branch, on persistent storage. The reviewed aggregate report is already
+available in the app even if a new private replay is incomplete.
