@@ -51,3 +51,27 @@ class Encoder(unittest.TestCase):
             enc.write(path, state, dict(meta, digest="0"*64))
             with self.assertRaisesRegex(ValueError, "drift"):
                 enc.restore(path)
+
+    def test_epoch_restart_matches_frozen_cpu_training(self):
+        import eeg_encoder_resume as resume
+        torch.manual_seed(1142)
+        x = torch.randn(120, 1, 10, 320)
+        ids = torch.arange(10).repeat_interleave(12)
+        y = torch.randint(2, size=(120,)).float()
+        ref, epoch, best = enc.fit(x, y, ids, 6126, epochs=4)
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/"interrupted.npz"
+
+            def interrupted(*args):
+                resume.save(*args)
+                if args[2] == 2:
+                    raise InterruptedError
+
+            with self.assertRaises(InterruptedError):
+                resume.fit(x, y, ids, 6126, "pre", path, epochs=4, writer=interrupted)
+            with self.assertRaisesRegex(ValueError, "drift"):
+                resume.fit(x, y, ids, 6126, "post", path, epochs=4)
+            torch.manual_seed(0)
+            state, picked, score = resume.fit(x, y, ids, 6126, "pre", path, epochs=4)
+            self.assertEqual((picked, score), (epoch, best))
+            self.assertEqual(enc.digest_state(ref), enc.digest_state(state))

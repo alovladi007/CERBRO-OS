@@ -61,3 +61,14 @@ checks all 100 checkpoints before opening any evaluation recordings. It
 matches each participant's trials to the original analysis and evaluates
 one time window at a time to bound the working memory. Use the same CPU
 stack for replay. Never load weights from an untrusted source.
+
+On hosts with intermittent resource limits, substitute
+`python scripts/eeg_encoder_resume.py "$P/phys" "$P/enc"` for training.
+It checks finished fits with the same reader. It also saves a separate
+numeric snapshot after each epoch containing the current weights, best
+validation state, AdamW moments, step counts and CPU random state. The
+snapshot is bound to the input tensors, seed, window, software fingerprints
+and epoch count. It is removed once the final fit passes verification. The
+scorer accepts completed fits only. CI uses generated trials to interrupt
+training after two epochs, reject the wrong window and compare the final
+weights, selected epoch and validation loss with uninterrupted training.
