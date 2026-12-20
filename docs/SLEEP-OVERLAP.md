@@ -55,3 +55,31 @@ file paths, fitted models or feature arrays. Generated test data are solely
 for software validation. An absent cache cannot produce measured counts.
 
 Uses information from Kemp (2013), [Sleep-EDF Expanded 1.0.0, PhysioNet](https://doi.org/10.13026/C2X676), ODC Attribution 1.0.
+
+## Reproduction
+
+The plan above is recorded in commit `0a72dc50f934ef94da5ae0a6e7271a8be5c026d3`.
+From the project root, use the pinned [sleep dependencies](SLEEP-CASSETTE-PROTOCOL.md),
+a private directory and a complete trusted cache.
+
+```sh
+umask 077
+OPENBLAS_NUM_THREADS=1 python scripts/sleep_overlap.py "$P/sleep" > "$P/sleep-pairs.json"
+python -m unittest discover -s tests -p 'test_sleep*.py'
+```
+
+The script writes JSON only after a full successful replay. Within each
+person and stage it counts 16 patterns of agreement with the reference
+label across the four methods. Reducing those counts to four cells for
+a pair preserves the pairing. Neither the internal patterns nor the
+person-level rows are exported. The reported proportions use 0 to 1 for
+rates and −1 to 1 for changes. Stage order is wake, 1, 2, pooled 3 and 4,
+then REM. Each contrast key lists the second method first, as in
+`combined-eeg` for combined minus EEG.
+
+The software checks cover a generated 153-night, 78-group cache, all 16
+patterns and independently indexed whole-person resampling. Changing a
+prediction and recomputing its local checksum still caused rejection when
+the published confusion matrix changed. Those checks do not rule out a
+replacement that preserves every checked summary. No original prediction
+cache was available here to measure the actual overlap or new intervals.

@@ -31,7 +31,8 @@ def read_predictions(path):
     return values
 
 
-def collect(root):
+def collect(root, *, paired=False):
+    """Optionally count four correctness bits on aligned epochs before reducing to matrices."""
     root = private(root)
     prefix = cache_id()
     # Fail closed before reading any feature data or calculating performance.
@@ -44,6 +45,8 @@ def collect(root):
                     key=lambda k: sha256(b"cerbro-sleep-v1|" + k.encode("ascii")).digest())
     rank = {k: i for i, k in enumerate(groups)}
     matrices = {mask: {m: np.zeros((78, 5, 5), dtype=np.int64) for m in METHODS} for mask in MASKS}
+    if paired:
+        joint = {mask: np.zeros((78, 5, 1 << len(METHODS)), dtype=np.int64) for mask in MASKS}
     used = [0]*5
     digest = sha256()
     for night, spec in pairs.items():
@@ -62,17 +65,24 @@ def collect(root):
                np.all((0 <= y) & (y < 5)), "Invalid reference labels")
         start = used[fold]
         used[fold] += len(y)
-        for m in METHODS:
+        if paired:
+            correct = np.zeros(len(y), dtype=np.uint8)
+        for bit, m in enumerate(METHODS):
             pred = predictions[fold][m][start:used[fold]]
             ensure(len(pred) == len(y), "Too few predictions")
+            if paired:
+                correct |= (pred == y).astype(np.uint8) << bit
             for name, take in (("full", slice(None)), ("sleepContext", context)):
                 np.add.at(matrices[name][m][person], (y[take], pred[take]), 1)
+        if paired:
+            for name, take in (("full", slice(None)), ("sleepContext", context)):
+                np.add.at(joint[name][person], (y[take], correct[take]), 1)
     ensure(digest.hexdigest() == LOCK.read_text().strip(), "Feature digest mismatch")
     for fold, count in enumerate(used):
         ensure(all(len(p) == count for p in predictions[fold].values()), "Unused predictions")
         ensure(np.all(matrices["full"]["eeg"][fold::5].sum(axis=(0, 2)) > 0), "Absent reference class")
     folds = [dict(people=len(groups[f::5]), epochs=count) for f, count in enumerate(used)]
-    return matrices, folds
+    return (matrices, folds, joint) if paired else (matrices, folds)
 
 
 def scores(matrix):
@@ -124,7 +134,10 @@ def interval(x):
 
 
 def replay(root):
-    matrices, folds = collect(root)
+    return report(*collect(root))
+
+
+def report(matrices, folds):
     return dict(schema="cerbro-sleep-replay-v1", folds=folds, protocol=release.PROTOCOL,
                 featuresSha256=LOCK.read_text().strip(), cacheVersion=cache_id(),
                 **{k:summary(v) for k,v in matrices.items()},
