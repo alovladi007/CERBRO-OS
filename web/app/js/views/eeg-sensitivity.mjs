@@ -1,3 +1,4 @@
+import {sleepPanel,wakeTable,wireSleepPairs} from './sleep-overlap.mjs';
 import { $, pageHead, metric, table, download } from '../ui.mjs';
 import { cohorts,modelNames,sleepModels,sleepScopes,stages,motorReport,sleepReport } from '../../../lib/eeg-sensitivity.mjs';
 
@@ -10,12 +11,16 @@ const options = list => Object.entries(list).map(([k,v])=>'<option value="'+k+'"
 
 function impact(report,labels,unit) {
   const c=report.comparison;
+  const split=report.scope==='full'?report.windowComparison:null;
+  const limits=split?.refined ?? c;
   return '<div class="metrics">'+metric('Net correct',plus(c.net),number(c.n)+' '+unit)+
-    metric('Possible corrections',range(c.corrected),'Wrong in A, right in B')+
-    metric('Possible losses',range(c.lost),'Right in A, wrong in B')+'</div>'+
+    metric('Possible corrections',range(limits.corrected),'Wrong in A, right in B')+
+    metric('Possible losses',range(limits.lost),'Right in A, wrong in B')+'</div>'+
     table(['Reference', 'Count','A correct','B correct','Net','Recall change','Corrections','Losses'],
     c.rows.map((r,i)=>[labels[i],number(r.support),number(r.baseline),number(r.alternative),
-      plus(r.net),points(r.recallChange),range(r.corrected),range(r.lost)]),{numeric:[1,2,3,4,5,6,7]})+
+      plus(r.net),points(r.recallChange),range(i===0 && split?split.refinedWake.corrected:r.corrected),
+      range(i===0 && split?split.refinedWake.lost:r.lost)]),{numeric:[1,2,3,4,5,6,7]})+
+    (split?'<p>Wake counts combine separate bounds inside and outside the sleep context.</p>':'')+
     '<p>The study gives separate error tables. We can bound how often B corrected a mistake by A, but we cannot identify the individual '+unit+
     ' that changed. These are possible counts, not confidence intervals.</p>'+
     '<details><summary>How the bounds work</summary><p>For each reference class with n cases, let a and b denote correct counts. Both models must be right on at least max(0, a + b − n) and at most min(a, b) cases. Subtract that overlap from b for corrections and from a for losses. We add the class bounds. Corrections and losses move together because their difference is fixed.</p></details>';
@@ -93,6 +98,7 @@ export function renderSensitivity(main,sleep=false) {
       <div class="grid2"><label class="field">A · Reference model<select id="sens-a"></select></label>
         <label class="field">B · Comparison model<select id="sens-b"></select></label></div>
       <p id="sens-context"></p><div id="sens-impact" aria-live="polite"></div></section>
+    ${sleep?'<section class="card" id="sens-wake" aria-live="polite"></section>':''}
     <section class="card"><div class="eyebrow">Sensitivity analysis · fixed conditional rates</div>
       <h2>${sleep?'How does time awake affect the scores?':'Does the cue mix change the ranking?'}</h2>
       ${sleep?'<label class="field">Stage proportions<select id="sens-target"><option value="observed">Observed</option><option value="equal">Five equal stages</option><option value="wake">Adjust wake share</option></select></label>':''}
@@ -105,7 +111,7 @@ export function renderSensitivity(main,sleep=false) {
       <h2>How much would the mix have to change for an accuracy tie?</h2>
       <div id="sens-tie" aria-live="polite"></div>
       <div class="actions"><button class="btn primary" id="sens-export">Export analysis</button><button class="btn" id="sens-reset">Reset comparison</button></div>
-    </section>`;
+    </section>${sleep?sleepPanel:''}`;
   const get=id=>$('#sens-'+id,main);
   const a=get('a'),b=get('b'),group=get('group'),share=get('share'),target=get('target');
   let report;
@@ -122,6 +128,7 @@ export function renderSensitivity(main,sleep=false) {
         sleepContext:'The subset depends on known sleep labels. It reuses the full-recording predictions.'};
       get('context').textContent=report.participants+' participants. '+(text[key]||'')+
         (sleep?' The same person may appear on two nights.':' Visual cues and instructed side coincide.');
+      if(sleep)get('wake').innerHTML=wakeTable(report);
       get('tie').innerHTML=tieAnalysis(report,sleep?stages:['Left','Right']);
       get('impact').innerHTML=impact(report,sleep?stages:['Left','Right'],sleep?'windows':'trials');
     }
@@ -145,5 +152,6 @@ export function renderSensitivity(main,sleep=false) {
   share.oninput=()=>update(false);if(sleep)target.onchange=()=>update(false);
   get('reset').onclick=reset;
   get('export').onclick=()=>download('Cerebro-'+(sleep?'Sleep':'Cue')+'-Sensitivity.json',JSON.stringify(report,null,2));
+  if(sleep)wireSleepPairs(get);
   reset();
 }

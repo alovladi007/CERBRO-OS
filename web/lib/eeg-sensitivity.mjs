@@ -1,3 +1,4 @@
+import {windowBreakdown} from './sleep-overlap.mjs';
 import { evidence as transfer } from './eeg-transfer-evidence.mjs';
 import { evidence as cho } from './cho-evidence.mjs';
 import { evidence as sleep } from './sleep-evidence.mjs';
@@ -61,7 +62,7 @@ export function sleepReport(scope, a, b, target='observed', wake=null) {
     requireValue(Math.abs(check.macroF1-m.macroF1)<1e-12 && Math.abs(check.accuracy-m.accuracy)<1e-12);
   }
   return {schema:'cerbro-sleep-sensitivity-v1',scope,target,participants:sleep.participants,
-    stages,observed,baselineKey:a,alternativeKey:b,baselineMatrix:before,alternativeMatrix:after,
+    stages,observed,windowComparison:windowBreakdown(a,b),baselineKey:a,alternativeKey:b,baselineMatrix:before,alternativeMatrix:after,
     observedAccuracyTie:accuracyTie(before,after),
     comparison,baseline,alternative,delta:alternative.accuracy-baseline.accuracy,
     macroF1Change:alternative.macroF1-baseline.macroF1,attribution:sleep.attribution,

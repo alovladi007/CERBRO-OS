@@ -83,3 +83,23 @@ prediction and recomputing its local checksum still caused rejection when
 the published confusion matrix changed. Those checks do not rule out a
 replacement that preserves every checked summary. No original prediction
 cache was available here to measure the actual overlap or new intervals.
+
+## Browser inspection
+
+Open **Research laboratories → Sleep-stage sensitivity**. The wake table
+uses the published matrices. It explains the selected models across both
+windows regardless of the hypothetical mixture below it. For combined versus
+EEG alone, the observed net gain inside context is 4,491 across all stages.
+Outside context the gain is 2,768. Together they give 7,259. The minimum
+number of corrections increases from 7,375 to 7,992 when splitting wake by
+context. The minimum loss count increases from 116 to 733. These values are
+lower bounds from the disjoint counts, not measured pairs.
+
+The optional report field accepts the JSON produced by the script, up to
+48 KiB. The inspector checks the protocol and feature pins, every stage
+margin, all pooled change values and the identity of full counts with
+context plus outside counts in each of the four cells. It displays the
+selected scope and comparison in memory. Clearing the file or leaving the
+view removes the result. File information is excluded from scenario exports.
+Matching a table does not authenticate its origin, equal-person estimate
+or bootstrap limits. Verify those on the original local cache.

@@ -84,7 +84,13 @@ with sync_playwright() as pw:
                     assert "+3.95 pp" in page.locator("#sens-scenario").inner_text()
                 if route == "research-labs/sleep-sensitivity":
                     assert "43.18%" in page.locator("#sens-tie").inner_text()
-                    assert "+7,259" in text
+                    assert "+7,259" in text and "7,992" in text
+                    assert "+2,768" in page.locator("#sens-wake").inner_text()
+                    assert page.locator("#sens-pairs-clear").is_disabled()
+                    page.set_input_files("#sens-pairs-file",dict(name="test.json",mimeType="application/json",buffer=b'{}'))
+                    page.locator("#sens-pairs-status").get_by_text("Report rejected",exact=False).wait_for()
+                    page.locator("#sens-pairs-clear").press("Enter")
+                    assert page.locator("#sens-pairs-file:focus").count() == 1
                     page.select_option("#sens-group","sleepContext")
                     assert "33.17%" in page.locator("#sens-tie").inner_text()
                     page.select_option("#sens-target","wake")
