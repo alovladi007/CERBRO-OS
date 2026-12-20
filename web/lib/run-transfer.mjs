@@ -71,3 +71,42 @@ export function checkRunTransfer(report,study,balance) {
   });
   return true;
 }
+
+export function checkRunRefits(refits,grid) {
+  shape(refits,tasks);
+  tasks.forEach((task,i)=>{
+    const entry=refits[task];
+    shape(entry,['schema','task','protocol','gridSha256','indexSha256','scriptSha256',
+      'seed','refits','targets','attribution']);
+    check(entry.schema==='cerbro-run-refit-v1' && entry.task===task &&
+      entry.protocol==='1657def9c7e22ae272aac9a17ec6ec301f8fa9c0' &&
+      entry.gridSha256===grid.scriptSha256 && entry.indexSha256===grid.indexSha256 &&
+      entry.attribution===grid.attribution && entry.seed===8351+i && entry.refits===1000 &&
+      /^[a-f0-9]{64}$/.test(entry.scriptSha256) && entry.scriptSha256===refits.unilateral.scriptSha256);
+    shape(entry.targets,modes);
+    for(const results of Object.values(entry.targets)) {
+      shape(results,['ordinary','balanced','interaction','same','other']);
+      for(const [key,row] of Object.entries(results)) {
+        shape(row,['interval','positive','negative','tied']);
+        const {positive,negative,tied,interval}=row, limit=key==='interaction'?2:1;
+        check([positive,negative,tied].every(count) && positive+negative+tied===entry.refits &&
+          Array.isArray(interval) && interval.length===2 && interval.every(n=>Number.isFinite(n)&&Math.abs(n)<=limit)
+          && interval[0]<=interval[1]);
+        if(interval[0]<-1e-12) check(negative>=25);
+        if(interval[1]>1e-12) check(positive>=25);
+        if(interval[0]>1e-12) check(positive>=975);
+        if(interval[1]<-1e-12) check(negative>=975);
+      }
+    }
+  });
+  return true;
+}
+
+export function runReport(grid,refits,study,balance) {
+  checkRunTransfer(grid,study,balance);
+  checkRunRefits(refits,grid);
+  return {schema:'cerbro-run-transfer-bundle-v1',protocol:grid.protocol,files:1308,
+    doi:'10.13026/C28G6P',license:'ODC-By-1.0',licenseUrl:'https://physionet.org/content/eegmmidb/view-license/1.0.0/',
+    attribution:grid.attribution,limitations:'Repeated scoring of the same motor trials. Exploratory estimates conditional on the study design.',
+    grid,refits};
+}

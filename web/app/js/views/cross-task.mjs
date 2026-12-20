@@ -1,5 +1,6 @@
 import { runTransfer } from '../../../lib/run-transfer-evidence.mjs';
-import { checkRunTransfer } from '../../../lib/run-transfer.mjs';
+import { runRefits } from '../../../lib/run-refits-evidence.mjs';
+import { checkRunTransfer, runReport } from '../../../lib/run-transfer.mjs';
 import { historyTransfer } from '../../../lib/history-transfer-evidence.mjs';
 import { transferReport } from '../../../lib/history-transfer.mjs';
 import { pca } from '../../../lib/covariance-pca-evidence.mjs';
@@ -161,7 +162,22 @@ function drawTransfer(el,report,task,mode) {
     ${counts}`;
 }
 
-function wirePosition(el,task,mode) {
+function positionUncertainty(summary,refits,key) {
+  if(!refits) return notice('Run refits could not be verified. These intervals hold training fixed.','warn');
+  const measure=key==='change'?'interaction':key;
+  const r=refits[measure];
+  const format=v=>v.map(x=>diff(x).replace(' pp','')).join(' to ');
+  const rows=[['Same minus other',summary[measure],r]];
+  if(key==='change') rows.push(['Same position',summary.same.change,refits.same],
+    ['Other position',summary.other.change,refits.other]);
+  return table(['Effect','Test only','With refits'],rows.map(([label,fixed,refit])=>
+    [label,format(fixed.interval),format(refit.interval)]),numbers)+
+    '<p>95% intervals in percentage points. The first interval resamples test participants 10,000 times. The second resamples both groups 1,000 times and refits the models on each draw.</p>'+
+    '<p>Same minus other was positive in '+r.positive+' refits, negative in '+r.negative+' and tied in '+r.tied+'. '+
+    (r.interval[0]<=0&&r.interval[1]>=0?'The refit interval includes zero.':'The refit interval excludes zero in this exploratory analysis.')+'</p>';
+}
+
+function wirePosition(el,task,mode,refits) {
   const data=runTransfer.tasks[task].targets[mode], {rows,summary}=data;
   const metricNames={ordinary:'Ordinary accuracy',balanced:'Balanced training accuracy',change:'Effect of balancing'};
   const context=modeNames[data.source]+' training → '+modeNames[mode].toLowerCase()+' test';
@@ -177,7 +193,7 @@ function wirePosition(el,task,mode) {
       <h3>Omit run ${row.omitted} · test run ${cell.run}</h3>
       <p>Train on runs ${rows.filter(r=>r!==row).map(r=>r.omitted).join(' and ')} with ${num(row.trainingTrials)} trials. Test on ${num(cell.trials)} trials in ${runTransfer.tasks[task].held} different people.</p>
       ${metrics(metric('Ordinary fit',pct(cell.ordinary)),metric('Balanced fit',pct(cell.balanced)),
-        metric('Change',diff(cell.change.mean),'95% interval · '+bounds(cell.change.interval)))}
+        metric('Change',diff(cell.change.mean),'Test only · 95% interval · '+bounds(cell.change.interval)))}
       ${table(['Cue','Gained','Lost','Net correct'],cell.cells.map((v,k)=>
         [tasks[task][k],v[1],v[2],(v[1]>v[2]?'+':'')+(v[1]-v[2])]),numbers)}
       <p class="small muted">Gains and losses count trials that changed after balancing. Scores give both instructions and each person equal weight.</p>`;
@@ -190,10 +206,9 @@ function wirePosition(el,task,mode) {
     el('position-summary').innerHTML=metrics(
       metric('Same position',display(summary.same),'3 combinations'),
       metric('Other position',display(summary.other),'6 combinations'),
-      metric('Same minus other',diff(effect.mean),'95% interval · '+bounds(effect.interval)))+
-      '<p>'+(key==='change'?'The difference compares the effect of balancing between the two groups of cells. ':'')+
-      'The interval resamples test participants 10,000 times with training fixed. '+
-      (effect.interval[0]<=0&&effect.interval[1]>=0?'It includes zero.':'It excludes zero in this exploratory comparison.')+'</p>';
+      metric('Same minus other',diff(effect.mean),'Percentage points'))+
+      (key==='change'?'<p>The difference compares the effect of balancing between the two groups of cells.</p>':'')+
+      positionUncertainty(summary,refits,key);
     el('position-grid').innerHTML=`<table aria-label="${metricNames[key]} by omitted and tested run">
       <thead><tr><th scope="col">Omit</th>${rows[0].tests.map(c=>'<th scope="col">Test '+c.run+'</th>').join('')}</tr></thead>
       <tbody>${rows.map((row,i)=>`<tr><th scope="row">Run ${row.omitted}</th>${row.tests.map((cell,j)=>
@@ -262,6 +277,9 @@ export function renderCrossTask(main) {
   let positionReady=false;
   try { positionReady=verified && checkRunTransfer(runTransfer,study,balance); }
   catch { /* Preserve the other independently checked panels. */ }
+  let positionReport;
+  try { if(positionReady) positionReport=runReport(runTransfer,runRefits,study,balance); }
+  catch { /* Fixed-training results have separate verification. */ }
   let transfer;
   if(verified) {
     try { transfer=transferReport(historyTransfer,study,balance); }
@@ -357,7 +375,7 @@ export function renderCrossTask(main) {
     el('position-test').innerHTML=Object.keys(tasks).flatMap(task=>['imagery','execution'].map(mode=>
       '<option value="'+task+'-'+mode+'">'+(task==='unilateral'?'Left / right':'Fists / feet')+' · '+modeNames[mode].toLowerCase()+'</option>')).join('');
     el('position-test').onchange=changeTest;
-    el('position-export').onclick=()=>download('Cerebro-Run-Transfer.json',JSON.stringify(runTransfer,null,2));
+    el('position-export').onclick=()=>download('Cerebro-Run-Transfer.json',JSON.stringify(positionReport || runTransfer,null,2));
   } else el('position').innerHTML=notice('The run study could not be verified.','warn');
   function update() {
     const task=el('task').value, mode=el('mode').value, arm=study.tasks[task], target=arm.targets[mode];
@@ -370,7 +388,7 @@ export function renderCrossTask(main) {
       el('effect').onchange=()=>drawTransfer(el,transfer,task,mode);
       el('effect').onchange();
     }
-    if(positionReady) wirePosition(el,task,mode);
+    if(positionReady) wirePosition(el,task,mode,positionReport?.refits[task].targets[mode]);
     if(fit) wireBalance(el,fit,tasks[task]);
     el('screen').innerHTML=screening(arm);
     const totals=kind=>ref.transitions.history.cells[kind].reduce((s,c)=>s+c[1],0);
@@ -430,6 +448,8 @@ export function renderCrossTask(main) {
       const match=[['Full study',report],['Main study',study],['Unilateral sensitivity',stability.unilateral],
         ['Bilateral sensitivity',stability.bilateral],
         ...(positionReady?[['Run study',runTransfer]]:[]),
+        ...(positionReport?[['Complete run study',positionReport],['Run refit bundle',runRefits],['Left/right run refit',runRefits.unilateral],
+          ['Fists/feet run refit',runRefits.bilateral]]:[]),
         ...(transfer?[['Paired refit report',transfer],['Unilateral refit report',transfer.tasks.unilateral],
           ['Bilateral refit report',transfer.tasks.bilateral]]:[]),
         ...(verified?[['Training comparison',balance]]:[]),...(pcaReady?[['PCA study',pca]]:[])].find(([,expected])=>sameReport(data,expected));

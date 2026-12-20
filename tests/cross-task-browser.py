@@ -47,6 +47,10 @@ def check(browser, origin, width):
             assert grid.locator("button").count() == 9
             for strategy in ("balanced", "change", "ordinary"):
                 page.select_option("#ct-position-metric", strategy)
+                summary = page.locator("#ct-position-summary")
+                assert summary.locator("tbody tr").count() == (3 if strategy == "change" else 1)
+                assert "1,000" in summary.inner_text()
+                assert summary.locator(".table-wrap").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
                 grid.locator("button").first.press("End")
                 assert grid.locator('[aria-pressed="true"]').get_attribute("data-index") == "8"
                 grid.locator("button").last.press("ArrowUp")
@@ -113,7 +117,14 @@ def check(browser, origin, width):
     assert data["study"]["totals"]["files"] == 1526
     page.get_by_text("Methods and reproducibility", exact=True).click()
     page.set_input_files("#ct-file", position.value.path())
-    page.get_by_text("Run study matches", exact=False).wait_for()
+    page.get_by_text("Complete run study matches", exact=False).wait_for()
+    runs = json.loads(position.value.path().read_text())
+    assert runs["files"] == 1308
+    for kind, report in (("Run study", runs["grid"]), ("Run refit bundle", runs["refits"]),
+                         ("Fists/feet run refit", runs["refits"]["bilateral"])):
+        page.set_input_files("#ct-file", dict(name="result.json", mimeType="application/json",
+                                              buffer=json.dumps(report).encode()))
+        page.get_by_text(kind+" matches", exact=False).wait_for()
     page.set_input_files("#ct-file", transfer.value.path())
     page.get_by_text("Paired refit report matches", exact=False).wait_for()
     page.set_input_files("#ct-file", pca.value.path())
@@ -152,6 +163,7 @@ def offline(browser, origin):
     assert page.locator("#ct-transfer-test").input_value() == "unilateral-execution"
     page.select_option("#ct-position-metric", "change")
     page.locator("#ct-position-grid button").last.click()
+    assert "With refits" in page.locator("#ct-position-summary").inner_text()
     assert "Omit run 12" in page.locator("#ct-position-detail").inner_text()
     context.close()
     print("Passed offline reload")

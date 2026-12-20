@@ -242,8 +242,9 @@ describe('server', () => {
 
   test('EEG catalog serves only pinned aggregate JSON with matching digests', async () => {
     const catalog = JSON.parse((await request(srv.port, '/api/v1/eeg')).body);
-    assert.deepEqual(catalog.studies.map(s=>s.files),[218,327,345,5,52,18,306,1526,18,1308]);
-    assert.equal(catalog.studies.at(-1).url,'/api/v1/eeg/history-transfer');
+    assert.deepEqual(catalog.studies.map(s=>s.files),[218,327,345,5,52,18,306,1526,18,1308,1308]);
+    assert.equal(catalog.studies.at(-2).url,'/api/v1/eeg/history-transfer');
+    assert.equal(catalog.studies.at(-1).url,'/api/v1/eeg/run-transfer');
     for (const item of catalog.studies) {
       const res = await request(srv.port,item.url);
       assert.equal(res.status,200);

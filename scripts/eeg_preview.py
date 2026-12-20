@@ -50,6 +50,9 @@ def build(view):
     js = re.sub(r"^export (?=const |function )", "", helpers()+"\n"+js, flags=re.M)
     js = js.replace('<a class="btn" href="#research-labs">Laboratories</a>',
                     '<a class="btn" href="#'+anchor+'">'+("PCA study" if view=="cross-task" else "Study notes")+'</a>')
+    if view == "cross-task":
+        js = js.replace('<a class="btn" href="#ct-pca">PCA study</a>',
+                        '<a class="btn" href="#ct-position">Run study</a><a class="btn" href="#ct-pca">PCA study</a>')
     if re.search(r"^(?:export|import) ", js, re.M) or "</script" in js.lower() or not licenses:
         raise ValueError("Unresolved module or font license")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">

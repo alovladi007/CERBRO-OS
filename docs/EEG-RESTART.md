@@ -49,6 +49,7 @@ existing caches using the [collector](CROSS-TASK-RESULTS.md#combine-work-from-in
 | imagery | 327 unilateral imagery reductions | Log-covariance PCA |
 | motor | 1,526 PhysioNet reductions, including the imagery subset | PCA, main movement study and all four history-balanced comparisons |
 | position | Same full motor cache | Cross-mode run-position grid |
+| position-refits | Same full motor cache | Run-position training and test resampling for each instruction pair |
 | refits | Same full motor cache | Original transfer refits and history-balanced transfer refits, separated by instruction pair |
 
 ```sh
@@ -67,12 +68,13 @@ Do not mix acquisition tools on the same directory while a run is active.
 
 The verifier compares the full aggregate structure using absolute numeric
 tolerance 10⁻¹². Run the optional `refits` group to include the training bootstrap.
-Each of the four reports has its own checkpoint. The verifier does
+Use `position` and `position-refits` for the [run-position study](RUN-TRANSFER-RESULTS.md).
+Each report has its own checkpoint. The verifier does
 not authenticate an untrusted cache. For a fresh independent run,
 use **new** source and report directories. A preserved report is evidence of
 a previous run, not a fresh fit. To compare a single aggregate externally,
 use `node scripts/check-eeg-replay.mjs pca "$P/results/pca.json"` with
-one of the keys `position`, `pca`, `movement`, `history`, `calibration`, `matched`,
+one of the keys `position`, `position-unilateral`, `position-bilateral`, `pca`, `movement`, `history`, `calibration`, `matched`,
 `unilateral`, `bilateral`, `balance-unilateral` or `balance-bilateral`.
 
 ## Offline previews

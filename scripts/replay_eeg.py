@@ -13,6 +13,8 @@ from physionet_fetch import private, ensure
 
 HERE = Path(__file__).resolve().parent
 GROUPS = {
+    "position-refits": {"position-unilateral": ["run_refits.py", "unilateral"],
+                        "position-bilateral": ["run_refits.py", "bilateral"]},
     "position": {"position": ["run_transfer.py"]},
     "graz": {"calibration": ["graz_b.py"], "matched": ["graz_b_matched.py"]},
     "imagery": {"pca": ["covariance_pca.py"]},

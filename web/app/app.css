@@ -460,3 +460,11 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
   #ct-position-grid button { font-size: 11px; }
   #ct-position-detail :is(th,td) { padding-right: 5px; }
 }
+
+#ct-position-summary .table-wrap { margin-top: 12px; }
+#ct-position-summary :is(td,th) { white-space: normal; padding-right: 6px; }
+#ct-position-summary :is(td,th):last-child { padding-right: 0; }
+@media (max-width: 500px) {
+  #ct-position-summary table { table-layout: fixed; }
+  #ct-position-summary .num { font-size: 12px; }
+}

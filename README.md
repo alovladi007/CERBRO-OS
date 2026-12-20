@@ -13,8 +13,10 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 Open **Research laboratories → Compare motor tasks** at `/app/#research-labs/cross-task`
 to [compare cue-balanced training](docs/HISTORY-TRANSFER-RESULTS.md) across
 movement and imagery. Change the test group and inspect both fixed-training
-and paired refit intervals. The aggregate is available at
-`GET /api/v1/eeg/history-transfer`.
+and paired refit intervals. The [run study](docs/RUN-TRANSFER-RESULTS.md)
+lets you vary which training run to omit and which opposite-mode run to test.
+The aggregate endpoints are `GET /api/v1/eeg/history-transfer` and
+`GET /api/v1/eeg/run-transfer`.
 
 Open **Research laboratories → Explore calibration** at `/app/#research-labs/graz-b`
 to compare six personal EEG training plans across five recording sessions.
