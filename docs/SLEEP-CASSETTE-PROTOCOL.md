@@ -65,3 +65,21 @@ The released group is demographically narrow. Long wake periods, nonclinical
 recordings and legacy scoring limit applicability. Do not expose records,
 night summaries, weights or individual predictions. No new sleep-stage
 annotations or medical recommendations are offered.
+
+## Implementation record
+
+The intake encountered one PSG with 60-second EDF records. The reader now
+splits each signal into two consecutive 30-second windows within those
+records before combining channels. Record durations do not affect any
+feature or inclusion rule. Both layouts were checked against MNE. The
+feature commitment at `e624c65ced9ba84514b8a06031c6c83c15c72bd4` preceded
+model training.
+
+The first process completed one fold before the host stopped it for
+memory use. No performance scores were calculated. We restarted from
+the beginning using batches of ten trees and the identical random
+seed stream. Probabilities are summed in the original order before
+division by 150. A generated regression test requires bit-for-bit
+equality with a single ordinary forest. The optional resume flag saves
+only local intermediate predictions in the operator's private cache.
+Use a clean run for independent reproduction.

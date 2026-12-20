@@ -4,6 +4,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
+import os
+import tempfile
 
 import numpy as np
 import scipy
@@ -98,11 +100,56 @@ def summarize(matrices):
     return dict(epochs=int(matrices["eeg"].sum()), models=models, differences=differences)
 
 
-def evaluate(records):
+def classifier(n, state):
+    return ExtraTreesClassifier(n_estimators=n, min_samples_leaf=10, max_features="sqrt",
+                                bootstrap=False, class_weight="balanced", random_state=state, n_jobs=1)
+
+
+def probabilities(train, labels, test, count=150, batch=10):
+    # sklearn takes one int32 seed per tree. Preserve that stream across batches
+    # and accumulate probabilities in the original order before one division.
+    rng = np.random.RandomState(817)
+    total = np.zeros((len(test), 5))
+    for start in range(0, count, batch):
+        size = min(batch, count-start)
+        fitted = classifier(size, rng).fit(train, labels)
+        np.testing.assert_array_equal(fitted.classes_, np.arange(5))
+        for tree in fitted.estimators_:
+            total += tree.predict_proba(test)
+        del fitted
+    return total/count
+
+
+def predict(train, labels, test, path):
+    if path is not None and path.exists():
+        ensure(path.is_file() and not path.is_symlink() and path.stat().st_size == len(test)+32,
+               "Invalid prediction cache")
+        raw = path.read_bytes()
+        ensure(sha256(raw[32:]).digest() == raw[:32], "Prediction cache drift")
+        pred = np.frombuffer(raw[32:], dtype=np.int8)
+        ensure(np.isin(pred, np.arange(5)).all(), "Invalid predictions")
+        return pred
+    pred = np.argmax(probabilities(train, labels, test), axis=1).astype(np.int8)
+    if path is not None:
+        data = pred.tobytes()
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+            tmp.write(sha256(data).digest()+data)
+        try:
+            os.link(tmp.name, path)
+        finally:
+            os.unlink(tmp.name)
+    return pred
+
+
+def evaluate(records, cache=None):
     x, y, groups, progress, trimmed = (np.concatenate([r[k] for r in records])
                                        for k in ("x", "y", "groups", "progress", "window"))
     ensure(len(np.unique(groups)) == 78 and len(records) == 153, "Unexpected groups")
-    features = columns(x, progress)
+    # Tree classifiers internally use float32. Convert once to avoid large temporary copies.
+    features = columns(x.astype(np.float32), progress.astype(np.float32))
+    del x, progress
+    version = sha256(Path(__file__).read_bytes()+Path(cassette.__file__).read_bytes()+
+                     LOCK.read_bytes()+sklearn.__version__.encode()+np.__version__.encode()).hexdigest()
     predictions = {k: np.full(len(y), -1, dtype=np.int8) for k in METHODS}
     counts = []
     for fold in range(5):
@@ -111,12 +158,8 @@ def evaluate(records):
         ensure(set(y[train]) == set(y[test]) == set(range(5)), "Incomplete classes")
         counts.append(dict(people=len(np.unique(groups[test])), epochs=int(test.sum())))
         for method, z in features.items():
-            forest = ExtraTreesClassifier(n_estimators=150, min_samples_leaf=10, max_features="sqrt",
-                                          bootstrap=False, class_weight="balanced", random_state=817,
-                                          n_jobs=1)
-            forest.fit(z[train], y[train])
-            predictions[method][test] = forest.predict(z[test])
-            del forest
+            path = cache / f"{version}-{fold}-{method}.pred" if cache else None
+            predictions[method][test] = predict(z[train], y[train], z[test], path)
             print(f"Fold {fold+1} {method} complete", file=sys.stderr, flush=True)
     result = {}
     for key, mask in (("full", np.ones(len(y), bool)), ("sleepContext", trimmed)):
@@ -133,7 +176,7 @@ def evaluate(records):
     return dict(**result, folds=counts)
 
 
-def analyze(root):
+def analyze(root, resume=False):
     records = inputs(root)
     digest = fingerprint(records)
     ensure(digest == LOCK.read_text().strip(), "Feature cache drift. Check pinned environment and sources.")
@@ -141,7 +184,7 @@ def analyze(root):
     return dict(schema="cerbro-sleep-cassette-v1", protocol=cassette.PROTOCOL, files=306,
                 participants=78, nights=153, indexSha256=cassette.INDEX, featuresSha256=digest,
                 audit=dict(zip(["total", "unknown", "movement", "amplitude"], audit.tolist())),
-                stages=STAGES, bands=list(cassette.BANDS), **evaluate(records),
+                stages=STAGES, bands=list(cassette.BANDS), **evaluate(records, private(root) if resume else None),
                 sha256={p.name: sha256(p.read_bytes()).hexdigest() for p in
                         (Path(__file__), Path(cassette.__file__), LOCK)},
                 versions=dict(numpy=np.__version__, scipy=scipy.__version__, sklearn=sklearn.__version__),
@@ -155,4 +198,6 @@ def analyze(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(analyze(parser.parse_args().root), sort_keys=True, indent=2, allow_nan=False))
+    parser.add_argument("--resume", action="store_true", help="Save and reuse temporary private fold predictions.")
+    args = parser.parse_args()
+    print(json.dumps(analyze(args.root, args.resume), sort_keys=True, indent=2, allow_nan=False))

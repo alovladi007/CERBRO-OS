@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import unittest
+import tempfile
 
 import numpy as np
 from sklearn.metrics import balanced_accuracy_score, cohen_kappa_score, f1_score, confusion_matrix
@@ -75,6 +76,23 @@ class Sleep(unittest.TestCase):
         self.assertEqual(ids, analysis.partition(keys[::-1]))
         with self.assertRaises(ValueError):
             acquisition.inventory(b"bad index")
+
+    def test_bounded_batches_equal_full_forest_bitwise(self):
+        rng = np.random.default_rng(330)
+        x = rng.normal(size=(1200, 24))
+        y = rng.integers(5, size=1000)
+        ref = analysis.classifier(150, 817).fit(x[:1000], y).predict_proba(x[1000:])
+        test = x.astype(np.float32)
+        got = analysis.probabilities(test[:1000], y, test[1000:])
+        np.testing.assert_array_equal(ref, got)
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder)/"cache"
+            for _ in range(2):
+                pred = analysis.predict(test[:1000], y, test[1000:], p)
+                np.testing.assert_array_equal(pred, ref.argmax(axis=1))
+            p.write_bytes(b"0"*232)
+            with self.assertRaises(ValueError):
+                analysis.predict(test[:1000], y, test[1000:], p)
 
     def test_pooled_metrics_and_paired_uncertainty(self):
         rng = np.random.default_rng(68)
