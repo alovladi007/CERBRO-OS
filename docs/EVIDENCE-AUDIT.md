@@ -278,3 +278,28 @@ the last started epoch, final replay and postchecks. This is a cooperative
 pause at a saved boundary. Keep the earlier inventory separate until the
 original files and the rebuilt files can be checked together. Their totals
 cannot be added.
+
+### Independent rebuild snapshot
+
+On December 20, 2026 the new source rebuild reproduced all 2,692 training
+trials from 60 people. Nine completed CPU fits in fold three passed the
+training-only replays, five before the cue and four after it. Four starts
+have both windows. The maximum absolute differences from the stored inner
+validation losses were 6.79e−9 in NumPy and 2.22e−16 in PyTorch. No
+evaluation predictions were made from the partial set.
+
+The earlier 91-fit snapshot is a different inventory. Its original cache
+was absent from the rebuild. The inventories cannot be added. Per fold,
+each of ten start positions is empty, pre only, post only or paired.
+The inventory view fixes one inventory and enumerates the distinct
+placements of the other consistent with these counts. It counts occupied
+windows and paired starts after taking the union at each position.
+
+In fold three, the earlier set had seven pairs and one extra post fit.
+The rebuild had four pairs and one extra pre fit. The combined fold could
+have 15 to 20 distinct fits and seven to ten pairs. All other folds have
+no rebuilt fits in this snapshot. If both sets were available, their
+combined coverage could be 91 to 96 distinct fits and 45 to 48 pairs.
+These are combinatorial bounds. No original model identities or weights
+can be recovered from them. Use the offline audit on the actual files
+before scoring.

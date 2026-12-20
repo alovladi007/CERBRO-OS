@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.40.0-paired-transfer';
+const VERSION = CACHE_PREFIX + '1.41.0-rebuild-coverage';
 const SHELL = [
   '/lib/atlas-robustness.mjs', '/app/js/views/atlas-robustness.mjs',
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
@@ -11,7 +11,7 @@ const SHELL = [
   '/lib/encoder-report.mjs', '/app/js/views/encoder-report.mjs',
   '/lib/sleep-overlap.mjs', '/app/js/views/sleep-overlap.mjs',
   '/lib/paired-errors.mjs', '/lib/eeg-sensitivity.mjs', '/app/js/views/eeg-sensitivity.mjs',
-  '/lib/input-checks.mjs', '/lib/study-inventory.mjs', '/app/js/views/study-inventory.mjs',
+  '/lib/input-checks.mjs', '/lib/encoder-coverage.mjs', '/lib/encoder-rebuild-evidence.mjs', '/lib/study-inventory.mjs', '/app/js/views/study-inventory.mjs',
   '/app/js/views/sleep-validation.mjs',
   '/lib/sleep-evidence.mjs',
   '/lib/sleep-pairs.mjs', '/lib/sleep-epoch.mjs', '/lib/sleep-worker.mjs', '/app/js/views/sleep-recording.mjs',

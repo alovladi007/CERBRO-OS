@@ -1,6 +1,8 @@
+import { rebuild } from '../../../lib/encoder-rebuild-evidence.mjs';
+import { coverage } from '../../../lib/encoder-coverage.mjs';
 import { encoderPanel, wireEncoder } from './encoder-report.mjs';
 import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
-import { inventory, compareAudit, checkInventory, replaySummary, recoverySummary } from '../../../lib/study-inventory.mjs';
+import { checkEncoderFolds, inventory, compareAudit, checkInventory, replaySummary, recoverySummary } from '../../../lib/study-inventory.mjs';
 
 const fmt = n => n.toLocaleString('en-US');
 const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduced arrays',
@@ -8,11 +10,14 @@ const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduce
 
 export function renderInventory(main) {
   const data = inventory();
-  if (!checkInventory()) {
+  if (!checkInventory() || !checkEncoderFolds(rebuild.folds,rebuild.numpy,rebuild.cpu)) {
     main.innerHTML = notice('Study counts disagree with the reviewed inputs. Export is disabled.', 'warn');
     return;
   }
   const mouse = data.mouseTotals;
+  const bounds = coverage(data.encoderFolds,rebuild.folds);
+  const independent = replaySummary(rebuild.numpy);
+  const cpuCheck = replaySummary(rebuild.cpu);
   main.innerHTML = pageHead('Research laboratories', 'Study inventory',
     'Trace each result to its source and see which measurements came from the same people or animals.',
     '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="inventory-export">Export inventory</button>') +
@@ -40,6 +45,15 @@ export function renderInventory(main) {
            r.pre+' pre · '+r.post+' post', r.pairs+' / 10']))}
         <p>Across all folds, 1,353 left cues and 1,339 right cues account for all 2,692 training trials.
         A pair requires both windows from the same start.</p>
+      </details>
+      <details id="rebuild-coverage"><summary>Compare the separate ${independent.total}-fit rebuild</summary>
+        <p>A second run started from the original training signals. It contains ${independent.pre} pre-cue and ${independent.post} post-cue fits, including ${independent.pairs} complete pairs. Each fit passed two replays. Maximum validation loss differences were ${independent.error} for NumPy and ${cpuCheck.error} for PyTorch.</p>
+        ${table(['Fold','Earlier fits','Rebuilt fits','Earlier pairs','Rebuilt pairs'],data.encoderFolds.rows.map((r,i)=>{
+          const next=rebuild.folds.rows[i];
+          return [r.fold,r.pre+r.post,next.pre+next.post,r.pairs,next.pairs];
+        }),{numeric:[1,2,3,4]})}
+        <p>Possible coverage if both sets were available together is <strong>${bounds.fits.join('–')} of 100</strong> distinct fits and ${bounds.pairs.join('–')} of 50 pairs. These are bounds from fold counts. We tried every placement of the rebuilt starts within each fold.</p>
+        <p>The earlier files were unavailable for comparison. The same start can occur in both sets. Only an offline check of the original files can establish their exact overlap.</p>
       </details>
       <p>Only the offline scorer can verify all 100 models before evaluation. These counts cannot establish transfer accuracy.</p>
       <label>Inspect a local training report <input type="file" id="replay-file" accept=".json,application/json"></label>

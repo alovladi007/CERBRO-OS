@@ -139,6 +139,9 @@ with sync_playwright() as pw:
                     page.select_option("#center-weights","people")
                     assert "-18.60%" in page.locator("#center-review").inner_text()
                 if route == "research-labs/study-inventory":
+                    page.locator("#rebuild-coverage summary").press("Enter")
+                    assert "91–96 of 100" in page.locator("#rebuild-coverage").inner_text()
+                    page.locator("#rebuild-coverage summary").press("Space")
                     assert page.locator("#encoder-save").is_disabled()
                     page.set_input_files("#encoder-file",dict(name="bad.json",mimeType="application/json",buffer=b'{}'))
                     page.locator("#encoder-check").get_by_text("Evaluation rejected",exact=False).wait_for()
