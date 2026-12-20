@@ -137,3 +137,28 @@ class Connectivity(unittest.TestCase):
             fc.vector(np.ones(10), 10)
         with self.assertRaises(ValueError):
             fc.vector(np.array([1., np.nan]), 2)
+
+
+class Nested(unittest.TestCase):
+    def test_outer_data_cannot_change_its_own_model_selection(self):
+        import connectome_nested as nested
+        rng = np.random.default_rng(504)
+        x = rng.normal(size=(31, 23))
+        y = rng.normal(size=(31, 17))
+        idx = np.array_split(np.arange(len(x)), 4)
+        r = nested.nested(x, y, idx)
+        for k, b in enumerate(idx):
+            altered = x.copy()
+            altered[b] = 500+rng.normal(size=(len(b), 23))
+            outcomes = y.copy()
+            outcomes[b] *= -13
+            s = nested.nested(altered, outcomes, idx)
+            np.testing.assert_allclose(r["validation"][k], s["validation"][k], atol=1e-12)
+            self.assertEqual(r["selected"][k], s["selected"][k])
+            a = np.concatenate([v for j, v in enumerate(idx) if j != k])
+            independent = (fc.weights(x[a], x[b]) @ y[a] - y[b])**2
+            self.assertAlmostEqual(r["held"][k, 1], independent.mean())
+        with self.assertRaises(ValueError):
+            nested.nested(x, y, [idx[0], idx[0], *idx[2:]])
+        result = nested.bootstrap(x, y, idx, 4)
+        self.assertEqual([sum(row) for row in result["selectionCounts"]], [4]*4)
