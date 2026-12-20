@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.39.0-imagery-intervals';
+const VERSION = CACHE_PREFIX + '1.40.0-paired-transfer';
 const SHELL = [
   '/lib/atlas-robustness.mjs', '/app/js/views/atlas-robustness.mjs',
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
@@ -17,6 +17,7 @@ const SHELL = [
   '/lib/sleep-pairs.mjs', '/lib/sleep-epoch.mjs', '/lib/sleep-worker.mjs', '/app/js/views/sleep-recording.mjs',
   '/lib/gaze-evidence.mjs',
   '/lib/connectome-replay.mjs', '/lib/connectome-worker.mjs', '/lib/connectivity.mjs', '/lib/connectivity-worker.mjs', '/lib/connectome-evidence.mjs',
+  '/lib/transfer-pairs-evidence.mjs', '/lib/imagery-resampling-evidence.mjs', '/app/js/views/transfer-pairs.mjs',
   '/lib/cho-evidence.mjs', '/lib/eeg-transfer-evidence.mjs', '/app/js/views/connectome.mjs', '/app/js/views/eeg-transfer.mjs',
   '/lib/imagery-uncertainty.mjs', '/lib/imagery-intervals-evidence.mjs',
   '/lib/imagery-pairs-evidence.mjs', '/lib/imagery-overlap.mjs', '/lib/motor-imagery.mjs', '/lib/motor-imagery-evidence.mjs', '/lib/motor-imagery-worker.mjs',
