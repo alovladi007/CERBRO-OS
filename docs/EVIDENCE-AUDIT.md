@@ -153,14 +153,14 @@ checks and do not estimate generalization.
 ### December 20 encoder snapshot
 
 The [offline Study Inventory](../web/lib/study-inventory.mjs) includes the
-aggregate replays of a fixed 87-fit snapshot. The first 80 fits were
-rechecked against the completed inventory and the additional 7 fits were
+aggregate replays of a fixed 91-fit snapshot. The first 80 fits were
+rechecked against the completed inventory and the additional 11 fits were
 replayed separately with both implementations. The maximum absolute
 difference in mean per-person validation loss across the NumPy batches
 was 7.224e-09, below 1e-6. The PyTorch maximum was
 2.22e-16, below 1e-12. Both reports describe the same models.
-There were 44 pre-cue and 43 post-cue models, with 10, 10, 7, 6, 10
-complete pairs in fold order. The 13 missing fits prevented scoring.
+There were 46 pre-cue and 45 post-cue models, with 10, 10, 7, 8, 10
+complete pairs in fold order. The 9 missing fits prevented scoring.
 The snapshot counts completed fits only. Later local reports can be
 inspected alongside it without uploading data or replacing the reference.
 
@@ -200,9 +200,10 @@ state. Only completed models can pass the scoring gate.
 
 The recovery report separates absent fits from interrupted fits. Remaining
 epochs exclude saved work and use 40 epochs per missing fit, regardless of
-the epoch selected for validation. The December 20 recovery check found
-81 completed fits plus 35 saved epochs across two interrupted fits. At that
-point 17 fits had no saved epochs, leaving 725 training epochs in total.
+the epoch selected for validation. The final December 20 recovery check found
+91 completed fits plus 40 saved epochs across two interrupted fits.
+Seven fits had no saved epochs. That leaves 320 training epochs in total.
+The two interrupted fits are excluded from the 91-model validation report.
 
 ### Checking the inner folds
 

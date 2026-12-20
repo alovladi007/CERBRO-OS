@@ -19,7 +19,7 @@ const encoderReplay = {
     10,
     10,
     7,
-    6,
+    8,
     10
   ],
   "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
@@ -27,8 +27,8 @@ const encoderReplay = {
   "tolerance": 1e-06,
   "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
   "verified": {
-    "post": 43,
-    "pre": 44
+    "post": 45,
+    "pre": 46
   }
 };
 const cpuReplay = {
@@ -39,7 +39,7 @@ const cpuReplay = {
     10,
     10,
     7,
-    6,
+    8,
     10
   ],
   "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
@@ -47,8 +47,8 @@ const cpuReplay = {
   "tolerance": 1e-12,
   "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
   "verified": {
-    "post": 43,
-    "pre": 44
+    "post": 45,
+    "pre": 46
   }
 };
 
@@ -89,9 +89,9 @@ const encoderFolds = {
     {
       "batchesPerEpoch": 34,
       "fold": 4,
-      "pairs": 6,
-      "post": 6,
-      "pre": 6,
+      "pairs": 8,
+      "post": 8,
+      "pre": 8,
       "trainingTrials": 2156,
       "validationLeft": 266,
       "validationRight": 270
