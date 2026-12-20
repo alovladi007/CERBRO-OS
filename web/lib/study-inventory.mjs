@@ -10,6 +10,28 @@ import { evidence as meditation } from './emn2.mjs';
 import { evidence as sleepResults } from './sleep-evidence.mjs';
 import { evidence as paired } from './connectome-evidence.mjs';
 
+// Training-only aggregate from eeg_numpy_replay.py, December 20, 2026.
+const encoderReplay = {
+  "complete": false,
+  "expected": 100,
+  "maxAbsoluteError": 7.223670328571075e-09,
+  "pairedByFold": [
+    10,
+    10,
+    7,
+    2,
+    10
+  ],
+  "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
+  "schema": "cerbro-numpy-replay-v1",
+  "tolerance": 1e-06,
+  "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
+  "verified": {
+    "post": 39,
+    "pre": 40
+  }
+};
+
 const mouse = [report.development, report.external, holdout];
 const totals = key => mouse.reduce((n, study) => n + study[key], 0);
 const { phys, bnci, cho: reduced, connect, sleep } = snapshot.studies;
@@ -51,7 +73,7 @@ export function inventory() {
         'full sessions':paired.studies['desikan-full'].sessions, participants:paired.participants },
       note:'The two atlases and the shorter recordings reuse participants. Each outer test fold holds out a center.' }
   );
-  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot,
+  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot, encoderReplay,
     mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
     limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses can overlap.' };
 }
@@ -105,4 +127,27 @@ export function checkInventory() {
     sleepResults.participants === sleep.participants && equal(sleep.screening,sleepResults.audit) &&
     sleepResults.stages.every((k,i) => sleep.stages[k] === sleepResults.full.models.eeg.support[i]) &&
     sum(sleep.stages) === sleep.retained && screen.total-screen.movement-screen.unknown-screen.amplitude === sleep.retained;
+}
+
+// A user-supplied training report is descriptive only. Scoring repeats the checks locally in Python.
+export function replaySummary(r) {
+  const limits = { 'cerbro-numpy-replay-v1':1e-6, 'cerbro-validation-replay-v1':1e-12 };
+  const fail = () => { throw new Error('Invalid training replay'); };
+  const count = x => Number.isInteger(x) && x >= 0 && x <= 50;
+  if (!object(r) || Object.keys(r).length !== 9 || typeof r.schema !== 'string' ||
+      !Object.hasOwn(limits, r.schema) || r.tolerance !== limits[r.schema] ||
+      r.protocol !== '58a79213e8192b7b19ccac95bfa0114fdd422f4c' ||
+      r.trainingSha256 !== '0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf' ||
+      r.expected !== 100 || !object(r.verified) || Object.keys(r.verified).length !== 2 ||
+      !Array.isArray(r.pairedByFold) || r.pairedByFold.length !== 5 ||
+      !r.pairedByFold.every(x => count(x) && x <= 10)) fail();
+  const { pre, post } = r.verified;
+  if (!count(pre) || !count(post)) fail();
+  const total = pre + post, pairs = r.pairedByFold.reduce((a,b) => a+b, 0);
+  if (pairs > Math.min(pre,post) || total - pairs > 50 || r.complete !== (total === 100) ||
+      (total === 0 ? r.maxAbsoluteError !== null :
+        !Number.isFinite(r.maxAbsoluteError) || r.maxAbsoluteError < 0 || r.maxAbsoluteError > r.tolerance)) fail();
+  return { total, pre, post, pairs, remaining:100-total, folds:[...r.pairedByFold],
+    engine:r.schema === 'cerbro-numpy-replay-v1' ? 'NumPy' : 'PyTorch',
+    error:total ? r.maxAbsoluteError.toExponential(2) : 'No fits' };
 }

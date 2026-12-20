@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkInventory, compareAudit, inventory } from '../web/lib/study-inventory.mjs';
+import { checkInventory, compareAudit, inventory, replaySummary } from '../web/lib/study-inventory.mjs';
 
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
@@ -47,4 +47,20 @@ test('omitted, partial and failed audits stay distinct and untrusted values neve
   for (const studies of [[],null,{}, {bad:{}}, JSON.parse('{"__proto__":{}}')])
     assert.throws(() => compareAudit({...local,studies}));
   assert.throws(() => compareAudit({...local,schema:'wrong'}));
+});
+
+test('training replay counts pairs and rejects drift, impossible totals and unreviewed fields', () => {
+  const r = inventory().encoderReplay;
+  const view = replaySummary(r);
+  assert.equal(view.total, r.verified.pre + r.verified.post);
+  assert.equal(view.pairs, r.pairedByFold.reduce((x,y) => x+y,0));
+  assert.equal(view.engine, 'NumPy');
+  const full = { ...r, schema:'cerbro-validation-replay-v1', tolerance:1e-12, complete:true,
+    maxAbsoluteError:1e-15, pairedByFold:[10,10,10,10,10], verified:{ pre:50, post:50 } };
+  assert.equal(replaySummary(full).remaining,0);
+  for (const invalid of [{ complete:false }, { protocol:'x' }, { trainingSha256:'x' },
+    { tolerance:1 }, { maxAbsoluteError:1e-9 }, { maxAbsoluteError:null }, { schema:'__proto__' },
+    { pairedByFold:[10,10,10,9,10] }, { pairedByFold:[11,9,10,10,10] },
+    { verified:{ pre:51, post:49 } }, { verified:{ pre:50, post:'50' } }, { extra:[] }])
+    assert.throws(() => replaySummary({ ...full, ...invalid }));
 });

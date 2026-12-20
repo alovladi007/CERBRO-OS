@@ -141,3 +141,18 @@ Neither replay uses held-out recordings. Agreement checks the selected weights
 and saved loss. It cannot establish that a lower loss never occurred at an
 unsaved epoch, or rule out contamination during fitting. These are training
 checks and do not estimate generalization.
+
+### December 20 encoder snapshot
+
+The [offline Study Inventory](../web/lib/study-inventory.mjs) includes the
+aggregate NumPy replay of a fixed snapshot. All 79 available fits passed
+the independent forward pass. The largest absolute difference in mean
+per-person validation loss was 7.224 × 10⁻⁹, below the 10⁻⁶ threshold.
+There were 40 pre-cue and 39 post-cue models, with 10, 10, 7, 2 and 10
+complete pairs in fold order. The 21 missing fits prevented scoring.
+The snapshot counts completed fits only. Later local reports can be
+inspected alongside it without uploading data or replacing the reference.
+
+Source credit for these training checks goes to Schalk G (2009),
+[EEG Motor Movement/Imagery Dataset v1.0.0](https://doi.org/10.13026/C28G6P),
+PhysioNet, [ODC-By 1.0](https://physionet.org/content/eegmmidb/view-license/1.0.0/).

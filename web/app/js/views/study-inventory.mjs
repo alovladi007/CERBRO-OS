@@ -1,5 +1,5 @@
 import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
-import { inventory, compareAudit, checkInventory } from '../../../lib/study-inventory.mjs';
+import { inventory, compareAudit, checkInventory, replaySummary } from '../../../lib/study-inventory.mjs';
 
 const fmt = n => n.toLocaleString('en-US');
 const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduced arrays',
@@ -28,6 +28,15 @@ export function renderInventory(main) {
       <div id="inventory-rows"></div>
       <p class="small muted">Input checks refer to the December 20, 2026 audit. Report only means that the published summary was available for review. Open a study for its methods, source credits and limitations.</p>
     </section>
+    <section class="card"><div class="eyebrow">PhysioNet imagery · training only</div>
+      <h2>EEG encoder validation</h2>
+      <p>The same 60 training participants contribute 2,692 trials. Each of five folds holds out 12 people for model selection. Each start pairs a pre-cue model with a post-cue model.</p>
+      <div id="replay-snapshot"></div>
+      <p>Only the offline scorer can verify all 100 models before evaluation. These counts cannot establish transfer accuracy.</p>
+      <label>Inspect a local replay JSON <input type="file" id="replay-file" accept=".json,application/json"></label>
+      <p class="small muted">Choose aggregate output from eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
+      <div id="replay-status" role="status"></div>
+    </section>
     <section class="card"><div class="eyebrow">Offline verification</div><h2>Compare a local audit</h2>
       <p>Choose the aggregate JSON produced by <code>scripts/evidence_audit.py</code>. The comparison checks counts and fingerprints against the reviewed snapshot. It cannot authenticate the report or inspect its underlying recordings.</p>
       <div class="actions"><label>Audit JSON <input type="file" id="inventory-file" accept=".json,application/json"></label>
@@ -35,6 +44,28 @@ export function renderInventory(main) {
       <button class="btn" id="inventory-clear">Clear</button></div>
       <div id="inventory-status" role="status"></div>
     </section>`;
+  function describe(report, title) {
+    const r = replaySummary(report);
+    return `<h3>${title} · ${r.engine}</h3>
+      <div class="metrics">${metric('Replayed fits',r.total+' / 100')}${metric('Complete pairs',r.pairs+' / 50')}
+      ${metric('Remaining fits',r.remaining)}</div>
+      <p>${r.pre} pre-cue and ${r.post} post-cue models. Paired starts in folds 1–5 are ${r.folds.join(', ')}.
+      Maximum absolute loss difference between replay and stored validation is ${r.error}.</p>`;
+  }
+  $('#replay-snapshot',main).innerHTML = describe(data.encoderReplay,'December 20, 2026 snapshot');
+  const replayFile = $('#replay-file',main), output = $('#replay-status',main);
+  replayFile.onchange = async () => {
+    const selected = replayFile.files[0];
+    output.replaceChildren();
+    if (!selected) return;
+    try {
+      if (selected.size > 16384) throw new Error();
+      const local = JSON.parse(await selected.text());
+      if (selected === replayFile.files[0]) output.innerHTML = describe(local,'Local report');
+    } catch {
+      if (selected === replayFile.files[0]) output.textContent = 'Choose a valid training replay JSON file up to 16 KiB.';
+    }
+  };
   const rows = $('#inventory-rows',main), filter = $('#inventory-filter',main);
   const show = () => {
     const selected = data.studies.filter(s => filter.value === 'all' || s.kind === filter.value ||

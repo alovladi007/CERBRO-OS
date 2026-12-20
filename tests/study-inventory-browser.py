@@ -29,6 +29,12 @@ def check(page, origin):
     with page.expect_download() as file:
         page.click("#inventory-export")
     data = json.loads(file.value.path().read_text())
+    replay = data["encoderReplay"]
+    assert "NumPy" in page.locator("#replay-snapshot").inner_text()
+    for body, msg in [(replay, "Local report"), (dict(replay, protocol="invalid"), "Choose a valid")]:
+        page.set_input_files("#replay-file", dict(name="local.json", mimeType="application/json",
+                                                  buffer=json.dumps(body).encode()))
+        page.locator("#replay-status").get_by_text(msg, exact=False).wait_for()
     assert len(data["studies"]) == 10 and data["mouseTotals"]["windows"] == 15844243
     with page.expect_download() as file:
         page.click("#inventory-reference")
