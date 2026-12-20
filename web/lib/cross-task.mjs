@@ -116,3 +116,29 @@ export function instructionMix(cells, firstShare) {
   return {rows,first:weighted('first'),second:weighted('second'),change:weighted('change'),
     observed:a.n/(a.n+b.n), crossover:crosses ? b.change/(b.change-a.change) : null};
 }
+
+export const pcaPairs={post:['post','pca_post'],pre:['pre','pca_pre'],
+  spatialTiming:['pre','post'],pcaTiming:['pca_pre','pca_post']};
+
+export function checkPca(r, study) {
+  const arm=study.tasks.unilateral, ref=arm.targets.imagery.routes.within.models;
+  check(r.schema==='cerbro-covariance-pca-v1' && r.protocol==='571d89675ee6346830d01ad7779005add9597f11' &&
+    r.indexSha256===study.indexSha256 && r.reductionSha256===study.reductionSha256 &&
+    r.training===arm.training && r.trainingTrials===arm.trainTrials.imagery &&
+    r.held===arm.held && r.trials===arm.targets.imagery.trials && r.files===arm.audits.imagery.files &&
+    r.seed===61224 && r.draws===10000);
+  for(const key of ['post','pre']) {
+    check(r.variance[key].length===3 && r.variance[key].every(v=>Number.isFinite(v.fraction) &&
+      v.fraction>=4/55 && v.fraction<=1 && Number.isFinite(v.projectorMaxError) &&
+      v.projectorMaxError>=0 && v.projectorMaxError<1e-9));
+    check(close(r.models[key].mean,ref[key].mean) && sameReport(r.models[key].confusion,ref[key].confusion));
+    for(const model of [r.models[key],r.models['pca_'+key]]) {
+      check(Number.isFinite(model.mean) && model.mean>=0 && model.mean<=1 &&
+        model.confusion.length===2 && model.confusion.every(row=>row.length===2 && row.every(count))
+        && sum(model.confusion.flat())===r.trials);
+      interval(model.interval,0);
+    }
+  }
+  for(const [name,[a,b]] of Object.entries(pcaPairs)) matched(r.contrasts[name],r.models[a],r.models[b],r.held);
+  return true;
+}

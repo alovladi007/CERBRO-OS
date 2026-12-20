@@ -85,3 +85,24 @@ test('class mix changes pooled scores without changing the primary estimate',asy
   for(const x of [null,NaN,-1,2,'0.5']) assert.throws(()=>instructionMix(cells,x));
   assert.throws(()=>instructionMix([[0,0,0,0],cells[1]],.5));
 });
+
+test('PCA score, model confusion, geometry and paired counts agree with reviewed sources',async()=>{
+  const {pca}=await import('../web/lib/covariance-pca-evidence.mjs');
+  const {checkPca}=await import('../web/lib/cross-task.mjs');
+  assert.ok(checkPca(pca,study));
+  const code=readFileSync(new URL('../scripts/covariance_pca.py',import.meta.url));
+  assert.equal(createHash('sha256').update(code).digest('hex'),pca.scriptSha256);
+  assert.equal((100*pca.contrasts.post.mean).toFixed(2),'-5.26');
+  const shell=readFileSync(new URL('../web/sw.js',import.meta.url),'utf8');
+  assert.ok(shell.includes('/lib/covariance-pca-evidence.mjs'));
+  for(const change of [
+    r=>r.seed++, r=>r.trials--, r=>r.models.post.mean+=.001,
+    r=>r.variance.pre[0].fraction=1.01, r=>r.variance.post[1].projectorMaxError=.01,
+    r=>r.models.pca_post.confusion[0][0]++, r=>r.contrasts.pcaTiming.mean=NaN,
+    r=>r.contrasts.spatialTiming.cells[1][1]++, r=>r.contrasts.pre.interval.reverse()
+  ]) {
+    const r=structuredClone(pca);
+    change(r);
+    assert.throws(()=>checkPca(r,study));
+  }
+});

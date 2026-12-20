@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import sys
 from pathlib import Path
 from threading import Thread
 
@@ -20,8 +21,11 @@ def check(browser, origin, width):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
-    page.goto(origin+"app/#research-labs")
-    page.get_by_role("link", name="Compare motor tasks").click()
+    if origin.startswith("file:"):
+        page.goto(origin)
+    else:
+        page.goto(origin+"app/#research-labs")
+        page.get_by_role("link", name="Compare motor tasks").click()
     page.locator("#ct-score svg").wait_for()
     for task in ("bilateral", "unilateral"):
         page.select_option("#ct-task", task)
@@ -58,6 +62,13 @@ def check(browser, origin, width):
             page.select_option("#ct-stratum", kind)
             assert page.locator("#ct-strata tbody tr").count() == 2
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    assert "-5.26 pp" in page.locator("#ct-pca-result").inner_text()
+    for key in ("pre", "spatialTiming", "pcaTiming", "post"):
+        page.select_option("#ct-pca-pair", key)
+        assert page.locator("#ct-pca-result tbody tr").count() == 2
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    with page.expect_download() as pca:
+        page.click("#ct-pca-export")
     with page.expect_download() as comparison:
         page.click("#ct-fit-export")
     with page.expect_download() as download:
@@ -66,6 +77,8 @@ def check(browser, origin, width):
     data = json.loads(path.read_text())
     assert data["study"]["totals"]["files"] == 1526
     page.get_by_text("Methods and reproducibility", exact=True).click()
+    page.set_input_files("#ct-file", pca.value.path())
+    page.get_by_text("PCA study matches", exact=False).wait_for()
     page.set_input_files("#ct-file", comparison.value.path())
     page.get_by_text("Training comparison matches", exact=False).wait_for()
     page.set_input_files("#ct-file", path)
@@ -90,6 +103,8 @@ def offline(browser, origin):
     assert "59.93%" in page.locator("#ct-fit").inner_text()
     page.select_option("#ct-stratum", "repeat")
     assert page.locator("#ct-strata tbody tr").count() == 2
+    page.select_option("#ct-pca-pair", "pcaTiming")
+    assert "+1.88 pp" in page.locator("#ct-pca-result").inner_text()
     context.close()
     print("Passed offline reload")
 
@@ -99,6 +114,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=web)) as ser
     Thread(target=server.serve_forever, daemon=True).start()
     origin = f"http://127.0.0.1:{server.server_port}/"
     try:
+        if len(sys.argv) > 1:
+            for width in (390, 1440):
+                with pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"), args=["--no-sandbox"]) as browser:
+                    check(browser, Path(sys.argv[1]).resolve().as_uri(), width)
+                    print(f"Passed standalone preview at {width} pixels")
         for width in (390, 1440, None):
             browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"), args=["--no-sandbox"])
             try:

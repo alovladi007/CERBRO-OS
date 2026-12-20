@@ -1,8 +1,9 @@
+import { pca } from '../../../lib/covariance-pca-evidence.mjs';
 import { balance } from '../../../lib/history-balance-evidence.mjs';
 import { checkBalance, equalHistory, transitionSummary } from '../../../lib/history-balance.mjs';
 import { $, download, metric, notice, pageHead, table } from '../ui.mjs';
 import { study, stability } from '../../../lib/cross-task-evidence.mjs';
-import { instructionMix, motorReport, modeNames, modelNames, reweight, sameReport } from '../../../lib/cross-task.mjs';
+import { pcaPairs, checkPca, instructionMix, motorReport, modeNames, modelNames, reweight, sameReport } from '../../../lib/cross-task.mjs';
 
 const num=n=>n.toLocaleString('en-US');
 const pct=x=>(100*x).toFixed(2)+'%';
@@ -115,6 +116,45 @@ function wireBalance(el,arm,labels) {
   changeRun();
 }
 
+function wirePca(main) {
+  const root=$('#ct-pca',main);
+  try { checkPca(pca,study); }
+  catch { root.innerHTML=notice('The PCA comparison could not be verified.','warn'); return false; }
+  const labels={post:'Spatial after cue',pre:'Spatial before cue',pca_post:'PCA after cue',pca_pre:'PCA before cue'};
+  root.innerHTML=`<div class="eyebrow">Left versus right imagery · fixed cohort</div>
+    <h2>Do the strongest patterns distinguish the cues?</h2>
+    <p>Both models use 12 features and the same labeled training trials. The spatial filters use cue labels to find differences. Principal component analysis (PCA) learns the directions with the most variation without seeing the labels. Both classifiers still need training labels.</p>
+    <div class="actions"><label class="field">Comparison<select id="ct-pca-pair">
+      <option value="post">After cue · PCA versus spatial</option>
+      <option value="pre">Before cue · PCA versus spatial</option>
+      <option value="spatialTiming">Spatial · after versus before</option>
+      <option value="pcaTiming">PCA · after versus before</option></select></label>
+      <button class="btn small" id="ct-pca-export">Export PCA study</button></div>
+    <div id="ct-pca-result" aria-live="polite"></div>
+    <details><summary>Training variance and fit checks</summary>
+    <p>Four components per band retain the following shares of variation across 2,692 training trials. High variance can come from sources unrelated to the cue.</p>
+    ${table(['Band','Before cue','After cue'],['8–13 Hz','13–20 Hz','20–30 Hz'].map((band,i)=>
+      [band,pct(pca.variance.pre[i].fraction),pct(pca.variance.post[i].fraction)]),numbers)}
+    <p>Two decompositions recovered the same projection matrices to within 10⁻⁹. The intervals resample 43 held-out people 10,000 times with training fixed. All four comparisons reuse the same people and 1,918 test trials.</p></details>`;
+  const select=$('#ct-pca-pair',root);
+  function updatePca() {
+    const key=select.value,[a,b]=pcaPairs[key], c=pca.contrasts[key];
+    const net=c.cells.map(row=>row[1]-row[2]);
+    $('#ct-pca-result',root).innerHTML=metrics(metric(labels[a],pct(pca.models[a].mean)),
+      metric(labels[b],pct(pca.models[b].mean)),metric('Second minus first',diff(c.mean)),
+      metric('People scoring higher',c.improved+' / '+pca.held,c.declined+' scoring lower'))+
+      `<p><strong>Paired 95% interval · ${bounds(c.interval)}</strong> &nbsp; ${c.interval[0]<=0 && c.interval[1]>=0?
+        'The interval includes zero. The direction remains uncertain.':'The interval excludes zero for this comparison with training fixed.'}</p>
+      ${table(['Cue','Both correct','Gained','Lost','Both wrong','Net correct'],
+        c.cells.map((row,i)=>[tasks.unilateral[i],...row,(net[i]>0?'+':'')+net[i]]),numbers)}
+      <p>Gained means only the second model was correct. Counts pool trials while the headline gives each participant and cue class equal weight.</p>`;
+  }
+  select.onchange=updatePca;
+  $('#ct-pca-export',root).onclick=()=>download('Cerebro-Covariance-PCA.json',JSON.stringify(pca,null,2));
+  updatePca();
+  return true;
+}
+
 export function renderCrossTask(main) {
   let report;
   try { report=motorReport(study,stability); }
@@ -138,6 +178,7 @@ export function renderCrossTask(main) {
       <div id="ct-history"></div>
       <details><summary>Correct and total counts by instruction</summary><div id="ct-counts"></div></details>
     </section>
+    <section class="card" id="ct-pca"></section>
     <section class="card" id="ct-balance"></section>
     <section class="card"><h2>Which answers changed?</h2>
       <div class="actions"><label class="field">Paired comparison<select id="ct-pair">${options(contrasts)}</select></label>
@@ -222,6 +263,7 @@ export function renderCrossTask(main) {
   }
   el('mode').onchange=el('task').onchange=update;
   el('export').onclick=()=>download('Cerebro-Movement-Imagery.json',JSON.stringify(report,null,2));
+  const pcaReady=wirePca(main);
   let revision=0;
   el('file').onchange=async()=>{
     const current=++revision, file=el('file').files[0], status=el('status');
@@ -232,7 +274,7 @@ export function renderCrossTask(main) {
       const data=JSON.parse(await file.text());
       if(current!==revision)return;
       const match=[['Full study',report],['Main study',study],['Unilateral sensitivity',stability.unilateral],
-        ['Bilateral sensitivity',stability.bilateral],...(verified?[['Training comparison',balance]]:[])].find(([,expected])=>sameReport(data,expected));
+        ['Bilateral sensitivity',stability.bilateral],...(verified?[['Training comparison',balance]]:[]),...(pcaReady?[['PCA study',pca]]:[])].find(([,expected])=>sameReport(data,expected));
       status.textContent=match?match[0]+' matches the reviewed aggregate.':'This report differs from the reviewed results.';
     } catch { if(current===revision)status.textContent='Choose a valid study JSON file up to 128 KiB.'; }
   };

@@ -249,3 +249,5 @@ analysis. A private folder on temporary storage may vanish during a
 workspace restart. Keep recovered inputs and caches off the public Git
 branch, on persistent storage. The reviewed aggregate report is already
 available in the app even if a new private replay is incomplete.
+
+The [matched PCA comparison](COVARIANCE-PCA-RESULTS.md) uses the same unilateral imagery holdout and 12 features in both classifiers.
