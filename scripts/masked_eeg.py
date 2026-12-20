@@ -24,13 +24,13 @@ def tokens(x):
     return np.log(np.maximum(1e-6, blocks.std(axis=-1)))
 
 
-def extract(root, pinned):
+def extract(root, pinned, *, transform=tokens, rows=10):
     """Reproduce the accepted rows and verify the training tensor at every position."""
     import eeg_transfer as reader
     from eeg_transfer import baseline, mi
     ensure(mi.CHANNELS[0] == "C3" and mi.CHANNELS[5] == "C4", "Channel order drift")
     checks = source.inventory(source.verified(root/source.INDEX, source.PIN), imagery=True)
-    windows = {w: np.empty((2692, 10, 4)) for w in WINDOWS}
+    windows = {w: np.empty((2692, rows, 4)) for w in WINDOWS}
     people = n = 0
     for subject in sorted(baseline.TRAIN, key=baseline.rank):
         group = []
@@ -56,7 +56,7 @@ def extract(root, pinned):
             for w in WINDOWS:
                 ensure(np.array_equal(cache.normalize(row[w]), pinned[w][n, 0]),
                        "Training data mismatch")
-                windows[w][n] = tokens(row[w])
+                windows[w][n] = transform(row[w])
             n += 1
         people += 1
     ensure((people, n) == (60, 2692), "Incomplete training cohort")
