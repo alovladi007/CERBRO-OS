@@ -1,6 +1,6 @@
 import { $, download, metric, notice, pageHead, table } from '../ui.mjs';
 import { calibration as study } from '../../../lib/graz-b-evidence.mjs';
-import { plans, comparisons, calibrationCSV, checkCalibration, classMix, matchesReport } from '../../../lib/graz-b.mjs';
+import { plans, days, bands, calibrationCSV, checkCalibration, classMix, matchesReport } from '../../../lib/graz-b.mjs';
 
 const num=n=>n.toLocaleString('en-US');
 const pct=x=>x.toFixed(2)+'%';
@@ -25,20 +25,22 @@ function chart(values,chosen) {
 export function renderCalibration(main) {
   try { checkCalibration(study); }
   catch { main.innerHTML=notice('Calibration counts disagree. Results and export are disabled.','warn'); return; }
-  const p=study.primary;
+  const p=study.results.post.full.both.all;
   main.innerHTML=pageHead('Research laboratories · Graz 2b','EEG calibration across days',
     'Does a practice session with visual feedback help a model recognize left and right hand cues on later days?',
-    '<a class="btn" href="#research-labs">Laboratories</a><button class="btn" id="gb-csv">Export CSV</button><button class="btn primary" id="gb-json">Export summary</button>')+
+    '<a class="btn" href="#research-labs">Laboratories</a><button class="btn" id="gb-csv">Export CSV</button><button class="btn primary" id="gb-json">Export study</button>')+
     `<section class="card"><div class="eyebrow">Personal models · 9 participants · 45 sessions</div>
     <h2>Compare training plans</h2>
     <p>Each model learns from one person. Screening uses sessions 1 and 2. Add the first 20, 40 or 80 retained trials per person from session 3, use the full session, or train on it alone. Sessions 4 and 5 stay reserved for testing.</p>
     <div class="actions"><label class="field">Training plan<select id="gb-plan">${options(plans)}</select></label>
-    <label class="field">Test data and frequency<select id="gb-view">${options(comparisons)}</select></label>
+    <label class="field">Test data<select id="gb-view">${options(days)}</select></label>
+    <label class="field">EEG window<select id="gb-window"><option value="post">After cue</option><option value="pre">Before cue</option></select></label>
+    <label class="field">Frequency<select id="gb-band">${options(bands)}</select></label>
     <button class="btn small" id="gb-reset">Reset comparison</button></div>
     <div id="gb-head" aria-live="polite"></div><div id="gb-plot"></div>
-    <p>Bars run from 0 to 100% balanced accuracy after the cue. The midpoint marks 50%. Each score averages left and right recall within each person, then averages people equally.</p>
-    <details><summary>Training counts and pre-cue controls</summary><div id="gb-table"></div>
-    <p>A dash means this secondary control is omitted from the summary. The full Python analysis computes all settings.</p></details>
+    <p>Bars run from 0 to 100% balanced accuracy in the selected window. The midpoint marks 50%. Each score averages left and right recall within each person, then averages people equally.</p>
+    <details><summary>Exact scores and intervals</summary><div id="gb-table"></div>
+    <p>The 95% intervals resample participants. Each row keeps both cue classes together.</p></details>
     </section>
     <section class="card" id="gb-primary"><div class="eyebrow">Fixed primary comparison · Both test sessions · All bands</div>
     <h2>What changed after adding session 3?</h2>
@@ -60,7 +62,7 @@ export function renderCalibration(main) {
     <p>Each EEG window covers two seconds, either 0–2 or 4–6 seconds after trial start. The cue appears at 3 seconds. Eye channels were excluded. Feedback, training volume and recording conditions changed together.</p>
     <p>The task measures recognition of the instructed side. It cannot establish intentional device control. Band and session comparisons are exploratory.</p>
     <details><summary>Verify a local analysis</summary>
-    <p>Choose the summary or the full JSON from the calibration script. This checks published fields locally, allowing for the displayed rounding. No recording or report is uploaded.</p>
+    <p>Choose the JSON from the calibration script. All fields are checked locally with numerical tolerance 10⁻¹². No recording or report is uploaded.</p>
     <label class="field">Study JSON<input type="file" id="gb-file" accept=".json,application/json"></label><p id="gb-status" role="status"></p></details>
     <p class="small muted">Leeb et al. · Graz University of Technology ·
       <a href="https://www.bbci.de/competition/iv/desc_2b.pdf" target="_blank" rel="noopener noreferrer">BCI Competition IV 2b</a> ·
@@ -75,25 +77,29 @@ export function renderCalibration(main) {
       metric('Weighted change',diff(change),share+'% left · '+(100-share)+'% right'));
   }
   function update() {
-    const view=get('view').value,key=get('plan').value;
-    const post=study.scores.post[view],pre=study.scores.pre[view],i=study.plans.indexOf(key);
-    const n=view==='four'?1125:view==='five'?1116:2241;
-    get('head').innerHTML=metrics(metric('Screening',pct(post[0]),'Reference score'),
-      metric('Selected plan',pct(post[i]),num(study.training[key])+' training trials'),
-      metric('Approximate change',diff((post[i]-post[0])/100),'From rounded scores'),
-      metric('Test trials',num(n),'Nine people'))+
-      `<p>Adding all of session 3 versus screening · paired 95% interval for this view <strong>${range(study.intervals.post[view])}</strong>.</p>`;
-    get('plot').innerHTML=chart(post,key);
-    get('table').innerHTML=table(['Training','Trials','After cue','Before cue'],study.plans.map((k,j)=>
-      [plans[k],num(study.training[k]),pct(post[j]),pre[j]===null?'—':pct(pre[j])]),numeric);
+    const view=get('view').value, key=get('plan').value, band=get('band').value, w=get('window').value;
+    const rows=study.results[w][band][view], a=rows[key];
+    const control=study.results[w==='post'?'pre':'post'][band][view][key];
+    const n=a.cells.flat().reduce((x,y)=>x+y,0);
+    const meaning=key==='screen'?'Screening is the reference. Choose a second plan to compare.':
+      a.paired95[0]<=0 && a.paired95[1]>=0?'The interval includes zero. The direction remains uncertain.':
+      'The interval excludes zero for this comparison. Secondary comparisons are exploratory.';
+    get('head').innerHTML=metrics(metric('Screening',pct(100*rows.screen.score),'Reference score'),
+      metric('Selected plan',pct(100*a.score),num(study.training[key])+' training trials'),
+      metric('Paired change',diff(a.change),num(n)+' test trials'),
+      metric(w==='post'?'Before cue':'After cue',pct(100*control.score),'Same plan and band'))+
+      `<p><strong>Paired 95% interval · ${range(a.paired95)}</strong> &nbsp; ${meaning}</p>`;
+    get('plot').innerHTML=chart(Object.keys(plans).map(k=>100*rows[k].score),key);
+    get('table').innerHTML=table(['Training','Trials','Score','95% interval','Change'],Object.keys(plans).map(k=>
+      [plans[k],num(study.training[k]),pct(100*rows[k].score),rows[k].ci.map(x=>pct(100*x)).join(' to '),diff(rows[k].change)]),numeric);
   }
-  get('view').onchange=get('plan').onchange=update;
+  get('window').onchange=get('band').onchange=get('view').onchange=get('plan').onchange=update;
   get('mix').oninput=mix;
   get('reset').onclick=()=>{
-    get('view').value='full'; get('plan').value='all'; get('mix').value='50'; update(); mix();
+    get('view').value='both'; get('window').value='post'; get('band').value='full'; get('plan').value='all'; get('mix').value='50'; update(); mix();
   };
   get('csv').onclick=()=>download('Graz-2b-comparisons.csv',calibrationCSV(study),'text/csv');
-  get('json').onclick=()=>download('Graz-2b-summary.json',JSON.stringify(study,null,2));
+  get('json').onclick=()=>download('Graz-2b-study.json',JSON.stringify(study,null,2));
   get('file').onchange=async()=>{
     const file=get('file').files[0];
     let message='Choose a valid JSON file under 256 KiB.';

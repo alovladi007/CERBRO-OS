@@ -85,15 +85,11 @@ Graz University of Technology, [BCI Competition IV dataset 2b](https://bnci-hori
 The source is listed under [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/).
 Only original code and aggregate study findings are published here.
 
-## Published summary
+## Published results
 
-The app and read-only endpoint `/api/v1/eeg/graz-b` carry a compact
-summary. The summary includes all six post-cue training plans for each of
-six comparisons and the primary paired error counts. Pre-cue controls
-cover all plans for the primary comparison and the two principal plans
-for each secondary comparison. Blank CSV cells and null JSON entries
-indicate omitted controls. The offline analysis returns all 144 combinations,
-including separate sessions within individual bands. The comparison
-command checks the published subset, including rounding to two decimals
-for percentages and five decimals for interval fractions. No participant
-records are required for that comparison.
+The app and read-only endpoint `/api/v1/eeg/graz-b` carry all 144
+evaluation combinations. Select a training plan, test session, window
+and frequency. The paired trial review stays fixed to the primary
+comparison. CSV values are fractions. The JSON and offline comparison
+include every field and allow absolute numeric differences up to 1e−12.
+No participant records are required for that comparison.

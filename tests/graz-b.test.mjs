@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { calibration as report } from '../web/lib/graz-b-evidence.mjs';
-import { checkCalibration, classMix, matchesReport, calibrationCSV, comparisons, plans } from '../web/lib/graz-b.mjs';
+import { checkCalibration, classMix, matchesReport, calibrationCSV, bands, days, plans } from '../web/lib/graz-b.mjs';
 import { inventory } from '../web/lib/study-inventory.mjs';
 
 test('calibration has a pinned manifest, aggregate inventory and offline assets',()=>{
@@ -21,8 +21,8 @@ test('calibration has a pinned manifest, aggregate inventory and offline assets'
 test('fail closed on broken screening, paired cells, splits or scores',()=>{
   for(const mutate of [
     r=>r.totals.samples--, r=>r.screening[2].flagged++, r=>r.training.add80++,
-    r=>r.primary.cells[0][1]++, r=>r.scores.post.high[1]=NaN,
-    r=>r.primary.change+=.001, r=>r.primary.paired95.reverse(), r=>r.primary.declined=12
+    r=>r.results.post.full.both.all.cells[0][1]++, r=>r.results.post.high.both.add20.score=NaN,
+    r=>r.results.post.full.both.all.change+=.001, r=>r.results.post.full.both.all.paired95.reverse(), r=>r.results.post.full.both.all.declined=12
   ]) {
     const r=structuredClone(report);
     mutate(r);
@@ -33,7 +33,7 @@ test('fail closed on broken screening, paired cells, splits or scores',()=>{
 });
 
 test('pooled cue scenarios and equal-person outcomes answer different questions',()=>{
-  const a=report.primary;
+  const a=report.results.post.full.both.all;
   assert.deepEqual(a.cells,[[749,102,42,225],[705,68,84,266]]);
   assert.equal(classMix(a.cells,1).change,60/1118);
   assert.equal(classMix(a.cells,0).change,-16/1123);
@@ -50,7 +50,7 @@ test('summary comparison rejects extra fields and CSV enumerates all published s
   other.extra=true;
   assert.ok(!matchesReport(report,other));
   const rows=calibrationCSV(report).trim().split('\r\n');
-  assert.equal(rows.length,1+Object.keys(comparisons).length*Object.keys(plans).length);
-  assert.ok(rows.every(row=>row.split(',').length===5));
-  assert.equal(new Set(rows.slice(1).map(row=>row.split(',').slice(0,2).join(','))).size,36);
+  assert.equal(rows.length,1+2*Object.keys(bands).length*Object.keys(days).length*Object.keys(plans).length);
+  assert.ok(rows.every(row=>row.split(',').length===21));
+  assert.equal(new Set(rows.slice(1).map(row=>row.split(',').slice(0,4).join(','))).size,144);
 });
