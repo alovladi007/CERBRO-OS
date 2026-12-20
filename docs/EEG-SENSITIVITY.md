@@ -71,3 +71,10 @@ subject to nonnegative proportions summing to one and identical accuracies.
 It verified the reported optima or infeasibility for 202 ordered comparisons,
 including reverse order. Of these, 80 allow a tie. Reversing model order
 does not supply independent evidence.
+
+## Same-trial comparison
+
+The hand-cue view now links [direct pairs and tighter ranges](CUE-OVERLAP-RESULTS.md)
+where the original cohort and both classifiers match. Exported `overlap.kind`
+distinguishes `measured`, `conditional-bounds` and `margins`. The original
+`comparison` object always retains the separate-matrix bounds.

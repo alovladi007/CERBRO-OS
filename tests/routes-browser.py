@@ -166,6 +166,22 @@ with sync_playwright() as pw:
                 if route == "research-labs/cue-sensitivity":
                     assert "28.12%" in page.locator("#sens-tie").inner_text()
                     assert "+381" in text and "21.81%" in text
+                    impact = page.locator("#sens-impact")
+                    assert "Only separate class counts" in impact.inner_text()
+                    page.select_option("#sens-group", "graz")
+                    assert "Measured on the same trials" in impact.inner_text()
+                    assert "394" in impact.inner_text() and "270" in impact.inner_text()
+                    page.locator("#sens-b").focus()
+                    page.keyboard.press("Tab")
+                    assert impact.locator('.table-wrap:focus').count() == 1
+                    page.select_option("#sens-group", "source")
+                    page.select_option("#sens-a", "pre")
+                    assert "narrow by 263 trials" in impact.inner_text()
+                    page.select_option("#sens-b", "post")
+                    assert "322" in impact.inner_text() and "260" in impact.inner_text()
+                    assert "Measured on the same trials" in impact.inner_text()
+                    page.select_option("#sens-group", "cho")
+                    assert "Measured on the same trials" not in impact.inner_text()
                     page.locator("#sens-share").press("Home")
                     assert "-3.05 pp" in page.locator("#sens-scenario").inner_text()
                     page.click("#sens-reset")
