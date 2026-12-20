@@ -53,3 +53,21 @@ python scripts/sleep_replay.py "$P/sleep" --compare "$P/sleep.json" > "$P/compar
 The first form works without loading the full feature matrix into memory. The second additionally compares against the original evaluation JSON. Both commands check all 20 prediction digests, class ranges, lengths, whole-night assignments and the ordered feature commitment. The replay streams one night at a time and accumulates counts by person. It recomputes the four pooled metrics and three paired macro F1 contrasts with 10,000 participant resamples for both time windows. It uses a count of each participant's multiplicity in a draw in place of repeated matrix addition. Comparison requires identical confusion matrices, folds and epoch counts, and agreement within 1e-12 for the four scores, contrasts and interval endpoints.
 
 A match verifies aggregation of the same cached predictions. A cache checksum covers prediction bytes only. It cannot detect a deliberate replacement with a newly checksummed file or an exchange of equal-length predictions between methods. A clean refit from source remains necessary for independent model replication. The secondary sleep-context analysis depends on reference ratings.
+
+## Low-memory EEG training
+
+The [encoder protocol](EEG-ENCODER-PROTOCOL.md) specifies 50 training starts for each of two windows. On smaller machines, run preprocessing and training as separate processes. Use a new cache in a private directory and keep at least 70 MB free for it.
+
+```sh
+umask 077
+export OPENBLAS_NUM_THREADS=1
+python scripts/eeg_training_cache.py stage "$P/phys" "$P/enc-input.npz"
+python scripts/eeg_training_cache.py verify "$P/enc-input.npz"
+python scripts/eeg_training_cache.py train "$P/enc-input.npz" "$P/enc"
+```
+
+Staging reads only the original training split from the pinned PhysioNet imagery release, using original or compressed recordings. It does not enter the held-out or external cohorts. The source is already at 160 Hz. It independently implements the centering, scaling and clipping steps for these two-second windows. The aggregate commitment was computed from the original training tensors, in order, including shape and dtype. It fixes both sets of windows, the binary labels and the participant grouping. A different order, window, dtype or label fails verification. The numeric cache is sensitive and must remain local.
+
+Run the last command again after an interruption. It uses the original CPU trainer and epoch restart code without changing the identity stored in existing checkpoints. Use a single writer per output directory. The replay of the held-out studies still requires all 100 completed models and the original study inputs described in the protocol.
+
+For this replay, independent reconstruction from the original split and restored EDF bytes reproduced every pre-cue and post-cue sample, binary target and group assignment across 2,692 trials from 60 training participants. This validates the staged inputs only. It gives no estimate of transfer accuracy.
