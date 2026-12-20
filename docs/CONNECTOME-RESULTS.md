@@ -117,3 +117,24 @@ against the same verified download directory with
 ```sh
 CONNECTOME_PRIVATE="$P/connect" python tests/connectivity-browser.py
 ```
+
+## Sensitivity to the evaluation population
+
+Under **Compare held-out centers**, change the atlas, measure and prediction direction. The next section recalculates the gains under equal-center and equal-person weights. The published primary analysis gives centers equal weight. The alternative uses 16, 26, 9 and 21 people in acquisition order. It keeps the fitted models, within-person session averaging and source data fixed.
+
+For each center, multiply baseline MSE minus model MSE by its normalized weight, then divide by the weighted baseline MSE across centers. These contributions sum to the gain. Averaging four ratios directly would answer a different question. The omission analysis gives one center weight zero and renormalizes the other three. No fold is refitted, so an omitted center can still have contributed training data to the other models.
+
+| Primary EEG to fMRI evaluation | Gain vs training mean |
+| --- | ---: |
+| Equal centers | −14.39% |
+| Equal people | −18.60% |
+| Omit 1.5 T, 64 channels from equal-center average | −16.52% |
+| Omit 3 T, 64 channels | −13.14% |
+| Omit 7 T, 64 channels | −21.48% |
+| Omit 3 T, 256 channels | −6.96% |
+
+The fixed primary model has excess error under every omission. In the exploratory reverse prediction of full-length Destrieux imaginary coherency from fMRI, equal-center gain is +0.45% and equal-person gain is −0.92%. The direction of that small difference depends on the intended evaluation population.
+
+The primary view also checks the exploratory nested model by taking the minimum of each inner validation row and checking its choice against the saved report. The corresponding choice was repeated in 93.44%, 66.47%, 56.92% and 39.49% of the 10,000 original refits. These are frequencies of model selection, separate from accuracy. The analysis recomputes aggregate quantities without rerunning training or bootstrapping.
+
+Run `node --test tests/center-sensitivity.test.mjs` to reconstruct 16 comparisons, check omission denominators and independently expand center means by participant counts.

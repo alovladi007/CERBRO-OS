@@ -1,3 +1,4 @@
+import { centerPanel, reviewCenters } from './center-sensitivity.mjs';
 import { $, logRun, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
 import { evidence as e } from '../../../lib/connectome-evidence.mjs';
 import { edge, neighbours } from '../../../lib/connectivity.mjs';
@@ -198,6 +199,7 @@ export function renderConnectome(main){
     ${field('fc-method','EEG connectivity','')}<div id="fc-detail" aria-live="polite"></div>
     <p>Gain measures the reduction in mean squared error relative to the training average. Negative values mean worse predictions. The wrong-pair comparison uses all other people at the same test center.</p>
     <p class="small muted">Compare gains within one target. Absolute errors across modalities use different scales. Alternate measures and durations are exploratory.</p></section>
+    ${centerPanel}
     <section class="card"><div class="eyebrow">Independent browser replay</div>
     <h2>Verify the primary study</h2>
     <p>Select <code>eeg-fmri_connectomes_desikan.zip</code> (33.9 MB) from <a href="https://doi.org/10.5281/zenodo.3905103">Zenodo v1</a>. The worker checks the original archive and recomputes the four test errors and both Desikan maps on this device.</p>
@@ -226,6 +228,7 @@ export function renderConnectome(main){
       key==='fmri'?[-.75,.75]:[.025,.105],prior[0]!==prior[1]&&Math.max(...prior)<data.labels.length?prior:[0,data.labels.length/2]);
   }
   function detail(){
+    reviewCenters(main,sites);
     const study=e.studies[get('study').value], m=study.measures[get('method').value], result=m[get('direction').value];
     const row=(name,r)=>[name,r.mse.toFixed(5),r.baseline.toFixed(5),percent(r.gain),percent(r.pairingGain),r.correlation.toFixed(3),r.baselineCorrelation.toFixed(3)];
     get('detail').innerHTML=table(['Center','Model MSE','Mean MSE','Gain vs mean','Gain vs wrong pair','Model r','Mean r'],
