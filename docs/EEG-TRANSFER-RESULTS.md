@@ -144,3 +144,38 @@ The numerical check independently reconstructed the accepted trial indices,
 compared 208 pre/post-cue transforms against direct Fourier sums and confirmed
 all 58,056 model decisions with independent linear algebra. Both checks reuse
 the released channel-order assumption. They do not validate that assumption.
+
+## Follow-up on eye-channel signals
+
+The [exploratory analysis](GAZE-PROTOCOL.md) was specified in
+`a7a825e7d2d834ae6ae4c65bc6662c38b7a29d76` after the initial Graz results.
+The nine personal models saw day T only during training. On day E the
+projection removed 35.7% of centered EEG sum of squares after the cue
+and 37.4% before it. These percentages describe a linear relationship.
+They cannot assign the activity to a physiological source.
+
+| Model | After cue | Before cue |
+| --- | ---: | ---: |
+| Spatial EEG | 73.00% | 46.82% |
+| Eye summaries | 74.66% | 49.89% |
+| Residual EEG | 70.41% | 48.62% |
+| Projected component alone | 55.79% | 50.50% |
+| Residual EEG and eye summaries | 80.85% | 49.78% |
+
+After projection the EEG result fell 2.58 percentage points (paired 95%
+interval −4.26 to −1.08). Combining residual EEG with eye summaries improved
+on eye summaries by 6.19 points (−2.31 to +17.03). Both comparisons use
+the same 1,183 trials. Each interval resamples people with the fits held
+fixed. The projection and the eye-only model use different features. The
+latter includes mean, standard deviation and slope, which may capture slow
+movement absent in the spatial bands. The combined score uses personal
+calibration and eye channels. It is unsuitable as an EEG transfer score.
+
+The original personal models reproduced exactly. Each of 11,830 new trial
+decisions across the ten comparisons agreed with scikit-learn's SVD solver.
+To reproduce with the earlier aggregate transfer JSON and verified Graz
+folder, run
+
+```sh
+OPENBLAS_NUM_THREADS=1 python scripts/gaze_sensitivity.py "$P/graz" "$P/graz.json" > "$P/gaze.json"
+```

@@ -1,3 +1,4 @@
+import { evidence as gaze } from '../../../lib/gaze-evidence.mjs';
 import { $, download, metric, table, notice, pageHead } from '../ui.mjs';
 import { evidence as graz } from '../../../lib/eeg-transfer-evidence.mjs';
 
@@ -76,6 +77,20 @@ function plotCurve(root, study) {
       sizes.map((n,i)=>[n,...series.map(rows=>band(rows[i]))]),{numeric:[0,1,2]});
 }
 
+function gazeDetails(main,window){
+  const labels={original:'Original spatial EEG',residual:'Residual EEG',shared:'Shared component',eye:'Eye channels',combined:'Residual EEG and eyes'};
+  const label=k=>labels[k.split('_')[1]]+(k.startsWith('pre')?' before cue':' after cue');
+  const rows=Object.entries(labels).map(([k,name])=>{
+    const r=gaze.models[window+'_'+k];
+    return [name,pct(r.balancedAccuracy),interval(r),r.above+' of 9'];
+  });
+  const contrasts=Object.entries(gaze.differences).filter(([k])=>k.startsWith(window+'_'));
+  $('#gaze-result',main).innerHTML=table(['Model','Balanced accuracy','95% interval','Above 50%'],rows,{numeric:[1,2,3]})
+    +'<p>On average, the projection removed '+pct(gaze.fractionRemoved[window])+' of the centered EEG sum of squares on the second day.</p>'
+    +table(['Paired comparison','Change','95% interval'],contrasts.map(([key,v])=>[key.split('-').map(label).join(' minus '),
+        signed(v.change)+' pp',v.bootstrap95.map(signed).join(' to ')+' pp']),{numeric:[1,2]});
+}
+
 export function renderTransfer(main) {
   const r=graz.external.models;
   main.innerHTML=pageHead('Research / Motor imagery','Does EEG transfer between laboratories?',
@@ -106,6 +121,14 @@ export function renderTransfer(main) {
     <section class="card"><h2>Inspect errors</h2>
     <label class="field">Model<select id="transfer-model"></select></label><div id="transfer-detail" aria-live="polite"></div>
     <p class="small muted">The confusion table pools trials. The study score first averages left and right recall within each person.</p></section>
+    <section class="card"><div class="eyebrow">Exploratory · Graz · 1,183 second-day trials</div>
+    <h2>How much does the EEG track the eye channels?</h2>
+    <p>For each person we used the first day to estimate which EEG activity tracked the three eye channels. We subtracted that component and compared the remaining EEG with the original signals on the second day.</p>
+    <label class="field">Two-second window<select id="gaze-window"><option value="post">After cue</option><option value="pre">Before cue</option></select></label>
+    <div id="gaze-result" aria-live="polite"></div>
+    <p>Each interval resamples the nine participants 10,000 times. The combined model uses residual EEG and eye summaries. Its advantage over eye summaries alone remains uncertain.</p>
+    <p class="small muted">The projection can remove brain activity and leave eye activity behind. Visual instructions still coincide with the requested hand.</p>
+    <button class="btn" id="gaze-export">Export eye-channel analysis</button></section>
     <section class="card"><h2>How many training participants?</h2>
     <p>For each sample size, 2,000 random subsets of the training cohort were tested on the same external participants. Points show median balanced accuracy. Shading spans the middle 95% of training subsets.</p>
     <label class="field">External cohort<select id="curve-study"><option value="cho">Cho · 50 people</option><option value="graz">Graz · 9 people</option></select></label>
@@ -119,6 +142,10 @@ export function renderTransfer(main) {
     <p>Additional analysis of <a href="https://doi.org/10.5524/100295">Cho, Ahn, Ahn, Kwon and Jun (2017), GigaDB</a>. See the <a href="https://doi.org/10.1093/gigascience/gix034">study description</a>.</p>
     <div class="row"><button class="btn" id="transfer-export">Export Graz results</button>
     <button class="btn" id="cho-export">Export Cho results</button></div></section>`;
+  const windowSelect=$('#gaze-window',main);
+  windowSelect.onchange=()=>gazeDetails(main,windowSelect.value);
+  windowSelect.onchange();
+  $('#gaze-export',main).onclick=()=>download('Cerebro-Eye-Control.json',JSON.stringify(gaze,null,2));
   const curve=$('#curve-study',main);
   curve.onchange=()=>plotCurve($('#curve',main),curve.value);curve.onchange();
   $('#cho-export',main).onclick=()=>download('Cerebro-Cho-Transfer.json',JSON.stringify(cho,null,2));

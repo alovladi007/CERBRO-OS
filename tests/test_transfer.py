@@ -10,6 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
 import eeg_transfer as eeg
+import gaze_sensitivity as gaze
 import connectome_study as fc
 import cho_study as cho
 from verify_transfer import independent_decode, independent_features
@@ -24,6 +25,30 @@ def evidence(name):
 
 
 class External(unittest.TestCase):
+    def test_eye_projection_training_rank_and_recovery(self):
+        rng = np.random.default_rng(723)
+        signals = rng.normal(size=(18, 500, 13))
+        w = rng.normal(size=(3, 10))
+        signals[:, :, :10] = signals[:, :, 10:] @ w
+        brain, eye, summary = gaze.design(signals)
+        self.assertEqual(summary.shape, (18, 9))
+        np.testing.assert_allclose(gaze.projection(brain, eye), w, atol=1e-10)
+        with self.assertRaises(ValueError):
+            gaze.projection(brain, eye*0)
+
+    def test_eye_release_replicates_original_models(self):
+        r = evidence("gaze")
+        old = evidence("eeg-transfer")["calibrated"]
+        self.assertEqual(r["trials"], old["trials"])
+        for key in ("post_original", "post_eye", "pre_original"):
+            ref = {"post_original": "spatial", "post_eye": "eye", "pre_original": "earlySpatial"}[key]
+            self.assertEqual(r["models"][key], old["models"][ref])
+        for key, row in r["differences"].items():
+            a, b = [r["models"][k]["balancedAccuracy"] for k in key.split("-")]
+            self.assertAlmostEqual(a-b, row["change"])
+        for arm in r["models"].values():
+            self.assertEqual(np.sum(arm["confusion"]), 1183)
+
     def test_spectral_covariance_matches_direct_transform(self):
         rng = np.random.default_rng(33)
         for n in (320, 500, 1024):

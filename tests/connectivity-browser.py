@@ -58,6 +58,12 @@ def inspect(page, width):
     page.goto(origin+"app/#research-labs")
     page.locator('a[href="#research-labs/eeg-transfer"]').first.click()
     page.locator("#transfer-arm").select_option("calibrated")
+    assert "70.4%" in page.locator("#gaze-result").inner_text()
+    page.locator("#gaze-window").select_option("pre")
+    assert "48.6%" in page.locator("#gaze-result").inner_text()
+    with page.expect_download() as output:
+        page.locator("#gaze-export").click()
+    assert json.loads(output.value.path().read_text())["trials"] == 1183
     page.locator("#transfer-model").select_option("eye")
     assert "74.7%" in page.locator("#transfer-detail").inner_text()
     page.locator("#transfer-arm").select_option("cho")

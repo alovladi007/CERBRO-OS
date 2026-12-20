@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.29.2';
+const VERSION = CACHE_PREFIX + '1.29.3';
 const SHELL = [
+  '/lib/gaze-evidence.mjs',
   '/lib/connectome-replay.mjs', '/lib/connectome-worker.mjs', '/lib/connectivity.mjs', '/lib/connectivity-worker.mjs', '/lib/connectome-evidence.mjs',
   '/lib/cho-evidence.mjs', '/lib/eeg-transfer-evidence.mjs', '/app/js/views/connectome.mjs', '/app/js/views/eeg-transfer.mjs',
   '/lib/motor-imagery.mjs', '/lib/motor-imagery-evidence.mjs', '/lib/motor-imagery-worker.mjs',
