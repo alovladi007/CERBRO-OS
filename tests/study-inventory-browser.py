@@ -31,7 +31,12 @@ def check(page, origin):
     data = json.loads(file.value.path().read_text())
     replay = data["encoderReplay"]
     assert "NumPy" in page.locator("#replay-snapshot").inner_text()
-    for body, msg in [(replay, "Local report"), (dict(replay, protocol="invalid"), "Choose a valid")]:
+    recovery = dict(schema="cerbro-recovery-v1", savedEpochs=35, partialFits=2,
+                    remainingEpochs=725, absentFits=17,
+                    completed=dict(schema="cerbro-fit-audit-v1", protocol=replay["protocol"],
+                                   complete=False, expected=100, verified=dict(pre=41, post=40),
+                                   pairedByFold=[10, 10, 7, 3, 10]))
+    for body, msg in [(replay, "Local report"), (recovery, "725 training epochs remain"), (dict(replay, protocol="invalid"), "Choose a valid")]:
         page.set_input_files("#replay-file", dict(name="local.json", mimeType="application/json",
                                                   buffer=json.dumps(body).encode()))
         page.locator("#replay-status").get_by_text(msg, exact=False).wait_for()

@@ -19,7 +19,7 @@ const encoderReplay = {
     10,
     10,
     7,
-    2,
+    3,
     10
   ],
   "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
@@ -28,7 +28,7 @@ const encoderReplay = {
   "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
   "verified": {
     "post": 40,
-    "pre": 40
+    "pre": 41
   }
 };
 const cpuReplay = {
@@ -39,7 +39,7 @@ const cpuReplay = {
     10,
     10,
     7,
-    2,
+    3,
     10
   ],
   "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
@@ -48,7 +48,7 @@ const cpuReplay = {
   "trainingSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
   "verified": {
     "post": 40,
-    "pre": 40
+    "pre": 41
   }
 };
 
@@ -150,24 +150,42 @@ export function checkInventory() {
 }
 
 // A user-supplied training report is descriptive only. Scoring repeats the checks locally in Python.
-export function replaySummary(r) {
-  const limits = { 'cerbro-numpy-replay-v1':1e-6, 'cerbro-validation-replay-v1':1e-12 };
-  const fail = () => { throw new Error('Invalid training replay'); };
+function fitSummary(r) {
+  const fail = () => { throw new Error('Invalid fit counts'); };
   const count = x => Number.isInteger(x) && x >= 0 && x <= 50;
-  if (!object(r) || Object.keys(r).length !== 9 || typeof r.schema !== 'string' ||
-      !Object.hasOwn(limits, r.schema) || r.tolerance !== limits[r.schema] ||
-      r.protocol !== '58a79213e8192b7b19ccac95bfa0114fdd422f4c' ||
-      r.trainingSha256 !== '0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf' ||
+  if (!object(r) || r.protocol !== '58a79213e8192b7b19ccac95bfa0114fdd422f4c' ||
       r.expected !== 100 || !object(r.verified) || Object.keys(r.verified).length !== 2 ||
       !Array.isArray(r.pairedByFold) || r.pairedByFold.length !== 5 ||
       !r.pairedByFold.every(x => count(x) && x <= 10)) fail();
   const { pre, post } = r.verified;
   if (!count(pre) || !count(post)) fail();
   const total = pre + post, pairs = r.pairedByFold.reduce((a,b) => a+b, 0);
-  if (pairs > Math.min(pre,post) || total - pairs > 50 || r.complete !== (total === 100) ||
-      (total === 0 ? r.maxAbsoluteError !== null :
-        !Number.isFinite(r.maxAbsoluteError) || r.maxAbsoluteError < 0 || r.maxAbsoluteError > r.tolerance)) fail();
-  return { total, pre, post, pairs, remaining:100-total, folds:[...r.pairedByFold],
-    engine:r.schema === 'cerbro-numpy-replay-v1' ? 'NumPy' : 'PyTorch',
-    error:total ? r.maxAbsoluteError.toExponential(2) : 'No fits' };
+  if (pairs > Math.min(pre,post) || total - pairs > 50 || r.complete !== (total === 100)) fail();
+  return { total, pre, post, pairs, remaining:100-total, folds:[...r.pairedByFold] };
+}
+
+export function replaySummary(r) {
+  const fits = fitSummary(r);
+  const limits = { 'cerbro-numpy-replay-v1':1e-6, 'cerbro-validation-replay-v1':1e-12 };
+  if (Object.keys(r).length !== 9 || typeof r.schema !== 'string' ||
+      !Object.hasOwn(limits, r.schema) || r.tolerance !== limits[r.schema] ||
+      r.trainingSha256 !== '0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf' ||
+      (fits.total === 0 ? r.maxAbsoluteError !== null :
+        !Number.isFinite(r.maxAbsoluteError) || r.maxAbsoluteError < 0 || r.maxAbsoluteError > r.tolerance))
+    throw new Error('Invalid training replay');
+  return { ...fits, engine:r.schema === 'cerbro-numpy-replay-v1' ? 'NumPy' : 'PyTorch',
+    error:fits.total ? r.maxAbsoluteError.toExponential(2) : 'No fits' };
+}
+
+export function recoverySummary(r) {
+  if (!object(r) || r.schema !== 'cerbro-recovery-v1' || Object.keys(r).length !== 6 ||
+      !object(r.completed) || r.completed.schema !== 'cerbro-fit-audit-v1' ||
+      Object.keys(r.completed).length !== 6) throw new Error('Invalid recovery report');
+  const fits = fitSummary(r.completed);
+  const { partialFits, absentFits, savedEpochs, remainingEpochs } = r;
+  if (![partialFits, absentFits, savedEpochs, remainingEpochs].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      partialFits + absentFits !== fits.remaining || savedEpochs < partialFits ||
+      savedEpochs > 40*partialFits || remainingEpochs !== 40*fits.remaining - savedEpochs)
+    throw new Error('Inconsistent epoch counts');
+  return { ...fits, partialFits, absentFits, savedEpochs, remainingEpochs };
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkInventory, compareAudit, inventory, replaySummary } from '../web/lib/study-inventory.mjs';
+import { checkInventory, compareAudit, inventory, replaySummary, recoverySummary } from '../web/lib/study-inventory.mjs';
 
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
@@ -66,4 +66,20 @@ test('training replay counts pairs and rejects drift, impossible totals and unre
     { pairedByFold:[10,10,10,9,10] }, { pairedByFold:[11,9,10,10,10] },
     { verified:{ pre:51, post:49 } }, { verified:{ pre:50, post:'50' } }, { extra:[] }])
     assert.throws(() => replaySummary({ ...full, ...invalid }));
+});
+
+test('epoch reports never turn partial fits into completed pairs', () => {
+  const { protocol } = inventory().encoderReplay;
+  const completed = { schema:'cerbro-fit-audit-v1', protocol, complete:false, expected:100,
+    verified:{pre:41,post:40}, pairedByFold:[10,10,7,3,10] };
+  const r = {schema:'cerbro-recovery-v1', completed, savedEpochs:35, partialFits:2,
+    remainingEpochs:725, absentFits:17};
+  const view = recoverySummary(r);
+  assert.deepEqual([view.total, view.pairs, view.remaining, view.remainingEpochs], [81,40,19,725]);
+  assert.throws(() => replaySummary(r));
+  for (const invalid of [{ savedEpochs:1, remainingEpochs:759 }, { savedEpochs:81, remainingEpochs:679 },
+    { remainingEpochs:724 }, { partialFits:3 }, { absentFits:16 }, { extra:1 },
+    { completed:{...completed,complete:true} }, { completed:{...completed,protocol:'wrong'} },
+    { completed:{...completed, schema:'cerbro-validation-replay-v1'} }, { savedEpochs:'35' }])
+    assert.throws(() => recoverySummary({...r,...invalid}));
 });

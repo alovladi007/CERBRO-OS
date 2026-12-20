@@ -153,14 +153,14 @@ checks and do not estimate generalization.
 ### December 20 encoder snapshot
 
 The [offline Study Inventory](../web/lib/study-inventory.mjs) includes the
-aggregate replays of a fixed 80-fit snapshot. The independent NumPy
-forward pass covered the first 79 completed fits and then one new
-post-cue fit. The maximum absolute difference in mean per-person
-validation loss across both batches was 7.224 × 10⁻⁹, below 10⁻⁶.
-The PyTorch replay checked all 80 together and agreed within 2.221 × 10⁻¹⁶.
-Both reports describe the same models. There were 40 pre-cue and 40
-post-cue models, with 10, 10, 7, 2 and 10 complete pairs in fold order.
-Two starts had only one window each. The 20 missing fits prevented scoring.
+aggregate replays of a fixed 81-fit snapshot. The first 80 fits were
+rechecked against the completed inventory and the additional fit was
+replayed separately with both implementations. The maximum absolute
+difference in mean per-person validation loss across the NumPy batches
+was 7.224e-09, below 1e-6. The PyTorch maximum was
+2.22e-16, below 1e-12. Both reports describe the same models.
+There were 41 pre-cue and 40 post-cue models, with 10, 10, 7, 3, 10
+complete pairs in fold order. The 19 missing fits prevented scoring.
 The snapshot counts completed fits only. Later local reports can be
 inspected alongside it without uploading data or replacing the reference.
 
@@ -177,6 +177,8 @@ This command uses NumPy alone and reads no evaluation data.
 umask 077
 python scripts/eeg_recovery.py "$P/enc-input.npz" "$P/enc" "$OTHER/enc"
 ```
+
+Open the aggregate JSON in the offline Study Inventory to inspect completed fits, saved epochs and remaining work. The browser cannot resume training.
 
 With no output option the inputs are read only. To assemble a fresh private
 directory, stop all writers first, then append `--output "$P/recovered"`.

@@ -1,5 +1,5 @@
 import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
-import { inventory, compareAudit, checkInventory, replaySummary } from '../../../lib/study-inventory.mjs';
+import { inventory, compareAudit, checkInventory, replaySummary, recoverySummary } from '../../../lib/study-inventory.mjs';
 
 const fmt = n => n.toLocaleString('en-US');
 const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduced arrays',
@@ -33,8 +33,8 @@ export function renderInventory(main) {
       <p>The same 60 training participants contribute 2,692 trials. Each of five folds holds out 12 people for model selection. Each start pairs a pre-cue model with a post-cue model.</p>
       <div id="replay-snapshot"></div>
       <p>Only the offline scorer can verify all 100 models before evaluation. These counts cannot establish transfer accuracy.</p>
-      <label>Inspect a local replay JSON <input type="file" id="replay-file" accept=".json,application/json"></label>
-      <p class="small muted">Choose aggregate output from eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
+      <label>Inspect a local training report <input type="file" id="replay-file" accept=".json,application/json"></label>
+      <p class="small muted">Choose aggregate output from eeg_recovery.py, eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
       <div id="replay-status" role="status"></div>
     </section>
     <section class="card"><div class="eyebrow">Offline verification</div><h2>Compare a local audit</h2>
@@ -45,6 +45,14 @@ export function renderInventory(main) {
       <div id="inventory-status" role="status"></div>
     </section>`;
   function describe(report, title) {
+    if (report?.schema === 'cerbro-recovery-v1') {
+      const r = recoverySummary(report);
+      return `<h3>${title} · Recovery</h3>
+        <div class="metrics">${metric('Completed fits',r.total+' / 100')}${metric('Interrupted fits',r.partialFits)}
+        ${metric('No saved epochs',r.absentFits)}</div>
+        <p>${fmt(r.savedEpochs)} saved epochs across interrupted fits. ${fmt(r.remainingEpochs)} training epochs remain.
+        A saved epoch cannot confirm a completed fit or its validation loss.</p>`;
+    }
     const r = replaySummary(report);
     return `<h3>${title} · ${r.engine}</h3>
       <div class="metrics">${metric('Replayed fits',r.total+' / 100')}${metric('Complete pairs',r.pairs+' / 50')}
@@ -65,7 +73,7 @@ export function renderInventory(main) {
       const local = JSON.parse(await selected.text());
       if (selected === replayFile.files[0]) output.innerHTML = describe(local,'Local report');
     } catch {
-      if (selected === replayFile.files[0]) output.textContent = 'Choose a valid training replay JSON file up to 16 KiB.';
+      if (selected === replayFile.files[0]) output.textContent = 'Choose a valid training report JSON file up to 16 KiB.';
     }
   };
   const rows = $('#inventory-rows',main), filter = $('#inventory-filter',main);
