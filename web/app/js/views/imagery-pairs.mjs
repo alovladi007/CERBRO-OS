@@ -1,16 +1,17 @@
 import {metric, table, download} from '../ui.mjs';
 import {evidence} from '../../../lib/motor-imagery-evidence.mjs';
-import {switchRule, marginalBounds, pairExport, outcomes} from '../../../lib/imagery-overlap.mjs';
+import {measured} from '../../../lib/imagery-pairs-evidence.mjs';
+import {switchRule, marginalBounds, verifiedExport, outcomes} from '../../../lib/imagery-overlap.mjs';
 
 const number=n=>n.toLocaleString('en-US');
 const range=pair=>pair.map(number).join('–');
 const pct=x=>(100*x).toFixed(2)+'%';
 const descriptions={
-  post:'Opposite-side rule → after-cue EEG',
-  pre:'Opposite-side rule → before-cue EEG',
   timing:'Before-cue EEG → after-cue EEG',
   order:'Fitted cue history → after-cue EEG',
-  personalization:'General EEG → personal EEG on run 12'
+  personalization:'General EEG → personal EEG on run 12',
+  post:'Opposite-side rule → after-cue EEG',
+  pre:'Opposite-side rule → before-cue EEG'
 };
 const names=['Both right','Corrected by second','Lost by second','Both wrong'];
 const options=Object.entries(descriptions).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
@@ -21,11 +22,11 @@ export const pairSection=`<section class="card" aria-labelledby="mi-pair-title">
   <label class="field">First method → second method
     <select id="mi-comparison">${options}</select>
   </label>
-  <div id="mi-counts" aria-live="polite"></div>
+  <div id="mi-counts" aria-live="polite" aria-atomic="true"></div>
   <p class="small muted">A correction means only the second method was right. A loss means only the first was right. Counts pool trials. People contribute multiple observations.</p>
   <div class="actions"><button class="btn" id="mi-jump">Go to local replay</button>
     <button class="btn" id="mi-pairs-export" disabled>Export verified pairs</button></div>
-  <p id="mi-pair-note" class="small muted">To export fitted comparisons, reproduce the original study below.</p>
+  <p id="mi-pair-note" class="small muted">The reference counts are available offline. To export your own verified replay, select the original release below.</p>
 </section>`;
 
 export function comparisonBody(choice,verified) {
@@ -42,20 +43,22 @@ export function comparisonBody(choice,verified) {
       <p>These ${number(r.n)} trials had a previous instruction. The other ${r.omitted} had none. The fitted cue-history model also uses trial position and covers the first cue of each run.</p>`;
   }
   const bounds=marginalBounds(evidence.models,choice);
-  const actual=verified?.pairs[choice];
-  const cells=actual?outcomes.map(k=>actual[0][k]+actual[1][k]):null;
-  const rows=actual?[['Left',...outcomes.map(k=>number(actual[0][k]))],
-    ['Right',...outcomes.map(k=>number(actual[1][k]))],['All',...cells.map(number)]]:
-    [['Left',...outcomes.map(k=>range(bounds.rows[0][k]))],
-     ['Right',...outcomes.map(k=>range(bounds.rows[1][k]))],
-     ['All',...outcomes.map(k=>range(bounds[k]))]];
-  return `<h3>${actual?'Measured counts from verified local replay':'Possible counts from published hand totals'}</h3>
-    <p>${number(bounds.n)} trials · ${choice==='personalization'?'Run 12 only. Personal calibration used runs 04 and 08.':'Runs 04, 08 and 12.'}
+  const actual=(verified??measured).pairs[choice];
+  const cells=outcomes.map(k=>actual[0][k]+actual[1][k]);
+  const rows=actual.map((r,i)=>[i?'Right':'Left',...outcomes.map(k=>number(r[k])),number(r.corrected-r.lost)]);
+  rows.push(['All',...cells.map(number),number(bounds.net)]);
+  const intervals=[...bounds.rows,bounds].map((r,i)=>[['Left','Right','All'][i],...outcomes.map(k=>range(r[k]))]);
+  return `<h3>${verified?'Measured counts from verified local replay':'Measured counts from two independent calculations'}</h3>
+    <p>${number(bounds.n)} trials · ${measured.participants} test participants · ${choice==='personalization'?'Run 12 only. Personal calibration used runs 04 and 08.':'Runs 04, 08 and 12.'}
     The second method got ${number(Math.abs(bounds.net))} ${bounds.net<0?'fewer':'more'} correct overall.</p>
-    ${table(['Cue',...names],rows,{numeric:[1,2,3,4]})}
-    ${actual?`<details><summary>Compare with the published margins</summary>
-       <p>From hand totals alone, corrections could range from ${range(bounds.corrected)} and losses from ${range(bounds.lost)}. Local replay counts both predictions on each trial.</p></details>`:
-      '<p>These ranges use the separate confusion tables for each hand. They cannot identify exactly which predictions changed. Run the local replay to measure the overlap.</p>'}`;
+    <div class="grid3">${metric('Corrected',number(cells[1]),'Second method only')}
+      ${metric('Lost',number(cells[2]),'First method only')}
+      ${metric('Changed',pct((cells[1]+cells[2])/bounds.n),'Share of all trials')}</div>
+    ${table(['Cue',...names,'Net correct'],rows,{numeric:[1,2,3,4,5]})}
+    <p class="small muted">JavaScript and Python agreed on every cell using the same 327 verified recordings. Both calculations used the same test people.</p>
+    <details><summary>Compare with possible counts from hand totals alone</summary>
+      <p>These bounds describe what the separate confusion tables allow. They are not uncertainty intervals. The measured counts above use the two predictions on each trial.</p>
+      ${table(['Cue',...names],intervals,{numeric:[1,2,3,4]})}</details>`;
 }
 
 export function wirePairs(get) {
@@ -71,7 +74,9 @@ export function wirePairs(get) {
   };
   render();
   return report=>{
-    verified=report?pairExport(report.overlap,evidence):null;
+    verified=null;
+    save.disabled=true;
+    if(report)verified=verifiedExport(report.overlap,evidence);
     save.disabled=!verified;
     note.textContent=verified?'All three fitted comparisons are ready. The export contains only aggregate counts and study metadata.':initial;
     if(verified && ['pre','post'].includes(selector.value))selector.value='timing';

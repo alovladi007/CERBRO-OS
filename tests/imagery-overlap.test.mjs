@@ -72,3 +72,27 @@ test('Invalid raw inputs stop the replay before any paired counts are returned',
     blank('S'+String(i+1).padStart(3,'0')+'R'+String(run).padStart(2,'0')+'.edf'))).flat();
   await assert.rejects(reproduce([...files,blank('SHA256SUMS.txt')]),/checksum/);
 });
+
+import {measured} from '../web/lib/imagery-pairs-evidence.mjs';
+import {verifiedExport,outcomes} from '../web/lib/imagery-overlap.mjs';
+
+test('Reference totals come from matched trial rows and fail on margin-preserving shifts',()=>{
+  const {pairs,transitions}=structuredClone(measured);
+  const overlap={pairs,transitions};
+  const totals=Object.values(pairs).map(rows=>outcomes.map(k=>rows[0][k]+rows[1][k]));
+  assert.deepEqual(totals,[[779,322,260,557],[825,276,600,217],[252,129,108,152]]);
+  assert.deepEqual(verifiedExport(overlap,evidence),measured);
+  assert.throws(()=>verifiedExport(overlap,{...evidence,protocol:'changed'}));
+  for(const rows of Object.values(pairs))for(const cell of rows){
+    cell.bothCorrect++;
+    cell.bothWrong++;
+    cell.corrected--;
+    cell.lost--;
+    assert.ok(checkPairs(overlap,evidence));
+    assert.throws(()=>verifiedExport(overlap,evidence));
+    cell.bothCorrect--;
+    cell.bothWrong--;
+    cell.corrected++;
+    cell.lost++;
+  }
+});

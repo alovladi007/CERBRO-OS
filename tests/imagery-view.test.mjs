@@ -19,10 +19,15 @@ test('Known transition counts, possible ranges and verified counts have distinct
   assert.match(fixed,/Exact counts from published transitions/);
   for(const text of ['76.27%','57.01%','-345','1,791','127'])assert.ok(fixed.includes(text));
   const controls=comparisonBody('order');
-  assert.match(controls,/Possible counts/);
+  assert.match(controls,/possible counts/);
+  assert.match(controls,/276/);
+  assert.match(controls,/600/);
   assert.ok(controls.includes('324–817'));
   const timing=comparisonBody('timing');
   assert.match(timing,/69–879/);
+  assert.match(timing,/two independent calculations/);
+  assert.match(timing,/322/);
+  assert.match(timing,/260/);
   assert.match(comparisonBody('personalization'),/641 trials/);
   const cell={bothCorrect:3,corrected:9,lost:4,bothWrong:1};
   const replay=comparisonBody('timing',{pairs:{timing:[cell,cell]}});
@@ -85,7 +90,7 @@ test('A cancelled worker cannot publish stale data during the next replay',t=>{
 test('Offline cache and study view include both sides of the replay',()=>{
   const read=file=>readFileSync(new URL('../web/'+file,import.meta.url),'utf8');
   const sw=read('sw.js');
-  for(const path of ['lib/imagery-overlap.mjs','app/js/views/imagery-pairs.mjs'])
+  for(const path of ['lib/imagery-pairs-evidence.mjs','lib/imagery-overlap.mjs','app/js/views/imagery-pairs.mjs'])
     assert.ok(sw.includes("'/"+path+"'"));
   assert.ok(read('app/js/views/motor-imagery.mjs').includes('wirePairs(get)'));
 });

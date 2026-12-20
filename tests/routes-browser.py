@@ -61,16 +61,21 @@ with sync_playwright() as pw:
                     assert page.locator(prefix+"files:focus").count() == 1
                 if route == "research-labs/motor-imagery":
                     result = page.locator("#mi-counts")
+                    assert "322" in result.inner_text() and "260" in result.inner_text()
+                    assert "69–879" not in result.inner_text()
+                    result.locator("summary").press("Enter")
+                    assert "69–879" in result.inner_text()
+                    page.select_option("#mi-comparison","post")
                     assert "76.27%" in result.inner_text() and "57.01%" in result.inner_text()
                     assert page.locator("#mi-pairs-export").is_disabled()
                     page.locator("#mi-jump").press("Enter")
                     assert page.locator("#mi-files:focus").count() == 1
                     page.locator("#mi-back").press("Enter")
                     assert page.locator("#mi-comparison:focus").count() == 1
-                    page.locator("#mi-comparison").press("End")
+                    page.select_option("#mi-comparison","personalization")
                     assert "641 trials" in result.inner_text()
-                    page.select_option("#mi-comparison","timing")
-                    assert "69–879" in result.inner_text()
+                    page.locator("#mi-comparison").press("Home")
+                    assert "322" in result.inner_text() and "260" in result.inner_text()
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route == "research-labs/atlas-alignment":
                     for name, n in (("desikan",34), ("destrieux",74)):

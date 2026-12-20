@@ -1,4 +1,5 @@
 // One observation = one screened instruction. Keep the run-12 comparison separate.
+import {measured} from './imagery-pairs-evidence.mjs';
 import {pairedErrors} from './paired-errors.mjs';
 
 export const contrasts = Object.freeze({
@@ -107,4 +108,22 @@ export function pairExport(overlap,reference) {
     attribution:reference.attribution,doi:reference.doi,license:reference.license,
     sides:['left','right'],contrasts,scope:{timing:[4,8,12],order:[4,8,12],personalization:[12]},
     pairs:overlap.pairs,transitions:overlap.transitions};
+}
+
+// A shift inside a two-by-two table can preserve every confusion margin.
+// Enforce the second, independent calculation for release-specific results.
+export function verifiedExport(overlap,reference) {
+  const result=pairExport(overlap,reference);
+  for(const k of ['schema','protocol','indexSha256','files','participants','attribution','doi','license'])
+    check(result[k]===measured[k]);
+  for(const name of Object.keys(contrasts)) {
+    for(const k of ['contrasts','scope'])
+      check(JSON.stringify(result[k][name])===JSON.stringify(measured[k][name]));
+    for(let i=0;i<2;i++)for(const k of outcomes)
+      check(result.pairs[name][i][k]===measured.pairs[name][i][k]);
+  }
+  for(const t of ['repeat','switch'])for(const k of ['total','pre','post'])
+    check(result.transitions[t][k]===measured.transitions[t][k]);
+  // Only whitelisted constants leave the verification boundary.
+  return structuredClone(measured);
 }
