@@ -1,3 +1,4 @@
+import {imageryInputs} from './eeg-release-files.mjs';
 // Local reanalysis of the exact unilateral motor imagery release. No network calls.
 import { countPairs } from './imagery-overlap.mjs';
 import { readEdf } from './edf.mjs';
@@ -116,7 +117,7 @@ export function evaluate(training,test) {
 }
 
 export async function reproduce(files,progress=()=>{}) {
-  const read = await openRelease(files,subjects.flatMap(id=>runs.map(n=>fileName(id,n))));
+  const read = await openRelease(imageryInputs(files),subjects.flatMap(id=>runs.map(n=>fileName(id,n))));
   const training = await trainingSet(), train=[], test=[], seen=new Set();
   const audit = {bytes:0,cues:0,timing:0,amplitude:0,invalidRuns:0,excluded:0,excludedTrials:0};
   let done=0;

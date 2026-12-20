@@ -50,6 +50,15 @@ with sync_playwright() as pw:
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/study-inventory','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                if route in ("research-labs/motor-imagery", "research-labs/physionet"):
+                    prefix = "#mi-" if route.endswith("motor-imagery") else "#mm-"
+                    assert page.locator(prefix+"folder").is_visible()
+                    assert page.locator(prefix+"release").is_disabled()
+                    page.set_input_files(prefix+"files",dict(name="SHA256SUMS.txt",mimeType="text/plain",buffer=b"test"))
+                    assert "Missing" in page.locator(prefix+"status").inner_text()
+                    assert page.locator(prefix+"run").is_disabled()
+                    page.locator(prefix+"release").press("Enter")
+                    assert page.locator(prefix+"files:focus").count() == 1
                 if route == "research-labs/motor-imagery":
                     result = page.locator("#mi-counts")
                     assert "76.27%" in result.inner_text() and "57.01%" in result.inner_text()

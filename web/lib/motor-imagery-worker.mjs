@@ -8,6 +8,6 @@ self.onmessage = async ({data}) => {
     if(!matches(report,evidence) || !checkPairs(report.overlap,evidence))throw Error('Mismatch');
     self.postMessage({matched:true,report});
   } catch {
-    self.postMessage({error:'Cannot reproduce this release. Check all 327 original EDF files and SHA256SUMS.txt.'});
+    self.postMessage({error:'Cannot reproduce this release. Check the release index and all 327 original or packed recordings. Packed input needs browser decompression support.'});
   }
 };

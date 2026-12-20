@@ -44,6 +44,10 @@ export function renderPhysionet(main) {
       <p>Choose the 218 original EDF files and SHA256SUMS.txt from the study downloader together. A local worker checks the release, reads the signals, fits the models again and compares their counts and spectra with the Python analysis.</p>
       <p class="small muted">Files stay on this device. This check covers feature extraction and predictions. The confidence intervals and p-value come from Python.</p>
       <label class="field">Verified release files<input id="mm-files" type="file" multiple accept=".edf,.txt"></label>
+      <div id="mm-folder-label" hidden><label class="field">Or select the release folder
+        <input id="mm-folder" type="file" webkitdirectory multiple></label></div>
+      <p class="small muted">A folder can contain other runs. Only the required recordings and checksum index are read. Choose a single release. Clear the selection to release local files.</p>
+      <button class="btn" id="mm-release" disabled>Clear selection</button>
       <div class="actions"><button id="mm-run" class="btn primary" disabled>Reproduce analysis</button>
         <button class="btn" id="mm-cancel" disabled>Cancel</button><button id="mm-record" class="btn" disabled>Save verification locally</button></div>
       <progress id="mm-progress" aria-label="Participants processed" max="109" value="0"></progress>
@@ -72,5 +76,5 @@ export function renderPhysionet(main) {
   model.onchange();
   get('export').onclick = () => download('EEGMMIDB-aggregate.json', JSON.stringify(e,null,2));
   wireReplay(main,get,e,new URL('../../../lib/eegmmidb-worker.mjs',import.meta.url),
-    'physionet-baseline-verification','Cohort counts, spectra and all three models agree with Python.');
+    'physionet-baseline-verification','Cohort counts, spectra and all three models agree with Python.',undefined,'baseline');
 }

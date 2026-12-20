@@ -77,8 +77,12 @@ export function renderImagery(main) {
       <button class="btn" id="mi-export">Export aggregate results</button>
     </section>
     <section class="card"><h2>Reproduce the study locally</h2>
-      <p>Select the 327 original imagery EDF files and SHA256SUMS.txt. The browser verifies their hashes and recomputes the trial counts, power and five classification results. Intervals, sign flips and exploratory logistic results come from the Python analysis.</p>
-      <label class="field">Local release files<input type="file" id="mi-files" accept=".edf,.txt" multiple></label>
+      <p>Select the 327 imagery recordings and SHA256SUMS.txt. Original EDF and losslessly packed .edf.z caches are supported. If both are present, the original takes priority. The browser verifies their hashes and recomputes the trial counts, power and five classification results. Intervals, sign flips and exploratory logistic results come from the Python analysis.</p>
+      <label class="field">Local release files<input type="file" id="mi-files" accept=".edf,.edf.z,.txt" multiple></label>
+      <div id="mi-folder-label" hidden><label class="field">Or select the release folder
+        <input id="mi-folder" type="file" webkitdirectory multiple></label></div>
+      <p class="small muted">A folder can contain other runs. Only the required recordings and checksum index are read. Choose a single release. Clear the selection to release local files.</p>
+      <button class="btn" id="mi-release" disabled>Clear selection</button>
       <div class="actions"><button class="btn primary" id="mi-run" disabled>Reproduce analysis</button>
       <button class="btn" id="mi-cancel" disabled>Cancel</button><button class="btn" id="mi-record" disabled>Save verification locally</button>
       <button class="btn" id="mi-back">Go to paired counts</button></div>
@@ -104,5 +108,5 @@ export function renderImagery(main) {
   windowSelect.onchange();
   get('export').onclick = () => download('CERBRO-Motor-Imagery.json',JSON.stringify(e,null,2));
   wireReplay(main,get,e,new URL('../../../lib/motor-imagery-worker.mjs',import.meta.url),
-    'motor-imagery-verification','Trial counts, power, transitions and five model summaries agree. Paired counts are ready.',wirePairs(get));
+    'motor-imagery-verification','Trial counts, power, transitions and five model summaries agree. Paired counts are ready.',wirePairs(get),'imagery');
 }

@@ -51,8 +51,8 @@ checks both constraints.
 
 ## Local replication
 
-In **Research laboratories → Left or right fist?**, choose the original 327
-EDF files for runs 04, 08 and 12 and the pinned release index. The worker
+In **Research laboratories → Left or right fist?**, choose the 327 recordings
+for runs 04, 08 and 12 and the pinned release index. The worker
 verifies the digests, screens the data and compares predictions on each
 individual trial in memory. Both original and personal models predict the
 same run 12 rows. The personal fit uses only runs 04 and 08. Before returning
@@ -94,3 +94,27 @@ python -m unittest discover -s tests -p 'test_imagery_overlap.py'
 Uses information from Schalk G (2009), [EEG Motor Movement/Imagery Dataset
 1.0.0, PhysioNet](https://doi.org/10.13026/C28G6P), under
 [ODC Attribution 1.0](https://physionet.org/content/eegmmidb/view-license/1.0.0/).
+
+
+## Release folder selection
+
+The folder picker is optional on supporting browsers. Selecting a directory
+enumerates names on the device and passes only the required filenames to the
+study worker. Select a single release with its original SHA256SUMS.txt. The
+resting study selects 218 EDFs for runs 01 and 02. The imagery study selects
+327 recordings for runs 04, 08 and 12. Unrelated runs are ignored in folder
+mode. Repeated relevant filenames and partial sets are rejected. The
+individual file chooser remains available for prepared flat directories.
+
+For imagery only, a local .edf.z recording in the format described in the
+[offline audit](EVIDENCE-AUDIT.md) can substitute for a missing original.
+A browser with DecompressionStream expands the zlib-compressed differences
+in memory. Both compressed and restored sizes are limited to 5,000,000 bytes
+per file, and the reconstructed EDF must match the original file digest.
+An original always takes priority over a packed alternative. An invalid
+original stops the analysis. No unpacked files are written. Clearing the
+selection invalidates the current result and releases the selected files.
+
+Tests exercise a Python-produced wraparound example, 75,000 generated
+words, truncated data, expansion limits, duplicate names and clearing the
+selection. Run `node --test tests/eeg-release-files.test.mjs`.
