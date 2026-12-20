@@ -60,3 +60,33 @@ test('Forest controls swap aggregate tables and keep focus regions separate from
   const sw=readFileSync(new URL('../web/sw.js',import.meta.url),'utf8');
   for(const asset of ['lib/sleep-forest-evidence','app/js/views/sleep-forest'])assert.ok(sw.includes(asset+'.mjs'));
 });
+
+import {evidence as channels} from '../web/lib/sleep-channels-evidence.mjs';
+import {evidence as linear} from '../web/lib/sleep-linear-evidence.mjs';
+import {evidence as stageData} from '../web/lib/sleep-linear-stages-evidence.mjs';
+
+test('Every channel comparison shares support and recovers the difference of paired gains',()=>{
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12);
+  for(const scope of scopes){
+    const rows=channels.scopes[scope], base=linear.scopes[scope].pairs['combined-eeg'];
+    const forest=evidence.scopes[scope]['combined-eeg'];
+    for(const [i,row] of [rows.all,...rows.stages].entries()){
+      const other=i?stageData.scopes[scope][i-1]:base;
+      const correct=i?[forest.stages[i-1]]:forest.stages;
+      const net=correct.reduce((n,v)=>n+v.corrected-v.lost,0);
+      assert.equal(row.people,other.people);
+      assert.equal(row.epochs,i?other.epochs:other.windows);
+      near(row.forestPooled.value,net/row.epochs);
+      near(row.gapPooled.value,row.forestPooled.value-(i?other.pooled:base.pooledChange).value);
+      near(row.gapPerson.value,row.forestPerson.value-(i?other.equalPerson:base.personMeanChange).value);
+      for(const field of ['gapPerson','gapPooled','forestPooled','forestPerson']){
+        const [low,high]=row[field].bootstrap95;
+        assert.ok(Number.isFinite(low) && Number.isFinite(high) && low<=high);
+      }
+    }
+  }
+  assert.deepEqual(channels.scopes.outside.all,channels.scopes.outside.stages[0]);
+  assert.match(forestResults('full','combined-eeg').html,/-0.28 \[-0.71, \+0.15\]/);
+  assert.doesNotMatch(forestResults('full','eeg-eog').html,/Forest gain minus linear gain/);
+  assert.ok(readFileSync(new URL('../web/sw.js',import.meta.url),'utf8').includes("'/lib/sleep-channels-evidence.mjs'"));
+});

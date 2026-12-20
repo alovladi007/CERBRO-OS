@@ -1,3 +1,5 @@
+import {evidence as channels} from '../../../lib/sleep-channels-evidence.mjs';
+import {stages} from '../../../lib/eeg-sensitivity.mjs';
 import {download,table} from '../ui.mjs';
 import {sleepDetails} from './sleep-overlap.mjs';
 import {evidence} from '../../../lib/sleep-forest-evidence.mjs';
@@ -25,7 +27,24 @@ export const forestPanel=`<section class="card" aria-labelledby="forest-title">
     <p>Based on Kemp (2013), <a href="https://doi.org/${evidence.doi}" rel="noreferrer">Sleep-EDF Expanded 1.0.0</a>, PhysioNet. ODC Attribution 1.0.</p>
   </details>
   <button class="btn" type="button" id="sens-forest-save">Export forest pairs</button>
+  <button class="btn" type="button" id="sens-forest-channels">Export EOG comparison</button>
 </section>`;
+
+const points=x=>(x>0?'+':'')+(100*x).toFixed(2);
+const estimate=r=>points(r.value)+' ['+r.bootstrap95.map(points).join(', ')+']';
+export function channelTable(scope){
+  if(!scopes.includes(scope))throw Error('Unknown scope');
+  const {all,stages:byStage}=channels.scopes[scope];
+  const rows=scope==='outside'?[all]:[all,...byStage];
+  const names=scope==='outside'?['Outside wake']:['All stages',...(scope==='full'?stages:['Inside wake'])];
+  const show=(kind)=>table(['Reference','People','Forest gain','Forest gain minus linear gain'],
+    rows.map((r,i)=>[names[i],r.people,estimate(r['forest'+kind]),estimate(r['gap'+kind])]),{numeric:[1,2,3]});
+  return '<h3>Did adding EOG help both classifiers equally?</h3>'+
+    '<p>Each person has equal weight. Values show the change in accuracy or stage recall in percentage points. A positive difference means a larger gain for the forest. Brackets show paired 95% intervals.</p>'+
+    show('Person')+
+    '<details><summary>Weight each epoch equally</summary>'+show('Pooled')+'</details>'+
+    '<p>The same people enter both estimates in every draw. Only people with a given stage contribute to that row. The stages share people, and these exploratory intervals have no adjustment for multiple comparisons.</p>';
+}
 
 export function forestResults(scope,key){
   if(!scopes.includes(scope) || !Object.hasOwn(pairs,key))throw Error('Unavailable forest comparison');
@@ -39,7 +58,7 @@ export function forestResults(scope,key){
     [['corrected','Corrected'],['lost','Lost']].map(([k,title])=>[title,bounds[k].map(count).join('–'),count(totals(k))]),
     {numeric:[1,2]})+
     '<p>The ranges come from separate error tables with wake split by context. A correction means only the second forest was right. A loss means only the first was right.</p>'+
-    sleepDetails(verified,scope,key);
+    sleepDetails(verified,scope,key)+(key==='combined-eeg'?channelTable(scope):'');
   return {status,html};
 }
 
@@ -53,5 +72,6 @@ export function wireForest(get,focusTables){
   };
   scope.onchange=pair.onchange=update;
   get('forest-save').onclick=()=>download('cerebro-forest-pairs.json',JSON.stringify(evidence,null,2));
+  get('forest-channels').onclick=()=>download('cerebro-eog-comparison.json',JSON.stringify(channels,null,2));
   update();
 }
