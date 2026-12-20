@@ -1,4 +1,5 @@
 // Local reanalysis of the exact unilateral motor imagery release. No network calls.
+import { countPairs } from './imagery-overlap.mjs';
 import { readEdf } from './edf.mjs';
 import { hannPeriodic, segmentPSD } from './signal.mjs';
 import { trainingSet, openRelease, indexHash, digest } from './eegmmidb.mjs';
@@ -78,12 +79,12 @@ function fit(rows,key) {
   };
 }
 
-function score(groups) {
+function score(groups,key) {
   const confusion = [[0,0],[0,0]];
-  const values = groups.map(([rows,predict])=>{
+  const values = groups.map(rows=>{
     const m = [[0,0],[0,0]];
     for (const r of rows) {
-      const y = Number(r.label===1), pred = predict(r);
+      const y = r.side, pred = r[key];
       confusion[y][pred]++;
       m[y][pred]++;
     }
@@ -96,18 +97,22 @@ function score(groups) {
 export function evaluate(training,test) {
   if (training.length<30 || test.length<20) throw Error('Insufficient eligible participants.');
   const rows = training.flat(), models = {}, power = {};
-  for (const key of ['post','pre','sequence']) {
-    const predict = fit(rows,key);
-    models[key] = score(test.map(person=>[person,predict]));
-    if (key==='post') {
-      const last = test.map(p=>p.filter(r=>r.run===12));
-      models.frozen = score(last.map(person=>[person,predict]));
-      models.personal = score(last.map((person,i)=>[person,fit(test[i].filter(r=>r.run!==12),'post')]));
-    }
-    if (key!=='sequence') power[key] = sides.map(side=>[0,1,2].map(i=>
-      mean(test.map(p=>mean(p.filter(r=>r.label===side).map(r=>r[key][i]))))));
-  }
-  return {models,power,train:training.length,test:test.length,trainTrials:rows.length,testTrials:test.flat().length};
+  const post=fit(rows,'post'), pre=fit(rows,'pre'), sequence=fit(rows,'sequence');
+  const aligned=test.map(person=>{
+    const personal=fit(person.filter(r=>r.run===4 || r.run===8),'post');
+    return person.map(r=>{
+      const after=post(r);
+      return {side:Number(r.label===1), run:r.run, previous:r.sequence[0],
+        post:after, pre:pre(r), sequence:sequence(r),
+        ...(r.run===12 ? {frozen:after,personal:personal(r)} : {})};
+    });
+  });
+  const last=aligned.map(person=>person.filter(r=>r.run===12));
+  for(const key of ['post','pre','sequence'])models[key]=score(aligned,key);
+  for(const key of ['frozen','personal'])models[key]=score(last,key);
+  for(const key of ['post','pre'])power[key]=sides.map(side=>[0,1,2].map(i=>
+    mean(test.map(p=>mean(p.filter(r=>r.label===side).map(r=>r[key][i]))))));
+  return {models,power,overlap:countPairs(aligned),train:training.length,test:test.length,trainTrials:rows.length,testTrials:test.flat().length};
 }
 
 export async function reproduce(files,progress=()=>{}) {
