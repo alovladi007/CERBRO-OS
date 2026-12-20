@@ -1,0 +1,42 @@
+# Learned spatiotemporal EEG representation transfer
+
+Exploratory comparison written after the [original spatial transfer](EEG-TRANSFER-PROTOCOL.md).
+We already know the Graz results including the eye-channel warning. No model in this
+comparison has yet been trained. Cho outcomes are still unknown. We ask if a learned
+encoder transfers across acquisition systems and whether it also predicts the
+instructed side from the preceding fixation period.
+
+* Use the same retained trials, shared ten channels, class coding and pre/post
+  windows as the frozen studies, including [Cho](CHO-TRANSFER-PROTOCOL.md).
+  Require exact agreement with their trial counts and per-trial target labels.
+  Resample only within each two-second window to 160 Hz with SciPy polyphase
+  filtering. Subtract the across-channel mean at each time, remove each channel's
+  temporal mean, scale jointly by the window RMS and clip to ±8. Never normalize
+  across participants or across the two sides. Use identical preprocessing in
+  all centers. No input includes eye or muscle electrodes.
+* Fit only on PhysioNet training participants. Order eligible people by the original
+  split hash, and assign rank modulo five as an inner validation fold. Keep all
+  trials from a person together. No tuning with source holdout or external people.
+* Use a compact temporal convolutional filter bank (8 filters, width 41, valid),
+  batch normalization, per-filter spatial convolution spanning the ten electrodes
+  (two projections each), batch normalization, ELU, average pool by four,
+  dropout 0.25, depthwise temporal width 15 with same padding, pointwise
+  mixing into 16 channels, batch normalization and ELU. Pool by five, apply
+  dropout 0.25 and a binary linear readout. Use AdamW, learning rate 0.001,
+  decay 0.01, shuffled batches of 64, binary cross-entropy, 40 epochs.
+* Train paired pre- and post-cue models on the same five folds using ten
+  starts per fold (seeds 6100 through 6149 in fold-major order). Select the
+  earliest checkpoint minimizing mean per-person validation log loss, on
+  training-cohort people only. Freeze all fits before any test scoring. For
+  each window average probabilities across all 50 models, threshold at 0.5.
+  Also report variability among ten five-fold ensembles, keeping the same
+  start index across folds. Repeated starts are not independent participants.
+* Report person-mean balanced accuracy and confusion in each external study and
+  on source holdout. Pair with pre-cue and original spatial scores for each
+  participant. Use 10,000 conditional percentile resamples (seed 742). No
+  confirmatory hypothesis tests or claims of intent. Describe the results even
+  if the neural network fails. No fits or examples included in releases.
+* Keep temporary checkpoints in an operator-only private directory outside the
+  project, written as numeric arrays. Record training manifests, verify before
+  replay, never deserialize executable model objects. Do not send weights or
+  participant data to any server.
