@@ -1,3 +1,4 @@
+import {transferSection,wireTransferPairs} from './transfer-pairs.mjs';
 import { evidence as gaze } from '../../../lib/gaze-evidence.mjs';
 import { $, download, metric, table, notice, pageHead } from '../ui.mjs';
 import { evidence as graz } from '../../../lib/eeg-transfer-evidence.mjs';
@@ -114,6 +115,7 @@ export function renderTransfer(main) {
     <details><summary>Why the quality check stopped the first run</summary>
     <p>Reading the stored numbers as microvolts left no eligible participants. Before scoring, we documented a gain of 32 reported in a <a href="https://www.frontiersin.org/api/v4/articles/1134869/file/Data_Sheet_1.pdf/1134869_supplementary-materials_datasheets_1_pdf/2">published comparison</a> and divided EEG values by 32. Keeping only the authors’ exclusions gave a spatial score of ${pct(cho.sensitivity.models.spatial.balancedAccuracy)}.</p>
     <p>The source supplied 10,520 trials. The authors’ flags removed 775. Amplitude checks excluded 32 more and the minimum trials per hand excluded two people with 37 remaining trials.</p></details></section>
+    ${transferSection}
     <section class="card"><h2>Compare models</h2>
     <label class="field">Test group<select id="transfer-arm">${options(Object.fromEntries(Object.entries(arms).map(([k,v])=>[k,v[0]])))}</select></label>
     <div aria-live="polite" id="transfer-chart"></div>
@@ -149,6 +151,7 @@ export function renderTransfer(main) {
   const curve=$('#curve-study',main);
   curve.onchange=()=>plotCurve($('#curve',main),curve.value);curve.onchange();
   $('#cho-export',main).onclick=()=>download('Cerebro-Cho-Transfer.json',JSON.stringify(cho,null,2));
+  wireTransferPairs(key=>$('#tp-'+key,main));
   const group=$('#transfer-arm',main);
   group.onchange=()=>details(main,group.value);group.onchange();
   $('#transfer-export',main).onclick=()=>download('Cerebro-Graz-Transfer.json',JSON.stringify(graz,null,2));

@@ -1,3 +1,4 @@
+import {stability} from '../../../lib/imagery-resampling-evidence.mjs';
 import {metric, table, download} from '../ui.mjs';
 import {evidence} from '../../../lib/motor-imagery-evidence.mjs';
 import {intervals as participantResults} from '../../../lib/imagery-intervals-evidence.mjs';
@@ -30,6 +31,19 @@ export const pairSection=`<section class="card" aria-labelledby="mi-pair-title">
     <button class="btn" id="mi-pairs-export" disabled>Export verified pairs</button></div>
   <p id="mi-pair-note" class="small muted">The reference counts are available offline. To export your own verified replay, select the original release below.</p>
 </section>`;
+
+function stabilityTable(){
+  const label={balanced:'Balanced by person',pooled:'Pooled trials'};
+  const pp=x=>(x>0?'+':'')+(100*x).toFixed(3);
+  const rows=Object.entries(stability.estimates).map(([key,row])=>[label[key],pp(row.value),
+    row.bootstrap95.map(pp).join(' to '),row.lowerRange.map(pp).join(' to '),row.includeZero+' / '+stability.blocks]);
+  return `<details class="mi-stability"><summary>Why the timing interval moves around zero</summary>
+    <p>Two studies used the same 43 people and obtained the same balanced change. With 10,000 draws each, their lower endpoints were −0.041 and +0.041 percentage points.</p>
+    <p>We repeated the calculation in 100 blocks of 10,000 draws. The full interval uses all one million draws. The last two columns describe variation between blocks. All changes are in percentage points.</p>
+    ${table(['Scoring','Change','Full 95% interval','Lower endpoints','Blocks including zero'],rows,{numeric:[1,2,3,4]})}
+    <p>More draws reduce simulation noise. They add no new people. A lower endpoint this close to zero offers little basis for a firm timing conclusion.</p>
+  </details>`;
+}
 
 function uncertaintyTable(choice){
   const data=participantResults.estimates[choice];
@@ -80,6 +94,7 @@ export function comparisonBody(choice,verified) {
     ${table(['Cue',...names,'Net correct'],rows,{numeric:[1,2,3,4,5]})}
     <p class="small muted">JavaScript and Python agreed on every cell using the same 327 verified recordings. Both calculations used the same test people.</p>
     ${uncertaintyTable(choice)}
+    ${choice==='timing'?stabilityTable():''}
     <details class="mi-bounds"><summary>Compare with possible counts from hand totals alone</summary>
       <p>These bounds describe what the separate confusion tables allow. They are not uncertainty intervals. The measured counts above use the two predictions on each trial.</p>
       ${table(['Cue',...names],intervals,{numeric:[1,2,3,4]})}</details>`;
