@@ -1,7 +1,7 @@
 name: Twin qualification
 on:
   push:
-    branches: [codex/neurotechnology-platform]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -31,3 +31,6 @@ jobs:
       - run: python tests/connectivity-browser.py
       - run: python tests/pages-preview-browser.py
       - run: python tests/routes-browser.py
+      - run: python tests/cross-task-browser.py
+      - run: python tests/graz-b-browser.py
+      - run: python tests/study-inventory-browser.py

@@ -34,7 +34,7 @@ Open **Research laboratories → Study inventory** at `/app/#research-labs/study
 ## Quick start
 
 ```sh
-git clone --branch research/eeg-cross-task-validation https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
+git clone --branch main https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
 npm run fetch:models # optional, once: download and verify model weights (67 MB)
 npm start            # http://127.0.0.1:4700  (Node ≥ 20, no npm install needed)
 ```
@@ -148,6 +148,8 @@ This is a single-server pilot with manual sync. Managed Postgres, magic-link/OID
   - Evidence, screening, datasets, statistics, the oncology suite, the gene dossier (cancer data connectors).
   - ML Stage 1: training, imputation, tuning, validation, explanations, model cards, TRIPOD+AI.
   - ML Stage 2: pretrained models in the browser.
+  - Neurotechnology: device twin and registry, recording and phantom replay, BrainVision planning.
+  - Research laboratories: public human EEG, sleep, connectivity and mouse benchmarks with protocols, results and local replay.
 - **Next** (see [`docs/ML.md`](docs/ML.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md)):
   - Verify the full deployed browser workflow and qualify a serial-numbered device against independent bench measurements.
   - Add live alteration-cohort retrieval and expand the model registry.

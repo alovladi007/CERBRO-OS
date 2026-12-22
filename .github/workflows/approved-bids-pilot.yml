@@ -1,91 +1,12 @@
-name: Public BIDS offline pilot tests
+name: Research pipeline tests
+# Every Python suite runs here. Only generated arrays and synthetic BrainVision/EDF/NIfTI
+# fixtures are used: no OpenNeuro or PhysioNet downloads and no credentials.
 on:
   pull_request:
-    paths:
-      - 'scripts/human_eeg.py'
-      - 'scripts/eeg_transfer.py'
-      - 'scripts/eeg_encoder*.py'
-      - 'scripts/gaze_sensitivity.py'
-      - 'tests/test_encoder.py'
-      - 'scripts/connectome*'
-      - 'scripts/graz*'
-      - 'scripts/cho*'
-      - 'scripts/sleep*'
-      - 'scripts/verify_transfer.py'
-      - 'tests/test_transfer.py'
-      - 'tests/test_sleep_study.py'
-      - 'web/lib/*-evidence.mjs'
-      - 'scripts/physionet_*.py'
-      - 'tests/test_physionet.py'
-      - 'tests/test_motor_imagery.py'
-      - 'web/lib/motor-imagery*.mjs'
-      - 'web/lib/eegmmidb*.mjs'
-      - 'scripts/eeg_replication.py'
-      - 'scripts/emn2_*.py'
-      - 'tests/test_human_eeg.py'
-      - 'web/lib/emn2.mjs'
-      - 'web/lib/brainvision*.mjs'
-      - 'scripts/bids_*.py'
-      - 'scripts/dandi*'
-      - 'scripts/mouse_forecast.py'
-      - 'scripts/forecast_holdout.py'
-      - 'scripts/neuro_pair*.py'
-      - 'scripts/batch_gpu_plan.py'
-      - 'tests/test_neuro_expansion.py'
-      - 'tests/test_mouse_forecast.py'
-      - 'scripts/research_registry.py'
-      - 'scripts/registry_backup.py'
-      - 'tests/test_bids_pilot.py'
-      - 'tests/test_bids_brainvision.py'
-      - 'tests/test_bids_formats.py'
-      - 'tests/test_bids_subject_split.py'
-      - 'tests/test_bids_annex.py'
-      - 'tests/test_research_registry.py'
-      - 'tests/test_registry_backup.py'
-      - '.github/workflows/approved-bids-pilot.yml'
+    paths: ['scripts/**', 'tests/*.py', 'web/lib/**', '.github/workflows/approved-bids-pilot.yml']
   push:
-    paths:
-      - 'scripts/human_eeg.py'
-      - 'scripts/eeg_transfer.py'
-      - 'scripts/eeg_encoder*.py'
-      - 'scripts/gaze_sensitivity.py'
-      - 'tests/test_encoder.py'
-      - 'scripts/connectome*'
-      - 'scripts/graz*'
-      - 'scripts/cho*'
-      - 'scripts/sleep*'
-      - 'scripts/verify_transfer.py'
-      - 'tests/test_transfer.py'
-      - 'tests/test_sleep_study.py'
-      - 'web/lib/*-evidence.mjs'
-      - 'scripts/physionet_*.py'
-      - 'tests/test_physionet.py'
-      - 'tests/test_motor_imagery.py'
-      - 'web/lib/motor-imagery*.mjs'
-      - 'web/lib/eegmmidb*.mjs'
-      - 'scripts/eeg_replication.py'
-      - 'scripts/emn2_*.py'
-      - 'tests/test_human_eeg.py'
-      - 'web/lib/emn2.mjs'
-      - 'web/lib/brainvision*.mjs'
-      - 'scripts/bids_*.py'
-      - 'scripts/dandi*'
-      - 'scripts/mouse_forecast.py'
-      - 'scripts/forecast_holdout.py'
-      - 'scripts/neuro_pair*.py'
-      - 'scripts/batch_gpu_plan.py'
-      - 'tests/test_neuro_expansion.py'
-      - 'tests/test_mouse_forecast.py'
-      - 'scripts/research_registry.py'
-      - 'scripts/registry_backup.py'
-      - 'tests/test_bids_pilot.py'
-      - 'tests/test_bids_brainvision.py'
-      - 'tests/test_bids_formats.py'
-      - 'tests/test_bids_subject_split.py'
-      - 'tests/test_bids_annex.py'
-      - 'tests/test_research_registry.py'
-      - 'tests/test_registry_backup.py'
-      - '.github/workflows/approved-bids-pilot.yml'
+    branches: [main]
+    paths: ['scripts/**', 'tests/*.py', 'web/lib/**', '.github/workflows/approved-bids-pilot.yml']
 permissions:
   contents: read
 jobs:
@@ -96,23 +17,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # Only generated arrays and BrainVision/EDF/NIfTI fixtures in CI. No OpenNeuro downloads or credentials.
       - run: python -m pip install numpy==2.2.6 scipy==1.15.3 mne==1.10.2 nibabel==5.3.2 cryptography==46.0.3 h5py==3.15.1 scikit-learn==1.8.0
-      - run: python -m unittest discover -s tests -p 'test_bids_pilot.py' -v
-      - run: python -m unittest discover -s tests -p 'test_bids_brainvision.py' -v
-      - run: python -m unittest discover -s tests -p 'test_bids_formats.py' -v
-      - run: python -m unittest discover -s tests -p 'test_bids_subject_split.py' -v
-      - run: python -m unittest discover -s tests -p 'test_bids_annex.py' -v
-      - run: python -m unittest discover -s tests -p 'test_research_registry.py' -v
-      - run: python -m unittest discover -s tests -p 'test_registry_backup.py' -v
-      - run: python -m unittest discover -s tests -p 'test_mouse_forecast.py' -v
-      - run: python -m unittest discover -s tests -p 'test_neuro_expansion.py' -v
-      - run: python -m unittest discover -s tests -p 'test_human_eeg.py' -v
-      - run: python -m unittest discover -s tests -p 'test_physionet.py' -v
-      - run: python -m unittest discover -s tests -p 'test_motor_imagery.py' -v
-      - run: python -m unittest discover -s tests -p 'test_transfer.py' -v
-      - run: python -m unittest discover -s tests -p 'test_sleep_study.py' -v
-      - run: python -m compileall -q scripts/bids_release_gate.py scripts/bids_subject_split.py scripts/bids_pipelines.py scripts/research_registry.py scripts/registry_backup.py
+      - name: All suites except those pinned to the encoder environment
+        run: |
+          status=0
+          for file in tests/test_*.py; do
+            if grep -q torch "$file"; then continue; fi
+            echo "::group::$file"
+            python -m unittest discover -s tests -p "$(basename "$file")" -v || { status=1; echo "::error::$file failed"; }
+            echo "::endgroup::"
+          done
+          exit $status
+      - run: python -m compileall -q scripts
 
   encoder-recovery:
     runs-on: ubuntu-24.04
@@ -121,6 +37,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install numpy==2.3.5 scipy==1.17.0 mne==1.10.2
+      - run: python -m pip install numpy==2.3.5 scipy==1.17.0 mne==1.10.2 nibabel==5.3.2 cryptography==46.0.3 h5py==3.15.1 scikit-learn==1.8.0
       - run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m unittest discover -s tests -p 'test_encoder.py' -v
+      - name: Suites that use the pinned encoder environment
+        run: |
+          status=0
+          for file in $(grep -l torch tests/test_*.py); do
+            echo "::group::$file"
+            python -m unittest discover -s tests -p "$(basename "$file")" -v || { status=1; echo "::error::$file failed"; }
+            echo "::endgroup::"
+          done
+          exit $status

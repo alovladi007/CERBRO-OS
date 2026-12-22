@@ -68,6 +68,7 @@ p { margin: .5em 0; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 36px 0 14px; flex-wrap: wrap; }
 .section-head a { color: var(--accent); text-decoration: none; font-weight: 500; font-size: 13px; }
 .section-head a:hover { text-decoration: underline; }
+#main > :is(.card, .grid2, .grid3) + :is(.card, .grid2, .grid3) { margin-top: 20px; }
 .card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 22px; min-width: 0; }
 .card.flat { background: transparent; }
 .card h2 + p, .card h3 + p { margin-top: 4px; }

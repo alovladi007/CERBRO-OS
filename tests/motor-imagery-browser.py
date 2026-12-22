@@ -51,8 +51,15 @@ try:
         run=page.locator("#mi-run")
         status=page.locator("#mi-status")
         assert run.is_disabled()
+        # Unrelated filenames are refused before any worker starts.
         picker.set_input_files([dict(name=f"bad{i}.edf",buffer=b"bad",mimeType="application/octet-stream")
                                 for i in range(328)])
+        page.get_by_text("Select only the required release files",exact=False).wait_for()
+        assert run.is_disabled()
+        # Correct filenames with altered contents must still fail checksum verification.
+        names=["SHA256SUMS.txt"]+[f"S{person:03d}R{n:02d}.edf" for person in range(1,110) for n in (4, 8, 12)]
+        assert len(names)==328
+        picker.set_input_files([dict(name=name,buffer=b"bad",mimeType="application/octet-stream") for name in names])
         run.click()
         page.get_by_text("Cannot reproduce this release.",exact=False).wait_for()
         assert page.locator("#mi-record").is_disabled()

@@ -131,6 +131,8 @@ document.addEventListener('keydown', e => {
 
 // ---------- boot ----------
 window.addEventListener('hashchange', render);
+// The hash is the router, so the skip link must move focus without navigating to "#main".
+$('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); main.scrollIntoView(); });
 store.subscribe(() => { renderNav(); renderRecovery(); });
 themeIcon();
 function renderRecovery() {

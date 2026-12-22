@@ -13,7 +13,8 @@ Read `docs/ROADMAP.md` first: it holds the product summary, current state and th
 ```sh
 npm start            # http://127.0.0.1:4700  (no npm install needed; Node >= 20)
 npm run dev          # http://127.0.0.1:4701 with access logs
-npm test             # all test suites
+npm test             # all Node test suites
+                     # Python (scripts/) and browser suites: see .github/workflows/
 npm run check        # syntax-check every module
 npm run check:hosts  # verify generated host configs match policy.mjs
 npm run gen:hosts    # regenerate host configs after editing policy.mjs

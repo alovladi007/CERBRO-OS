@@ -36,6 +36,11 @@ with sync_playwright() as pw:
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'];
             }""")
+            page.goto(origin + "app/#lab")
+            page.locator("#main h1").wait_for()
+            page.locator(".skip").focus()
+            page.keyboard.press("Enter")
+            assert page.url.endswith("#lab") and page.evaluate("document.activeElement.id") == "main"
             labels = page.locator("#nav .group").all_text_contents()
             assert len(labels) == len(set(labels))
             for route in routes:
