@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Integration tests for server/server.mjs and unit tests for server/bot-policy.mjs.
 import test, { before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,7 +58,7 @@ describe('server', () => {
   before(async () => {
     root = makeFixture();
     srv = await start({ webRoot: root });
-    proxied = await start({ webRoot: root, trustProxy: true });
+    proxied = await start({ webRoot: root, trustProxy: true, trustedProxyCidrs: ['127.0.0.1/32', '10.0.0.1/32'] });
   });
   after(async () => {
     await srv.server.drain();
@@ -133,7 +134,10 @@ describe('server', () => {
     const ip = cidr.split('/')[0].replace(/\.0$/, '.7');
     const r = await request(proxied.port, '/', { headers: { 'x-forwarded-for': `${ip}, 10.0.0.1` } });
     assert.equal(r.status, 403);
-    assert.equal((await request(proxied.port, '/', { headers: { 'cf-connecting-ip': ip } })).status, 403);
+    assert.equal((await request(proxied.port, '/', { headers: { 'cf-connecting-ip': ip } })).status, 200);
+    assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': `8.8.8.8, ${ip}, 10.0.0.1` } })).status, 403);
+    assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': `${ip}, 8.8.8.8` } })).status, 200);
+    assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': 'garbage' } })).status, 400);
     assert.equal((await request(proxied.port, '/', { headers: { 'x-forwarded-for': '8.8.8.8' } })).status, 200);
     // Without TRUST_PROXY, X-Forwarded-For is ignored (cannot be spoofed to bypass or to frame others).
     assert.equal((await request(srv.port, '/', { headers: { 'x-forwarded-for': ip } })).status, 200);
@@ -220,6 +224,38 @@ describe('server', () => {
     assert.deepEqual(JSON.parse(h.body), { status: 'ok' });
     assert.equal(h.headers['cache-control'], 'no-store');
     assert.equal((await request(srv.port, '/readyz')).status, 200);
+  });
+
+  test('study inventory returns only aggregate counts and rejects writes', async () => {
+    const url = '/api/v1/study-inventory';
+    const res = await request(srv.port,url);
+    assert.equal(res.status,200);
+    const body = JSON.parse(res.body);
+    assert.equal(body.schema,'cerbro-study-inventory-v1');
+    assert.equal(body.studies.length,12);
+    assert.equal(body.audit.studies.phys.verifiedBytes,833940288);
+    assert.equal(body.audit.studies.sleep.retained,408916);
+    assert.doesNotMatch(res.body.toString(), /S[0-9]{3}R[0-9]{2}|\.edf|\.npz|\.mat|\/workspace\//);
+    assert.equal((await request(srv.port,url,{method:'HEAD'})).body.length,0);
+    assert.equal((await request(srv.port,url,{method:'POST'})).status,405);
+  });
+
+  test('EEG catalog serves only pinned aggregate JSON with matching digests', async () => {
+    const catalog = JSON.parse((await request(srv.port, '/api/v1/eeg')).body);
+    assert.deepEqual(catalog.studies.map(s=>s.files),[218,327,345,5,52,18,306,1526,18,1308,1308]);
+    assert.equal(catalog.studies.at(-2).url,'/api/v1/eeg/history-transfer');
+    assert.equal(catalog.studies.at(-1).url,'/api/v1/eeg/run-transfer');
+    for (const item of catalog.studies) {
+      const res = await request(srv.port,item.url);
+      assert.equal(res.status,200);
+      assert.equal(createHash('sha256').update(res.body).digest('hex'),item.sha256);
+      assert.equal(res.headers['x-content-sha256'],item.sha256);
+      assert.equal(JSON.parse(res.body).schema,item.schema);
+      assert.doesNotMatch(res.body.toString(), /S[0-9]{3}R[0-9]{2}|\.edf/);
+      assert.equal((await request(srv.port,item.url,{method:'HEAD'})).body.length,0);
+      assert.equal((await request(srv.port,item.url,{method:'POST'})).status,405);
+    }
+    assert.equal((await request(srv.port,'/api/v1/eeg/unknown')).status,404);
   });
 
   test('/api/policy describes the active bot policy', async () => {

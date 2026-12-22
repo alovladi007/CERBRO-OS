@@ -1,10 +1,11 @@
+import {store} from '../store.mjs';
 import { $, $$, esc, icon, pageHead, notice, table, fmt, metric, logRun, download, empty } from '../ui.mjs';
 import { geneDossier, CANCER_SOURCES, isGeneSymbol } from '../cancer-sources.mjs';
 
 const ui = { last: null, allAssoc: false, civicType: 'ALL' };
 const pct = v => (Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : '—');
 const stage = s => String(s || '').replace(/_/g, ' ').toLowerCase().replace('phase ', 'phase ').replace(/^./, c => c.toUpperCase());
-const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+const link = (href, text) => typeof href === "string" && /^https:\/\//i.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
 const bar = (v, max) => `<span class="ibar" style="width:${Math.max(0, Math.min(100, (v / (max || 1)) * 100)).toFixed(0)}%"></span>`;
 const EXAMPLES = ['KRAS', 'EGFR', 'BRAF', 'TP53', 'ERBB2', 'IDH1', 'BRCA2', 'ALK'];
 
@@ -22,7 +23,7 @@ const renderers = {
     setSection('target', `<div class="eyebrow">${esc(t.ensemblId)} · ${esc(t.biotype)}</div><h3 style="margin-top:4px">${esc(t.symbol)} — ${esc(t.name)}</h3><p>${esc(t.function)}</p>
       ${t.tractability.length ? `<div class="chips">${t.tractability.slice(0, 8).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}
       <p class="small">${link(t.url, 'Open Targets')} · ${link(`https://portal.gdc.cancer.gov/genes/${t.ensemblId}`, 'GDC')} · ${link(`https://www.ncbi.nlm.nih.gov/gene/?term=${t.symbol}%5Bsym%5D+AND+human%5Borgn%5D`, 'NCBI Gene')}</p>` + sourceLine('opentargets'));
-    setSection('drugs', (t.drugs.rows.length ? table(['Drug', 'Highest stage', 'Mechanism', 'Indications (Open Targets)'], t.drugs.rows.slice(0, 25).map(d => [link(`https://platform.opentargets.org/drug/${d.id}`, d.name.charAt(0) + d.name.slice(1).toLowerCase()), stage(d.stage), esc(d.mechanisms.join('; ')), esc(d.diseases.slice(0, 5).join(', ') + (d.diseases.length > 5 ? ` and ${d.diseases.length - 5} more` : ''))]))
+    setSection('drugs', (t.drugs.rows.length ? table(['Drug', 'Highest stage', 'Mechanism', 'Indications (Open Targets)'], t.drugs.rows.slice(0, 25).map(d => [link(`https://platform.opentargets.org/drug/${d.id}`, d.name.charAt(0) + d.name.slice(1).toLowerCase()), esc(stage(d.stage)), esc(d.mechanisms.join('; ')), esc(d.diseases.slice(0, 5).join(', ') + (d.diseases.length > 5 ? ` and ${d.diseases.length - 5} more` : ''))]))
       : `<p class="muted">No approved drugs or clinical candidates act on ${esc(t.symbol)} itself in Open Targets. Drugs may still target its pathway or partners.</p>`) + sourceLine('opentargets', ` (${t.drugs.total} drug–target records)`));
     setSection('assoc', `<div class="chips"><button class="chip ${ui.allAssoc ? '' : 'on'}" data-assoc="cancer">Cancers</button><button class="chip ${ui.allAssoc ? 'on' : ''}" data-assoc="all">All diseases</button></div>`
       + (assoc.length ? table(['Disease', 'Association score', ''], assoc.map(a => [link(`https://platform.opentargets.org/evidence/${t.ensemblId}/${a.id}`, a.name), fmt(a.score), bar(a.score, mx)]), { numeric: [1] }) : '<p class="muted">No associations in this view.</p>')
@@ -44,8 +45,8 @@ const renderers = {
     if (!c.gene) { setSection('civic', `<p class="muted">CIViC has no gene record for ${esc(sym)}.</p>` + sourceLine('civic')); return; }
     const types = Object.keys(c.byType).sort(), rows = c.items.filter(x => ui.civicType === 'ALL' || x.type === ui.civicType).slice(0, 40);
     setSection('civic', `<div class="metrics">${['A', 'B', 'C', 'D', 'E'].filter(l => c.byLevel[l]).map(l => metric(`Level ${l}`, c.byLevel[l], { A: 'validated', B: 'clinical', C: 'case study', D: 'preclinical', E: 'inferential' }[l])).join('')}</div>
-      <div class="chips">${['ALL', ...types].map(t => `<button class="chip ${ui.civicType === t ? 'on' : ''}" data-civic="${t}">${t === 'ALL' ? 'All types' : esc(t.toLowerCase())} ${t === 'ALL' ? `(${c.shown})` : `(${c.byType[t]})`}</button>`).join('')}</div>`
-      + table(['Level', 'Type', 'Molecular profile', 'Disease', 'Therapies', 'Significance', 'Source'], rows.map(x => [x.level, esc(x.type.toLowerCase()), esc(x.profile), esc(x.disease), esc(x.therapies.join(' + ')), esc(String(x.significance || '').toLowerCase().replace(/_/g, ' ')) + (x.direction === 'DOES_NOT_SUPPORT' ? ' (does not support)' : ''), `${link(x.url, `EID${x.id}`)}${x.sourceUrl ? ` · ${link(x.sourceUrl, x.citation)}` : ` · ${esc(x.citation)}`}`]))
+      <div class="chips">${['ALL', ...types].map(t => `<button class="chip ${ui.civicType === t ? 'on' : ''}" data-civic="${esc(t)}">${t === 'ALL' ? 'All types' : esc(t.toLowerCase())} ${t === 'ALL' ? `(${c.shown})` : `(${c.byType[t]})`}</button>`).join('')}</div>`
+      + table(['Level', 'Type', 'Molecular profile', 'Disease', 'Therapies', 'Significance', 'Source'], rows.map(x => [esc(x.level), esc(x.type.toLowerCase()), esc(x.profile), esc(x.disease), esc(x.therapies.join(' + ')), esc(String(x.significance || '').toLowerCase().replace(/_/g, ' ')) + (x.direction === 'DOES_NOT_SUPPORT' ? ' (does not support)' : ''), `${link(x.url, `EID${x.id}`)}${x.sourceUrl ? ` · ${link(x.sourceUrl, x.citation)}` : ` · ${esc(x.citation)}`}`]))
       + `<p class="muted small">Accepted evidence items whose molecular profile names ${esc(sym)} (${c.shown} shown of ${c.total} matching the name search). Most actionable first. Research use: CIViC curates published evidence and is not a clinical interpretation of any patient's variant.</p>` + sourceLine('civic'));
     $$('[data-civic]').forEach(b => b.onclick = () => { ui.civicType = b.dataset.civic; renderers.civic(c, sym); });
   },
@@ -54,7 +55,7 @@ const renderers = {
       + `<p class="muted small">${t.total.toLocaleString()} recruiting cancer trials name the gene in their title, summary, keywords, interventions or eligibility criteria; ${t.rows.length} shown, title matches first. Eligibility depends on the full criteria. ${link(t.url, 'Search ClinicalTrials.gov')}.</p>` + sourceLine('ctgov'));
   },
   literature(l) {
-    setSection('lit', `<div class="metrics">${metric('Cancer papers, last 5 years', l.total.toLocaleString(), 'gene in title or abstract')}</div>` + (l.rows.length ? `<ol class="small">${l.rows.map(r => `<li>${link(r.url, r.title.replace(/<[^>]+>/g, ''))} <span class="muted">${esc(r.journal || '')} ${esc(r.year || '')} · cited ${r.cited ?? 0}</span></li>`).join('')}</ol>` : '')
+    setSection('lit', `<div class="metrics">${metric('Cancer papers, last 5 years', l.total.toLocaleString(), 'gene in title or abstract')}</div>` + (l.rows.length ? `<ol class="small">${l.rows.map(r => `<li>${link(r.url, r.title.replace(/<[^>]+>/g, ''))} <span class="muted">${esc(r.journal || '')} ${esc(r.year || '')} · cited ${esc(r.cited ?? 0)}</span></li>`).join('')}</ol>` : '')
       + `<p class="muted small">Most-cited first. ${link(l.url, 'Run this search in Europe PMC')}, or open it in Evidence search to screen it.</p>` + sourceLine('europepmc'));
   },
 };
@@ -86,7 +87,7 @@ export async function render(main) {
     const err = $('#err'); err.textContent = '';
     if (!isGeneSymbol(sym)) { err.textContent = 'Enter an HGNC gene symbol, e.g. KRAS, EGFR or BRCA1.'; return; }
     ui.civicType = 'ALL';
-    const box = $('#dossier'), S = sym.toUpperCase(), btn = $('#go');
+    const box = $('#dossier'), S = sym.toUpperCase(), btn = $('#go'), projectId=store.project.id;
     box.innerHTML = `<div class="eyebrow" id="dossier-status">${esc(S)} · fetching live</div><div class="grid2 dossier">${SECTIONS.map(([id, title, key]) => section(id, title, key)).join('')}</div><div class="actions" id="dossier-actions"></div>`;
     btn.disabled = true;
     try {
@@ -98,7 +99,7 @@ export async function render(main) {
       ui.last = d;
       $('#dossier-status').textContent = `${S} · ${Object.keys(d.sections).length} of 6 sources answered${Object.keys(d.errors).length ? ` · ${Object.keys(d.errors).length} failed` : ''}`;
       const counts = { civicItems: d.sections.civic?.shown ?? null, drugs: d.sections.opentargets?.drugs.total ?? null, trials: d.sections.trials?.total ?? null, papers: d.sections.literature?.total ?? null, mutatedSamples: d.sections.cbioportal?.overall ?? null };
-      const runRec = await logRun('gene-dossier', { symbol: S, retrievedAt: d.retrievedAt, sources: Object.keys(d.sections) }, { counts, errors: d.errors });
+      const runRec = await logRun('gene-dossier', { symbol: S, retrievedAt: d.retrievedAt, sources: Object.keys(d.sections) }, { counts, errors: d.errors },{methodVersion:'gene-dossier-v1',projectId,resultData:d});
       $('#dossier-actions').innerHTML = `<button class="btn small" id="dl-md">${icon('download', 14)} Brief (Markdown)</button><button class="btn small" id="dl-json">${icon('download', 14)} Dossier data (JSON)</button><span class="muted small">Retrieved ${esc(new Date(d.retrievedAt).toLocaleString())} · run ${esc(runRec.id.slice(0, 8))}</span>`;
       $('#dl-md').onclick = () => download(`${S}-dossier.md`, markdown(d), 'text/markdown');
       $('#dl-json').onclick = () => download(`${S}-dossier.json`, JSON.stringify(d, null, 2));

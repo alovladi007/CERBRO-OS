@@ -1,26 +1,27 @@
 // Cerebro OS — workspace shell: routing, navigation, projects, theme, command palette.
 import { store } from './store.mjs';
-import { $, $$, esc, icon, toast, modal, closeModal, applyTheme, currentTheme } from './ui.mjs';
+import { $, $$, esc, icon, toast, modal, closeModal, applyTheme, currentTheme, download } from './ui.mjs';
 
 export const ROUTES = [
   { id: 'overview', label: 'Overview', icon: 'home', group: 'Workspace', load: () => import('./views/overview.mjs') },
+  { id: 'research-labs', label: 'Research laboratories', icon: 'flask', group: 'Research', load: () => import('./views/research-labs.mjs') },
   { id: 'evidence', label: 'Evidence search', icon: 'search', group: 'Evidence', load: () => import('./views/evidence.mjs') },
   { id: 'screening', label: 'Screening', icon: 'filter', group: 'Evidence', count: p => Object.keys(p.screening).length ? `${Object.keys(p.screening).length}/${p.papers.length}` : '' , load: () => import('./views/screening.mjs') },
   { id: 'biomarker-trials', label: 'Biomarker trials', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).oncology }) },
+  { id: 'paired-review', label: 'Paired screening', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).review }) },
+  { id: 'journal-club', label: 'Journal club', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).journal }) },
+  { id: 'genes', label: 'Gene dossier', icon: 'dna', group: 'Evidence', load: () => import('./views/genes.mjs') },
+  { id: 'datasets', label: 'Dataset discovery', icon: 'database', group: 'Evidence', load: () => import('./views/datasets.mjs') },
   { id: 'alteration-survival', label: 'Survival by alteration', icon: 'chart', group: 'Analyze', load: () => import('./views/alteration-survival.mjs') },
   { id: 'tmb', label: 'Tumour mutational burden', icon: 'chart', group: 'Analyze', load: () => import('./views/tmb.mjs') },
   { id: 'mutation-landscape', label: 'Mutation landscape', icon: 'chart', group: 'Analyze', load: async () => ({ render: (await import('./views/research-tools.mjs')).landscape }) },
-  { id: 'paired-review', label: 'Paired screening', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).review }) },
-  { id: 'journal-club', label: 'Journal club', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).journal }) },
   { id: 'benefit-intervals', label: 'Net-benefit intervals', icon: 'chart', group: 'Analyze', load: async () => ({ render: (await import('./views/research-tools.mjs')).ml }) },
-  { id: 'genes', label: 'Gene dossier', icon: 'dna', group: 'Evidence', load: () => import('./views/genes.mjs') },
-  { id: 'datasets', label: 'Dataset discovery', icon: 'database', group: 'Evidence', load: () => import('./views/datasets.mjs') },
+  { id: 'lab', label: 'Analysis lab', icon: 'flask', group: 'Analyze', load: () => import('./views/lab.mjs') },
+  { id: 'models', label: 'Pretrained models', icon: 'cube', group: 'Analyze', load: () => import('./views/models.mjs') },
   { id: 'recording-replay', label: 'Multichannel replay', icon: 'wave', group: 'Engineering', load: () => import('./views/recording-replay.mjs') },
   { id: 'phantom-replay', label: 'Head-phantom replay', icon: 'wave', group: 'Engineering', load: () => import('./views/phantom-replay.mjs') },
   { id: 'twin-registry', label: 'Twin registry', icon: 'wave', group: 'Engineering', load: () => import('./views/twin-registry.mjs') },
   { id: 'device-twin', label: 'Device twin', icon: 'wave', group: 'Engineering', load: () => import('./views/device-twin.mjs') },
-  { id: 'lab', label: 'Analysis lab', icon: 'flask', group: 'Analyze', load: () => import('./views/lab.mjs') },
-  { id: 'models', label: 'Pretrained models', icon: 'cube', group: 'Analyze', load: () => import('./views/models.mjs') },
   { id: 'protocols', label: 'Study protocols', icon: 'doc', group: 'Write', count: p => p.protocols.length || '', load: () => import('./views/protocols.mjs') },
   { id: 'library', label: 'Library & provenance', icon: 'library', group: 'Write', count: p => p.papers.length || '', load: () => import('./views/library.mjs') },
   { id: 'settings', label: 'Settings & policy', icon: 'settings', group: 'System', load: () => import('./views/settings.mjs') },
@@ -39,11 +40,11 @@ function renderNav() {
     const c = r.count ? r.count(p) : '';
     return `${g}<a href="#${r.id}" data-nav="${r.id}"${r.id === current ? ' class="active" aria-current="page"' : ''}>${icon(r.icon)}<span>${r.label}</span>${c ? `<span class="count">${c}</span>` : ''}</a>`;
   }).join('');
-  $('#project-select').innerHTML = store.state.projects.map(x => `<option value="${x.id}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+  $('#project-select').innerHTML = store.state.projects.map(x => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
   $('#crumb-project').textContent = p.name;
   const pill = $('#storage-pill');
   pill.classList.toggle('memory', store.backend === 'memory');
-  pill.querySelector('span').textContent = store.backend === 'memory' ? 'Not persisted — export a backup' : `Saved locally · ${store.backend}`;
+  pill.querySelector('span').textContent = store.backend === 'memory' ? 'Not persisted — export a backup' : store.dirty ? 'Saving locally…' : `Saved locally · ${store.backend}`;
 }
 
 function themeIcon() { $('#theme-toggle').innerHTML = icon(currentTheme() === 'dark' ? 'sun' : 'moon'); }
@@ -130,14 +131,38 @@ document.addEventListener('keydown', e => {
 
 // ---------- boot ----------
 window.addEventListener('hashchange', render);
-store.subscribe(() => renderNav());
+// The hash is the router, so the skip link must move focus without navigating to "#main".
+$('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); main.scrollIntoView(); });
+store.subscribe(() => { renderNav(); renderRecovery(); });
 themeIcon();
+function renderRecovery() {
+  const existing = document.querySelector('#workspace-recovery');
+  if (!store.recovery) { existing?.remove(); return; }
+  if (existing) return;
+  const banner = document.createElement('div');
+  banner.id = 'workspace-recovery';
+  banner.setAttribute('role', 'alert');
+  banner.className = 'notice warn';
+  banner.textContent = 'Workspace is not saving. ' + store.recovery.reason + ' Original storage is protected. ';
+  const original = store.exportRecovery();
+  if (original !== null) {
+    const button = document.createElement('button'); button.className = 'btn';
+    button.textContent = 'Export original workspace';
+    button.onclick = () => download('cerebro-recovery.json', original);
+    banner.append(button);
+  }
+  const button = document.createElement('button'); button.className = 'btn';
+  button.textContent = 'Export current tab';
+  button.onclick = () => download('cerebro-unsaved-workspace.json', store.exportJSON());
+  banner.append(button); document.body.prepend(banner);
+}
 const { migrated } = await store.load();
+renderRecovery();
 if (migrated) toast('Your AXON v0.1 workspace was imported into Cerebro OS.', 'good');
 const { setNcbiKey } = await import('./sources.mjs');
 setNcbiKey(store.state.settings.ncbiKey);
 render();
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('/sw.js').catch(() => { /* offline support optional */ });
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register(new URL('../../sw.js', import.meta.url)).catch(() => { /* offline support optional */ });
 }

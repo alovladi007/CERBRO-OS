@@ -13,7 +13,7 @@ services:
       WORKERS: "auto"           # node:cluster, one worker per CPU
       RATE_LIMIT: "300"         # requests / minute / client IP (per worker)
       REFRESH_OPENAI_RANGES: "1" # pull OpenAI's published ranges at boot + every 24h (snapshot fallback)
-      TRUST_PROXY: "0"          # set to "1" only behind a proxy that sets X-Forwarded-For
+      TRUST_PROXY: "0"          # enable only with explicit TRUSTED_PROXY_CIDRS and a sanitizing proxy
       LOG: "1"
     ports:
       - "127.0.0.1:4700:4700"   # fixed host port — no random ephemeral ports (avoids 55434/56381/58000 etc.)

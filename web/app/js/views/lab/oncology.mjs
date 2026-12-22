@@ -38,7 +38,7 @@ function coxView(box) {
       const X = d.rows.map((_, r) => cols.map(col => col[r])), strata = s.strata === '' ? null : colValues(Number(s.strata));
       const fit = coxph(colNumbers(s.t), colNumbers(s.e), X, names, { ties: s.ties, strata }), zph = coxZph(fit);
       const { _fit, cov, ...result } = fit;
-      const run = await logRun('cox-ph', { time: d.headers[s.t], event: d.headers[s.e], covariates: names, ties: s.ties, strata: s.strata === '' ? null : d.headers[Number(s.strata)], n: fit.n }, { ...result, ph: zph });
+      const run = await logRun('cox-ph', { time: d.headers[s.t], event: d.headers[s.e], covariates: names, ties: s.ties, strata: s.strata === '' ? null : d.headers[Number(s.strata)], n: fit.n, headers:d.headers,rows:d.rows }, { ...result, ph: zph },{fingerprintOnly:true,methodVersion:'cox-ph-v1'});
       const violated = zph.table.filter(r => r.p < 0.05);
       out.innerHTML = `<div class="eyebrow">Cox model · ${fit.method} ties${strata ? ' · stratified' : ''}</div>
         <div class="metrics">${metric('Patients / events', `${fit.n} / ${fit.events}`)}${metric('Concordance (C)', fmt(fit.concordance))}${metric('Likelihood-ratio test', `${fmt(fit.tests.lr.chi2, 2)} (df ${fit.tests.lr.df})`, `p = ${fmtP(fit.tests.lr.p)}`)}${metric('Wald / score', `${fmt(fit.tests.wald.chi2, 2)} / ${fmt(fit.tests.score.chi2, 2)}`)}</div>`
@@ -72,7 +72,7 @@ function crView(box) {
       const curves = labels.map(l => { const idx = gv.map((v, i) => (v === l ? i : -1)).filter(i => i >= 0 && Number.isFinite(t[i]) && Number.isFinite(st[i])); return { label: l, n: idx.length, cif: cumulativeIncidence(idx.map(i => t[i]), idx.map(i => st[i]), s.cause) }; });
       const gray = labels.length > 1 ? grayTest(t, st, gv, { cause: s.cause }) : null;
       const rowsOut = curves.flatMap(c => times.map(tt => { const p = c.cif.at(tt), ci = c.cif.ci(tt); return [esc(c.label), tt, fmt(p.est), `${fmt(ci[0])} to ${fmt(ci[1])}`]; }));
-      const run = await logRun('cumulative-incidence', { time: d.headers[s.crt], status: d.headers[s.crs], cause: s.cause, group: s.crg === '' ? null : d.headers[Number(s.crg)], times }, { at: curves.map(c => ({ group: c.label, n: c.n, values: times.map(tt => ({ t: tt, ...c.cif.at(tt) })) })), gray });
+      const run = await logRun('cumulative-incidence', { time: d.headers[s.crt], status: d.headers[s.crs], cause: s.cause, group: s.crg === '' ? null : d.headers[Number(s.crg)], times,headers:d.headers,rows:d.rows }, { at: curves.map(c => ({ group: c.label, n: c.n, values: times.map(tt => ({ t: tt, ...c.cif.at(tt) })) })), gray },{fingerprintOnly:true,methodVersion:'cumulative-incidence-v1'});
       out.innerHTML = `<div class="eyebrow">Cumulative incidence of event type ${s.cause}</div><div class="metrics">${curves.map(c => metric(esc(c.label), `n = ${c.n}`, `max follow-up ${fmt(c.cif.maxTime, 1)}`)).join('')}${gray ? metric("Gray's test", `${fmt(gray.chi2, 2)} (df ${gray.df})`, `p = ${fmtP(gray.p)}`) : ''}</div>`
         + lineChart(curves.map((c, i) => ({ label: c.label, step: true, c: i, points: [...c.cif.points.map(p => [p.t, p.est]), [c.cif.maxTime, c.cif.points.at(-1).est]] })), { xLabel: d.headers[s.crt], yLabel: 'Cumulative incidence', title: 'Cumulative incidence curves', yZero: true })
         + table(['Group', 'Time', 'Cumulative incidence', '95% CI'], rowsOut, { numeric: [1, 2] })
@@ -103,7 +103,7 @@ function rmstView(box) {
       const tau = $('#tau').value === '' ? commonMax : Number($('#tau').value); s.tau = $('#tau').value;
       const r = rmst2(T, E, A, tau);
       const curves = labels.map((l, i) => { const k = kaplanMeier(T.filter((_, j) => A[j] === l), E.filter((_, j) => A[j] === l)); return { label: `${l}`, step: true, c: i, points: [...k.steps.map(p => [p.t, p.s]), [Math.max(...T.filter((_, j) => A[j] === l)), k.steps.at(-1).s]] }; });
-      const run = await logRun('rmst', { time: d.headers[s.rt], event: d.headers[s.re], arm: d.headers[s.ra], tau }, r);
+      const run = await logRun('rmst', { time: d.headers[s.rt], event: d.headers[s.re], arm: d.headers[s.ra], tau,headers:d.headers,rows:d.rows }, r,{fingerprintOnly:true,methodVersion:'rmst-v1'});
       out.innerHTML = `<div class="eyebrow">RMST up to τ = ${fmt(tau, 2)}</div><div class="metrics">${r.arms.map(a => metric(esc(a.label), fmt(a.rmst, 2), `95% CI ${fmt(a.lower, 2)} to ${fmt(a.upper, 2)}`)).join('')}${metric(`Difference (${esc(r.difference.label)})`, fmt(r.difference.est, 2), `95% CI ${fmt(r.difference.lower, 2)} to ${fmt(r.difference.upper, 2)} · p = ${fmtP(r.difference.p)}`)}${metric(`Ratio (${esc(r.ratio.label)})`, fmt(r.ratio.est, 3), `95% CI ${fmt(r.ratio.lower, 3)} to ${fmt(r.ratio.upper, 3)}`)}</div>`
         + lineChart(curves, { xLabel: d.headers[s.rt], yLabel: 'Survival probability', title: 'Kaplan–Meier curves with RMST horizon', markers: [{ x: tau, label: `τ = ${fmt(tau, 1)}` }] })
         + `<p class="method-note">RMST and its variance as in R <span class="mono">survRM2::rmst2</span> (validated to ~1e-12). Choose τ before seeing the data (e.g. from the protocol); the default here is the largest time observed in both arms.</p>` + runFooter(run);
@@ -141,7 +141,7 @@ function responseView(box) {
       if (!items.length) throw Error('No patients with a usable response.');
       const arms = [...new Set(items.map(x => x.arm))].slice(0, 4);
       const summary = arms.map(a => { const A = items.filter(x => x.arm === a), orr = A.filter(x => x.group === 'CR' || x.group === 'PR').length, dcr = A.filter(x => ['CR', 'PR', 'SD'].includes(x.group)).length; return { arm: a, n: A.length, orr: binomialCI(orr, A.length), dcr: binomialCI(dcr, A.length), counts: ['CR', 'PR', 'SD', 'PD'].map(k => A.filter(x => x.group === k).length) }; });
-      const run = await logRun('tumour-response', { patient: d.headers[s.pid], change: d.headers[s.chg], response: cat ? d.headers[Number(s.cat)] : 'derived from % change', arm: s.arm === '' ? null : d.headers[Number(s.arm)] }, { summary });
+      const run = await logRun('tumour-response', { patient: d.headers[s.pid], change: d.headers[s.chg], response: cat ? d.headers[Number(s.cat)] : 'derived from % change', arm: s.arm === '' ? null : d.headers[Number(s.arm)],headers:d.headers,rows:d.rows }, { summary },{fingerprintOnly:true,methodVersion:'tumour-response-v1'});
       out.innerHTML = table(['Arm', 'n', 'CR', 'PR', 'SD', 'PD', 'ORR (95% CI)', 'DCR (95% CI)'], summary.map(r => [esc(r.arm), r.n, ...r.counts, `${fmt(r.orr.p * 100, 1)}% (${fmt(r.orr.lower * 100, 1)}–${fmt(r.orr.upper * 100, 1)})`, `${fmt(r.dcr.p * 100, 1)}% (${fmt(r.dcr.lower * 100, 1)}–${fmt(r.dcr.upper * 100, 1)})`]), { numeric: [1, 2, 3, 4, 5] })
         + (longFormat ? spiderFromLong(d, ids, chg) : arms.map(a => `<h3 style="margin-top:18px">Waterfall · ${esc(a)}</h3>` + waterfallChart(items.filter(x => x.arm === a))).join('')
           + (dur ? `<h3 style="margin-top:18px">Swimmer plot</h3>` + swimmerChart(items, { xLabel: d.headers[Number(s.dur)] }) : ''))
@@ -186,23 +186,25 @@ function designView(box) {
     try {
       Object.assign(s, { p0: Number($('#p0').value), p1: Number($('#p1').value), al: Number($('#al').value), be: Number($('#be').value) });
       const r = simonTwoStage(s.p0, s.p1, s.al, s.be), row = (k, d) => [k, `${d.r1}/${d.n1}`, `${d.r}/${d.n}`, fmt(d.en0, 2), fmt(d.pet0, 3), fmt(d.alpha, 4), fmt(d.power, 4)];
-      const run = await logRun('simon-two-stage', { p0: s.p0, p1: s.p1, alpha: s.al, beta: s.be }, r);
+      const run = await logRun('simon-two-stage', { p0: s.p0, p1: s.p1, alpha: s.al, beta: s.be }, r,{methodVersion:'simon-two-stage-v1'});
       $('#sout').innerHTML = table(['Design', 'Stage 1: stop if ≤ r1 / n1', 'Overall: reject H0 if > r / n', 'E(N | p0)', 'P(early stop | p0)', 'Actual α', 'Power'], [row('Optimal', r.optimal), row('Minimax', r.minimax)], { numeric: [3, 4, 5, 6] })
         + `<p class="small muted">Optimal: enrol ${r.optimal.n1}; stop if ≤ ${r.optimal.r1} respond. Otherwise enrol ${r.optimal.n - r.optimal.n1} more; the treatment is promising if more than ${r.optimal.r} of ${r.optimal.n} respond.</p>` + runFooter(run);
       wireFooter(run, 'cerebro-simon.json');
     } catch (x) { e.textContent = x.message; }
   };
-  $('#boin').onclick = () => {
-    const e = $('#berr'); e.textContent = '';
+  $('#boin').onclick = async () => {
+    const e = $('#berr'), out = $('#bout'); e.textContent = '';
     try {
       s.tg = Number($('#tg').value); s.nb = Math.min(30, Math.max(3, Number($('#nb').value)));
       const b = boinBoundaries(s.tg), ns = Array.from({ length: s.nb }, (_, i) => i + 1);
-      $('#bout').innerHTML = `<div class="metrics">${metric('λe (escalate if rate ≤)', fmt(b.lambdaE, 4))}${metric('λd (de-escalate if rate ≥)', fmt(b.lambdaD, 4))}</div>` + table(['Patients at dose', ...ns], [['Escalate if DLTs ≤', ...ns.map(k => { const v = b.table(k).escalateIfAtMost; return v < 0 ? '—' : v; })], ['De-escalate if DLTs ≥', ...ns.map(k => b.table(k).deescalateIfAtLeast)]], { numeric: ns.map((_, i) => i + 1) });
+      await logRun('boin-boundaries', {target:s.tg,phi1:0.6*s.tg,phi2:1.4*s.tg,maxN:s.nb},
+        {lambdaE:b.lambdaE,lambdaD:b.lambdaD,table:ns.map(n=>({n,...b.table(n)}))},{methodVersion:'boin-boundaries-v1'});
+      out.innerHTML = `<div class="metrics">${metric('λe (escalate if rate ≤)', fmt(b.lambdaE, 4))}${metric('λd (de-escalate if rate ≥)', fmt(b.lambdaD, 4))}</div>` + table(['Patients at dose', ...ns], [['Escalate if DLTs ≤', ...ns.map(k => { const v = b.table(k).escalateIfAtMost; return v < 0 ? '—' : v; })], ['De-escalate if DLTs ≥', ...ns.map(k => b.table(k).deescalateIfAtLeast)]], { numeric: ns.map((_, i) => i + 1) });
     } catch (x) { e.textContent = x.message; }
   };
-  $('#bci').onclick = () => {
-    const e = $('#cerr'); e.textContent = '';
-    try { s.bx = Number($('#bx').value); s.bn = Number($('#bn').value); const c = binomialCI(s.bx, s.bn); $('#cout').innerHTML = `<div class="metrics">${metric('Response rate', `${fmt(c.p * 100, 1)}%`, `95% CI ${fmt(c.lower * 100, 1)}% to ${fmt(c.upper * 100, 1)}%`)}</div>`; } catch (x) { e.textContent = x.message; }
+  $('#bci').onclick = async () => {
+    const e = $('#cerr'), out = $('#cout'); e.textContent = '';
+    try { s.bx = Number($('#bx').value); s.bn = Number($('#bn').value); const c = binomialCI(s.bx, s.bn); await logRun('exact-binomial-interval',{responders:s.bx,patients:s.bn,level:0.95},c,{methodVersion:'clopper-pearson-v1'}); out.innerHTML = `<div class="metrics">${metric('Response rate', `${fmt(c.p * 100, 1)}%`, `95% CI ${fmt(c.lower * 100, 1)}% to ${fmt(c.upper * 100, 1)}%`)}</div>`; } catch (x) { e.textContent = x.message; }
   };
 }
 
@@ -214,12 +216,14 @@ function recistView(box) {
     <label class="check"><input type="checkbox" id="nl"> New lesion(s)</label><br><label class="check"><input type="checkbox" id="ntp"> Unequivocal non-target progression</label><br><label class="check"><input type="checkbox" id="cr"> All target lesions resolved (nodes &lt; 10 mm)</label><br><label class="check"><input type="checkbox" id="ntcr" checked> Non-target lesions resolved (if any)</label>
     <div class="actions"><button class="btn primary" id="go">Assess</button></div><div class="error" id="err" role="alert"></div></section>
     <section class="card" id="out"><p class="muted">For research case report forms. Response confirmation, imaging-modality rules and investigator judgement still apply.</p></section></div>`;
-  $('#go').onclick = () => {
-    const err = $('#err'); err.textContent = '';
+  $('#go').onclick = async () => {
+    const err = $('#err'), out = $('#out'); err.textContent = '';
     try {
-      const r = recist({ baselineSum: Number($('#b').value), nadirSum: Number($('#nd').value), currentSum: Number($('#c').value), newLesions: $('#nl').checked, nonTargetProgression: $('#ntp').checked, allTargetsResolved: $('#cr').checked, nonTargetCR: $('#ntcr').checked });
+      const input = { baselineSum: Number($('#b').value), nadirSum: Number($('#nd').value), currentSum: Number($('#c').value), newLesions: $('#nl').checked, nonTargetProgression: $('#ntp').checked, allTargetsResolved: $('#cr').checked, nonTargetCR: $('#ntcr').checked };
+      const r = recist(input);
+      await logRun('recist-assessment',input,{overall:r.overall,target:r.target},{fingerprintOnly:true,methodVersion:'recist-1.1-v1',resultData:r});
       const name = { CR: 'Complete response', PR: 'Partial response', SD: 'Stable disease', PD: 'Progressive disease' };
-      $('#out').innerHTML = `<div class="eyebrow">Overall response</div><div class="result-big">${r.overall} <small>${name[r.overall]}</small></div><div class="metrics">${metric('Target-lesion response', r.target)}${metric('Change from baseline', `${fmt(r.changeFromBaseline, 1)}%`)}${metric('Change from nadir', Number.isFinite(r.changeFromNadir) ? `${fmt(r.changeFromNadir, 1)}%` : '—')}</div><p class="method-note">${esc(r.rules)} Eisenhauer et al., Eur J Cancer 2009;45:228–47.</p>`;
+      out.innerHTML = `<div class="eyebrow">Overall response</div><div class="result-big">${r.overall} <small>${name[r.overall]}</small></div><div class="metrics">${metric('Target-lesion response', r.target)}${metric('Change from baseline', `${fmt(r.changeFromBaseline, 1)}%`)}${metric('Change from nadir', Number.isFinite(r.changeFromNadir) ? `${fmt(r.changeFromNadir, 1)}%` : '—')}</div><p class="method-note">${esc(r.rules)} Eisenhauer et al., Eur J Cancer 2009;45:228–47.</p>`;
     } catch (x) { err.textContent = x.message; }
   };
 }

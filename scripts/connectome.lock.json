@@ -1,0 +1,27 @@
+{
+  "atlas_labels.zip": {
+    "bytes": 2728,
+    "md5": "afd104fb40a95382e5a306c9cd07c80e",
+    "sha256": "17284efcb169e115ce70b18a85b8a938783063df40f7c191980637884989f7d4"
+  },
+  "eeg-fmri_connectomes_desikan.zip": {
+    "bytes": 33881215,
+    "md5": "def75312aec82a0520b255889235d413",
+    "sha256": "b843986b0c373fb8a4e79c365bba3dbde1a1d35e65cde8bb732b59620a3df346"
+  },
+  "eeg-fmri_connectomes_desikan_truncTo5min.zip": {
+    "bytes": 7600129,
+    "md5": "60f18d6af10bc0d49fbc358e24dbc042",
+    "sha256": "cd2031442bc02107b788b83287f57c986c8567ef2c8cc2f78f3b5235a001c82e"
+  },
+  "eeg-fmri_connectomes_destrieux.zip": {
+    "bytes": 159927715,
+    "md5": "a8b9862156058b0db1c78ed2a5334a23",
+    "sha256": "c9383b108410c8cf412a68e6ed2fbf2e0570547b72a1ff5c75b49fdff5f13886"
+  },
+  "eeg-fmri_connectomes_destrieux_truncTo5min.zip": {
+    "bytes": 35725930,
+    "md5": "c304606f8c80e9388fd378d15c13ee0d",
+    "sha256": "e51a5057b724daed84831c1a3a419ab1b522a511dcaf6064ce1d69b315af73a7"
+  }
+}

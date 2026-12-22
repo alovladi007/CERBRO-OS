@@ -1,7 +1,7 @@
 // Cerebro OS — full training report: cross-validated performance (ml.mjs) plus clinical utility
 // (decision curves, time-dependent AUC; ml-eval.mjs) and SHAP explanations of the final model
 // (ml-shap.mjs). This is what the Machine learning tab runs in the Web Worker.
-import { trainEvaluate, transform, clusterAnalysis } from './ml.mjs';
+import { trainEvaluate, transform, clusterAnalysis, extractOutcome } from './ml.mjs';
 import { decisionCurve, timeDependentAUC, optimismBootstrap } from './ml-eval.mjs';
 import { shapValues, shapByFeature } from './ml-shap.mjs';
 import { umap, tsne, trustworthiness } from './ml-embed.mjs';
@@ -20,7 +20,7 @@ export function trainReport(spec) {
   }
   // SHAP on the final model; tree ensembles are capped by cost (leaves × depth²) and use a fixed row sample
   const fm = r.finalModel, { headers, rows } = spec;
-  const used = rows.filter(row => r.task === 'binary' ? row[headers.indexOf(r.outcome.column)] !== '' : row[headers.indexOf(r.outcome.time)] !== '' && row[headers.indexOf(r.outcome.event)] !== '');
+  const used = extractOutcome(headers, rows, r.outcome).keep.map(i => rows[i]);
   const trees = fm.model.trees || (fm.model.tree ? [fm.model.tree] : []);
   const perRow = trees.reduce((s, t) => s + treeCost(t) * (depth(t) + 1) ** 2, 0) || 1;
   const cap = Math.max(50, Math.min(used.length, Math.floor(3e8 / perRow))), step = used.length / cap;

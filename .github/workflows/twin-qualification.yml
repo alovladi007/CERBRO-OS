@@ -1,13 +1,14 @@
 name: Twin qualification
 on:
   push:
-    branches: [codex/neurotechnology-platform]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
 jobs:
   bench:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 cannot install Chromium on.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +18,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.56.0
+      - run: pip install playwright==1.56.0 numpy==2.2.6
       - run: python -m playwright install --with-deps chromium
       - run: python tests/twin-browser.py
+      - run: python tests/workspace-browser.py
+      - run: python tests/research-tools-browser.py
+      - run: python tests/provenance-browser.py
+      - run: python tests/research-ecosystem-browser.py
+      - run: python tests/brainvision-browser.py
+      - run: python tests/physionet-browser.py
+      - run: python tests/motor-imagery-browser.py
+      - run: python tests/connectivity-browser.py
+      - run: python tests/pages-preview-browser.py
+      - run: python tests/routes-browser.py
+      - run: python tests/cross-task-browser.py
+      - run: python tests/graz-b-browser.py
+      - run: python tests/study-inventory-browser.py

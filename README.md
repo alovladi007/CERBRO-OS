@@ -6,6 +6,31 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 > Research use only. Cerebro OS is not a medical device and does not provide diagnosis, prognosis or treatment recommendations.
 
+## Study inventory
+
+[Resume a stopped EEG study](docs/EEG-RESTART.md) from verified recording and analysis checkpoints, or regenerate both offline previews from the repository.
+
+Open **Research laboratories → Compare motor tasks** at `/app/#research-labs/cross-task`
+to [compare cue-balanced training](docs/HISTORY-TRANSFER-RESULTS.md) across
+movement and imagery. Change the test group and inspect both fixed-training
+and paired refit intervals. The [run study](docs/RUN-TRANSFER-RESULTS.md)
+lets you vary which training run to omit and which opposite-mode run to test.
+The aggregate endpoints are `GET /api/v1/eeg/history-transfer` and
+`GET /api/v1/eeg/run-transfer`.
+
+Open **Research laboratories → Explore calibration** at `/app/#research-labs/graz-b`
+to compare six personal EEG training plans across five recording sessions.
+Read the [results and reproduction steps](docs/GRAZ-B-RESULTS.md) or request
+the aggregate summary at `GET /api/v1/eeg/graz-b`. The
+[PhysioNet recovery guide](docs/CROSS-TASK-RESULTS.md#work-in-bounded-batches)
+covers partial caches and offline verification.
+
+Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desikan and Destrieux, inspect individual connections and replay 9,999 paired shuffles per atlas in the browser.
+
+Explore [hand-cue and sleep-stage sensitivity](docs/EEG-SENSITIVITY.md) in **Research laboratories**. Compare errors for each class, change the class proportions and export the analysis locally.
+
+Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Compare the reviewed counts for twelve studies, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
+
 ## Quick start
 
 ```sh
@@ -39,7 +64,7 @@ npm run check:hosts        # verify generated configs match policy.mjs
 npm run refresh:openai     # update OpenAI crawler IP ranges
 ```
 
-The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), with product tracks in [`docs/TOOLS.md`](docs/TOOLS.md), [`docs/ONCOLOGY.md`](docs/ONCOLOGY.md) (cancer research and data analysis) and [`docs/ML.md`](docs/ML.md) (machine learning). Ports are listed in [`docs/PORTS.md`](docs/PORTS.md); they avoid every port reserved by the other local platforms, and a test enforces this.
+The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), the audit and enterprise plan in [`docs/ENTERPRISE.md`](docs/ENTERPRISE.md), with product tracks in [`docs/TOOLS.md`](docs/TOOLS.md), [`docs/ONCOLOGY.md`](docs/ONCOLOGY.md) (cancer research and data analysis) and [`docs/ML.md`](docs/ML.md) (machine learning). Ports are listed in [`docs/PORTS.md`](docs/PORTS.md); they avoid every port reserved by the other local platforms, and a test enforces this.
 
 - `/` is the commercial landing page, with `/privacy.html`, `/terms.html` and `/security.html`.
 - `/app/` is the research workspace.
@@ -78,7 +103,7 @@ To try an engineering workflow **without equipment**, open **Twin registry**, re
 | **Meta-analysis** | Fixed and random effects (DL, Paule–Mandel, REML), Hartung–Knapp, prediction intervals, forest and funnel plots, Egger's test, leave-one-out, cumulative analysis, ratio back-transform, and effect-size converters (means → g; 2×2 → log OR, log RR or RD). |
 | **Power** | Exact noncentral-t power (two-sample, paired, one-sample, unequal allocation), proportions, correlation, time-to-event (Schoenfeld), power curves and minimum detectable effect. |
 | **Protocols** | RCT (SPIRIT-style), observational (STROBE-style), systematic review (PRISMA-P-style) and generic templates. Tracks completeness and versions. Linked analysis runs and included records travel with the protocol. Export to Markdown or print to PDF. |
-| **Provenance** | Every run records the method version, timestamp, inputs and a **SHA-256 input fingerprint**, and can be exported as JSON. |
+| **Provenance** | Supported logged runs record the method version, timestamp, inputs and a **SHA-256 input fingerprint**, and can be exported as JSON. |
 | **Workspace** | Multiple projects, IndexedDB storage (localStorage fallback), backup and restore, a command palette (⌘/Ctrl-K), light and dark themes, and an installable offline PWA. |
 
 ## OpenAI / ChatGPT restraint
@@ -123,6 +148,8 @@ This is a single-server pilot with manual sync. Managed Postgres, magic-link/OID
   - Evidence, screening, datasets, statistics, the oncology suite, the gene dossier (cancer data connectors).
   - ML Stage 1: training, imputation, tuning, validation, explanations, model cards, TRIPOD+AI.
   - ML Stage 2: pretrained models in the browser.
+  - Neurotechnology: device twin and registry, recording and phantom replay, BrainVision planning.
+  - Research laboratories: public human EEG, sleep, connectivity and mouse benchmarks with protocols, results and local replay.
 - **Next** (see [`docs/ML.md`](docs/ML.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md)):
   - Verify the full deployed browser workflow and qualify a serial-numbered device against independent bench measurements.
   - Add live alteration-cohort retrieval and expand the model registry.
@@ -147,3 +174,90 @@ scripts/          config generator, IP-range refresher, syntax checker, model fe
 tests/            node:test suites; fixtures/ holds the R and Python reference scripts and values
 docs/             ROADMAP, TOOLS, ONCOLOGY, ML, VALIDATION, DEPLOYMENT, PORTS
 ```
+
+### Public mouse electrophysiology benchmark
+
+Open **Research laboratories → View mouse benchmark** to inspect measured
+forecast errors, export the aggregate models and run a synthetic replay.
+[Data sources, reproduction and limitations](docs/MOUSE-FORECAST.md) cover
+both CC0 releases and the unsuccessful cross-study transfer.
+
+### Frozen validation and research workflows
+
+The [third study evaluation](docs/FORECAST-HOLDOUT.md) compares both frozen
+waveform models on held-out mice with overlap and duplicate checks. The
+[research methods guide](docs/NEURO-EXPANSION.md) distinguishes this evidence
+from the EEG, imaging and paired-learning tests on generated fixtures.
+
+### Human EEG and cardiac validation
+
+The [human EEG validation workbench](docs/VALIDATION-WORKBENCH.md) links
+the paired motor and sleep replays, independent checks, cue schedule
+controls, foundation model review and group map comparisons to their
+laboratory views. It distinguishes measured pairs from possible ranges
+and separates fixed-model uncertainty from retraining.
+
+Open **Research laboratories → View human EEG evidence** to compare the
+EMN-2 results, inspect cohort loss and download the aggregate report.
+The [audit and reproduction guide](docs/EMN2-RESULTS.md) covers the source
+experiment, 80 verified raw files, participant holdouts, paired cardiac tests
+and the independent-lab evaluation command. No model reliably identified session
+timing across the full set of comparisons. Separate-lab evaluation remains open.
+
+### BrainVision study planner
+
+Open **Research laboratories → Plan a BrainVision study** to compare ten
+task pairs from OpenNeuro ds004148, save or export a study plan and inspect
+an offline aggregate report. The [study guide](docs/BRAINVISION.md) covers
+the 900-recording metadata audit, named review, signal verification and
+participant-held-out testing. Human signal validation for this study is pending.
+
+### PhysioNet human EEG benchmark
+
+Open **Research laboratories → Open EEG benchmark** to inspect two baseline
+runs per participant and independently reproduce the calculation in a local
+browser worker. The original screen stopped at 25 pairs. An exploratory
+follow-up retained 55 pairs and classified 33 of 44 held-out recordings
+correctly. See [results, source attribution and limitations](docs/PHYSIONET-RESULTS.md).
+
+### Motor imagery and cue history
+
+Open **Research laboratories → Open motor imagery study** to inspect the
+327-file analysis, compare five decoders and rerun the classification in a
+browser worker. Cue history achieved 74.4% balanced accuracy compared with
+57.1% for post-cue EEG. See [the results, limitations and read-only study API](docs/MOTOR-IMAGERY-RESULTS.md).
+
+### Testing EEG across laboratories
+
+Open **Research laboratories → Explore EEG transfer** for tests in Graz
+and the Cho study with the original PhysioNet training people. The
+[results and reproduction guide](docs/EEG-TRANSFER-RESULTS.md) includes
+the signal gain amendment, training size analysis and eye-channel
+projection. The directional cue limits interpretation of every score.
+
+### Functional connectivity
+
+Open **Research laboratories → Explore connectivity** for the
+[four-center EEG and fMRI study](docs/CONNECTOME-RESULTS.md).
+Inspect group maps in two atlases or reproduce the primary prediction
+errors directly from the public Desikan ZIP. The EEG model failed to
+improve on the training average. A separate local tool processes
+preprocessed regional series with motion confounds and censoring.
+
+### Sleep Cassette
+
+Open **Research laboratories → Explore sleep validation** to inspect the
+[five-fold results](docs/SLEEP-CASSETTE-RESULTS.md) or use the Sleep and
+Circadian Neuroscience Lab.
+[Inspect a verified public recording](docs/SLEEP-CASSETTE-PROTOCOL.md)
+and its technician hypnogram in a local worker. Navigate by epoch,
+stage or transition and examine calibrated EEG and EOG power. The viewer
+requires the two original files. The synthetic exercise runs separately.
+
+### Read-only study API
+
+On the Node server, request `GET /api/v1/eeg` to discover the published
+aggregate studies and their URLs. The catalog lists a checksum of each
+response. The same SHA-256 is in the response's `X-Content-SHA256` header.
+Some comparisons reuse the same sources. File counts are per study.
+The browser uses the bundled summaries directly and needs no API key.

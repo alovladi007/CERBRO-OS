@@ -1,0 +1,9 @@
+# Post hoc checks on the cue sequence
+
+The [primary plan](MOTOR-IMAGERY-PROTOCOL.md) returned 57.06% participant-mean balanced accuracy after the cue, 53.79% before the cue, and 74.39% with only the previous instruction and current position. The timing contrast interval includes zero. The sequence control outperformed the primary EEG model. This makes a simple comparison against 50% insufficient for interpretation.
+
+The follow-up below is exploratory and reuses the test participants. Preserve the primary scores. Fix these checks before running them.
+
+* Count repeats and switches between successive instructions in test data, skipping the first cue per run. Use the immediately preceding instruction regardless of signal rejection. Report post-cue and pre-cue EEG predictions for repeat and switch trials separately, as pooled correct/total. These are descriptive diagnostics, not additional participant-level endpoints.
+* Fit two nested binary logistic models. The smaller uses the original two sequence variables plus three pre-cue EEG features. The larger adds the three post-cue EEG features. Fit with training-only population scaling, unpenalized intercept, sum of negative log likelihoods plus five times the sum of squared slopes, no selection. Positive is right. Use double precision. Compare mean per-person log loss in nats per trial over the same held-out people. Positive improvement means lower loss after adding post-cue EEG. Use paired participant bootstrap percentiles (10,000 draws, seed 414).
+* Any change measures incremental prediction conditional on these controls. The model cannot rule out a visual or ocular effect, fatigue, unobserved sequence structure or residual movement. No claim of causal influence or independent replication. No replacing or optimizing the primary model.

@@ -11,3 +11,16 @@ coverage/
 # model weights are fetched by `npm run fetch:models` (see web/models/registry.json)
 web/models/*/*.onnx
 web/models/*/*.part
+
+# Cloud environment inputs and states are private, not source artifacts.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+*.review.json
+
+# Python bytecode from scientific pipeline tests.
+__pycache__/
+*.py[cod]

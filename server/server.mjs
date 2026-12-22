@@ -1,3 +1,4 @@
+import { createSyncMonitor } from './sync-monitor.mjs';
 // Cerebro OS — zero-dependency production server (Node 20+).
 //
 //   node server/server.mjs
@@ -21,7 +22,41 @@ import {
   securityHeaders, CONNECT_ALLOWLIST, OPENAI_DENY_HOSTS, OPENAI_USER_AGENTS, OPENAI_UA_PATTERN,
 } from '../web/app/js/policy.mjs';
 import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } from './bot-policy.mjs';
+import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
+
+import { runTransfer } from '../web/lib/run-transfer-evidence.mjs';
+import { runRefits } from '../web/lib/run-refits-evidence.mjs';
+import { runReport } from '../web/lib/run-transfer.mjs';
+import { historyTransfer } from '../web/lib/history-transfer-evidence.mjs';
+import { transferReport } from '../web/lib/history-transfer.mjs';
+import { balance } from '../web/lib/history-balance-evidence.mjs';
+import { calibration } from '../web/lib/graz-b-evidence.mjs';
+import { checkCalibration } from '../web/lib/graz-b.mjs';
+import { study as motorStudy, stability as motorStability } from '../web/lib/cross-task-evidence.mjs';
+import { motorReport } from '../web/lib/cross-task.mjs';
+import { inventory, checkInventory } from '../web/lib/study-inventory.mjs';
+import { evidence as baseline } from '../web/lib/eegmmidb-evidence.mjs';
+import { evidence as cho } from '../web/lib/cho-evidence.mjs';
+import { evidence as transfer } from '../web/lib/eeg-transfer-evidence.mjs';
+import { evidence as gaze } from '../web/lib/gaze-evidence.mjs';
+import { evidence as sleepStudy } from '../web/lib/sleep-evidence.mjs';
+import { evidence as paired } from '../web/lib/connectome-evidence.mjs';
+import { evidence as imagery } from '../web/lib/motor-imagery-evidence.mjs';
+
+// Only approved aggregate bundles are exposed. No path lookup or file uploads.
+const evidenceRoot = '/api/v1/eeg';
+checkCalibration(calibration);
+const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy],
+  ['cross-task', motorReport(motorStudy,motorStability)], ['graz-b',calibration],
+  ['history-transfer',transferReport(historyTransfer,motorStudy,balance)],
+  ['run-transfer',runReport(runTransfer,runRefits,motorStudy,balance)]].map(([key, report]) => {
+  const url = evidenceRoot + '/' + key;
+  const body = JSON.stringify(report, null, 2) + '\n';
+  const sha256 = createHash('sha256').update(body).digest('hex');
+  const { schema, protocol, doi, license, licenseUrl, attribution, limitations, files } = report;
+  return [url, { body, meta:{ url, schema, protocol, doi, license, licenseUrl, attribution, limitations, files, sha256 } }];
+}));
 
 const gzip = promisify(zlib.gzip);
 const brotli = promisify(zlib.brotliCompress);
@@ -65,6 +100,7 @@ function envDefaults(env = process.env) {
   return {
     webRoot: env.WEB_ROOT ? path.resolve(env.WEB_ROOT) : path.resolve(HERE, '../web'),
     trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',
+    trustedProxyCidrs: env.TRUSTED_PROXY_CIDRS || '',
     refreshOpenAIRanges: env.REFRESH_OPENAI_RANGES === '1' || env.REFRESH_OPENAI_RANGES === 'true',
     rateLimit: env.RATE_LIMIT !== undefined && env.RATE_LIMIT !== '' ? Number(env.RATE_LIMIT) : 300,
     log: env.LOG !== '0' && env.LOG !== 'false',
@@ -193,12 +229,23 @@ export function resolveRequestPath(rawPath) {
  */
 export function createServer(options = {}) {
   const opt = { ...envDefaults(), ...options };
+  const resolveProxy = createProxyResolver(opt.trustProxy, opt.trustedProxyCidrs);
   const webRoot = realpathSync(path.resolve(opt.webRoot));
-  const sync = createSyncAPI(options.sync === undefined ? syncConfig() : options.sync, {
-    webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
-  });
   const writeLog = opt.logger ?? (line => process.stdout.write(JSON.stringify(line) + '\n'));
   const log = line => { if (opt.log) writeLog({ time: new Date().toISOString(), ...line }); };
+  const syncOptions = options.sync === undefined ? syncConfig() : options.sync;
+  const sync = createSyncAPI(syncOptions && { ...syncOptions, logger: log }, {
+    webRoot, limiterFactory: config => new RateLimiter(config), now: options.syncNow,
+  });
+  // Non-sensitive operational telemetry is emitted only to the operator's logs.
+  const evaluateSyncHealth = createSyncMonitor({ logger: log });
+  const monitor = sync ? setInterval(() => {
+    const health = sync.health();
+    log({ msg: 'sync-health', ...health });
+    evaluateSyncHealth(health);
+  }, 60000) : null;
+  monitor?.unref();
+
 
   const state = {
     ranges: opt.ranges ?? loadRanges(),
@@ -234,19 +281,11 @@ export function createServer(options = {}) {
     refreshTimer.unref();
   }
 
-  function clientIP(req) {
-    if (opt.trustProxy) {
-      const cf = req.headers['cf-connecting-ip'];
-      if (cf) return String(cf).trim();
-      const xff = req.headers['x-forwarded-for'];
-      if (xff) return String(xff).split(',')[0].trim();
-    }
-    return req.socket.remoteAddress ?? '';
-  }
-
   function headersFor(req) {
-    const tls = req.socket.encrypted || (opt.trustProxy && req.headers['x-forwarded-proto'] === 'https');
-    return !tls && isLoopbackHost(req.headers.host) ? devHeaders : baseHeaders;
+    const { tls } = resolveProxy(req);
+    const peer = req.socket.remoteAddress;
+    const local = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
+    return !tls && local && isLoopbackHost(req.headers.host) ? devHeaders : baseHeaders;
   }
 
   function send(req, res, status, body, headers = {}) {
@@ -406,7 +445,7 @@ export function createServer(options = {}) {
     const qi = rawUrl.indexOf('?');
     const rawPath = qi >= 0 ? rawUrl.slice(0, qi) : rawUrl;
     const query = qi >= 0 ? rawUrl.slice(qi + 1) : '';
-    const ip = clientIP(req);
+    const { ip, invalid } = resolveProxy(req);
     const ua = req.headers['user-agent'];
 
     res.on('finish', () => {
@@ -415,6 +454,8 @@ export function createServer(options = {}) {
         ms: Number(process.hrtime.bigint() - started) / 1e6, ip, ua: uaClass(ua),
       });
     });
+
+    if (invalid) return sendJSON(req, res, 400, { error: 'Invalid proxy forwarding chain.' });
 
     // 1. OpenAI agents (UA, published IP ranges, ChatGPT referer/origin). robots.txt / ai.txt stay readable.
     if (!POLICY_EXEMPT_PATHS.has(rawPath)) {
@@ -464,6 +505,21 @@ export function createServer(options = {}) {
       }
     }
 
+    if (rawPath === '/api/v1/study-inventory') {
+      if (!checkInventory()) return sendJSON(req, res, 503, { error:'Inconsistent study counts.' });
+      return sendJSON(req, res, 200, inventory(), { 'Cache-Control':'no-cache' });
+    }
+    if (rawPath === evidenceRoot)
+      return sendJSON(req, res, 200, { schema:'cerbro-eeg-catalog-v1', studies:[...releases.values()].map(x => x.meta) });
+    if (rawPath.startsWith(evidenceRoot + '/')) {
+      const release = releases.get(rawPath);
+      if (!release) return sendJSON(req, res, 404, { error:'Unknown study.' });
+      return send(req, res, 200, release.body, {
+        'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-cache',
+        'X-Content-SHA256':release.meta.sha256,
+      });
+    }
+
     if (rawPath === '/api/policy') return sendJSON(req, res, 200, policyDocument(), { 'Cache-Control': 'no-cache' });
 
     return serveStatic(req, res, rawPath, query);
@@ -483,7 +539,7 @@ export function createServer(options = {}) {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
   });
   let closingSync = Promise.resolve();
-  server.on('close', () => { limiter?.stop(); if (refreshTimer) clearInterval(refreshTimer); closingSync = sync?.close() || Promise.resolve(); });
+  server.on('close', () => { limiter?.stop(); clearInterval(monitor); if (refreshTimer) clearInterval(refreshTimer); closingSync = sync?.close() || Promise.resolve(); });
 
   /** Mark not-ready, stop accepting connections, and resolve once in-flight requests finish. */
   server.drain = () => new Promise(resolve => {

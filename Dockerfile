@@ -12,6 +12,7 @@ WORKDIR /app
 # Only what the server needs at runtime.
 COPY --chown=node:node package.json ./
 COPY --chown=node:node server/ ./server/
+COPY --chown=node:node scripts/sync-preflight.mjs scripts/restore-sync.mjs scripts/sync-alert-check.mjs ./scripts/
 COPY --chown=node:node web/ ./web/
 
 # The official image ships an unprivileged "node" user (uid 1000).

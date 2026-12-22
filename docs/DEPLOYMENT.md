@@ -28,7 +28,8 @@ npm run check                # node --check on every .js/.mjs file
 | `PORT` | `4700` | Listen port |
 | `HOST` | `127.0.0.1` | Listen address (loopback only by default; the Docker image sets `0.0.0.0` inside the container, and compose publishes it on 127.0.0.1) |
 | `WEB_ROOT` | `../web` (relative to `server/`) | Directory to serve |
-| `TRUST_PROXY` | `0` | `1` = take the client IP from `CF-Connecting-IP`, else the first `X-Forwarded-For` entry. Enable this **only** behind a proxy or load balancer that sets those headers, because otherwise clients can spoof them. |
+| `TRUST_PROXY` | `0` | Enable only behind a controlled proxy with explicit CIDRs below. |
+| `TRUSTED_PROXY_CIDRS` | empty | Comma-separated ingress IP CIDRs (IPv4 or IPv6); required when proxy trust is enabled. Universal prefixes are rejected. |
 | `REFRESH_OPENAI_RANGES` | `0` | `1` = fetch OpenAI's published IP ranges at boot and every 24 h. On failure the server keeps the bundled snapshot and never crashes. |
 | `RATE_LIMIT` | `300` | Requests per minute per client IP (token bucket). `0` disables it. The limit applies per process (see Scaling). |
 | `LOG` | `1` | `0` disables the JSON access and audit logs on stdout |
@@ -75,7 +76,7 @@ docker compose -f deploy/docker-compose.yml --profile nginx up   # + static ngin
 ```
 
 The image is `node:22-alpine` running as the unprivileged `node` user, and contains only
-`package.json`, `server/` and `web/`. It sets `WORKERS=auto` and has a `HEALTHCHECK` that calls
+`package.json`, `server/`, `web/` and the three sync operator scripts. It sets `WORKERS=auto` and has a `HEALTHCHECK` that calls
 `/healthz` with Node's built-in `fetch` (Alpine doesn't include curl).
 
 ## Pretrained model weights
@@ -142,7 +143,7 @@ same code as `server/bot-policy.mjs`, serialised at generation time. Rerun `npm 
    This stops honest agents, which is everything OpenAI documents as its own traffic.
 3. **IP-range blocking.** Requests from OpenAI's published ranges (`server/openai-ranges.json`)
    get the same 403 even when the UA is spoofed. Matching covers IPv4, IPv6 and IPv4-mapped IPv6.
-   With `TRUST_PROXY=1` the client IP comes from `CF-Connecting-IP` or `X-Forwarded-For`.
+   With proxy trust enabled, the server walks X-Forwarded-For from the trusted socket towards the first untrusted address. CF-Connecting-IP is ignored.
 4. **Referer/Origin blocking.** Requests initiated from an OpenAI or ChatGPT page (ChatGPT
    browsing, canvas, link previews that carry a Referer) are refused.
 5. **The app never calls OpenAI.** The CSP `connect-src` contains only `'self'` and the five
@@ -169,8 +170,7 @@ the following:
 - **Robots and ai.txt are voluntary.** Enforcement comes only from layers 2 to 4.
 - **Range freshness.** The IP ranges are a snapshot. If they are stale, new OpenAI egress IPs are
   missed until the next refresh.
-- **Spoofable proxy headers.** If `TRUST_PROXY=1` is set without a trusted proxy in
-  front, a client can choose its own apparent IP. Enable it only behind an LB.
+- **Proxy configuration.** Restrict direct access to the backend, configure exact trusted ingress CIDRs, and make the ingress overwrite or append the actual peer to X-Forwarded-For and overwrite X-Forwarded-Proto. Do not trust general client networks. With no configured trust, forwarded headers are ignored. Existing deployments using TRUST_PROXY=1 must configure CIDRs before restart.
 
 ## Refreshing OpenAI's IP ranges
 
@@ -199,3 +199,18 @@ the following:
   ```
 
   Or use a host cron entry: `17 4 * * * cd /srv/cerebro-os && npm run refresh:openai && nginx -s reload`.
+
+## GitHub Pages project-subpath preview
+
+If branch publishing uses the repository root, the root index directs visitors
+to `web/`, and the landing page and workspace use relative asset URLs. Existing
+Node and static-root publishing still serve `web/` at the hostname root.
+Do not use GitHub Pages to serve restricted records, private reviews, or secrets.
+The project-relative service worker owns only its app shell cache and does not
+delete caches from other apps on the same hostname. Account sync is unavailable
+without the configured persistent Node service.
+
+The Pages preview lacks operator-configured server response headers/IP filtering;
+production must use the documented secured host instead. The change does not
+relax the application fetch guard, in-page CSP, or production server policy.
+Browser regression: `python tests/pages-preview-browser.py` (Playwright Chromium).

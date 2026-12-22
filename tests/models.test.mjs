@@ -102,6 +102,7 @@ for (const strategy of ['simple', 'first']) {
 test('service worker: every app-shell path exists, and updates keep the verified model cache', () => {
   const sw = readFileSync(url('web/sw.js'), 'utf8'), shell = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"').replace(/,\s*\]/, ']'));
   for (const p of shell) assert.ok(readFileSync(url(`web${p.endsWith('/') ? p + 'index.html' : p}`)), p);
-  assert.match(sw, /!k\.startsWith\('cerebro-models'\)/);
+  assert.match(sw, /k\.startsWith\(CACHE_PREFIX\)/);
+  assert.match(sw, /new URL\(path\.slice\(1\), BASE\)/);
   assert.match(readFileSync(url('web/lib/models/infer-worker.mjs'), 'utf8'), /const CACHE = 'cerebro-models-v1'/);
 });

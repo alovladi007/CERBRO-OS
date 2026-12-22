@@ -147,3 +147,16 @@ test('model card and TRIPOD+AI draft carry provenance and flag author-only items
   const md = tripodDraft(r, { dataName: demo.name, dataSha256: 'abc123' });
   assert.match(md, /TRIPOD\+AI/); assert.match(md, /\[author to complete\]/); assert.match(md, /cross-validation/i); assert.match(md, /abc123/);
 });
+
+test('training rejects direct target leakage and ambiguous schemas before fitting', () => {
+  const spec = { headers: ['time', 'event', 'x'], rows: [], model: 'cox_enet',
+    outcome: { type: 'survival', time: 'time', event: 'event' }, features: [{ name: 'x', kind: 'numeric' }] };
+  for (const name of ['time', 'event']) {
+    assert.throws(() => M.trainEvaluate({...spec, features:[{name}]}), /outcome columns/);
+  }
+  assert.throws(() => M.trainEvaluate({...spec, model:'logit_enet',
+    outcome:{type:'binary', column:'x', positive:1}}), /outcome columns/);
+  assert.throws(() => M.trainEvaluate({...spec, headers:[...spec.headers, 'x']}), /unique column/);
+  assert.throws(() => M.trainEvaluate({...spec, features:[...spec.features, ...spec.features]}), /only once/);
+  assert.throws(() => M.trainEvaluate({...spec, outcome:{...spec.outcome, event:'time'}}), /distinct survival/);
+});

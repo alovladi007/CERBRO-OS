@@ -47,12 +47,16 @@ const payload = (name = 'Synthetic tau review') => projectForSync(newProject(nam
 test('register, session, ownership isolation, conflict detection, export and logout work over HTTP', async t => {
   const s = await start(t), alice = await s.register('alice'), bob = await s.register('bob');
   assert.equal((await s.request('projects')).status, 401);
+  assert.equal((await s.request('quota')).status, 401);
   const who = await s.request('session', { auth: alice });
   assert.equal(who.body.user.username, 'alice');
   assert.equal(who.headers.get('cache-control'), 'no-store');
   const data = { baseRevision: 0, project: payload() };
   const created = await s.request('projects/review', { method: 'PUT', auth: alice, data });
   assert.equal(created.status, 200); assert.equal(created.body.revision, 1);
+  const quota = await s.request('quota', {auth:alice});
+  assert.deepEqual(quota.body,{usedBytes:created.body.bytes,limitBytes:8*1024*1024,projectCount:1,projectLimit:100});
+  assert.equal((await s.request('quota',{auth:bob})).body.usedBytes,0);
   assert.equal((await s.request('projects/review', { auth: bob })).status, 404);
   assert.deepEqual((await s.request('projects', { auth: bob })).body.projects, []);
   assert.equal((await s.request('projects/review', { method: 'DELETE', auth: bob, data: { baseRevision: 1 } })).status, 409);
@@ -168,12 +172,15 @@ test('sync defaults off; HTTPS and single-writer settings fail closed; registrat
 });
 
 test('all callers of debounced local persistence resolve, including callers waiting before a subsequent save', async t => {
-  const previous = globalThis.localStorage;
-  let written;
-  globalThis.localStorage = { setItem(k, v) { written = JSON.parse(v); } };
-  t.after(() => { if (previous === undefined) delete globalThis.localStorage; else globalThis.localStorage = previous; });
-  const first = store.save(); store.project.notes = 'Latest edit'; const second = store.save();
-  assert.deepEqual(await Promise.all([first, second]), [true, true]); assert.equal(written.projects[0].notes, 'Latest edit');
+  const { createWorkspaceStore } = await import('../web/app/js/store.mjs');
+  const descriptors = Object.fromEntries(['localStorage', 'navigator'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  let written = null;
+  Object.defineProperty(globalThis, 'localStorage', {configurable:true, value:{getItem(k) { return k === 'cerebro-workspace-v2' ? written : null; }, setItem(k,v) { written=v; }}});
+  Object.defineProperty(globalThis, 'navigator', {configurable:true, value:{locks:{request:async (name,fn)=>fn()}}});
+  t.after(() => { for(const [k,d] of Object.entries(descriptors)) { if(d) Object.defineProperty(globalThis,k,d); else delete globalThis[k]; } });
+  const ws = createWorkspaceStore(); await ws.load();
+  const first = ws.save(); ws.project.notes = 'Latest edit'; const second = ws.save();
+  assert.deepEqual(await Promise.all([first, second]), [true, true]); assert.equal(JSON.parse(written).projects[0].notes, 'Latest edit');
 });
 
 test('client refuses an upload on repeated local-storage failures and recognizes static hosting', async () => {
@@ -187,4 +194,33 @@ test('client refuses an upload on repeated local-storage failures and recognizes
   assert.equal(calls, 0); assert.equal(project.sync, undefined);
   const staticClient = createSyncClient({ baseURL: 'https://research.example/api/sync/', fetchImpl: async () => new Response('<html>Static page</html>', { headers: { 'Content-Type': 'text/html' } }) });
   await assert.rejects(staticClient.connect(), e => e.unavailable === true);
+});
+
+test('BrainVision plans are canonical, encrypted, owner-only and included in account lifecycle', async t => {
+  const { inventory } = await import('../web/lib/brainvision.mjs');
+  const { decodeSnapshot } = await import('../server/sync-store.mjs');
+  const s = await start(t), alice = await s.register('alice'), bob = await s.register('bob');
+  const data = { tasks: ['eyesclosed', 'eyesopen'], commit: inventory.commit };
+  const save = (payload, auth = alice) => s.request('brainvision', { auth, method: 'POST', data: payload });
+  assert.equal((await s.request('brainvision')).status, 401);
+  assert.equal((await save(data, { ...alice, csrf: 'x' })).status, 403);
+  for (const bad of [{ ...data, eeg: 'private' }, { ...data, commit: 'draft' }, { ...data, tasks: ['music','music'] }])
+    assert.equal((await save(bad)).status, 400);
+  const [a,b] = await Promise.all([save(data), save(data)]);
+  assert.equal(a.status, 200);
+  assert.deepEqual(a.body,b.body);
+  assert.equal(a.body.plan.candidatePeople,33);
+  assert.equal(a.body.userId, undefined);
+  const route = 'brainvision/'+a.body.id;
+  assert.deepEqual((await s.request('brainvision',{auth:bob})).body.plans, []);
+  assert.equal((await s.request(route,{method:'DELETE',auth:bob})).status,404);
+  assert.deepEqual((await s.request('account/export',{auth:alice})).body.brainvision,[a.body]);
+  assert.equal((await s.request(route,{method:'DELETE',auth:alice})).status,200);
+  for (const c of inventory.contrasts) await save({ ...data, tasks:c.tasks });
+  const disk = () => readFile(path.join(s.directory,'workspace.enc'));
+  assert.equal((await disk()).includes('eyesclosed'),false);
+  assert.equal(decodeSnapshot(await disk(),key).brainvision.length,10);
+  await save(data,bob);
+  assert.equal((await s.request('account',{auth:alice,method:'DELETE',data:{confirmUsername:'alice'}})).status,200);
+  assert.deepEqual(decodeSnapshot(await disk(),key).brainvision.map(p => p.userId),[bob.user.id]);
 });
