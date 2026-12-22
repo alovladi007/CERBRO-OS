@@ -66,3 +66,72 @@ Their small endpoint differences are examined [separately](IMAGERY-RESAMPLING-PL
 
 See [attribution and study limits](TRANSFER-PAIRS-PLAN.md). The aggregate
 contains no waveforms, modified recordings, person rows or trained weights.
+
+## Restarting the training-refit sensitivity
+
+The separate training-and-test resampling check is more expensive than
+a fixed-model replay. An interrupted monolithic refit produces no new
+interval. To limit repeated work, create a private restart directory
+outside the repository. Use the same pinned environment on every run.
+
+```sh
+umask 077
+mkdir -p "$P/refit-check"
+OPENBLAS_NUM_THREADS=1 python scripts/transfer_refits.py \
+  "$P/phys" "$P/graz" "$P/refit-check" --blocks 10 --seconds 1200
+```
+
+The helper reopens and checks the original recordings and transfer margins
+on every run. Each block saves 100 new paired draws. It resamples the same
+training people and test people for both model families, preserving both
+days and the original order, with seed 743. A private numeric restart
+file retains two aggregate scores per draw. Its checksum binds the ordered
+inputs, helper source and score bytes. It detects accidental drift and
+cannot authenticate a replacement made with a new checksum. Use trusted
+private storage only. No model parameters are saved by this procedure.
+
+Omit the budgets to check progress without drawing. The time budget includes
+input processing and is checked between blocks. With fewer than 10,000
+draws the helper reports counts only and returns status 1. A full run must
+match every published refit endpoint before returning status 0. The helper
+checks that part of the existing report only. It cannot replace a complete
+transfer study report for encoder scoring.
+
+The recovery test uses small generated training and target groups. It
+interrupts after ten draws, resumes to forty, compares every draw with the
+continuous helper, and checks all endpoints against the original study
+calculation. It also rejects changed group order, damaged restart bytes
+and symbolic links. Run
+`python -m unittest discover -s tests -p 'test_transfer_refits.py'`.
+
+## Private compressed sources
+
+The paired comparison and training-refit runners also accept a private
+directory containing a mix of original imagery EDFs and losslessly
+delta-coded EDF caches supported by the imagery replay. They restore
+one recording at a time and verify the original SHA-256 before use.
+A damaged original never falls back to a packed alternative. The original
+EDF-only path remains available without conversion.
+
+The mixed reader reuses the imagery audit and identifies the cue by its
+original ordinal, including previously rejected cues. It then checks the
+ten-sensor montage, recovers both spatial windows, compares every local
+spectrum against the original reader and requires the frozen aggregate
+study to match. Standard output contains only aggregate results. Keep
+packed recordings and restart files under the same restrictions as the
+original data.
+
+## Complete retraining check
+
+The bounded refit runner now releases each verified MAT file and its
+decoded arrays before opening the next. The test uses generated blocks
+and checks the order and lifetime of all 18 streams. The frozen transfer
+study and its input hashes are unchanged.
+
+On the original verified recordings, all 10,000 training and test
+resamples at seed 743 completed. The 95% intervals reproduced all
+published endpoints. Local EEG had 52.53% to 67.30% balanced accuracy,
+spatial EEG had 56.05% to 72.54%, and their paired difference was
+−0.63 to +9.31 percentage points. This last interval includes zero.
+The positive fixed-model interval alone is insufficient to demonstrate
+a reliable gain after retraining. Both analyses use the same people.

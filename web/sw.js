@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.45.2-run-report';
+const VERSION = CACHE_PREFIX + '1.50.0-integrated';
 const SHELL = [
   '/lib/run-refits-evidence.mjs', '/lib/run-transfer.mjs', '/lib/run-transfer-evidence.mjs',
   '/lib/history-transfer.mjs', '/lib/history-transfer-evidence.mjs',
@@ -10,6 +10,15 @@ const SHELL = [
   '/lib/graz-b.mjs', '/lib/graz-b-evidence.mjs', '/app/js/views/graz-b.mjs',
   '/lib/history-balance.mjs', '/lib/history-balance-evidence.mjs',
   '/lib/cross-task.mjs', '/lib/cross-task-evidence.mjs', '/app/js/views/cross-task.mjs',
+  '/lib/sleep-channels-evidence.mjs',
+  '/lib/sleep-forest-evidence.mjs', '/app/js/views/sleep-forest.mjs',
+  '/lib/cue-overlap.mjs',
+  '/lib/sleep-linear-stages-evidence.mjs',
+  '/lib/dreyer-transfer-evidence.mjs', '/lib/sleep-linear-evidence.mjs', '/app/js/views/sleep-linear.mjs',
+  '/app/js/views/dreyer-cues.mjs', '/lib/dreyer-inventory-evidence.mjs', '/lib/dreyer-cues-evidence.mjs',
+  '/app/js/views/atlas-centers.mjs', '/lib/atlas-centers-evidence.mjs',
+  '/app/js/views/foundation-validation.mjs', '/lib/foundation-validation.mjs',
+  '/lib/masked-eeg-evidence.mjs', '/lib/masked-controls-evidence.mjs',
   '/lib/atlas-robustness.mjs', '/app/js/views/atlas-robustness.mjs',
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
   '/app/js/views/atlas-alignment.mjs',
@@ -17,7 +26,7 @@ const SHELL = [
   '/lib/encoder-report.mjs', '/app/js/views/encoder-report.mjs',
   '/lib/sleep-overlap.mjs', '/app/js/views/sleep-overlap.mjs',
   '/lib/paired-errors.mjs', '/lib/eeg-sensitivity.mjs', '/app/js/views/eeg-sensitivity.mjs',
-  '/lib/input-checks.mjs', '/lib/study-inventory.mjs', '/app/js/views/study-inventory.mjs',
+  '/lib/input-checks.mjs', '/lib/encoder-coverage.mjs', '/lib/encoder-rebuild-evidence.mjs', '/lib/study-inventory.mjs', '/app/js/views/study-inventory.mjs',
   '/app/js/views/sleep-validation.mjs',
   '/lib/sleep-evidence.mjs',
   '/lib/sleep-pairs.mjs', '/lib/sleep-epoch.mjs', '/lib/sleep-worker.mjs', '/app/js/views/sleep-recording.mjs',

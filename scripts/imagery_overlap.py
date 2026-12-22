@@ -27,7 +27,7 @@ def reference():
     return ref
 
 
-def groups(root, ref):
+def groups(root, ref, *, enrich=None):
     """Use the frozen MNE reader. Do not write expanded EDFs to the cache."""
     import physionet_imagery as study
     root = private(root)
@@ -49,7 +49,10 @@ def groups(root, ref):
             key = sha256(local.tobytes()).digest()
             ensure(key not in seen, "Duplicate local signals")
             seen.add(key)
-            rows.extend(study.trials(local, events, run, audit))
+            accepted = study.trials(local, events, run, audit)
+            if enrich is not None and accepted:
+                enrich(raw, local, events, accepted)
+            rows.extend(accepted)
         if study.eligible(rows):
             (train if subject in study.TRAIN else test).append(rows)
         else:

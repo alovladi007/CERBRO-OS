@@ -9,7 +9,6 @@ import numpy as np
 
 from physionet_fetch import ensure, private
 import sleep_overlap as paired
-import sleep_study as study
 
 
 def independent_counts(truth, predictions, groups, context):
@@ -18,7 +17,7 @@ def independent_counts(truth, predictions, groups, context):
     ensure(truth.shape == groups.shape == context.shape == (n,) and context.dtype == bool
            and np.isin(truth, range(5)).all() and np.isin(groups, range(78)).all()
            and np.all(truth[~context] == 0), "Reference or scope mismatch")
-    ensure(set(predictions) == set(study.METHODS) and all(
+    ensure(set(predictions) == {"eeg", "eog", "combined", "progress"} and all(
         column.shape == (n,) and np.isin(column, range(5)).all()
         for column in predictions.values()), "Incomplete comparison")
     scopes = {}
@@ -78,6 +77,7 @@ def check(actual, expected):
 
 
 def independent(root, prefix, reference):
+    import sleep_study as study
     root = private(root)
     rows = study.inputs(root)
     ensure(len(rows) == 153 and study.fingerprint(rows) == reference["featuresSha256"],

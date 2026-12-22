@@ -1,3 +1,5 @@
+import {forestPanel,wireForest} from './sleep-forest.mjs';
+import {linearPanel,wireLinear} from './sleep-linear.mjs';
 import {sleepPanel,wakeTable,wireSleepPairs} from './sleep-overlap.mjs';
 import { $, pageHead, metric, table, download } from '../ui.mjs';
 import { cohorts,modelNames,sleepModels,sleepScopes,stages,motorReport,sleepReport } from '../../../lib/eeg-sensitivity.mjs';
@@ -9,11 +11,42 @@ const points = n => (n>0?'+':'')+(100*n).toFixed(2)+' pp';
 const range = ns => ns.map(number).join(' – ');
 const options = list => Object.entries(list).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
 
+export function cueEvidence(report) {
+  const {overlap,comparison}=report;
+  if(overlap.kind==='margins')return '<p>Only separate class counts are available for this selection. The ranges below describe possible overlap.</p>';
+  const observed=overlap.kind==='measured';
+  const format=observed?number:range;
+  const rows=[...overlap.rows,overlap.total].map((r,i)=>[['Left','Right','All'][i],
+    format(r.bothCorrect),format(r.corrected),format(r.lost),format(r.bothWrong)]);
+  const via=overlap.via?.map(k=>modelNames[k]).join(', ');
+  const paths=overlap.paths?.map(path=>path.map(k=>modelNames[k]).join(' → ')).join('. ');
+  const gains=observed?0:(comparison.corrected[1]-comparison.corrected[0])-
+    (overlap.total.corrected[1]-overlap.total.corrected[0]);
+  const explanation=observed?
+    'These counts come from paired predictions on the original trials. A correction means only B was right. A loss means only A was right.':
+    (via?'We split each hand by whether '+via+' was correct and combined the bounds.':
+      'A difference between the endpoints requires a change along the following path. '+paths+'.')+
+    (gains?' The correction and loss ranges each narrow by '+number(gains)+' trials.':' The additional counts leave the original ranges unchanged.')+
+    ' We have no direct pair counts for this selection.';
+  return '<h3>'+(observed?'Measured on the same trials':'Possible overlap using other measured pairs')+'</h3>'+
+    '<p>'+explanation+' The cue slider does not change these counts.</p>'+
+    table(['Cue','Both right','Corrected','Lost','Both wrong'],rows,{numeric:[1,2,3,4]});
+}
+
+export function focusTables(container,label){
+  for(const [i,box] of container.querySelectorAll('.table-wrap').entries()){
+    box.tabIndex=0;
+    box.setAttribute('role','region');
+    box.setAttribute('aria-label',label+' · '+(i+1)+' · '+box.querySelector('th').textContent);
+  }
+}
+
 function impact(report,labels,unit) {
   const c=report.comparison;
   const split=report.scope==='full'?report.windowComparison:null;
   const limits=split?.refined ?? c;
-  return '<div class="metrics">'+metric('Net correct',plus(c.net),number(c.n)+' '+unit)+
+  return (report.overlap?cueEvidence(report):'')+
+    '<h3>Bounds from separate error tables</h3><div class="metrics">'+metric('Net correct',plus(c.net),number(c.n)+' '+unit)+
     metric('Possible corrections',range(limits.corrected),'Wrong in A, right in B')+
     metric('Possible losses',range(limits.lost),'Right in A, wrong in B')+'</div>'+
     table(['Reference', 'Count','A correct','B correct','Net','Recall change','Corrections','Losses'],
@@ -21,8 +54,7 @@ function impact(report,labels,unit) {
       plus(r.net),points(r.recallChange),range(i===0 && split?split.refinedWake.corrected:r.corrected),
       range(i===0 && split?split.refinedWake.lost:r.lost)]),{numeric:[1,2,3,4,5,6,7]})+
     (split?'<p>Wake counts combine separate bounds inside and outside the sleep context.</p>':'')+
-    '<p>The study gives separate error tables. We can bound how often B corrected a mistake by A, but we cannot identify the individual '+unit+
-    ' that changed. These are possible counts, not confidence intervals.</p>'+
+    '<p>These ranges use class totals alone. They describe possible counts and carry no confidence level.</p>'+
     '<details><summary>How the bounds work</summary><p>For each reference class with n cases, let a and b denote correct counts. Both models must be right on at least max(0, a + b − n) and at most min(a, b) cases. Subtract that overlap from b for corrections and from a for losses. We add the class bounds. Corrections and losses move together because their difference is fixed.</p></details>';
 }
 
@@ -93,12 +125,12 @@ export function renderSensitivity(main,sleep=false) {
     '<div class="actions"><a class="btn" href="#research-labs/'+(sleep?'sleep-validation':'eeg-transfer')+'">Original study</a>'+
     '<a class="btn" href="#research-labs/'+(sleep?'cue-sensitivity':'sleep-sensitivity')+'">'+(sleep?'Hand-cue sensitivity':'Sleep-stage sensitivity')+'</a></div>'+
     `<section class="card"><div class="eyebrow">Observed counts · fixed predictions</div>
-      <h2>Which errors changed?</h2>
+      <h2>${sleep?'What do the forest totals tell us?':'Which hand cues changed?'}</h2>
       <label class="field">Evaluation group<select id="sens-group">${options(scopes)}</select></label>
       <div class="grid2"><label class="field">A · Reference model<select id="sens-a"></select></label>
         <label class="field">B · Comparison model<select id="sens-b"></select></label></div>
       <p id="sens-context"></p><div id="sens-impact" aria-live="polite"></div></section>
-    ${sleep?'<section class="card" id="sens-wake" aria-live="polite"></section>':''}
+    ${sleep?'<section class="card" id="sens-wake" aria-live="polite"></section>'+forestPanel:''}
     <section class="card"><div class="eyebrow">Sensitivity analysis · fixed conditional rates</div>
       <h2>${sleep?'How does time awake affect the scores?':'Does the cue mix change the ranking?'}</h2>
       ${sleep?'<label class="field">Stage proportions<select id="sens-target"><option value="observed">Observed</option><option value="equal">Five equal stages</option><option value="wake">Adjust wake share</option></select></label>':''}
@@ -111,7 +143,7 @@ export function renderSensitivity(main,sleep=false) {
       <h2>How much would the mix have to change for an accuracy tie?</h2>
       <div id="sens-tie" aria-live="polite"></div>
       <div class="actions"><button class="btn primary" id="sens-export">Export analysis</button><button class="btn" id="sens-reset">Reset comparison</button></div>
-    </section>${sleep?sleepPanel:''}`;
+    </section>${sleep?linearPanel+sleepPanel:''}`;
   const get=id=>$('#sens-'+id,main);
   const a=get('a'),b=get('b'),group=get('group'),share=get('share'),target=get('target');
   let report;
@@ -132,7 +164,14 @@ export function renderSensitivity(main,sleep=false) {
       get('tie').innerHTML=tieAnalysis(report,sleep?stages:['Left','Right']);
       get('impact').innerHTML=impact(report,sleep?stages:['Left','Right'],sleep?'windows':'trials');
     }
+    if(controls){
+      for(const [id,title] of [['impact','Error comparison'],['tie','Accuracy tie'],['wake','Wake comparison']]){
+        const section=get(id);
+        if(section)focusTables(section,title);
+      }
+    }
     get('scenario').innerHTML=sleep?sleepScenario(report):motorScenario(report);
+    focusTables(get('scenario'),'Class proportions');
   }
   function select(changed) {
     if(a.value===b.value) {
@@ -152,6 +191,6 @@ export function renderSensitivity(main,sleep=false) {
   share.oninput=()=>update(false);if(sleep)target.onchange=()=>update(false);
   get('reset').onclick=reset;
   get('export').onclick=()=>download('Cerebro-'+(sleep?'Sleep':'Cue')+'-Sensitivity.json',JSON.stringify(report,null,2));
-  if(sleep)wireSleepPairs(get);
+  if(sleep){wireForest(get,focusTables);wireLinear(get);wireSleepPairs(get);}
   reset();
 }

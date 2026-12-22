@@ -1,3 +1,4 @@
+import {cueOverlap} from './cue-overlap.mjs';
 import {windowBreakdown} from './sleep-overlap.mjs';
 import { evidence as transfer } from './eeg-transfer-evidence.mjs';
 import { evidence as cho } from './cho-evidence.mjs';
@@ -39,7 +40,7 @@ export function motorReport(cohort, a, b, right) {
     baselineKey:a, alternativeKey:b, baselineMatrix:before, alternativeMatrix:after,
     observedAccuracyTie:accuracyTie(before,after),
     personMeanBalancedChange:data.models[b].balancedAccuracy-data.models[a].balancedAccuracy,
-    ...result, protocol:ref.protocol, attribution:ref.attribution,
+    ...result, overlap:cueOverlap(cohort,a,b,result.comparison), protocol:ref.protocol, attribution:ref.attribution,
     amendment:ref.amendment ?? null, limits};
 }
 

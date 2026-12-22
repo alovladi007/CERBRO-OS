@@ -76,7 +76,8 @@ def write_state(file, key, part, total):
         Path(tmp.name).unlink(missing_ok=True)
 
 
-def forest(train, labels, test, file, key, save=write_state):
+def forest(train, labels, test, file, key, save=write_state, *, tree_workers=1):
+    ensure(type(tree_workers) is int and 1 <= tree_workers <= BATCH, "Invalid parallelism")
     rng = np.random.RandomState(817)
     total = np.zeros((len(test), 5))
     part = 0
@@ -95,7 +96,8 @@ def forest(train, labels, test, file, key, save=write_state):
         # Each estimator consumes one signed 32-bit seed in scikit-learn 1.8.
         rng.randint(np.iinfo(np.int32).max, size=part)
     for start in range(part, TREES, BATCH):
-        model = study.classifier(BATCH, rng).fit(train, labels)
+        # Only fitting is parallel. Seeds and probability accumulation stay in tree order.
+        model = study.classifier(BATCH, rng).set_params(n_jobs=tree_workers).fit(train, labels)
         np.testing.assert_array_equal(model.classes_, np.arange(5))
         for tree in model.estimators_:
             total += tree.predict_proba(test)

@@ -34,7 +34,7 @@ with sync_playwright() as pw:
               return [...ROUTES.map(r=>r.id), ...TABS.map(([id])=>'lab/'+id),
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
-                 'research-labs/study-inventory','research-labs/atlas-alignment'];
+                 'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'];
             }""")
             labels = page.locator("#nav .group").all_text_contents()
             assert len(labels) == len(set(labels))
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
                 assert text.strip() and "This view failed to load" not in text, (route, text[:120])
                 if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
-                 'research-labs/study-inventory','research-labs/atlas-alignment'):
+                 'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route in ("research-labs/motor-imagery", "research-labs/physionet"):
                     prefix = "#mi-" if route.endswith("motor-imagery") else "#mm-"
@@ -97,10 +97,59 @@ with sync_playwright() as pw:
                     pairs.locator("summary").press("Enter")
                     assert "9.45 pp" in pairs.inner_text()
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                if route == "research-labs/foundation-validation":
+                    assert "97.15%" in text and "56.02%" in text
+                    page.locator("#fm-window").press("End")
+                    assert "97.29%" in page.locator("#fm-recovery").inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#fm-recovery .table-wrap:focus").count() == 1
+                    status = page.locator("#dreyer-status")
+                    assert "19,312" in status.inner_text() and "67.70%" in status.inner_text()
+                    page.locator("#dreyer-scope").press("End")
+                    assert "12,832" in status.inner_text() and "68.02%" in status.inner_text()
+                    page.locator("#dreyer-weight").press("End")
+                    assert "68.07%" in status.inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#dreyer-table .table-wrap:focus").count() == 1
+                    assert "67.86%" in page.locator("#dreyer-transfer-status").inner_text()
+                    page.locator("#dreyer-direction").press("End")
+                    assert "67.94%" in page.locator("#dreyer-transfer-status").inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#dreyer-transfer .table-wrap:focus").count() == 1
+                    page.locator("#fm-task").press("End")
+                    assert "408,916" in page.locator("#fm-comparison").inner_text()
+                    page.select_option("#fm-task", "dreyer")
+                    assert "No local EEG scores" in page.locator("#fm-comparison").inner_text()
+                    assert page.locator("#fm-comparison table").count() == 0
+                    page.locator("#fm-device").press("End")
+                    page.locator("#fm-count").fill("0")
+                    page.locator("#fm-count").press("Enter")
+                    assert "whole number" in page.locator("#fm-grid").inner_text()
+                    assert page.locator("#fm-count:focus").count() == 1
+                    page.locator("#fm-count").fill("40")
+                    page.locator("#fm-count").press("Enter")
+                    assert "320 patches" in page.locator("#fm-grid").inner_text()
+                    assert "CIFTI" in page.locator("#fm-grid").inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route == "research-labs/atlas-alignment":
                     for name, n in (("desikan",34), ("destrieux",74)):
                         page.select_option("#align-atlas",name)
                         assert page.locator("#align-omit option").count() == n
+                        page.locator("#align-duration").press("Home")
+                        page.locator("#align-controls").press("Home")
+                        summary = page.locator("#align-center-summary")
+                        assert ("0.3516" if n == 34 else "0.3241") in summary.inner_text()
+                        page.locator("#align-duration").press("End")
+                        page.locator("#align-controls").press("End")
+                        assert ("0.3351" if n == 34 else "0.2702") in summary.inner_text()
+                        page.keyboard.press("Tab")
+                        assert page.locator("#align-centers .table-wrap:focus").count() == 1
+                        panel = page.locator("details:has(#align-center-matrix) summary")
+                        panel.press("Enter")
+                        assert page.locator("#align-center-matrix td").count() == 20
+                        assert page.locator("#align-center-matrix").is_visible()
+                        panel.press("Enter")
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                         page.locator("#align-transform").press("End")
                         expected = "0.4037" if name == "desikan" else "0.3693"
                         page.locator("#align-blocks").get_by_text(expected, exact=True).wait_for()
@@ -117,6 +166,22 @@ with sync_playwright() as pw:
                 if route == "research-labs/cue-sensitivity":
                     assert "28.12%" in page.locator("#sens-tie").inner_text()
                     assert "+381" in text and "21.81%" in text
+                    impact = page.locator("#sens-impact")
+                    assert "Only separate class counts" in impact.inner_text()
+                    page.select_option("#sens-group", "graz")
+                    assert "Measured on the same trials" in impact.inner_text()
+                    assert "394" in impact.inner_text() and "270" in impact.inner_text()
+                    page.locator("#sens-b").focus()
+                    page.keyboard.press("Tab")
+                    assert impact.locator('.table-wrap:focus').count() == 1
+                    page.select_option("#sens-group", "source")
+                    page.select_option("#sens-a", "pre")
+                    assert "narrow by 263 trials" in impact.inner_text()
+                    page.select_option("#sens-b", "post")
+                    assert "322" in impact.inner_text() and "260" in impact.inner_text()
+                    assert "Measured on the same trials" in impact.inner_text()
+                    page.select_option("#sens-group", "cho")
+                    assert "Measured on the same trials" not in impact.inner_text()
                     page.locator("#sens-share").press("Home")
                     assert "-3.05 pp" in page.locator("#sens-scenario").inner_text()
                     page.click("#sens-reset")
@@ -125,6 +190,35 @@ with sync_playwright() as pw:
                     assert "43.18%" in page.locator("#sens-tie").inner_text()
                     assert "+7,259" in text and "7,992" in text
                     assert "+2,768" in page.locator("#sens-wake").inner_text()
+                    forest = page.locator("#sens-forest-status")
+                    assert "17,524" in forest.inner_text() and "10,265" in forest.inner_text()
+                    assert "-0.28 [-0.71, +0.15]" in page.locator("#sens-forest-report").inner_text()
+                    assert "7,992–62,669" in page.locator("#sens-forest-report").inner_text()
+                    page.select_option("#sens-forest-scope", "sleepContext")
+                    assert "13,518" in forest.inner_text() and "9,027" in forest.inner_text()
+                    page.locator("#sens-forest-scope").press("End")
+                    assert "4,006" in forest.inner_text() and "1,238" in forest.inner_text()
+                    page.locator("#sens-forest-pair").press("End")
+                    assert "Forest gain minus linear gain" not in page.locator("#sens-forest-report").inner_text()
+                    assert "21,338" in forest.inner_text() and "6,867" in forest.inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#sens-forest-report .table-wrap:focus").count() == 1
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                    linear = page.locator("#sens-linear-status")
+                    assert "17,752" in linear.inner_text() and "9,177" in linear.inner_text()
+                    report = page.locator("#sens-linear-report")
+                    assert "+6.76 [+4.78, +8.82]" in report.inner_text()
+                    page.select_option("#sens-linear-scope","sleepContext")
+                    assert "-1.02 [-2.43, +0.51]" in report.inner_text()
+                    page.locator("#sens-linear-scope").press("End")
+                    assert "+0.74 [+0.16, +1.38]" in report.inner_text()
+                    assert "3,050" in linear.inner_text()
+                    page.locator("#sens-linear-pair").press("End")
+                    assert "205,755" in linear.inner_text()
+                    assert "Recall change within reference stages" not in report.inner_text()
+                    page.keyboard.press("Tab")
+                    assert page.locator("#sens-linear-report .table-wrap:focus").count() == 1
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                     assert page.locator("#sens-pairs-clear").is_disabled()
                     page.set_input_files("#sens-pairs-file",dict(name="test.json",mimeType="application/json",buffer=b'{}'))
                     page.locator("#sens-pairs-status").get_by_text("Report rejected",exact=False).wait_for()
@@ -139,6 +233,9 @@ with sync_playwright() as pw:
                     page.select_option("#center-weights","people")
                     assert "-18.60%" in page.locator("#center-review").inner_text()
                 if route == "research-labs/study-inventory":
+                    page.locator("#rebuild-coverage summary").press("Enter")
+                    assert "91–96 of 100" in page.locator("#rebuild-coverage").inner_text()
+                    page.locator("#rebuild-coverage summary").press("Space")
                     assert page.locator("#encoder-save").is_disabled()
                     page.set_input_files("#encoder-file",dict(name="bad.json",mimeType="application/json",buffer=b'{}'))
                     page.locator("#encoder-check").get_by_text("Evaluation rejected",exact=False).wait_for()

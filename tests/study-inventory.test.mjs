@@ -98,3 +98,28 @@ test('fold coverage must agree with both independent replays and account for all
   assert.equal(checkEncoderFolds(folds,a,a),false);
   assert.equal(checkEncoderFolds({...folds,trainingSha256:'x'},a,b),false);
 });
+
+import { coverage, foldBounds } from '../web/lib/encoder-coverage.mjs';
+import { rebuild } from '../web/lib/encoder-rebuild-evidence.mjs';
+
+test('Separate replay inventories cannot be added or used to infer exact coverage',()=>{
+  const original=inventory().encoderFolds;
+  assert.ok(checkEncoderFolds(rebuild.folds,rebuild.numpy,rebuild.cpu));
+  assert.deepEqual(coverage(original,rebuild.folds),{fits:[91,96],pairs:[45,48]});
+  assert.deepEqual(coverage(rebuild.folds,original),coverage(original,rebuild.folds));
+  const changed=structuredClone(rebuild.folds);
+  changed.rows[0].trainingTrials--;
+  assert.throws(()=>coverage(original,changed));
+  const sw=readFileSync(new URL('../web/sw.js',import.meta.url),'utf8');
+  for(const file of ['encoder-coverage','encoder-rebuild-evidence'])assert.ok(sw.includes('/lib/'+file+'.mjs'));
+});
+
+test('Possible pair ranges respect one-sided windows and duplicate starts',()=>{
+  const before={pre:7,post:0,pairs:0}, after={pre:0,post:8,pairs:0};
+  assert.deepEqual(foldBounds(before,after),{fits:[15,15],pairs:[5,7]});
+  assert.deepEqual(foldBounds(before,before),{fits:[7,10],pairs:[0,0]});
+  const full={pre:10,post:10,pairs:10};
+  assert.deepEqual(foldBounds(full,after),{fits:[20,20],pairs:[10,10]});
+  for(const row of [{...before,pairs:1},{...after,post:11},{...full,pairs:9},{...before,pre:1.2}])
+    assert.throws(()=>foldBounds(row,before));
+});
