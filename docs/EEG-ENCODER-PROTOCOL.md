@@ -129,3 +129,24 @@ browser upload. Standard output contains aggregate counts and a ledger
 digest only. Exit 2 means more fits are required, exit 1 means an audit
 error, and exit 0 means all pairs are present. The separate validation
 replays and scoring checks still apply.
+
+## Secondary paired check before reading the new scores
+
+For both pre-cue and spatial comparators, count the same trial as
+correct for both, corrected by post-cue, lost by post-cue, or wrong for
+both. These observed tables are distinct from bounds based on marginal
+confusion counts. Pool the counts, but keep the original participant
+and class weighting for the score changes. Do not infer the change from
+the pooled net number alone. This descriptive check introduces no new
+hypothesis tests or thresholds.
+
+After the original scoring command, repeat the frozen evaluation.
+The checker reconstructs the spatial calls, independently sums each
+trial's 50 probabilities, checks all pooled confusion counts and
+recomputes the paired changes and intervals using bootstrap frequency
+weights. It requires the full original report to match before returning
+any joint counts. The two runs share preprocessing and inference code.
+
+```sh
+python scripts/encoder_pairs.py "$P/phys" "$P/graz" "$P/cho" "$P/enc" "$P/enc-input.npz" "$P/graz.json" "$P/cho.json" "$P/encoder.json"
+```
