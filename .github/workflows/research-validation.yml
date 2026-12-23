@@ -1,0 +1,41 @@
+name: Research validation
+on:
+  push:
+    branches: [research/eeg-validation-workbench]
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'server/**'
+      - '.github/workflows/research-validation.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/requirements-transfer.txt nibabel==5.3.2 cryptography==46.0.3 h5py==3.15.1 playwright==1.62.0
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - run: python scripts/verify_cue_overlap.py
+      - name: Browser regressions with generated inputs
+        run: |
+          for suite in tests/*-browser.py; do
+            # This separate replay requires a locally verified Walking.npz.
+            if [ "$suite" = tests/phantom-review-browser.py ]; then continue; fi
+            python "$suite"
+          done
