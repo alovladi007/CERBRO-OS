@@ -57,3 +57,17 @@ mkdir -p "$P/telemetry"
 python scripts/sleep_telemetry.py "$P/sleep" "$P/telemetry" --fetch 44
 python scripts/sleep_telemetry.py "$P/sleep" "$P/telemetry" > "$P/telemetry-summary.json"
 ```
+
+Before scoring, run the second EDF reader with MNE installed.
+
+```sh
+python scripts/verify_telemetry.py "$P/sleep" "$P/telemetry"
+```
+
+This checks every original electrode sample in each complete epoch
+against the regrouped and calibrated signal to an absolute tolerance of
+one billionth of a microvolt. It separately reads annotation onsets,
+durations and stages and requires exact agreement on the epoch grid.
+Temporary copies remain under the private target directory. Confirm
+that 44 nights account for 45,446 complete epochs and 430 trailing
+seconds before any stage or amplitude exclusions.
