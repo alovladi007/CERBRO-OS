@@ -31,3 +31,29 @@ and check against the confusion matrices. Resample whole people with
 both nights, 10,000 paired percentile draws at seed 818. Verify direct
 indexing and multiplicity weights. Intervals condition on the fitted
 models and omit multiplicity adjustment. Export only aggregate results.
+
+## Reader clarification before scoring
+
+Inspection of the recording format revealed 10-second EDF records.
+The Cassette loader expects 30 or 60 seconds. Group three complete
+records per epoch, concatenating samples of the same channel before
+moving to the next channel. Preserve the EDF calibration and start
+clock. Count trailing 10 or 20 seconds separately and exclude them
+from the denominator. Never pad a partial epoch. Tests exercise the
+channel boundaries, tail and inconsistent byte counts.
+
+## Reproduction
+
+The first argument is the verified private Cassette cache, including
+its original checksum index. Use an empty, separate operator-only
+directory for the second argument. The download command checks and
+retains private raw files locally. It never starts analysis. Repeating
+it can resume a missing file. The second command runs offline and
+reverifies the inputs. Do not transfer the raw directory to Git or Sites.
+
+```sh
+umask 077
+mkdir -p "$P/telemetry"
+python scripts/sleep_telemetry.py "$P/sleep" "$P/telemetry" --fetch 44
+python scripts/sleep_telemetry.py "$P/sleep" "$P/telemetry" > "$P/telemetry-summary.json"
+```
