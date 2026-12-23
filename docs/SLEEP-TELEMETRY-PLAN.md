@@ -71,3 +71,29 @@ durations and stages and requires exact agreement on the epoch grid.
 Temporary copies remain under the private target directory. Confirm
 that 44 nights account for 45,446 complete epochs and 430 trailing
 seconds before any stage or amplitude exclusions.
+
+## Results after the protocol freeze
+
+Two offline runs produced byte-identical summaries. The 153 training
+nights reproduced the locked digest for 408,916 Cassette epochs.
+Of 45,446 complete Telemetry epochs, 2,672 were unscored, 83 marked
+movement and 2,856 outside the amplitude limits. We scored 39,835.
+
+Adding horizontal EOG to EEG changed accuracy by **+1.48 percentage
+points** averaged over the 22 people (95% paired bootstrap interval
++0.20 to +2.91). The prespecified context analysis retained 39,741
+epochs and gave +1.48 points (+0.20 to +2.93). These intervals
+condition on the trained classifiers and the available studies.
+
+| Input | Full pooled accuracy | Macro F1 |
+|---|---:|---:|
+| EEG | 74.16% | 66.18% |
+| EEG plus EOG | 75.78% | 67.45% |
+| EOG | 66.11% | 58.52% |
+| Recording progress | 24.77% | 14.71% |
+
+The combined model corrected 2,366 EEG errors and lost 1,722 correct
+decisions. The net 644 epochs give a pooled change of 1.62 points.
+Pooling gives longer recordings more weight. The primary estimate
+weights people equally. These historical ratings and pooled treatment
+conditions limit generalization. No clinical recommendation follows.

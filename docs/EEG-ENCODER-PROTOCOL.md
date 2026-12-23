@@ -101,7 +101,7 @@ For each cohort the reader checks the two reference class counts, the spatial co
 
 File hashes for the two external JSON references are operator-supplied identifiers. The browser checks their format and that the identifiers differ. They are not proof of origin. Script fingerprints are pinned and covered by a test against repository bytes. Verify the source checkout, training data, model states and reference files independently before relying on any reported score.
 
-Export inspection writes a reduced report with a different schema. It excludes operator text, individual epochs and individual starts. Clearing or leaving the view drops the in-memory comparison. The inspector never writes to a project or enables held-out scoring. Tests use conventional model summaries as structural fixtures. No learned evaluation scores ship in this view.
+Export inspection writes a reduced report with a different schema. It excludes operator text, individual epochs and individual starts. Clearing or leaving the view drops the in-memory comparison. The inspector never writes to a project or enables held-out scoring. Tests use conventional model summaries as structural fixtures. The separate [completed rebuild](EEG-ENCODER-RESULTS.md) reports measured scores independently of browser uploads.
 
 ## Private recovery inventory
 
