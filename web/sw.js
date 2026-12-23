@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.49.0-channel-comparison';
+const VERSION = CACHE_PREFIX + '1.50.0-unified-eeg';
 const SHELL = [
   '/lib/sleep-channels-evidence.mjs',
   '/lib/sleep-forest-evidence.mjs', '/app/js/views/sleep-forest.mjs',
@@ -13,6 +13,12 @@ const SHELL = [
   '/app/js/views/atlas-centers.mjs', '/lib/atlas-centers-evidence.mjs',
   '/app/js/views/foundation-validation.mjs', '/lib/foundation-validation.mjs',
   '/lib/masked-eeg-evidence.mjs', '/lib/masked-controls-evidence.mjs',
+  '/lib/run-refits-evidence.mjs', '/lib/run-transfer.mjs', '/lib/run-transfer-evidence.mjs',
+  '/lib/history-transfer.mjs', '/lib/history-transfer-evidence.mjs',
+  '/lib/covariance-pca-evidence.mjs',
+  '/lib/graz-b.mjs', '/lib/graz-b-evidence.mjs', '/app/js/views/graz-b.mjs',
+  '/lib/history-balance.mjs', '/lib/history-balance-evidence.mjs',
+  '/lib/cross-task.mjs', '/lib/cross-task-evidence.mjs', '/app/js/views/cross-task.mjs',
   '/lib/atlas-robustness.mjs', '/app/js/views/atlas-robustness.mjs',
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
   '/app/js/views/atlas-alignment.mjs',

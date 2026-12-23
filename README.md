@@ -8,16 +8,33 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 ## Study inventory
 
+[Resume a stopped EEG study](docs/EEG-RESTART.md) from verified recording and analysis checkpoints, or regenerate both offline previews from the repository.
+
+Open **Research laboratories → Compare motor tasks** at `/app/#research-labs/cross-task`
+to [compare cue-balanced training](docs/HISTORY-TRANSFER-RESULTS.md) across
+movement and imagery. Change the test group and inspect both fixed-training
+and paired refit intervals. The [run study](docs/RUN-TRANSFER-RESULTS.md)
+lets you vary which training run to omit and which opposite-mode run to test.
+The aggregate endpoints are `GET /api/v1/eeg/history-transfer` and
+`GET /api/v1/eeg/run-transfer`.
+
+Open **Research laboratories → Explore calibration** at `/app/#research-labs/graz-b`
+to compare six personal EEG training plans across five recording sessions.
+Read the [results and reproduction steps](docs/GRAZ-B-RESULTS.md) or request
+the aggregate summary at `GET /api/v1/eeg/graz-b`. The
+[PhysioNet recovery guide](docs/CROSS-TASK-RESULTS.md#work-in-bounded-batches)
+covers partial caches and offline verification.
+
 Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desikan and Destrieux, inspect individual connections and replay 9,999 paired shuffles per atlas in the browser.
 
 Explore [hand-cue and sleep-stage sensitivity](docs/EEG-SENSITIVITY.md) in **Research laboratories**. Compare errors for each class, change the class proportions and export the analysis locally.
 
-Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Compare the reviewed counts for ten studies, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
+Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Compare the reviewed counts for twelve studies, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
 
 ## Quick start
 
 ```sh
-git clone --branch main https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
+git clone --branch research/eeg-cross-task-validation https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
 npm run fetch:models # optional, once: download and verify model weights (67 MB)
 npm start            # http://127.0.0.1:4700  (Node ≥ 20, no npm install needed)
 ```

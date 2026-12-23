@@ -25,6 +25,16 @@ import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } fr
 import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
+import { runTransfer } from '../web/lib/run-transfer-evidence.mjs';
+import { runRefits } from '../web/lib/run-refits-evidence.mjs';
+import { runReport } from '../web/lib/run-transfer.mjs';
+import { historyTransfer } from '../web/lib/history-transfer-evidence.mjs';
+import { transferReport } from '../web/lib/history-transfer.mjs';
+import { balance } from '../web/lib/history-balance-evidence.mjs';
+import { calibration } from '../web/lib/graz-b-evidence.mjs';
+import { checkCalibration } from '../web/lib/graz-b.mjs';
+import { study as motorStudy, stability as motorStability } from '../web/lib/cross-task-evidence.mjs';
+import { motorReport } from '../web/lib/cross-task.mjs';
 import { inventory, checkInventory } from '../web/lib/study-inventory.mjs';
 import { evidence as baseline } from '../web/lib/eegmmidb-evidence.mjs';
 import { evidence as cho } from '../web/lib/cho-evidence.mjs';
@@ -36,7 +46,11 @@ import { evidence as imagery } from '../web/lib/motor-imagery-evidence.mjs';
 
 // Only approved aggregate bundles are exposed. No path lookup or file uploads.
 const evidenceRoot = '/api/v1/eeg';
-const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy]].map(([key, report]) => {
+checkCalibration(calibration);
+const releases = new Map([['baseline', baseline], ['motor-imagery', imagery], ['transfer', transfer], ['connectome', paired], ['cho', cho], ['gaze', gaze], ['sleep', sleepStudy],
+  ['cross-task', motorReport(motorStudy,motorStability)], ['graz-b',calibration],
+  ['history-transfer',transferReport(historyTransfer,motorStudy,balance)],
+  ['run-transfer',runReport(runTransfer,runRefits,motorStudy,balance)]].map(([key, report]) => {
   const url = evidenceRoot + '/' + key;
   const body = JSON.stringify(report, null, 2) + '\n';
   const sha256 = createHash('sha256').update(body).digest('hex');

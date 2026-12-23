@@ -53,6 +53,15 @@ try:
         assert run.is_disabled()
         picker.set_input_files([dict(name=f"bad{i}.edf",buffer=b"bad",mimeType="application/octet-stream")
                                 for i in range(328)])
+        assert run.is_disabled()
+        assert "only the required release files" in status.inner_text()
+        names = ["SHA256SUMS.txt"] + [
+            f"S{person:03}R{run_id:02}.edf"
+            for person in range(1, 110) for run_id in (4, 8, 12)
+        ]
+        picker.set_input_files([dict(name=n, buffer=b"bad", mimeType="application/octet-stream")
+                                for n in names])
+        assert run.is_enabled() and "Ready to verify" in status.inner_text()
         run.click()
         page.get_by_text("Cannot reproduce this release.",exact=False).wait_for()
         assert page.locator("#mi-record").is_disabled()

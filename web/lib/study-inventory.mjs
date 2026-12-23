@@ -1,3 +1,6 @@
+import { calibration } from './graz-b-evidence.mjs';
+import { checkCalibration } from './graz-b.mjs';
+import { study as movement } from './cross-task-evidence.mjs';
 // Only published group counts and the reviewed aggregate audit belong in this module.
 import { snapshot } from './input-checks.mjs';
 import { report, reportSha256 } from './mouse-model.mjs';
@@ -135,6 +138,14 @@ export function inventory() {
       counts:{ recordings:motor.files, cues:motor.audit.cues, 'training trials':motor.trainTrials, 'test trials':motor.testTrials,
         'training people':motor.train, 'test people':motor.test },
       note:'The transfer models reuse the training group. These recordings appear here once.' },
+    { title:'PhysioNet additional motor tasks', kind:'human', route:'cross-task', doi:motor.doi,
+      counts:{ recordings:movement.totals.files-movement.baseline.files-motor.files,
+        'channel samples':movement.totals.samples-movement.baseline.samples-movement.tasks.unilateral.audits.imagery.samples },
+      note:'Only the additional movement and bilateral imagery runs are counted here. The study also reuses unilateral imagery. Baselines contribute to the release inventory only.' },
+    { title:'Graz 2b', kind:'human', route:'graz-b',
+      counts:{ files:calibration.files, sessions:calibration.sessions, participants:calibration.participants,
+        'EEG channel samples':calibration.totals.samples, 'retained trials':calibration.totals.retained },
+      note:'Five sessions per participant. Only sessions 4 and 5 are used for testing. This study uses BNCI 004-2014.' },
     { title:'Graz 2a', kind:'human', route:'eeg-transfer', check:'bnci',
       counts:{ recordings:bnci.recordings, participants:graz.external.participants, 'retained trials':graz.external.trials },
       note:'Both recording days belong to the same people. The transfer report also counts the PhysioNet source files.' },
@@ -191,7 +202,10 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  return checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
+  try { checkCalibration(calibration); } catch { return false; }
+  return movement.totals.files===1526 && movement.baseline.files===baseline.files &&
+    movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
+    movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
     holdout.modelSha256 === reportSha256 && phys.recordings === motor.files &&
     phys.indexSha256 === motor.indexSha256 && phys.verifiedBytes === motor.audit.bytes &&
     motor.files + bnci.recordings === graz.files && graz.sourceTraining.people === motor.train &&
