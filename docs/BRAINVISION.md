@@ -72,3 +72,27 @@ python scripts/bids_brainvision.py --root "$DATASET" \
 `GET/POST /api/sync/brainvision` and owner-only `DELETE /api/sync/brainvision/{id}` share session, origin, CSRF and encrypted snapshot protections. The server rebuilds canonical plans from the pinned commit and one of ten task pairs, deduplicates retries, includes plans in account export and removes them on account deletion. Existing encrypted backups follow their ordinary retention period. No free-text notes, reports, participant IDs, private keys or raw EEG are accepted as plan fields.
 
 `tests/test_bids_brainvision.py` compares a generated waveform with MNE-Python and known power, exercises integrity failures, and checks held-out isolation. `tests/brainvision-browser.py` drives the real encrypted server in Chromium. CI uses generated fixtures only.
+
+## Visit-level selection audit · December 23, 2026
+
+The pinned Git inventory reproduced all 900 records. For eyes closed
+versus eyes open, 46, 47 and 46 people had both records free of the
+two metadata flags at visits one, two and three respectively. The
+intersection fell from 46 to 46 to 33. Thus 27 of 60 people (45%)
+would be excluded by the all-visits screen. This attrition can affect
+generalizability. It does not establish corruption or biased outcomes.
+
+Run the following with the pinned Git checkout. The script reads only
+committed metadata and annex pointers, requires exact inventory agreement
+and cross-checks set intersections against direct per-person screening
+for all ten comparisons.
+
+```sh
+python scripts/brainvision_selection.py "$DATASET" > "$PRIVATE/visits.json"
+```
+
+**Intake decision — hold.** No recording is cleared by this calculation.
+Resolve the channel declaration and signal size discrepancies with an
+authorized review, check header calibration, marker timing and channel
+order, and validate the complete approved snapshot before analysis.
+The planner keeps the same protocol and cannot issue clearance.

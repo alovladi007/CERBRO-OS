@@ -1,5 +1,5 @@
 import { $, esc, metric, notice, pageHead, table, download } from '../ui.mjs';
-import { inventory as data, buildPlan } from '../../../lib/brainvision.mjs';
+import { inventory as data, buildPlan, visitScreen } from '../../../lib/brainvision.mjs';
 import { syncClient } from '../sync.mjs';
 
 const names = { eyesclosed: 'Eyes closed', eyesopen: 'Eyes open', mathematic: 'Arithmetic', memory: 'Memory', music: 'Music' };
@@ -51,7 +51,14 @@ export function renderBrainvision(main) {
       ${metric('Candidate participants', n+' / '+data.people, (data.people-n)+' excluded')}
       ${metric('Candidate recordings', n*6, 'Two conditions × three visits each')}
       ${metric('Candidate file size', gb(r.candidateBytes), 'Header, markers and EEG')}</div>
-      <p>Among ${r.recordings} recordings, ${r.countMismatch} disagree on channel count and ${r.irregularBytes} fail the size check. A participant needs six complete, unflagged recordings.</p>`;
+      <p>Among ${r.recordings} recordings, ${r.countMismatch} disagree on channel count and ${r.irregularBytes} fail the size check. A participant needs six complete, unflagged recordings.</p>
+      <h3>Who remains eligible across visits?</h3>
+      <div id="bv-retention">${table(['Visit','Pass this visit','Pass all visits so far','New exclusions'],visitScreen(r),{numeric:[0,1,2,3]})}</div>
+      <p>Each visit checks both conditions. Someone who passes one visit may fail another. The final group could differ systematically from the full cohort. A metadata flag requires review before interpreting the signal.</p>`;
+    const box = get('retention').querySelector('.table-wrap');
+    box.tabIndex = 0;
+    box.setAttribute('role','region');
+    box.setAttribute('aria-label','Eligibility across visits');
   };
   choice.onchange();
   get('download').onclick = () => download('ds004148-'+row().tasks.join('-')+'.json', JSON.stringify(plan(), null, 2));

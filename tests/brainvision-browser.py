@@ -30,7 +30,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#account-form [value=register]').click()
         page.locator("#sign-out").wait_for()
         page.goto("http://127.0.0.1:4701/app/#research-labs/brainvision")
-        page.locator("#bv-choice").select_option("9")
+        rows = page.locator("#bv-retention tbody tr")
+        rows.last.wait_for()
+        assert rows.last.locator("td").all_text_contents() == ["3","46","33","13"]
+        page.locator("#bv-choice").press("End")
+        assert rows.last.locator("td").all_text_contents() == ["3","45","34","13"]
+        page.keyboard.press("Tab")
+        assert page.locator("#bv-retention .table-wrap:focus").count() == 1
         page.locator("#bv-save").click()
         saved = page.locator("#bv-list button").first
         saved.wait_for()
