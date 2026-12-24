@@ -73,7 +73,7 @@ test('Both views are linked and available offline',()=>{
   for(const [arm,page] of [['cue','eeg-transfer'],['sleep','sleep-validation']]){
     const path=arm+'-sensitivity';
     assert.ok(router.includes('#research-labs/'+path));
-    assert.ok(router.includes("params[0]==='"+path+"'"));
+    assert.ok(router.includes("'"+path+"': async"));
     assert.ok(read('app/js/views/'+page+'.mjs').includes('#research-labs/'+path));
   }
 });

@@ -71,7 +71,7 @@ test('registered route, offline shell and local-only view',()=>{
   const read=path=>readFileSync(new URL('../web/'+path,import.meta.url),'utf8');
   const view=read('app/js/views/foundation-validation.mjs');
   assert.doesNotMatch(view,/\b(fetch|localStorage|indexedDB|XMLHttpRequest|logRun)\b/);
-  assert.match(read('app/js/views/research-labs.mjs'),/return renderFoundation\(main\)/);
+  assert.match(read('app/js/views/research-labs.mjs'),/'foundation-validation': .*renderFoundation/);
   const shell=read('sw.js');
   for(const file of ['app/js/views/foundation-validation','lib/foundation-validation',
     'lib/masked-eeg-evidence','lib/masked-controls-evidence'])
