@@ -15,7 +15,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     await store.load();window.workspace=store;
     const [route,...params]=location.hash.slice(1).split('/');
     const mod=await import('./app/js/views/'+route+'.mjs');
-    mod.render(document.querySelector('main'),{params});
+    const view=mod.resolve?await mod.resolve(params):mod; // same hook as app/js/main.mjs
+    view.render(document.querySelector('main'),{params});
     </script>""")
     server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=folder))
     Thread(target=server.serve_forever,daemon=True).start()

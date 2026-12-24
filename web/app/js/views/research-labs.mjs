@@ -1,38 +1,35 @@
-import { renderCalibration } from './graz-b.mjs';
-import { renderCrossTask } from './cross-task.mjs';
-import { renderFoundation } from './foundation-validation.mjs';
-import { renderAlignment } from './atlas-alignment.mjs';
-import { renderSensitivity } from './eeg-sensitivity.mjs';
 import { attachNight, localPanel } from './sleep-recording.mjs';
-import { renderSleep } from './sleep-validation.mjs';
-import { renderConnectome } from './connectome.mjs';
-import { renderTransfer } from './eeg-transfer.mjs';
-import { renderImagery } from './motor-imagery.mjs';
-import { renderPhysionet } from './physionet.mjs';
-import { renderBrainvision } from './brainvision.mjs';
-import { renderHuman } from './human-eeg.mjs';
 import { $, $$, esc, pageHead, notice, table, download, logRun } from '../ui.mjs';
-import { renderInventory } from './study-inventory.mjs';
-import { renderMouse } from './mouse-forecast.mjs';
 import { LABS, runResearchPilot, LAB_METHOD_VERSION } from '../../../lib/research-labs.mjs';
 import { lineChart } from '../charts.mjs';
 
+// Each study brings its own evidence data, so it loads only when it is opened.
+const STUDIES = {
+  'graz-b': async () => (await import('./graz-b.mjs')).renderCalibration,
+  'cross-task': async () => (await import('./cross-task.mjs')).renderCrossTask,
+  'foundation-validation': async () => (await import('./foundation-validation.mjs')).renderFoundation,
+  'cue-sensitivity': async () => (await import('./eeg-sensitivity.mjs')).renderSensitivity,
+  'sleep-sensitivity': async () => { const { renderSensitivity } = await import('./eeg-sensitivity.mjs'); return main => renderSensitivity(main, true); },
+  'sleep-validation': async () => (await import('./sleep-validation.mjs')).renderSleep,
+  'atlas-alignment': async () => (await import('./atlas-alignment.mjs')).renderAlignment,
+  'connectome': async () => (await import('./connectome.mjs')).renderConnectome,
+  'eeg-transfer': async () => (await import('./eeg-transfer.mjs')).renderTransfer,
+  'study-inventory': async () => (await import('./study-inventory.mjs')).renderInventory,
+  'mouse-forecast': async () => (await import('./mouse-forecast.mjs')).renderMouse,
+  'motor-imagery': async () => (await import('./motor-imagery.mjs')).renderImagery,
+  'physionet': async () => (await import('./physionet.mjs')).renderPhysionet,
+  'brainvision': async () => (await import('./brainvision.mjs')).renderBrainvision,
+  'human-eeg': async () => (await import('./human-eeg.mjs')).renderHuman,
+};
+
+/** Router hook: load a study before anything is drawn, so a late import cannot overwrite a newer page. */
+export async function resolve([id] = []) {
+  if (!Object.hasOwn(STUDIES, id)) return { render };
+  const study = await STUDIES[id]();
+  return { render: main => study(main) };
+}
+
 export function render(main,{params=[]}={}) {
-  if(params[0]==='graz-b') return renderCalibration(main);
-  if(params[0]==='cross-task') return renderCrossTask(main);
-  if(params[0]==='foundation-validation') return renderFoundation(main);
-  if(params[0]==='cue-sensitivity') return renderSensitivity(main);
-  if(params[0]==='sleep-sensitivity') return renderSensitivity(main,true);
-  if(params[0]==='sleep-validation') return renderSleep(main);
-  if(params[0]==='atlas-alignment') return renderAlignment(main);
-  if(params[0]==='connectome') return renderConnectome(main);
-  if(params[0]==='eeg-transfer') return renderTransfer(main);
-  if(params[0]==='study-inventory') return renderInventory(main);
-  if(params[0]==='mouse-forecast') return renderMouse(main);
-  if(params[0]==='motor-imagery') return renderImagery(main);
-  if(params[0]==='physionet') return renderPhysionet(main);
-  if(params[0]==='brainvision') return renderBrainvision(main);
-  if(params[0]==='human-eeg') return renderHuman(main);
   const selected=LABS.find(l=>l.id===params[0]);
   main.innerHTML=pageHead('Research','Neuroscience laboratories','Explore studies of public recordings, analyze your own signals locally or run twelve synthetic experiments.', '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>')
     +(!selected || ['foundation','multimodal'].includes(selected.id) ? `<section class="card">

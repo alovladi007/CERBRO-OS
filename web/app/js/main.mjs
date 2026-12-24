@@ -57,12 +57,21 @@ export async function render() {
   document.title = `${route.label} · Cerebro OS`;
   renderNav();
   closeNav();
+  // On a slow first load, do not leave the previous page under the new title.
+  const pending = setTimeout(() => {
+    if (token === renderToken) main.innerHTML = `<p class="muted" role="status">Loading ${esc(route.label)}…</p>`;
+  }, 150);
   try {
+    const params = rest.map(decodeURIComponent);
     const mod = await route.load();
+    const view = mod.resolve ? await mod.resolve(params) : mod;
+    clearTimeout(pending);
     if (token !== renderToken) return;
-    await mod.render(main, { params: rest.map(decodeURIComponent), rerender: render });
+    await view.render(main, { params, rerender: render });
   } catch (e) {
+    clearTimeout(pending);
     console.error(e);
+    if (token !== renderToken) return;
     main.innerHTML = `<div class="notice warn">${icon('info', 16)}<div>This view failed to load: ${esc(e.message)}. Try reloading the page.</div></div>`;
   }
   if (!location.hash.includes('/')) window.scrollTo(0, 0);

@@ -36,6 +36,25 @@ with sync_playwright() as pw:
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'];
             }""")
+            # The laboratory index must not download any study's evidence data.
+            requested = []
+            page.on("request", lambda request: requested.append(request.url))
+            page.goto("about:blank")
+            page.goto(origin + "app/#research-labs")
+            page.get_by_role("heading", name="Neuroscience laboratories").wait_for()
+            assert requested and not [url for url in requested if "-evidence.mjs" in url]
+            # A slow study shows a loading state, and leaving it early must not overwrite the next page.
+            held = []
+            page.route("**/views/cross-task.mjs", lambda route: held.append(route))
+            page.evaluate("location.hash = 'research-labs/cross-task'")
+            page.get_by_role("status").filter(has_text="Loading Research laboratories").wait_for()
+            page.evaluate("location.hash = 'settings'")
+            page.locator("#main h1", has_text="Settings").wait_for()
+            page.unroute("**/views/cross-task.mjs")
+            for route in held:
+                route.continue_()
+            page.wait_for_timeout(500)
+            assert "Settings" in page.locator("#main h1").inner_text()
             page.goto(origin + "app/#lab")
             page.locator("#main h1").wait_for()
             page.locator(".skip").focus()
