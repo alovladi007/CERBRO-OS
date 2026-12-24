@@ -128,6 +128,8 @@ All of these come from one file: `web/app/js/policy.mjs`. The configs for nginx,
 
 ## Validation
 
+No outside laboratory or device bench test has confirmed this work yet. [`docs/INDEPENDENT-VALIDATION.md`](docs/INDEPENDENT-VALIDATION.md) is the package to give to the people who could.
+
 The numerical validation suites compare covered methods against reference values computed independently with established software. The reference scripts are in `tests/fixtures/`, and the results are in [`docs/VALIDATION.md`](docs/VALIDATION.md).
 
 - **Statistics:** SciPy/NumPy.

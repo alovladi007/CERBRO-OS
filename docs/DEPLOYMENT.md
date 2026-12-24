@@ -183,6 +183,19 @@ npm run import:ranges -- <folder>
 npm test
 ```
 
+## Moving the public site to Netlify
+
+No access token needs to leave your account:
+
+1. At [app.netlify.com](https://app.netlify.com), choose **Add new project → Import an existing project → GitHub**.
+2. Allow access to this repository only, then select it.
+3. Set the branch to `main` and choose **Deploy**. `netlify.toml` supplies every other setting.
+4. Run the check below on the address Netlify gives you.
+5. When every check passes, add your domain in Netlify, then turn off GitHub Pages under the repository's
+   **Settings → Pages**. Until then the old address still answers crawlers.
+
+This hosts the public pages. Accounts need the Node server and a database elsewhere (see [SYNC.md](SYNC.md)).
+
 ## Checking a live deployment
 
 ```sh
