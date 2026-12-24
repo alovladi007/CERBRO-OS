@@ -4,12 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { OPENAI_UA_PATTERN, isOpenAIHost } from '../web/app/js/policy.mjs';
 
-export const OPENAI_RANGE_URLS = Object.freeze({
-  gptbot: 'https://openai.com/gptbot.json',
-  'chatgpt-user': 'https://openai.com/chatgpt-user.json',
-  searchbot: 'https://openai.com/searchbot.json',
-});
-
 export const SNAPSHOT_URL = new URL('./openai-ranges.json', import.meta.url);
 
 export const BLOCK_MESSAGE = 'Access by OpenAI agents is not permitted by the Cerebro OS operator.\n';
@@ -141,20 +135,15 @@ export function validateRanges(data) {
 }
 
 /**
- * Fetch OpenAI's three published range files and return a document with the snapshot schema.
- * Throws if any file cannot be fetched or parsed — callers decide how to fall back.
+ * Build a ranges document from range files the operator has already saved to disk.
+ * Cerebro OS never contacts OpenAI, so there is deliberately no download path here.
  */
-export async function refreshRanges(fetchImpl = globalThis.fetch, { timeoutMs = 10_000 } = {}) {
-  if (typeof fetchImpl !== 'function') throw new Error('No fetch implementation available');
+export const RANGE_FILES = Object.freeze(['gptbot', 'chatgpt-user', 'searchbot']);
+export function rangesFromFiles(read, today = new Date().toISOString().slice(0, 10)) {
   const bots = {};
-  for (const [bot, url] of Object.entries(OPENAI_RANGE_URLS)) {
-    const res = await fetchImpl(url, {
-      headers: { accept: 'application/json', 'user-agent': 'cerebro-os-range-refresh/1.0' },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) throw new Error(`${url} returned HTTP ${res.status}`);
-    const json = await res.json();
-    if (!Array.isArray(json?.prefixes)) throw new Error(`${url} has no prefixes array`);
+  for (const bot of RANGE_FILES) {
+    const json = JSON.parse(read(`${bot}.json`));
+    if (!Array.isArray(json?.prefixes)) throw new Error(`${bot}.json has no prefixes array`);
     const prefixes = [];
     for (const p of json.prefixes) {
       const cidr = typeof p === 'string' ? p : p?.ipv4Prefix ?? p?.ipv6Prefix;
@@ -162,14 +151,10 @@ export async function refreshRanges(fetchImpl = globalThis.fetch, { timeoutMs = 
       parseCIDR(cidr); // validate; throws on garbage
       prefixes.push(cidr);
     }
-    if (prefixes.length === 0) throw new Error(`${url} contained no usable prefixes`);
+    if (prefixes.length === 0) throw new Error(`${bot}.json contained no usable prefixes`);
     bots[bot] = { creationTime: json.creationTime ?? null, prefixes };
   }
-  return {
-    source: 'https://openai.com/{gptbot,chatgpt-user,searchbot}.json',
-    snapshotTakenAt: new Date().toISOString().slice(0, 10),
-    bots,
-  };
+  return { source: 'Published crawler range files, saved and imported by the operator', snapshotTakenAt: today, bots };
 }
 
 // Compiled CIDR tables are cached per ranges document.

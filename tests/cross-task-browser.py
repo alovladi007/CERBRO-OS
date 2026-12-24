@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from threading import Thread
 
+from browser_wait import until
 from playwright.sync_api import sync_playwright
 
 
@@ -146,7 +147,7 @@ def offline(browser, origin):
     page = context.new_page()
     page.goto(origin+"app/#research-labs/cross-task")
     page.locator("#ct-run").wait_for()
-    page.wait_for_function("!!navigator.serviceWorker.controller", timeout=60000)
+    until(page, "!!navigator.serviceWorker.controller", timeout=60000)
     context.set_offline(True)
     page.reload(wait_until="domcontentloaded")
     page.select_option("#ct-run", "3")

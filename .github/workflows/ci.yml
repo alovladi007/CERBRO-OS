@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts # only the PostgreSQL driver, for the accounts tests
       - run: npm run check
       - run: npm run check:hosts
       - run: npm test

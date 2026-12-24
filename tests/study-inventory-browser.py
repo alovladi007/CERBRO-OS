@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from threading import Thread
 
+from browser_wait import until
 from playwright.sync_api import sync_playwright
 
 
@@ -62,7 +63,7 @@ def check(page, origin):
         page.locator("#inventory-status").get_by_text(msg,exact=False).wait_for()
         assert not page.locator("#inventory-status img").count()
     page.locator('#inventory-rows a[href="#research-labs/motor-imagery"]').click()
-    page.wait_for_function("!document.querySelector('#inventory-filter') && location.hash.endsWith('motor-imagery')")
+    until(page, "!document.querySelector('#inventory-filter') && location.hash.endsWith('motor-imagery')")
 
 
 web = Path(__file__).resolve().parents[1] / "web"

@@ -3,7 +3,7 @@ import { createSyncMonitor } from './sync-monitor.mjs';
 //
 //   node server/server.mjs
 //
-// Env: PORT (4700) HOST (127.0.0.1) WEB_ROOT (../web) TRUST_PROXY (0|1) REFRESH_OPENAI_RANGES (0|1)
+// Env: PORT (4700) HOST (127.0.0.1) WEB_ROOT (../web) TRUST_PROXY (0|1)
 //      RATE_LIMIT (requests/minute/IP, 300; 0 disables) LOG (1|0) WORKERS (1|n|auto) CACHE_MB (64)
 //
 // Stateless by design: every replica serves the same static tree and keeps only bounded
@@ -21,7 +21,7 @@ import { promisify } from 'node:util';
 import {
   securityHeaders, CONNECT_ALLOWLIST, OPENAI_DENY_HOSTS, OPENAI_USER_AGENTS, OPENAI_UA_PATTERN,
 } from '../web/app/js/policy.mjs';
-import { classifyRequest, loadRanges, refreshRanges, uaClass, BLOCK_MESSAGE } from './bot-policy.mjs';
+import { classifyRequest, loadRanges, uaClass, BLOCK_MESSAGE } from './bot-policy.mjs';
 import { createProxyResolver } from './proxy.mjs';
 import { createSyncAPI, syncConfig } from './sync-api.mjs';
 
@@ -62,7 +62,6 @@ const gzip = promisify(zlib.gzip);
 const brotli = promisify(zlib.brotliCompress);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const MIME = Object.freeze({
   '.html': 'text/html; charset=utf-8',
@@ -94,6 +93,7 @@ export const MIME = Object.freeze({
 const COMPRESSIBLE = /^(text\/|application\/(json|javascript|manifest\+json|xml|wasm)|image\/svg\+xml)/;
 const NO_CACHE_FILES = new Set(['sw.js', 'robots.txt', 'ai.txt', 'security.txt', 'manifest.webmanifest']);
 const POLICY_EXEMPT_PATHS = new Set(['/robots.txt', '/ai.txt']);
+const FILE_ALLOWANCE = 20;
 const MAX_CACHEABLE_FILE = 4 * 1024 * 1024;
 
 function envDefaults(env = process.env) {
@@ -101,7 +101,6 @@ function envDefaults(env = process.env) {
     webRoot: env.WEB_ROOT ? path.resolve(env.WEB_ROOT) : path.resolve(HERE, '../web'),
     trustProxy: env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true',
     trustedProxyCidrs: env.TRUSTED_PROXY_CIDRS || '',
-    refreshOpenAIRanges: env.REFRESH_OPENAI_RANGES === '1' || env.REFRESH_OPENAI_RANGES === 'true',
     rateLimit: env.RATE_LIMIT !== undefined && env.RATE_LIMIT !== '' ? Number(env.RATE_LIMIT) : 300,
     log: env.LOG !== '0' && env.LOG !== 'false',
     cacheBytes: (Number(env.CACHE_MB) > 0 ? Number(env.CACHE_MB) : 64) * 1024 * 1024,
@@ -225,7 +224,7 @@ export function resolveRequestPath(rawPath) {
 
 /**
  * Create (but do not start) the Cerebro OS HTTP server. Options override env defaults:
- * { webRoot, trustProxy, refreshOpenAIRanges, rateLimit, log, cacheBytes, ranges, fetchImpl, logger }
+ * { webRoot, trustProxy, rateLimit, log, cacheBytes, ranges, logger }
  */
 export function createServer(options = {}) {
   const opt = { ...envDefaults(), ...options };
@@ -250,7 +249,6 @@ export function createServer(options = {}) {
   const state = {
     ranges: opt.ranges ?? loadRanges(),
     rangesSource: opt.ranges ? 'provided' : 'snapshot',
-    rangesRefreshedAt: null,
     draining: false,
   };
 
@@ -261,25 +259,9 @@ export function createServer(options = {}) {
     'Content-Security-Policy': baseHeaders['Content-Security-Policy'].replace(/;\s*upgrade-insecure-requests/, ''),
   };
   const limiter = opt.rateLimit > 0 ? new RateLimiter({ perMinute: opt.rateLimit }) : null;
+  // One first visit loads a few hundred small files, and a whole institution can share one address.
+  const fileLimiter = opt.rateLimit > 0 ? new RateLimiter({ perMinute: opt.rateLimit * FILE_ALLOWANCE }) : null;
   const cache = new LRU(opt.cacheBytes);
-
-  async function doRefresh() {
-    try {
-      const fresh = await refreshRanges(opt.fetchImpl ?? globalThis.fetch);
-      state.ranges = fresh;
-      state.rangesSource = 'live';
-      state.rangesRefreshedAt = new Date().toISOString();
-      log({ msg: 'openai-ranges-refreshed', counts: Object.fromEntries(Object.entries(fresh.bots).map(([k, v]) => [k, v.prefixes.length])) });
-    } catch (err) {
-      log({ level: 'warn', msg: 'openai-ranges-refresh-failed', error: String(err?.message ?? err), using: state.rangesSource });
-    }
-  }
-  let refreshTimer = null;
-  if (opt.refreshOpenAIRanges) {
-    doRefresh();
-    refreshTimer = setInterval(doRefresh, DAY_MS);
-    refreshTimer.unref();
-  }
 
   function headersFor(req) {
     const { tls } = resolveProxy(req);
@@ -320,8 +302,6 @@ export function createServer(options = {}) {
           source: state.ranges.source ?? null,
           origin: state.rangesSource,
           snapshotTakenAt: state.ranges.snapshotTakenAt ?? null,
-          refreshedAt: state.rangesRefreshedAt,
-          autoRefresh: Boolean(opt.refreshOpenAIRanges),
           bots: Object.fromEntries(Object.entries(state.ranges.bots ?? {}).map(([bot, v]) => [
             bot, { count: v.prefixes?.length ?? 0, creationTime: v.creationTime ?? null },
           ])),
@@ -477,7 +457,7 @@ export function createServer(options = {}) {
         const limit = limiter.take(ip);
         if (!limit.ok) return sendJSON(req, res, 429, { error: 'Too many requests.' }, { 'Retry-After': String(limit.retryAfter) });
       }
-      if (sync) return sync.handle(req, res, rawPath, ip, sendJSON);
+      if (sync) return sync.handle(req, res, rawPath, ip, sendJSON, query);
       if (rawPath === '/api/sync/status' && req.method === 'GET') return sendJSON(req, res, 200, { enabled: false });
       return sendJSON(req, res, 503, { error: 'Project sync is not enabled on this server.' });
     }
@@ -497,7 +477,7 @@ export function createServer(options = {}) {
 
     // 4. Rate limiting.
     if (limiter) {
-      const r = limiter.take(ip);
+      const r = (rawPath.startsWith('/api/') ? limiter : fileLimiter).take(ip);
       if (!r.ok) {
         return send(req, res, 429, 'Too many requests\n', {
           'Retry-After': String(r.retryAfter), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
@@ -539,7 +519,7 @@ export function createServer(options = {}) {
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
   });
   let closingSync = Promise.resolve();
-  server.on('close', () => { limiter?.stop(); clearInterval(monitor); if (refreshTimer) clearInterval(refreshTimer); closingSync = sync?.close() || Promise.resolve(); });
+  server.on('close', () => { limiter?.stop(); fileLimiter?.stop(); clearInterval(monitor); closingSync = sync?.close() || Promise.resolve(); });
 
   /** Mark not-ready, stop accepting connections, and resolve once in-flight requests finish. */
   server.drain = () => new Promise(resolve => {
@@ -562,10 +542,15 @@ function workerCount(v) {
   return Number.isFinite(n) && n > 0 ? n : 1;
 }
 
-function startWorker() {
+async function startWorker() {
   const port = Number(process.env.PORT || 4700);
   const host = process.env.HOST || '127.0.0.1';
-  const server = createServer();
+  const sync = syncConfig();
+  if (sync?.databaseUrl) {
+    const { PostgresStore } = await import('./sync-postgres.mjs');
+    sync.store = await PostgresStore.connect({ ...sync, logger: line => process.stdout.write(JSON.stringify({ time: new Date().toISOString(), ...line }) + '\n') });
+  }
+  const server = createServer({ sync });
   server.listen(port, host, () => {
     if (process.env.LOG !== '0') {
       process.stdout.write(JSON.stringify({ time: new Date().toISOString(), msg: 'listening', host, port, pid: process.pid }) + '\n');
@@ -610,7 +595,7 @@ if (isMain) {
   syncConfig(); // Reject incompatible cluster settings before forking/restarting workers.
   const n = workerCount(process.env.WORKERS);
   if (n > 1 && cluster.isPrimary) startPrimary(n);
-  else startWorker();
+  else await startWorker().catch(e => { console.error(`Cerebro OS could not start: ${e.message}`); process.exit(1); });
 }
 
 export { envDefaults };

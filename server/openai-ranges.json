@@ -1,5 +1,5 @@
 {
- "source": "https://openai.com/{gptbot,chatgpt-user,searchbot}.json",
+ "source": "Published crawler range files, saved and imported by the operator",
  "snapshotTakenAt": "2026-10-10",
  "bots": {
   "gptbot": {

@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.50.2-lazy-labs';
+const VERSION = CACHE_PREFIX + '1.51.0-hardened';
 const SHELL = [
+  '/app/js/preload.mjs',
   '/lib/run-refits-evidence.mjs', '/lib/run-transfer.mjs', '/lib/run-transfer-evidence.mjs',
   '/lib/history-transfer.mjs', '/lib/history-transfer-evidence.mjs',
   '/lib/covariance-pca-evidence.mjs',

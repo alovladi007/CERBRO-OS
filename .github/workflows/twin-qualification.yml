@@ -26,6 +26,7 @@ jobs:
       - run: python tests/provenance-browser.py
       - run: python tests/research-ecosystem-browser.py
       - run: python tests/brainvision-browser.py
+      - run: python tests/accounts-browser.py
       - run: python tests/physionet-browser.py
       - run: python tests/motor-imagery-browser.py
       - run: python tests/connectivity-browser.py

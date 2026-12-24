@@ -1,5 +1,6 @@
 // Cerebro OS — workspace shell: routing, navigation, projects, theme, command palette.
 import { store } from './store.mjs';
+import { preloadRoute } from './preload.mjs';
 import { $, $$, esc, icon, toast, modal, closeModal, applyTheme, currentTheme, download } from './ui.mjs';
 
 export const ROUTES = [
@@ -53,6 +54,7 @@ export async function render() {
   const [id, ...rest] = (location.hash.slice(1) || 'overview').split('/');
   const route = ROUTES.find(r => r.id === id) || ROUTES[0];
   const token = ++renderToken;
+  preloadRoute(location.hash);
   $('#crumb').textContent = route.label;
   document.title = `${route.label} · Cerebro OS`;
   renderNav();

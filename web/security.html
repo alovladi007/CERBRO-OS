@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://clinicaltrials.gov https://api.dandiarchive.org https://openneuro.org https://api.platform.opentargets.org https://civicdb.org https://api.gdc.cancer.gov https://www.cbioportal.org; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Security — Cerebro OS</title>
 <meta name="description" content="How Cerebro OS protects research data: local-first storage, strict Content-Security-Policy, an egress allowlist, OpenAI crawler blocking and responsible disclosure.">
@@ -94,7 +95,7 @@ img-src 'self' data: blob:; frame-ancestors 'none'</code></pre>
       <p>As a deliberate product stance, Cerebro OS refuses OpenAI's crawlers and agents at multiple layers:</p>
       <ul>
         <li><strong>User-agent:</strong> requests identifying as <code>GPTBot</code>, <code>ChatGPT-User</code>, <code>OAI-SearchBot</code> or other OpenAI agents are refused by the server.</li>
-        <li><strong>Published IP ranges:</strong> requests from OpenAI's published egress ranges are refused regardless of user-agent. The ranges are refreshed from <code>openai.com/gptbot.json</code>, <code>openai.com/chatgpt-user.json</code> and <code>openai.com/searchbot.json</code>.</li>
+        <li><strong>Published IP ranges:</strong> requests from OpenAI's published egress ranges are refused regardless of user-agent. The list is bundled with the software; no part of Cerebro OS contacts OpenAI to update it.</li>
         <li><strong>robots.txt:</strong> each agent is disallowed from the entire site.</li>
         <li><strong>Directives:</strong> pages carry <code>noai, noimageai</code> robots meta tags and an <code>X-Robots-Tag</code> header.</li>
         <li><strong>In-app:</strong> the workspace cannot call OpenAI API endpoints — they are outside the CSP allowlist and explicitly rejected by the runtime fetch guard.</li>

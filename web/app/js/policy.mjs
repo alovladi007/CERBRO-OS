@@ -19,7 +19,7 @@ export const OPENAI_DENY_HOSTS = Object.freeze([
   'openai.com', 'api.openai.com', 'chatgpt.com', 'chat.openai.com', 'cdn.openai.com', 'oaistatic.com', 'oaiusercontent.com', 'openai.azure.com', 'sora.com',
 ]);
 
-/** User-agent tokens published by OpenAI for its crawlers and agents (https://platform.openai.com/docs/bots). */
+/** User-agent tokens published by OpenAI for its crawlers and agents. */
 export const OPENAI_USER_AGENTS = Object.freeze(['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ChatGPT-Agent', 'ChatGPT', 'OpenAI']);
 
 export const OPENAI_UA_PATTERN = /\b(GPTBot|ChatGPT-User|OAI-SearchBot|ChatGPT-Agent|ChatGPT|OpenAI)\b/i;
@@ -59,6 +59,14 @@ export function contentSecurityPolicy() {
     "object-src 'none'",
     'upgrade-insecure-requests',
   ].join('; ');
+}
+
+/**
+ * The same policy for a <meta> tag, so hosts that cannot send headers (GitHub Pages) still enforce it.
+ * Browsers ignore frame-ancestors in a meta tag, and upgrade-insecure-requests would break http://127.0.0.1.
+ */
+export function metaContentSecurityPolicy() {
+  return contentSecurityPolicy().split('; ').filter(d => !/^(frame-ancestors|upgrade-insecure-requests)/.test(d)).join('; ');
 }
 
 /** HTTP security headers shared by the Node server and static-host configs. */

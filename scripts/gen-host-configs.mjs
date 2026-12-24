@@ -2,6 +2,7 @@
 // Generate static-host / edge configs from the single source of truth (web/app/js/policy.mjs)
 // and the OpenAI range snapshot (server/openai-ranges.json).
 //
+//   Run it after changing imports in web/app/js or web/lib too: it writes the route preload map.
 //   npm run gen:hosts            # (re)write all generated files
 //   node scripts/gen-host-configs.mjs --check   # exit 1 if any generated file is stale
 //
@@ -12,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
-  securityHeaders, contentSecurityPolicy, OPENAI_UA_PATTERN, OPENAI_DENY_HOSTS, isOpenAIHost,
+  securityHeaders, contentSecurityPolicy, metaContentSecurityPolicy, OPENAI_UA_PATTERN, OPENAI_DENY_HOSTS, isOpenAIHost,
 } from '../web/app/js/policy.mjs';
 import {
   loadRanges, parseIPv4, parseIPv6, parseIP, parseCIDR, BLOCK_MESSAGE, MAPPED_PREFIX,
@@ -253,7 +254,7 @@ map $http_user_agent $cerebro_openai_ua {
     "~*${OPENAI_UA_PATTERN.source}" 1;
 }
 
-# 2) OpenAI published IP ranges (regenerate with \`npm run refresh:openai\`)
+# 2) OpenAI published IP ranges (regenerate with \`npm run import:ranges\`)
 geo $cerebro_openai_ip {
     default 0;
     include /etc/nginx/openai-ip-deny.conf;
@@ -358,8 +359,75 @@ ${hdr(blocked, '        ')}
 
 // ---------------------------------------------------------------------------
 
+// HTML: the CSP as a <meta> tag on every page
+// ---------------------------------------------------------------------------
+const PAGES = ['web/index.html', 'web/404.html', 'web/privacy.html', 'web/security.html', 'web/terms.html', 'web/app/index.html'];
+const META = /\n *<meta http-equiv="Content-Security-Policy"[^>]*>/;
+
+function renderPages() {
+  const tag = `\n<meta http-equiv="Content-Security-Policy" content="${metaContentSecurityPolicy()}">`;
+  return Object.fromEntries(PAGES.map(rel => {
+    const html = readFileSync(path.join(ROOT, rel), 'utf8').replace(META, '');
+    const at = /<meta charset="utf-8">/.exec(html);
+    if (!at) throw new Error(`${rel} has no charset meta tag`);
+    const end = at.index + at[0].length;
+    return [rel, html.slice(0, end) + tag + html.slice(end)];
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Preload map: every static import a route needs, so the browser can fetch them together
+// instead of discovering them one level at a time.
+// ---------------------------------------------------------------------------
+const JS = path.join(ROOT, 'web/app/js');
+function closure(file, seen = new Set()) {
+  if (seen.has(file) || file === path.join(JS, 'preload.mjs')) return seen; // the generated file itself imports nothing
+  seen.add(file);
+  const source = readFileSync(file, 'utf8');
+  for (const m of source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s*'(\.[^']+)'|^\s*import\s*'(\.[^']+)'/gm)) closure(path.resolve(path.dirname(file), m[1] ?? m[2]), seen);
+  return seen;
+}
+export function renderPreload() {
+  const core = closure(path.join(JS, 'main.mjs'));
+  for (const f of closure(path.join(JS, 'sources.mjs'))) core.add(f);
+  const booted = closure(path.join(JS, 'boot.mjs'));
+  const rel = f => path.relative(JS, f).split(path.sep).join('/');
+  const list = (file, skip) => [...closure(file)].filter(f => !skip.has(f)).map(rel);
+  const routes = {};
+  for (const m of readFileSync(path.join(JS, 'main.mjs'), 'utf8').matchAll(/\{ id: '([^']+)'.*?import\('(\.[^']+)'\)/g)) routes[m[1]] = list(path.resolve(JS, m[2]), core);
+  const labs = path.join(JS, 'views/research-labs.mjs'), skip = new Set([...core, ...closure(labs)]);
+  for (const m of readFileSync(labs, 'utf8').matchAll(/^ {2}'([^']+)': async .*?import\('(\.[^']+)'\)/gm)) routes['research-labs/' + m[1]] = list(path.resolve(path.dirname(labs), m[2]), skip);
+  return `// ${BANNER.replace('web/app/js/policy.mjs and server/openai-ranges.json', 'the static imports of each route')}
+const CORE = ${JSON.stringify([...core].filter(f => !booted.has(f)).map(rel))};
+const ROUTES = ${JSON.stringify(routes, null, 1)};
+
+const done = new Set();
+function add(files) {
+  for (const file of files) {
+    if (done.has(file)) continue;
+    done.add(file);
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = new URL(file, import.meta.url).href;
+    document.head.append(link);
+  }
+}
+
+/** Start fetching everything a route needs. Purely an optimisation: imports still work without it. */
+export function preloadRoute(hash) {
+  const [id, study] = (hash.replace(/^#/, '') || 'overview').split('/');
+  for (const key of [id, id + '/' + study]) if (Object.hasOwn(ROUTES, key)) add(ROUTES[key]);
+}
+export const preloadCore = () => add(CORE);
+`;
+}
+
+// ---------------------------------------------------------------------------
+
 export function renderAll(ranges = loadRanges()) {
   return {
+    ...renderPages(),
+    'web/app/js/preload.mjs': renderPreload(),
     'web/_headers': renderHeadersFile(),
     'netlify.toml': renderNetlifyToml(),
     'netlify/edge-functions/block-openai.js': renderNetlifyEdge(ranges),

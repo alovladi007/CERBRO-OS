@@ -72,7 +72,7 @@ Each phase builds on the one before. Tick items as they ship.
 - [ ] Set `main` as the GitHub default branch (Settings → General)
 - [ ] Choose a domain; deploy `web/` behind a CDN with HTTPS (or Docker on a small VM)
 - [ ] Replace placeholders: legal entity, contact emails, pricing, `security.txt`; counsel review of the legal pages
-- [ ] Schedule `npm run refresh:openai` (daily cron/CI) so OpenAI IP ranges stay current
+- [ ] Update the crawler IP block list periodically with `npm run import:ranges -- <folder>` (nothing contacts OpenAI)
 - [ ] Put it in front of 5–10 researchers; record which steps they actually use
 
 ### Phase 1: Accounts and cloud sync (biggest unlock; makes it sellable to teams)

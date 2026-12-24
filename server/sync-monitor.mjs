@@ -5,7 +5,7 @@ export function createSyncMonitor({ logger, now = Date.now, slowWriteMs = 1000, 
   return health => {
     const current = new Map(), time = now();
     if (!health.backup.enabled) current.set('backup-disabled', 'warning');
-    else if (health.hasData) {
+    else if (health.hasData && !health.backup.external) { // database backups are the operator's or host's job
       const last = health.backup.lastSuccess && Date.parse(health.backup.lastSuccess);
       if (!last || time - last > health.backup.intervalMs + backupGraceMs) current.set('backup-overdue', 'critical');
     }

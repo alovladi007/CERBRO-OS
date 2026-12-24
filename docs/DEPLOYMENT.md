@@ -30,8 +30,7 @@ npm run check                # node --check on every .js/.mjs file
 | `WEB_ROOT` | `../web` (relative to `server/`) | Directory to serve |
 | `TRUST_PROXY` | `0` | Enable only behind a controlled proxy with explicit CIDRs below. |
 | `TRUSTED_PROXY_CIDRS` | empty | Comma-separated ingress IP CIDRs (IPv4 or IPv6); required when proxy trust is enabled. Universal prefixes are rejected. |
-| `REFRESH_OPENAI_RANGES` | `0` | `1` = fetch OpenAI's published IP ranges at boot and every 24 h. On failure the server keeps the bundled snapshot and never crashes. |
-| `RATE_LIMIT` | `300` | Requests per minute per client IP (token bucket). `0` disables it. The limit applies per process (see Scaling). |
+| `RATE_LIMIT` | `300` | API requests per minute per client IP (token bucket). Page files get 20 times this, because one first visit loads several hundred. `0` disables it. The limit applies per process (see Scaling). |
 | `LOG` | `1` | `0` disables the JSON access and audit logs on stdout |
 | `WORKERS` | `1` | `n` or `auto` (= `os.availableParallelism()`) forks that many `node:cluster` workers |
 | `CACHE_MB` | `64` | In-memory LRU budget for file bodies plus their gzip/brotli variants |
@@ -70,7 +69,7 @@ The static host configurations and multi-replica manifests below do not deploy a
 
 ```sh
 docker build -t cerebro-os .
-docker run --rm -p 127.0.0.1:4700:4700 -e REFRESH_OPENAI_RANGES=1 cerebro-os
+docker run --rm -p 127.0.0.1:4700:4700 cerebro-os
 docker compose -f deploy/docker-compose.yml up --build
 docker compose -f deploy/docker-compose.yml --profile nginx up   # + static nginx edge on 127.0.0.1:4702
 ```
@@ -129,7 +128,7 @@ On Netlify, the security headers are defined only once, in `web/_headers`, and n
 
 The edge scripts embed the UA regex, the deny-host list and the IP ranges. Their IP parser is the
 same code as `server/bot-policy.mjs`, serialised at generation time. Rerun `npm run gen:hosts`
-(or `npm run refresh:openai`) after you change `policy.mjs`; `npm test` reports any drift.
+(or `npm run import:ranges -- <folder>`) after you change `policy.mjs`; `npm test` reports any drift.
 
 ## How the OpenAI block works, layer by layer
 
@@ -172,33 +171,25 @@ the following:
   missed until the next refresh.
 - **Proxy configuration.** Restrict direct access to the backend, configure exact trusted ingress CIDRs, and make the ingress overwrite or append the actual peer to X-Forwarded-For and overwrite X-Forwarded-Proto. Do not trust general client networks. With no configured trust, forwarded headers are ignored. Existing deployments using TRUST_PROXY=1 must configure CIDRs before restart.
 
-## Refreshing OpenAI's IP ranges
+## Updating the crawler IP block list
 
-- **Server (automatic):** set `REFRESH_OPENAI_RANGES=1`. The server fetches
-  `https://openai.com/{gptbot,chatgpt-user,searchbot}.json` at boot and every 24 h, and falls back
-  to the snapshot on error. `/api/policy` shows `origin: "live"` or `"snapshot"` and the dates.
-- **Repository and static hosts:** run `npm run refresh:openai`. It rewrites
-  `server/openai-ranges.json`, `deploy/openai-ip-deny.conf` and every edge script that embeds the
-  ranges. On network failure it exits non-zero and changes no files. Run it on a schedule and
-  commit the result, for example with a GitHub Actions workflow:
+Cerebro OS never contacts OpenAI: no server job, script or page downloads anything from it. The
+bundled list in `server/openai-ranges.json` goes stale as ranges change, but blocking by user agent
+and referrer keeps working. To update it, save the three published range files (`gptbot.json`,
+`chatgpt-user.json`, `searchbot.json`) to a folder by whatever route you accept, then run:
 
-  ```yaml
-  on: { schedule: [{ cron: "17 4 * * *" }], workflow_dispatch: {} }
-  jobs:
-    refresh:
-      runs-on: ubuntu-latest
-      permissions: { contents: write, pull-requests: write }
-      steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
-          with: { node-version: 22 }
-        - run: npm run refresh:openai && npm test
-        - run: |
-            git diff --quiet || { git config user.name ranges-bot; git config user.email ranges-bot@users.noreply.github.com;
-              git commit -am "chore: refresh OpenAI crawler IP ranges" && git push; }
-  ```
+```sh
+npm run import:ranges -- <folder>
+npm test
+```
 
-  Or use a host cron entry: `17 4 * * * cd /srv/cerebro-os && npm run refresh:openai && nginx -s reload`.
+## Checking a live deployment
+
+```sh
+npm run verify:host -- https://your-domain
+```
+
+This checks the security headers and confirms that crawler requests are refused on the live address.
 
 ## GitHub Pages project-subpath preview
 

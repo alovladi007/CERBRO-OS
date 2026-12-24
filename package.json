@@ -15,13 +15,18 @@
     "check": "node scripts/check.mjs",
     "gen:hosts": "node scripts/gen-host-configs.mjs",
     "check:hosts": "node scripts/gen-host-configs.mjs --check",
-    "refresh:openai": "node scripts/refresh-openai-ranges.mjs",
+    "import:ranges": "node scripts/import-openai-ranges.mjs",
+    "verify:host": "node scripts/verify-host.mjs",
     "fetch:models": "node scripts/fetch-models.mjs",
     "test:models": "node scripts/test-models.mjs",
     "vendor:onnxruntime": "node scripts/vendor-onnxruntime.mjs",
     "sync:preflight": "node scripts/sync-preflight.mjs",
+    "sync:import": "node scripts/import-sync-to-postgres.mjs",
     "sync:restore": "node scripts/restore-sync.mjs",
     "sync:alerts": "node scripts/sync-alert-check.mjs",
     "openneuro:inventory": "node scripts/openneuro-inventory.mjs"
+  },
+  "optionalDependencies": {
+    "pg": "8.23.1"
   }
 }
