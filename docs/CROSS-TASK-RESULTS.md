@@ -7,6 +7,18 @@ same people performing different tasks. The second panel tests how much
 the instruction sequence influences accuracy. The last comparison shows
 exactly which answers change on the same trials.
 
+## Full rerun on the merged code, December 24, 2026
+
+The whole study was repeated in a new environment from raw data. All 1,526 recordings were downloaded
+again from the public PhysioNet mirror, checked against the pinned checksums and reduced from
+scratch, using commit `ff1de84` with empty source and report folders. Every report in the `motor`,
+`position`, `position-refits` and `refits` groups matched the published aggregate within 1e-12,
+including the training refits.
+
+This shows the published numbers do not depend on the original machine or its files. It uses the same
+code and the same people, so it is not [independent validation](INDEPENDENT-VALIDATION.md). It ran on
+Python 3.13, not the reference 3.12, with the pinned scientific packages.
+
 ## Findings
 
 For left versus right fist imagery, a spatial EEG model trained on movement

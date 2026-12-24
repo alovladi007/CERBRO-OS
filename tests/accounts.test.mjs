@@ -1,0 +1,213 @@
+// Accounts, recovery, teams and organisation sign-in, run against both storage back ends.
+import { test, after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFileSync } from 'node:fs';
+import { generateKeyPairSync, sign, createHash } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createServer } from '../server/server.mjs';
+import { syncConfig } from '../server/sync-api.mjs';
+import { decodeSnapshot } from '../server/sync-store.mjs';
+import { PostgresStore } from '../server/sync-postgres.mjs';
+import { createOIDC } from '../server/oidc.mjs';
+import { projectForSync } from '../web/app/js/sync-project.mjs';
+import { newProject } from '../web/app/js/store.mjs';
+import { startPostgres, unavailable } from './postgres-fixture.mjs';
+
+const origin = 'http://127.0.0.1:4700', key = 'b'.repeat(64), password = 'synthetic test password 5791', next = 'another synthetic password 22';
+const webRoot = new URL('../web', import.meta.url).pathname;
+const pg = unavailable ? null : startPostgres();
+after(() => pg?.stop());
+const project = (name = 'Synthetic review') => projectForSync(newProject(name));
+
+function send(port, route, { method = 'GET', data, auth, headers = {} } = {}) {
+  const body = data === undefined ? undefined : JSON.stringify(data);
+  return new Promise((resolve, reject) => {
+    const req = http.request({ port, host: '127.0.0.1', path: '/api/sync/' + route, method, headers: { Host: '127.0.0.1:4700', Origin: origin, 'Content-Type': 'application/json',
+      ...(auth ? { Cookie: auth.cookie, 'X-CSRF-Token': auth.csrf } : {}), ...(body ? { 'Content-Length': Buffer.byteLength(body) } : {}), ...headers } }, res => {
+      const chunks = []; res.on('data', b => chunks.push(b));
+      res.on('end', () => { const text = Buffer.concat(chunks).toString(); resolve({ status: res.statusCode, headers: res.headers, body: text ? JSON.parse(text) : null }); });
+    });
+    req.on('error', reject); req.end(body);
+  });
+}
+const signedIn = r => ({ ...r.body, cookie: r.headers['set-cookie'].find(c => /session=[a-f0-9]/.test(c)).split(';')[0] });
+
+async function start(t, kind, config = {}, databaseUrl) {
+  const directory = await mkdtemp(path.join(tmpdir(), 'cerebro-accounts-'));
+  const store = kind === 'PostgreSQL' ? await PostgresStore.connect({ databaseUrl: databaseUrl ?? await pg.database(), key }) : undefined;
+  let clock = Date.now();
+  const server = createServer({ log: false, rateLimit: 0, syncNow: () => clock += 13000, // moves on so the sign-in limiter does not interfere
+    sync: { directory, key, origin, registration: true, store, ...config } });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  t.after(async () => { await server.drain(); await rm(directory, { recursive: true, force: true }); });
+  const port = server.address().port, request = (route, options) => send(port, route, options);
+  const register = async username => { const r = await request('register', { method: 'POST', data: { username, password } }); assert.equal(r.status, 201, JSON.stringify(r.body)); return signedIn(r); };
+  const post = (route, auth, data = {}, method = 'POST') => request(route, { method, auth, data });
+  return { request, register, post, port, store, now: () => clock };
+}
+
+for (const kind of ['File', 'PostgreSQL']) describe(`${kind} storage`, { skip: kind === 'PostgreSQL' && unavailable }, () => {
+  test('a recovery code resets the password once and signs out every device', async t => {
+    const s = await start(t, kind), alice = await s.register('alice'), [first, second] = alice.recoveryCodes;
+    assert.equal(alice.recoveryCodes.length, 8); assert.match(first, /^([0-9A-Z]{5}-){3}[0-9A-Z]{5}$/);
+    const recover = (username, code) => s.post('recover', null, { username, code, password: next });
+    assert.equal((await recover('alice', 'AAAAA-AAAAA-AAAAA-AAAAA')).status, 401);
+    assert.equal((await recover('nobody', first)).status, 401);
+    const bob = await s.register('bob');
+    assert.equal((await recover('bob', first)).status, 401);
+    const done = await recover('alice', first.toLowerCase().replaceAll('-', ' '));
+    assert.equal(done.status, 200); assert.equal(done.body.user.recoveryCodes, 7);
+    assert.equal((await s.request('projects', { auth: alice })).status, 401);
+    assert.equal((await s.request('projects', { auth: bob })).status, 200);
+    assert.equal((await recover('alice', first)).status, 401);
+    assert.equal((await s.post('login', null, { username: 'alice', password })).status, 401);
+    assert.equal((await s.post('login', null, { username: 'alice', password: next })).status, 200);
+    assert.equal((await recover('alice', second)).status, 200);
+  });
+
+  test('changing the password needs the current one and signs out other devices only', async t => {
+    const s = await start(t, kind), here = await s.register('alice');
+    const there = signedIn(await s.post('login', null, { username: 'alice', password }));
+    assert.equal((await s.post('password', here, { password: next, newPassword: next })).status, 403);
+    assert.equal((await s.post('password', here, { password, newPassword: 'short' })).status, 400);
+    assert.equal((await s.post('password', here, { password, newPassword: next })).status, 200);
+    assert.equal((await s.request('projects', { auth: here })).status, 200);
+    assert.equal((await s.request('projects', { auth: there })).status, 401);
+    const codes = await s.post('recovery-codes', here, { password: next });
+    assert.equal(codes.body.recoveryCodes.length, 8);
+    assert.equal((await s.post('recover', null, { username: 'alice', code: here.recoveryCodes[0], password })).status, 401);
+    assert.equal((await s.post('recovery-codes', { ...here, csrf: 'x' }, { password: next })).status, 403);
+  });
+
+  test('teams share projects by role, and outsiders see nothing', async t => {
+    const s = await start(t, kind);
+    const [owner, editor, viewer, outsider] = [await s.register('owner'), await s.register('editor'), await s.register('viewer'), await s.register('outsider')];
+    const team = (await s.post('teams', owner, { name: ' Tau lab ' })).body, at = 'teams/' + team.id;
+    assert.equal(team.name, 'Tau lab'); assert.equal(team.role, 'owner');
+    const join = async (person, role) => {
+      const invite = await s.post(at + '/invites', owner, { role }); assert.equal(invite.status, 201);
+      assert.equal((await s.post('teams/join', person, { code: invite.body.code })).body.role, role);
+      assert.equal((await s.post('teams/join', outsider, { code: invite.body.code })).status, 404); // one use
+    };
+    await join(editor, 'editor'); await join(viewer, 'viewer');
+    const put = (who, baseRevision, extra = {}) => s.post('projects/shared', who, { baseRevision, project: project(), ...extra }, 'PUT');
+    assert.equal((await put(viewer, 0, { teamId: team.id })).status, 403);
+    assert.equal((await put(outsider, 0, { teamId: team.id })).status, 404);
+    assert.equal((await put(editor, 0, { teamId: team.id })).body.teamId, team.id);
+    assert.equal((await put(owner, 1)).body.revision, 2);
+    assert.equal((await put(editor, 1)).status, 409);
+    assert.equal((await put(viewer, 2)).status, 403);
+    assert.equal((await s.request('projects/shared', { auth: viewer })).body.revision, 2);
+    assert.equal((await s.request('projects/shared', { auth: outsider })).status, 404);
+    assert.deepEqual((await s.request('projects', { auth: outsider })).body.projects, []);
+    assert.equal((await s.request('quota', { auth: editor })).body.projectCount, 0); // counts against the team
+    // The same id in a personal account is a separate project.
+    assert.equal((await put(outsider, 0)).body.revision, 1);
+    assert.equal((await s.request('projects/shared', { auth: owner })).body.revision, 2);
+    // Only owners manage people; a team always keeps an owner.
+    assert.equal((await s.post(at + '/invites', editor, { role: 'owner' })).status, 403);
+    assert.equal((await s.post(at + '/invites', outsider, { role: 'viewer' })).status, 404);
+    assert.equal((await s.post(`${at}/members/${viewer.user.id}`, editor, { role: 'owner' }, 'PATCH')).status, 403);
+    assert.equal((await s.post(`${at}/members/${viewer.user.id}`, editor, {}, 'DELETE')).status, 403);
+    assert.equal((await s.post(`${at}/members/${owner.user.id}`, owner, {}, 'DELETE')).status, 409);
+    assert.equal((await s.post('account', owner, { confirmUsername: 'owner' }, 'DELETE')).status, 409);
+    assert.equal((await s.post(`${at}/members/${editor.user.id}`, owner, { role: 'owner' }, 'PATCH')).status, 200);
+    // The team keeps its work after the person who published it leaves.
+    assert.equal((await s.post('account', owner, { confirmUsername: 'owner' }, 'DELETE')).status, 200);
+    assert.equal((await s.request('projects/shared', { auth: viewer })).body.revision, 2);
+    assert.equal((await s.post(`${at}/members/${viewer.user.id}`, viewer, {}, 'DELETE')).status, 200);
+    assert.equal((await s.request('projects/shared', { auth: viewer })).status, 404);
+    assert.equal((await s.request('account/export', { auth: editor })).body.teams[0].name, 'Tau lab');
+    assert.equal((await s.post(at, editor, { confirmName: 'wrong' }, 'DELETE')).status, 400);
+    assert.equal((await s.post(at, editor, { confirmName: 'Tau lab' }, 'DELETE')).status, 200);
+    assert.deepEqual((await s.request('projects', { auth: editor })).body.projects, []);
+  });
+
+  test('simultaneous saves cannot overwrite each other, and bursts of sign-ins wait their turn', async t => {
+    const s = await start(t, kind), alice = await s.register('alice');
+    const saves = await Promise.all(Array.from({ length: 8 }, (_, i) => s.post('projects/race', alice, { baseRevision: 0, project: project('Copy ' + i) }, 'PUT')));
+    assert.deepEqual(saves.map(r => r.status).sort(), [200, ...Array(7).fill(409)]);
+    const logins = await Promise.all(Array.from({ length: 5 }, () => s.post('login', null, { username: 'alice', password })));
+    assert.deepEqual(logins.map(r => r.status), Array(5).fill(200));
+    const names = await Promise.all(Array.from({ length: 4 }, () => s.post('register', null, { username: 'same-name', password })));
+    assert.deepEqual(names.map(r => r.status).sort(), [201, 409, 409, 409]);
+  });
+});
+
+test('PostgreSQL keeps project text encrypted, survives restarts, serves two instances and imports the pilot file', { skip: unavailable }, async t => {
+  const url = await pg.database(), one = await start(t, 'PostgreSQL', {}, url), two = await start(t, 'PostgreSQL', {}, url);
+  const alice = await one.register('alice');
+  await one.post('projects/p', alice, { baseRevision: 0, project: project('Confidential title') }, 'PUT');
+  assert.equal((await two.request('projects', { auth: alice })).body.projects[0].name, 'Confidential title');
+  const [row] = await pg.query(url, 'SELECT body FROM cerebro_projects');
+  assert.ok(!row.body.includes('Confidential') && !row.body.includes('schema'));
+  await one.post('projects/q', alice, { baseRevision: 0, project: project('Second') }, 'PUT');
+  await pg.query(url, "UPDATE cerebro_projects SET body = (SELECT body FROM cerebro_projects WHERE id = 'p') WHERE id = 'q'");
+  assert.equal((await two.request('projects/q', { auth: alice })).status, 500); // moved ciphertext is rejected
+
+  const directory = await mkdtemp(path.join(tmpdir(), 'cerebro-import-'));
+  const file = await start(t, 'File', { directory });
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const bob = await file.register('bob');
+  await file.post('projects/old', bob, { baseRevision: 0, project: project('From the pilot') }, 'PUT');
+  const state = decodeSnapshot(readFileSync(path.join(directory, 'workspace.enc')), key);
+  const target = await start(t, 'PostgreSQL'); await target.store.importState(state);
+  assert.equal((await target.request('projects/old', { auth: bob })).body.project.name, 'From the pilot');
+  await assert.rejects(target.store.importState(state), /already holds accounts/);
+  await target.store.purgeExpiredSessions(Date.now() + 30 * 86400000);
+  assert.equal((await target.request('projects', { auth: bob })).status, 401);
+});
+
+test('configuration refuses unsafe combinations', () => {
+  const env = { SYNC_ENABLED: '1', SYNC_KEY: key, SYNC_ORIGIN: origin };
+  assert.throws(() => syncConfig({ ...env, WORKERS: '4' }), /WORKERS=1/);
+  assert.equal(syncConfig({ ...env, WORKERS: '4', DATABASE_URL: 'postgresql://x' }).databaseUrl, 'postgresql://x');
+  assert.throws(() => syncConfig({ ...env, OIDC_ISSUER: 'https://id.example.org' }), /OIDC_CLIENT_ID/);
+  const make = issuer => createOIDC({ issuer, clientId: 'c', clientSecret: 's' }, { origin, key });
+  assert.throws(() => make('http://id.example.org')); assert.throws(() => make('https://auth.openai.com'));
+});
+
+// A minimal identity provider with real signatures.
+function provider() {
+  const issuer = 'https://id.example.org', pair = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const state = { claims: {}, forge: false, challenge: null, nonce: null };
+  const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
+  const json = v => new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } });
+  state.fetch = async (input, options = {}) => {
+    const url = new URL(input);
+    if (url.pathname === '/.well-known/openid-configuration') return json({ issuer, authorization_endpoint: issuer + '/authorize', token_endpoint: issuer + '/token', jwks_uri: issuer + '/keys' });
+    if (url.pathname === '/keys') return json({ keys: [{ ...pair.publicKey.export({ format: 'jwk' }), kid: 'k1', use: 'sig' }] });
+    const form = new URLSearchParams(options.body);
+    assert.equal(createHash('sha256').update(form.get('code_verifier')).digest('base64url'), state.challenge);
+    const seconds = Math.floor(state.now() / 1000);
+    const body = `${encode({ alg: 'RS256', kid: 'k1' })}.${encode({ iss: issuer, aud: 'cerebro', sub: 'person-1', exp: seconds + 300, iat: seconds, nonce: state.nonce, preferred_username: 'Dr.Ada@example.org', ...state.claims })}`;
+    return json({ id_token: `${body}.${sign('sha256', Buffer.from(body), (state.forge ? other : pair).privateKey).toString('base64url')}` });
+  };
+  state.config = { oidc: { issuer, clientId: 'cerebro', clientSecret: 'secret', label: 'Example University' }, fetchImpl: state.fetch };
+  return state;
+}
+
+for (const kind of ['File', 'PostgreSQL']) test(`organisation sign-in verifies the provider and creates one account (${kind})`, { skip: kind === 'PostgreSQL' && unavailable }, async t => {
+  const idp = provider(), s = await start(t, kind, idp.config);
+  idp.now = s.now;
+  assert.equal((await s.request('status')).body.organisation, 'Example University');
+  const flow = async (tamper = {}) => {
+    const begin = await s.request('oidc/start'), to = new URL(begin.headers.location);
+    assert.equal(begin.status, 303); assert.equal(to.origin, 'https://id.example.org');
+    assert.match(begin.headers['set-cookie'][0], /HttpOnly; SameSite=Lax/);
+    idp.challenge = to.searchParams.get('code_challenge'); idp.nonce = to.searchParams.get('nonce');
+    return s.request(`oidc/callback?code=abc&state=${tamper.state ?? to.searchParams.get('state')}`, { headers: { 'Sec-Fetch-Site': 'cross-site', Cookie: tamper.cookie ?? begin.headers['set-cookie'][0].split(';')[0] } });
+  };
+  const refused = async (result, why) => { const r = await result; assert.equal(r.headers.location, '/app/#account/failed', why); assert.ok(!r.headers['set-cookie'].some(c => /session=[a-f0-9]/.test(c)), why); };
+  const done = await flow(); assert.equal(done.headers.location, '/app/#account');
+  const who = async r => (await s.request('session', { headers: { Cookie: r.headers['set-cookie'].find(c => c.includes('session=')).split(';')[0] } })).body;
+  const first = await who(done); assert.match(first.user.username, /^dr\.ada-[0-9a-f]{8}$/); assert.equal(first.user.signIn, 'organisation');
+  assert.equal((await who(await flow())).user.id, first.user.id);
+  assert.equal((await s.post('login', null, { username: first.user.username, password })).status, 401);
+  await refused(flow({ state: 'other' }), 'state'); await refused(flow({ cookie: '' }), 'cookie');
+  idp.forge = true; await refused(flow(), 'signature'); idp.forge = false;
+  for (const claims of [{ aud: 'another-app' }, { iss: 'https://evil.example' }, { exp: 1 }, { nonce: 'replayed' }, { sub: '' }]) { idp.claims = claims; await refused(flow(), JSON.stringify(claims)); }
+});

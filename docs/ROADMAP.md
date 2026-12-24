@@ -72,7 +72,7 @@ Each phase builds on the one before. Tick items as they ship.
 - [ ] Set `main` as the GitHub default branch (Settings → General)
 - [ ] Choose a domain; deploy `web/` behind a CDN with HTTPS (or Docker on a small VM)
 - [ ] Replace placeholders: legal entity, contact emails, pricing, `security.txt`; counsel review of the legal pages
-- [ ] Schedule `npm run refresh:openai` (daily cron/CI) so OpenAI IP ranges stay current
+- [ ] Update the crawler IP block list periodically with `npm run import:ranges -- <folder>` (nothing contacts OpenAI)
 - [ ] Put it in front of 5–10 researchers; record which steps they actually use
 
 ### Phase 1: Accounts and cloud sync (biggest unlock; makes it sellable to teams)
@@ -85,8 +85,12 @@ Pilot increment: [`SYNC.md`](SYNC.md). The full managed service below is still p
 - [x] Account export/deletion and bounded activity records; local data remains under browser control
 - [x] HTTP and client integration tests, plus static-host fallback
 
-- [ ] Authentication: email magic link plus institutional SSO (OIDC)
-- [ ] API service (stateless) and managed Postgres for projects
+- [x] Password recovery codes, password change and institutional sign-in (OpenID Connect)
+- [x] Teams with owner, editor and viewer roles
+- [x] PostgreSQL storage behind several server processes (not deployed anywhere yet)
+- [ ] Email sign-in links (needs a mail service)
+- [ ] Independent security review before real customers
+- [ ] Deploy the server with a managed Postgres
 - [ ] Local-first sync: the browser stays the working copy; encrypted change sync to the server
 - [ ] Encryption at rest, audit log, EU/US data residency option
 - [ ] Account export/delete (GDPR)

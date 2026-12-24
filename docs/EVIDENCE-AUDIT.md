@@ -153,7 +153,7 @@ checks and do not estimate generalization.
 ### December 20 encoder snapshot
 
 The [offline Study Inventory](../web/lib/study-inventory.mjs) includes the
-aggregate replays of a fixed 91-fit snapshot. The first 80 fits were
+aggregate replays of a fixed 91-fit snapshot, made before the [complete evaluation](EEG-ENCODER-RESULTS.md). The first 80 fits were
 rechecked against the completed inventory and the additional 11 fits were
 replayed separately with both implementations. The maximum absolute
 difference in mean per-person validation loss across the NumPy batches

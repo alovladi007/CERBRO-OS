@@ -1,4 +1,4 @@
-# Keep the build context minimal: the image includes only runtime files and the three sync operator scripts.
+# Keep the build context minimal: the image includes only runtime files and the sync operator scripts.
 .git
 .github
 .gitignore
@@ -11,6 +11,7 @@ scripts/*
 !scripts/sync-preflight.mjs
 !scripts/restore-sync.mjs
 !scripts/sync-alert-check.mjs
+!scripts/import-sync-to-postgres.mjs
 netlify
 netlify.toml
 vercel.json

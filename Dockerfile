@@ -1,4 +1,4 @@
-# Cerebro OS — production image (zero npm dependencies, no build step).
+# Cerebro OS — production image (no build step; the only package is the optional PostgreSQL driver).
 FROM node:22-alpine
 
 ENV NODE_ENV=production \
@@ -10,9 +10,11 @@ ENV NODE_ENV=production \
 WORKDIR /app
 
 # Only what the server needs at runtime.
-COPY --chown=node:node package.json ./
+COPY --chown=node:node package.json package-lock.json ./
+# Only the PostgreSQL driver, used when DATABASE_URL is set. Versions and hashes are pinned.
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY --chown=node:node server/ ./server/
-COPY --chown=node:node scripts/sync-preflight.mjs scripts/restore-sync.mjs scripts/sync-alert-check.mjs ./scripts/
+COPY --chown=node:node scripts/sync-preflight.mjs scripts/restore-sync.mjs scripts/sync-alert-check.mjs scripts/import-sync-to-postgres.mjs ./scripts/
 COPY --chown=node:node web/ ./web/
 
 # The official image ships an unprivileged "node" user (uid 1000).

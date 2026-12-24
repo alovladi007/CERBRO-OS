@@ -9,6 +9,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from tempfile import TemporaryDirectory
 from threading import Thread
+from browser_wait import until
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.wait_for_url(origin + prefix + "/")
             page.locator("h1").wait_for()
             page.evaluate("document.fonts.ready")
-            page.wait_for_function("document.querySelector('.shot-light').complete && document.querySelector('.shot-light').naturalWidth > 0")
+            until(page, "document.querySelector('.shot-light').complete && document.querySelector('.shot-light').naturalWidth > 0")
             assert page.evaluate("getComputedStyle(document.body).fontFamily.toLowerCase().includes('inter')")
             assert page.evaluate("Array.from(document.querySelectorAll('link[rel=stylesheet]')).every(x=>x.sheet)")
             if prefix and OUT:
@@ -59,7 +60,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             # Scope caches, and ensure service-worker installation does not remove
             # the unrelated application's cache.
             page.evaluate("async () => {await caches.open('unrelated-app-test');}")
-            page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=30_000)
+            until(page, "navigator.serviceWorker.controller !== null", timeout=30_000)
             assert page.evaluate("async () => (await caches.keys()).includes('unrelated-app-test')")
             assert page.evaluate("navigator.serviceWorker.controller.scriptURL") == origin + prefix + "/sw.js"
             if prefix and OUT:

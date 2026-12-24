@@ -17,15 +17,16 @@ npm test             # all Node test suites
                      # Python (scripts/) and browser suites: see .github/workflows/
 npm run check        # syntax-check every module
 npm run check:hosts  # verify generated host configs match policy.mjs
-npm run gen:hosts    # regenerate host configs after editing policy.mjs
-npm run refresh:openai  # update OpenAI crawler IP ranges
+npm run gen:hosts    # regenerate host configs, CSP meta tags and the preload map (after editing policy.mjs or imports)
+npm run import:ranges -- <folder>  # update the crawler block list from saved files (nothing may contact OpenAI)
+npm run verify:host -- <url>       # check headers and crawler blocking on a live site
 npm run fetch:models    # download + verify model weights (not committed)
 npm run test:models     # full model inference check (needs the weights)
 ```
 
 ## Layout
 - `web/`: static site root. `index.html` is the landing page; `app/` is the workspace; `lib/` is the scientific engines.
-- `server/`: zero-dependency Node server and OpenAI bot policy.
+- `server/`: Node server and OpenAI bot policy. Runs without packages; `pg` is optional, for PostgreSQL accounts (docs/SYNC.md).
 - `deploy/`: nginx, Cloudflare Worker, Vercel middleware, docker-compose and k8s manifests.
 - `web/models/`: model registry (pinned revisions, SHA-256 per file); `web/vendor/`: ONNX Runtime Web with hash manifest.
 - `docs/`: ROADMAP, TOOLS, ONCOLOGY, ML, VALIDATION, DEPLOYMENT, PORTS.

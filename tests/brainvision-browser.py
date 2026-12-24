@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator('#account-form [name=username]').fill("planner")
         page.locator('#account-form [name=password]').fill(secrets.token_hex(20))
         page.locator('#account-form [value=register]').click()
+        page.locator("#codes-done").click()
         page.locator("#sign-out").wait_for()
         page.goto("http://127.0.0.1:4701/app/#research-labs/brainvision")
         page.locator("#bv-choice").select_option("9")

@@ -1,9 +1,18 @@
-# Accounts and project sync pilot
+# Accounts, teams and project sync
 
-This opt-in increment provides working username/password accounts, persistent server project copies,
-manual upload/download, optimistic concurrency, account export and deletion. It preserves the
-buildless client and zero-dependency Node 20+ server. It is a single-process pilot, not the managed
-Postgres/OIDC deployment planned in Phase 1. GitHub Pages only serves static files and cannot run it.
+Opt-in accounts with server project copies, teams, password recovery and organisation sign-in. The
+server runs in one of two storage modes:
+
+| | Single file (default) | PostgreSQL (`DATABASE_URL`) |
+| --- | --- | --- |
+| For | Trying it, one small group | Real deployments |
+| Processes | One | Several, sharing one database |
+| Limits | 1,000 accounts, 48 MiB of projects in total | Set by the database |
+| Backups | Built-in encrypted snapshots | Your database host's backups |
+| Install | Nothing | `npm install` once, for the `pg` driver |
+
+GitHub Pages, Netlify and other static hosts cannot run accounts. They need this Node server.
+This has not had an independent security review; get one before storing work that matters.
 
 ## Try locally
 
@@ -47,7 +56,7 @@ serving both the app and API at the same origin. Set:
 | `SYNC_DATA_DIR=/srv/cerebro-sync` | Private persistent directory outside the web root |
 | `SYNC_KEY` | 32 random bytes encoded as 64 hexadecimal characters; inject from a secret manager |
 | `SYNC_REGISTRATION=1` | Permit account creation; omitted means closed |
-| `WORKERS=1` | Required; do not use cluster mode or multiple replicas |
+| `WORKERS=1` | Required for the single-file store; do not use cluster mode or replicas with it |
 
 Use a cryptographically random key, preserve it across restarts, and back up it separately from
 the encrypted database. The local launcher puts both on one machine for convenience; it does
@@ -59,8 +68,59 @@ Responses are `Cache-Control: no-store`; never cache authenticated API paths at 
 existing static nginx/Netlify/Vercel/Cloudflare configurations do not deploy this API. The supplied
 Docker image defaults to `WORKERS=auto`; override it to `1` and mount a private writable persistent
 directory if using this pilot. Do not use the existing multi-replica Kubernetes manifest for sync.
-Keep registration closed except during controlled enrollment. Accounts have no email identity,
-password recovery, password rotation, MFA, team sharing or OIDC integration yet.
+Keep registration closed except during controlled enrollment.
+
+## PostgreSQL
+
+```sh
+npm install
+SYNC_ENABLED=1 SYNC_ORIGIN=https://research.example.org SYNC_KEY=… \
+  DATABASE_URL='postgresql://user:password@host/cerebro?sslmode=verify-full' npm start
+```
+
+The server creates its `cerebro_*` tables on start. `WORKERS` may be more than 1. Every change runs in
+a `SERIALIZABLE` transaction, so two people saving at once get a conflict instead of a silent overwrite.
+Project content is encrypted with `SYNC_KEY` before it reaches the database. Usernames, team names,
+roles, sizes and times are not, so use an encrypted disk and TLS. Test restoring a backup, and keep
+`SYNC_KEY` separately: a database backup is unreadable without it.
+
+To move a single-file pilot, stop the server and import into an empty database. The file is not changed.
+
+```sh
+SYNC_KEY=… DATABASE_URL=… npm run sync:import -- /srv/cerebro-sync/workspace.enc
+```
+
+## Passwords and recovery
+
+Creating an account shows eight recovery codes once. Each resets the password one time and signs out
+every device. The server stores only their hashes, and no email service is involved. Accounts made
+before this version have none: sign in and create them under Account → Password and recovery.
+**If someone loses both the password and all codes, nobody can restore that account.**
+
+## Teams
+
+Owners manage people, editors publish and remove projects, viewers read. Invitations are codes that work
+once and expire after seven days. A team project belongs to the team and stays when its author leaves.
+A team always keeps at least one owner. Limits: 50 members, 100 projects and 8 MiB per team, and
+5 owned teams per account.
+
+## Organisation sign-in (OpenID Connect)
+
+Off unless configured. It works with any standard provider, including one you host such as Keycloak.
+
+| Environment variable | Meaning |
+| --- | --- |
+| `OIDC_ISSUER` | The provider's issuer URL, exactly as it reports it |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | From registering Cerebro OS with the provider |
+| `OIDC_LABEL` | Name on the button, e.g. `Example University` |
+
+Register the redirect address `https://<your-origin>/api/sync/oidc/callback`. The server uses the
+authorization code flow with PKCE and checks the token's signature (RS256 or ES256), issuer, audience,
+expiry and nonce. It stores the provider's subject identifier and a username, not an email address.
+Someone who signs in this way gets a separate account; it is never merged into a password account.
+New people can join only while `SYNC_REGISTRATION=1`. Removing someone at the provider stops new
+sign-ins but does not end a session that is already open, which can last up to seven days.
+OpenAI addresses are refused as providers.
 
 ## Consistency and recovery
 
@@ -85,7 +145,8 @@ password recovery, password rotation, MFA, team sharing or OIDC integration yet.
 
 Passwords use salted scrypt (`N=32768, r=8, p=3`, 64-byte output), one of the profiles in the
 [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
-Authentication is limited to five attempts per minute per source IP and two concurrent derivations.
+Authentication is limited to five attempts per minute per source IP and 20 per minute per username, per
+process. Two password checks run at a time and up to 32 more wait.
 Existing server request limits also apply. Configure `TRUST_PROXY=1` only with explicit `TRUSTED_PROXY_CIDRS` and a controlled ingress that sanitizes forwarding headers (see DEPLOYMENT.md).
 Sessions are random 256-bit tokens, stored as SHA-256 digests and expired after seven days, with
 at most 20 sessions per user. HTTPS uses a `__Host-` cookie with Secure, HttpOnly and SameSite=Strict.
@@ -93,13 +154,16 @@ Every mutation checks a fixed Origin and a session CSRF token; registration/logi
 Both Host and Origin are checked to protect local mode against DNS rebinding/cross-site access.
 Existing network/AI policy remains in force.
 
-Limits: 2 MB per project, 100 projects per account, 1,000 accounts, 64 MB total serialized store,
-and the most recent 1,000 activity entries globally. Snapshots are loaded in memory and rewritten
-on mutation. The store is intended for a small pilot, not concurrent institutional workloads.
-Managed Postgres, identity-provider authentication, recovery, regional residency, automated
-incremental sync, backup operations and independent security review remain roadmap work.
+Limits: 2 MB per project and 100 projects per account or team. The single-file store also has a 64 MB
+serialized limit, keeps the most recent 1,000 activity entries globally and rewrites the file on every
+change. PostgreSQL keeps 1,000 entries per account. Multi-factor sign-in (use your identity provider's),
+email recovery, regional residency, automatic sync and independent security review remain open.
 
 ## Verification
+
+`node --test tests/accounts.test.mjs` runs recovery, teams, concurrency and organisation sign-in against
+both storage modes. The PostgreSQL half starts a temporary database on a private socket (no port) and is
+skipped if PostgreSQL or the `pg` driver is missing. `tests/accounts-browser.py` covers the screens.
 
 `node --test tests/sync.test.mjs` exercises real HTTP requests, persistence across server restarts,
 authentication, session expiry, account ownership, CSRF/origin/Host checks, concurrent stale writes,

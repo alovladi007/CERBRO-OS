@@ -61,7 +61,8 @@ npm run test:models        # full model inference check (needs the weights)
 npm run vendor:onnxruntime # re-vendor ONNX Runtime Web (checks npm integrity, writes a hash manifest)
 npm run gen:hosts          # regenerate nginx/Netlify/Vercel/Cloudflare configs from policy.mjs
 npm run check:hosts        # verify generated configs match policy.mjs
-npm run refresh:openai     # update OpenAI crawler IP ranges
+npm run import:ranges -- <folder>  # update the crawler IP block list from saved files
+npm run verify:host -- <url>       # check headers and crawler blocking on a live site
 ```
 
 The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), the audit and enterprise plan in [`docs/ENTERPRISE.md`](docs/ENTERPRISE.md), with product tracks in [`docs/TOOLS.md`](docs/TOOLS.md), [`docs/ONCOLOGY.md`](docs/ONCOLOGY.md) (cancer research and data analysis) and [`docs/ML.md`](docs/ML.md) (machine learning). Ports are listed in [`docs/PORTS.md`](docs/PORTS.md); they avoid every port reserved by the other local platforms, and a test enforces this.
@@ -110,7 +111,7 @@ To try an engineering workflow **without equipment**, open **Twin registry**, re
 
 The operator does not permit OpenAI agents to access the platform. The restriction is enforced in layers:
 
-1. **Server 403s.** The server refuses GPTBot, ChatGPT-User, OAI-SearchBot, ChatGPT-Agent and other OpenAI agents. It matches by **user agent** and by **OpenAI's published IP ranges**, which `npm run refresh:openai` updates. It also refuses requests with a ChatGPT/OpenAI Referer.
+1. **Server 403s.** The server refuses GPTBot, ChatGPT-User, OAI-SearchBot, ChatGPT-Agent and other OpenAI agents. It matches by **user agent** and by **OpenAI's published IP ranges**, held in a bundled list (nothing contacts OpenAI to refresh it). It also refuses requests with a ChatGPT/OpenAI Referer.
 2. **Opt-out signals.** `robots.txt`, `ai.txt`, `noai` meta tags and per-agent `X-Robots-Tag` headers.
 3. **The app never contacts OpenAI.** A strict CSP `connect-src` allowlist of named research APIs (literature, trials, neuroscience datasets, and Open Targets, CIViC, GDC and cBioPortal for cancer genomics) plus a runtime fetch, beacon and WebSocket guard (`web/app/js/guard.mjs`) block any call to OpenAI. Scripts load only from the site itself. `script-src` adds `'wasm-unsafe-eval'` so the self-hosted model runtime can compile WebAssembly; `eval` stays blocked.
 4. **No embedding.** `frame-ancestors 'none'` and a frame-buster stop the site being framed, for example inside ChatGPT.
@@ -126,6 +127,8 @@ All of these come from one file: `web/app/js/policy.mjs`. The configs for nginx,
 - **Static.** Any static CDN can serve `web/` directly.
 
 ## Validation
+
+No outside laboratory or device bench test has confirmed this work yet. [`docs/INDEPENDENT-VALIDATION.md`](docs/INDEPENDENT-VALIDATION.md) is the package to give to the people who could.
 
 The numerical validation suites compare covered methods against reference values computed independently with established software. The reference scripts are in `tests/fixtures/`, and the results are in [`docs/VALIDATION.md`](docs/VALIDATION.md).
 
@@ -168,7 +171,7 @@ web/              static site root (deploy this)
                   models/: tokenizer, NER grouping, ONNX pipeline, inference worker
   models/         model registry (registry.json) and per-model files; weights via fetch:models
   vendor/         ONNX Runtime Web 1.30.0 (MIT) with SHA-256 manifest
-server/           zero-dependency Node server + OpenAI bot policy + IP-range snapshot
+server/           Node server (no packages needed; `pg` only for PostgreSQL accounts) + OpenAI bot policy + IP-range snapshot
 deploy/           nginx, Cloudflare Worker, Vercel middleware, docker-compose, k8s
 scripts/          config generator, IP-range refresher, syntax checker, model fetch/test, runtime vendoring
 tests/            node:test suites; fixtures/ holds the R and Python reference scripts and values

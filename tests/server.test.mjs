@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 
 import { createServer, negotiateEncoding, resolveRequestPath, RateLimiter } from '../server/server.mjs';
-import { parseIP, parseCIDR, ipInCIDR, classifyRequest, loadRanges, refreshRanges, matchRange } from '../server/bot-policy.mjs';
+import { parseIP, parseCIDR, ipInCIDR, classifyRequest, loadRanges, rangesFromFiles, matchRange } from '../server/bot-policy.mjs';
 import { contentSecurityPolicy, CONNECT_ALLOWLIST } from '../web/app/js/policy.mjs';
 
 const GPTBOT_UA = 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)';
@@ -48,7 +48,7 @@ function makeFixture() {
 }
 
 async function start(options) {
-  const server = createServer({ log: false, refreshOpenAIRanges: false, rateLimit: 0, ...options });
+  const server = createServer({ log: false, rateLimit: 0, ...options });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   return { server, port: server.address().port };
 }
@@ -280,11 +280,14 @@ describe('server', () => {
   test('rate limiting returns 429 with Retry-After', async () => {
     const limited = await start({ webRoot: root, rateLimit: 3 });
     try {
-      for (let i = 0; i < 3; i++) assert.equal((await request(limited.port, '/')).status, 200);
-      const r = await request(limited.port, '/');
+      for (let i = 0; i < 3; i++) assert.equal((await request(limited.port, '/api/policy')).status, 200);
+      const r = await request(limited.port, '/api/policy');
       assert.equal(r.status, 429);
       assert.ok(Number(r.headers['retry-after']) >= 1);
       assert.equal((await request(limited.port, '/healthz')).status, 200, 'probes are exempt');
+      // Files have a separate, larger allowance, so one visit cannot lock out colleagues on the same network.
+      for (let i = 0; i < 60; i++) assert.equal((await request(limited.port, '/')).status, 200);
+      assert.equal((await request(limited.port, '/')).status, 429);
     } finally {
       await limited.server.drain();
     }
@@ -376,28 +379,13 @@ describe('bot-policy', () => {
     assert.equal(matchRange('2603:1030:abcd::1', v6).bot, 'test');
   });
 
-  test('refreshRanges parses OpenAI files and throws on failure', async () => {
-    const ok = async url => new Response(JSON.stringify({
-      creationTime: '2026-10-01T00:00:00',
-      prefixes: [{ ipv4Prefix: '192.0.2.0/24' }, { ipv6Prefix: '2001:db8::/32' }, { other: 1 }],
-    }), { status: 200, headers: { 'content-type': 'application/json' } });
-    const fresh = await refreshRanges(ok);
+  test('range import reads saved files and rejects bad ones', () => {
+    const good = JSON.stringify({ creationTime: '2026-10-01T00:00:00', prefixes: [{ ipv4Prefix: '192.0.2.0/24' }, { ipv6Prefix: '2001:db8::/32' }, { other: 1 }] });
+    const fresh = rangesFromFiles(() => good);
     assert.deepEqual(Object.keys(fresh.bots), ['gptbot', 'chatgpt-user', 'searchbot']);
     assert.deepEqual(fresh.bots.gptbot.prefixes, ['192.0.2.0/24', '2001:db8::/32']);
-    await assert.rejects(refreshRanges(async () => new Response('nope', { status: 503 })));
-    await assert.rejects(refreshRanges(async () => { throw new Error('offline'); }));
-    await assert.rejects(refreshRanges(async () => new Response('{"prefixes":[{"ipv4Prefix":"junk"}]}')));
-  });
-
-  test('server falls back to the snapshot when refresh fails', async () => {
-    const root = makeFixture();
-    const lines = [];
-    const s = createServer({ webRoot: root, log: true, logger: l => lines.push(l), rateLimit: 0, refreshOpenAIRanges: true, fetchImpl: async () => { throw new Error('offline'); } });
-    await new Promise(r => setTimeout(r, 20));
-    assert.equal(s.policyState.rangesSource, 'snapshot');
-    assert.ok(lines.some(l => l.msg === 'openai-ranges-refresh-failed'));
-    s.close();
-    rmSync(root, { recursive: true, force: true });
+    assert.throws(() => rangesFromFiles(() => '{"prefixes":[]}'));
+    assert.throws(() => rangesFromFiles(() => '{"prefixes":[{"ipv4Prefix":"junk"}]}'));
   });
 });
 
