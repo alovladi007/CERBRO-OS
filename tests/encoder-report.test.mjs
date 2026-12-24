@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { inspectEncoder, readEncoderFile } from '../web/lib/encoder-report.mjs';
+import { evaluation } from '../web/lib/encoder-evaluation.mjs';
 import { inventory } from '../web/lib/study-inventory.mjs';
 import { evidence as graz } from '../web/lib/eeg-transfer-evidence.mjs';
 import { evidence as cho } from '../web/lib/cho-evidence.mjs';
@@ -78,4 +79,13 @@ test('Invalid or oversize input is never interpreted as a completed evaluation',
   assert.equal(read,false);
   for(const value of ['','{','null','[]','{"__proto__":{}}',JSON.stringify(inventory().cpuReplay)])
     await assert.rejects(readEncoderFile(new Blob([value])));
+});
+
+test('The published evaluation passes the same checks as a local report',()=>{
+  const {studies,fits,pairs}=inspectEncoder(evaluation);
+  assert.deepEqual([fits,pairs],[100,50]);
+  const gain=Object.values(studies).map(s=>s.differences['post-spatial'].bootstrap95);
+  // The page says it wins on PhysioNet only. Fail if the numbers ever stop supporting that.
+  assert.ok(gain[0][0]>0 && gain[1][1]<0 && gain[2][1]<0);
+  for (const k of ['graz','cho']) { const [low,high]=studies[k].models.post.bootstrap95; assert.ok(low<.5 && high>.5); }
 });

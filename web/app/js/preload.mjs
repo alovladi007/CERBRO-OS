@@ -250,7 +250,8 @@ const ROUTES = {
   "../../lib/emn2.mjs",
   "../../lib/sleep-evidence.mjs",
   "../../lib/connectome-evidence.mjs",
-  "../../lib/paired-errors.mjs"
+  "../../lib/paired-errors.mjs",
+  "../../lib/encoder-evaluation.mjs"
  ],
  "research-labs/mouse-forecast": [
   "views/mouse-forecast.mjs",

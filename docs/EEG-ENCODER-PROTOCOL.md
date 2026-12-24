@@ -2,7 +2,8 @@
 
 Exploratory comparison written after the [original spatial transfer](EEG-TRANSFER-PROTOCOL.md).
 We already know the Graz results including the eye-channel warning. No model in this
-comparison has yet been trained. Cho outcomes are still unknown. We ask if a learned
+comparison had been trained when this was written, and Cho outcomes were unknown.
+The finished evaluation is in the [results](EEG-ENCODER-RESULTS.md). We ask if a learned
 encoder transfers across acquisition systems and whether it also predicts the
 instructed side from the preceding fixation period.
 
@@ -101,4 +102,4 @@ For each cohort the reader checks the two reference class counts, the spatial co
 
 File hashes for the two external JSON references are operator-supplied identifiers. The browser checks their format and that the identifiers differ. They are not proof of origin. Script fingerprints are pinned and covered by a test against repository bytes. Verify the source checkout, training data, model states and reference files independently before relying on any reported score.
 
-Export inspection writes a reduced report with a different schema. It excludes operator text, individual epochs and individual starts. Clearing or leaving the view drops the in-memory comparison. The inspector never writes to a project or enables held-out scoring. Tests use conventional model summaries as structural fixtures. No learned evaluation scores ship in this view.
+Export inspection writes a reduced report with a different schema. It excludes operator text, individual epochs and individual starts. Clearing or leaving the view drops the in-memory comparison. The inspector never writes to a project or enables held-out scoring. Tests use conventional model summaries as structural fixtures. The [published evaluation](EEG-ENCODER-RESULTS.md) appears above the inspector and passes through the same checks.

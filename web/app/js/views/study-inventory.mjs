@@ -55,12 +55,12 @@ export function renderInventory(main) {
         <p>Possible coverage if both sets were available together is <strong>${bounds.fits.join('–')} of 100</strong> distinct fits and ${bounds.pairs.join('–')} of 50 pairs. These are bounds from fold counts. We tried every placement of the rebuilt starts within each fold.</p>
         <p>The earlier files were unavailable for comparison. The same start can occur in both sets. Only an offline check of the original files can establish their exact overlap.</p>
       </details>
-      <p>Only the offline scorer can verify all 100 models before evaluation. These counts cannot establish transfer accuracy.</p>
+      <p>These earlier snapshots were incomplete. A later run finished all 100 fits; its evaluation is below.</p>
       <label>Inspect a local training report <input type="file" id="replay-file" accept=".json,application/json"></label>
       <p class="small muted">Choose aggregate output from eeg_recovery.py, eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
       <div id="replay-status" role="status"></div>
     </section>
-    ${encoderPanel}
+    ${encoderPanel()}
     <section class="card"><div class="eyebrow">Offline verification</div><h2>Compare a local audit</h2>
       <p>Choose the aggregate JSON produced by <code>scripts/evidence_audit.py</code>. The comparison checks counts and fingerprints against the reviewed snapshot. It cannot authenticate the report or inspect its underlying recordings.</p>
       <div class="actions"><label>Audit JSON <input type="file" id="inventory-file" accept=".json,application/json"></label>
