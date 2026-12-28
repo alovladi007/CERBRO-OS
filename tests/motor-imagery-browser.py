@@ -60,6 +60,7 @@ try:
         names=["SHA256SUMS.txt"]+[f"S{person:03d}R{n:02d}.edf" for person in range(1,110) for n in (4, 8, 12)]
         assert len(names)==328
         picker.set_input_files([dict(name=name,buffer=b"bad",mimeType="application/octet-stream") for name in names])
+        assert run.is_enabled() and "Ready to verify" in status.inner_text()
         run.click()
         page.get_by_text("Cannot reproduce this release.",exact=False).wait_for()
         assert page.locator("#mi-record").is_disabled()

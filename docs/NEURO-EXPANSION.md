@@ -94,3 +94,20 @@ See [AWS deployment gates](../deploy/aws/README.md) and
 [AWS GPU documentation](https://docs.aws.amazon.com/batch/latest/userguide/gpu-jobs.html).
 Image building, account and queue verification, private ECR and logging endpoints,
 budget approval, execution and GPU qualification remain outside this local test.
+
+### Encoder device check
+
+Run `python scripts/check_encoder_device.py --device cpu` locally. On an
+independently authorized CUDA host, use `--device cuda`. The command fails
+if CUDA is unavailable and never provisions resources. It uses 24 generated
+windows and fixed initial weights, with dropout disabled and no parameter
+updates. It compares float32 logits, binary cross entropy and all parameter
+gradients with a float64 CPU reference at absolute tolerance 0.00002 and
+relative tolerance 0.001. The JSON includes source and input hashes, runtime
+versions, device details and the median of five warmed-up forward/backward
+passes, excluding data transfer and comparison.
+
+With PyTorch 2.8.0+cpu on one thread, maximum absolute differences were
+5.18e-9 or less for logits, 8.06e-8 or less for loss and 6.57e-9 or less
+for gradients. This checks numerical agreement on CPU only. CUDA execution,
+training throughput and performance on human EEG remain separate evaluations.

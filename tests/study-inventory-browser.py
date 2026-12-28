@@ -35,6 +35,17 @@ def check(page, origin):
     assert "267 left" in page.locator("#encoder-folds").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     page.locator("#encoder-folds summary").click()
+    comparison_rows = page.locator("#encoder-comparison tbody tr")
+    assert comparison_rows.count() == 3
+    assert comparison_rows.nth(1).locator("td").all_text_contents()[1:] == ["64.71%", "51.33%", "50.60%", "-0.73"]
+    page.locator("#encoder-lineage summary").click()
+    assert "3dffa24" in page.locator("#encoder-lineage").inner_text()
+    with page.expect_download() as comparison_file:
+        page.click("#encoder-compare-export")
+    comparison = json.loads(comparison_file.value.path().read_text())
+    assert comparison["referenceMatches"] == {"transfer":False, "cho":False}
+    assert len(comparison["runs"]) == 2 and "joint" in comparison["runs"]["workbench"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     replay = data["encoderReplay"]
     assert "NumPy" in page.locator("#replay-snapshot").inner_text()
     recovery = dict(schema="cerbro-recovery-v1", savedEpochs=35, partialFits=2,

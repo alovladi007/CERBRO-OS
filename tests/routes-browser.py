@@ -33,6 +33,7 @@ with sync_playwright() as pw:
               const {LABS} = await import('../lib/research-labs.mjs');
               return [...ROUTES.map(r=>r.id), ...TABS.map(([id])=>'lab/'+id),
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
+                 'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'];
             }""")
@@ -71,6 +72,7 @@ with sync_playwright() as pw:
                 text = page.locator("#main").inner_text()
                 assert text.strip() and "This view failed to load" not in text, (route, text[:120])
                 if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
+                 'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -256,7 +258,29 @@ with sync_playwright() as pw:
                 if route == "research-labs/connectome":
                     page.select_option("#center-weights","people")
                     assert "-18.60%" in page.locator("#center-review").inner_text()
+                if route == "research-labs/sleep-validation":
+                    results = page.locator("#telemetry-results")
+                    primary = results.inner_text()
+                    assert "22 people" in primary
+                    page.locator("#telemetry-window").press("End")
+                    assert "reference labels" in results.inner_text()
+                    page.keyboard.press("Tab")
+                    assert results.locator(".table-wrap:focus").count() == 1
+                    page.locator("#telemetry-window").press("Home")
+                    assert results.inner_text() == primary
+                    page.locator("#telemetry-design summary").press("Space")
+                    assert "45,446" in page.locator("#telemetry-design").inner_text()
+                    page.keyboard.press("Enter")
+                    assert not page.locator("#telemetry-design").evaluate("el=>el.open")
                 if route == "research-labs/study-inventory":
+                    assert "100 fits" in page.locator("#encoder-evidence").text_content()
+                    page.locator("#encoder-joint summary").press("Enter")
+                    assert page.locator("#encoder-joint tbody tr").count() == 6
+                    page.keyboard.press("Tab")
+                    assert page.locator("#encoder-joint .table-wrap:focus").count() == 1
+                    page.keyboard.press("Shift+Tab")
+                    page.keyboard.press("Space")
+                    assert not page.locator("#encoder-joint").evaluate("el=>el.open")
                     page.locator("#rebuild-coverage summary").press("Enter")
                     assert "91–96 of 100" in page.locator("#rebuild-coverage").inner_text()
                     page.locator("#rebuild-coverage summary").press("Space")

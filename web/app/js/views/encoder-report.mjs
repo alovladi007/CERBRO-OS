@@ -1,21 +1,36 @@
 import { $, table, notice, download } from '../ui.mjs';
-import { readEncoderFile, inspectEncoder } from '../../../lib/encoder-report.mjs';
-import { evaluation } from '../../../lib/encoder-evaluation.mjs';
+import { readEncoderFile } from '../../../lib/encoder-report.mjs';
+import { comparison } from '../../../lib/encoder-comparison.mjs';
+const {workbench:encoder}=comparison.runs;
 
 const names={source:'PhysioNet holdout',graz:'Graz',cho:'Cho'};
 const percent=x=>(100*x).toFixed(2)+'%';
 const change=x=>(x>0?'+':'')+(100*x).toFixed(2);
 const format=d=>change(d.change)+' ('+d.bootstrap95.map(change).join(' to ')+')';
-const published=()=>`<section class="card" id="encoder-published"><div class="eyebrow">Complete evaluation · December 24, 2026</div>
-  <h2>Does the learned encoder beat the simple spatial model?</h2>
-  <p>All 100 pre-specified fits finished before any held-out recording was scored. The table compares them with the original spatial model on the same people.</p>
-  <p><strong>Only on the dataset it was trained on.</strong> On held-out PhysioNet people the encoder scored higher than the spatial model. On the Graz and Cho recordings, made with other equipment, it performed at chance while the simpler model still worked. This encoder does not transfer and should not replace the spatial model.</p>
-  ${render(inspectEncoder(evaluation))}
-  <p class="small muted">Directional cues can affect accuracy. Exploratory: the protocol was written after the Graz spatial results were known. No outside laboratory has repeated it.</p></section>`;
-export const encoderPanel=()=>published()+`<section class="card"><div class="eyebrow">Local analysis · trained encoder</div>
+const published=()=>`<section class="card" id="encoder-published">
+    <div class="eyebrow">EEG transfer · two runs of 100 fits each</div>
+    <h2>How well did the encoder transfer?</h2>
+    <p>Both runs beat the spatial model on held-out PhysioNet participants. On Graz and Cho, the spatial model performed better and both encoder intervals included chance (50%).</p>
+    <div id="encoder-comparison">
+      ${table(['Cohort','Spatial EEG','Dec 23 · workbench','Dec 24 · main','Main minus workbench (pp)'],
+      Object.entries(comparison.cohorts).map(([k,r])=>[names[k],percent(r.spatial),percent(r.workbench),percent(r.main),change(r.main-r.workbench)]),{numeric:[1,2,3,4]})}
+    </div>
+    <p class="small muted">Post-cue balanced accuracy, weighted equally by person. Differences use unrounded scores. The two runs reuse the same cohorts. Directional cues can affect performance.</p>
+    <details id="encoder-lineage"><summary>What matched between runs?</summary>
+      <p>The protocol, training fingerprint, cohort sizes, class counts and spatial confusion matrices match. The transfer and Cho reference files have different digests. The latest selected pre-cue epoch was ${encoder.validation.pre.maxEpoch} in the workbench and ${comparison.runs.main.validation.pre.maxEpoch} in the main run. Aggregate data cannot explain the differences.</p>
+      ${table(['Published','Commit','Pre-cue mean loss','Post-cue mean loss'],['workbench','main'].map(k=>[
+        comparison.publications[k].date,comparison.publications[k].commit.slice(0,7),
+        ...['pre','post'].map(w=>comparison.runs[k].validation[w].meanLoss.toFixed(8))
+      ]),{numeric:[2,3]})}
+      <p>Both studies used the same training and evaluation design. Neither establishes independent laboratory replication or voluntary control.</p>
+    </details>
+    <div class="actions"><button class="btn" id="encoder-compare-export">Export both runs and provenance</button></div>
+    <details><summary>December 24 · main evaluation · e629428</summary>${render(comparison.runs.main)}</details>
+  </section>`;
+export const encoderPanel=()=>published()+workbench()+`<section class="card"><div class="eyebrow">Local analysis · trained encoder</div>
   <h2>Inspect a held-out evaluation</h2>
   <p>Choose the aggregate JSON from <code>eeg_encoder_score.py</code>. The inspector checks the frozen protocol, 100 completed fits, three evaluation cohorts and each original spatial baseline. It never reads recordings or model weights.</p>
-  <p class="small muted">Use this to compare your own complete run with the published one above. The file stays in memory on this device.</p>
+  <p class="small muted">Use this to compare your own complete run with the two published runs. The file stays in memory on this device.</p>
   <label class="field">Evaluation JSON · up to 64 KiB<input type="file" id="encoder-file" accept=".json,application/json"></label>
   <div id="encoder-check" role="status"></div>
   <div id="encoder-results"></div>
@@ -41,6 +56,13 @@ function render(result) {
 }
 
 export function wireEncoder(main) {
+  $('#encoder-compare-export',main).onclick=()=>download('CERBRO-Encoder-Comparison.json',JSON.stringify(comparison,null,2));
+  $('#encoder-export',main).onclick=()=>download('CERBRO-Encoder-Workbench-3dffa24.json',JSON.stringify(encoder,null,2));
+  for(const el of main.querySelectorAll('#encoder-published .table-wrap, #encoder-evidence .table-wrap')){
+    el.tabIndex=0;
+    el.setAttribute('role','region');
+    el.setAttribute('aria-label',Array.from(el.querySelectorAll('th'),th=>th.textContent).join(', '));
+  }
   const input=$('#encoder-file',main),status=$('#encoder-check',main),results=$('#encoder-results',main);
   const save=$('#encoder-save',main);
   let generation=0, current;
@@ -68,4 +90,24 @@ export function wireEncoder(main) {
         status.textContent='Evaluation rejected. Choose a complete three-cohort scoring report from the reviewed code, up to 64 KiB.';
     }
   };
+}
+
+function workbench() {
+  const rows=Object.entries(encoder.studies);
+  return `<section class="card" id="encoder-evidence">
+    <div class="eyebrow">December 23 · workbench · 3dffa24 · 100 fits</div>
+    <h2>Which decisions changed against the spatial model?</h2>
+    <p>This run started from the verified training recordings. We fitted all 50 pairs again, separately from both historical snapshots. NumPy and PyTorch reproduced all 100 validation losses.</p>
+
+    <details><summary>Workbench scores and intervals</summary>${render(encoder)}</details>
+    <details id="encoder-joint"><summary>Inspect same-trial decisions</summary>
+    <p>Each row compares the post-cue ensemble with a baseline on identical trials. Corrections and losses are observed decisions. We count every trial here, while the balanced scores above give each person and each side equal weight.</p>
+    ${table(['Study','Baseline','Both correct','Corrected','Lost','Both wrong'],rows.flatMap(([key])=>
+      ['pre','spatial'].map(k=>{
+        const v=encoder.joint[key]['post-'+k];
+        return [names[key],k==='pre'?'Before cue':'Spatial EEG',v.bothCorrect,v.corrected,v.lost,v.bothWrong];
+      })),{numeric:[2,3,4,5]})}
+    <p>Both scoring passes agreed. Intervals resample people 10,000 times while holding the trained models fixed.</p></details>
+    <button class="btn" id="encoder-export">Export December 23 evidence</button>
+  </section>`;
 }

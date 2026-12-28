@@ -26,8 +26,7 @@ December 20, 2026 · Research laboratories · Aggregate evidence only
    for external validation. Keep training variability separate from
    conditional intervals on fixed predictions.
 3. The [encoder protocol](EEG-ENCODER-PROTOCOL.md) requires all 100
-   completed fits and independent checks of the selected epochs. The
-   incomplete recovery has no new held-out score.
+   completed fits and independent checks of the selected epochs. Both [completed runs](EEG-ENCODER-RESULTS.md#reconciliation) supersede the historical incomplete inventories.
 4. Read the [Universal Brain Model review](UNIVERSAL-BRAIN-REVIEW.md)
    and [exposure audit](PRETRAINING-EXPOSURE.md) before introducing
    pretrained comparisons. Training exposure remains unresolved. Keep

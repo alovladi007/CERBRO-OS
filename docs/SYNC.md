@@ -84,11 +84,58 @@ Project content is encrypted with `SYNC_KEY` before it reaches the database. Use
 roles, sizes and times are not, so use an encrypted disk and TLS. Test restoring a backup, and keep
 `SYNC_KEY` separately: a database backup is unreadable without it.
 
-To move a single-file pilot, stop the server and import into an empty database. The file is not changed.
+On startup, each worker authenticates a key marker in `cerebro_key_check`. The first
+upgrade verifies all encrypted projects in batches under a shared lock before writing the
+marker. Plan a maintenance window for this one-time scan and stop old workers before
+upgrading. Keep the marker in backups. If verification fails, check the deployment secret
+and backup integrity before restarting. Never delete the marker to change a key. Changing
+`SYNC_KEY` requires a separate re-encryption migration.
+
+### Moving a file pilot into PostgreSQL
+
+Stop the pilot and keep the change window closed to writes. Authenticate the source by using
+the pilot's original `SYNC_KEY`. Configure a dedicated, empty PostgreSQL destination. Use a
+regular file of at most 64 MiB. The importer refuses final-component symlinks and reads the
+source without changing it.
 
 ```sh
 SYNC_KEY=… DATABASE_URL=… npm run sync:import -- /srv/cerebro-sync/workspace.enc
 ```
+
+The CLI prints a `verified-import` JSON summary after commit. Compare its counts to the
+source inventory. Sessions and unused team invitations are discarded. Require a fresh login
+and issue new invitations. The summary also reports any audit entries omitted because their
+accounts no longer exist. Team roles and project ownership are checked before import. A
+single transaction excludes competing importers, writes the rows and compares every record
+to its source, including decrypted projects. A failed verification rolls back the transaction.
+Schema setup and key initialization are separate. If the process loses its connection near
+commit, check the target's state before retrying. The importer refuses a populated target.
+
+Before allowing writes, verify both personal and team projects, revisions, plans and access
+with designated test accounts. For rollback before reopening, keep PostgreSQL offline and use
+the original pilot file with its key. After users have written to PostgreSQL, reverting to the
+old file alone loses their changes. Reconcile those changes first.
+
+### PostgreSQL recovery rehearsal
+
+Run `node --test tests/accounts.test.mjs tests/postgres-input.test.mjs` with the optional
+`pg` dependency and a PostgreSQL installation including `initdb`, `pg_ctl`, `pg_dump` and
+`pg_restore`. The suite auto-detects Debian-style installations. For other layouts, set
+`POSTGRES_TEST_BIN` to the absolute directory containing those commands. It uses a private
+Unix socket by default. Where Unix sockets are unavailable, `POSTGRES_TEST_TCP=1` selects
+loopback port 4703 and a fresh random SCRAM password. Run one such test cluster at a time.
+Check that PostgreSQL tests actually ran, since they skip if prerequisites are absent.
+
+The rehearsal uses disposable databases and synthetic data. It migrates an encrypted
+snapshot, tests simultaneous writers in two server instances, creates a local custom-format
+dump excluding session rows, restores it transactionally into a fresh database and verifies
+login, ownership, project identity and revision. It also tests failed imports, startup with a
+wrong key, and upgrades of pre-marker databases. An ordinary dump still includes sensitive
+account and team metadata. For live recovery, encrypt backup storage, keep the key separate,
+and rehearse the provider's restore procedure on an isolated target. Reconcile deletions,
+credential changes, recovery codes and invitations before reopening. Track elapsed recovery
+time and any lost writes. This test provides no evidence of off-site backup availability,
+provider recovery guarantees or independent security review.
 
 ## Passwords and recovery
 
@@ -162,8 +209,7 @@ email recovery, regional residency, automatic sync and independent security revi
 ## Verification
 
 `node --test tests/accounts.test.mjs` runs recovery, teams, concurrency and organisation sign-in against
-both storage modes. The PostgreSQL half starts a temporary database on a private socket (no port) and is
-skipped if PostgreSQL or the `pg` driver is missing. `tests/accounts-browser.py` covers the screens.
+both storage modes. See the PostgreSQL recovery rehearsal above for database prerequisites and test binding options. `tests/accounts-browser.py` covers the screens.
 
 `node --test tests/sync.test.mjs` exercises real HTTP requests, persistence across server restarts,
 authentication, session expiry, account ownership, CSRF/origin/Host checks, concurrent stale writes,

@@ -6,6 +6,13 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 > Research use only. Cerebro OS is not a medical device and does not provide diagnosis, prognosis or treatment recommendations.
 
+## Research checks · December 28, 2026
+
+- [Compare both 100-fit EEG evaluations](docs/EEG-ENCODER-RESULTS.md#reconciliation) in Study inventory. The [controlled follow-up](docs/EEG-FOLLOWUP.md) requires private inputs before any new human scores can be reported.
+- [Review BrainVision discrepancies](docs/BRAINVISION.md#bids-metadata-diagnostic--december-28-2026) in the planner. The pinned metadata failed validation. Processing is on hold.
+- [Sleep Telemetry](docs/SLEEP-TELEMETRY-PLAN.md) reports transfer to a separate hospital study. [MRI motion checks](docs/FMRI-MOTION-QC.md) cover aligned images and a scanner phantom.
+- [PostgreSQL migration and restore](docs/SYNC.md) and [offline AWS evidence review](docs/AWS-ISOLATION-EVIDENCE.md) describe distinct operational checks.
+
 ## Study inventory
 
 [Resume a stopped EEG study](docs/EEG-RESTART.md) from verified recording and analysis checkpoints, or regenerate both offline previews from the repository.

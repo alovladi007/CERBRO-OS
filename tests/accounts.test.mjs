@@ -3,6 +3,8 @@ import { test, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { generateKeyPairSync, sign, createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -155,10 +157,12 @@ test('PostgreSQL keeps project text encrypted, survives restarts, serves two ins
   await file.post('projects/old', bob, { baseRevision: 0, project: project('From the pilot') }, 'PUT');
   const state = decodeSnapshot(readFileSync(path.join(directory, 'workspace.enc')), key);
   const target = await start(t, 'PostgreSQL'); await target.store.importState(state);
-  assert.equal((await target.request('projects/old', { auth: bob })).body.project.name, 'From the pilot');
+  assert.equal((await target.request('projects/old', { auth: bob })).status, 401);
+  const fresh = signedIn(await target.post('login', null, { username: 'bob', password }));
+  assert.equal((await target.request('projects/old', { auth: fresh })).body.project.name, 'From the pilot');
   await assert.rejects(target.store.importState(state), /already holds accounts/);
   await target.store.purgeExpiredSessions(Date.now() + 30 * 86400000);
-  assert.equal((await target.request('projects', { auth: bob })).status, 401);
+  assert.equal((await target.request('projects', { auth: fresh })).status, 401);
 });
 
 test('configuration refuses unsafe combinations', () => {
@@ -210,4 +214,84 @@ for (const kind of ['File', 'PostgreSQL']) test(`organisation sign-in verifies t
   await refused(flow({ state: 'other' }), 'state'); await refused(flow({ cookie: '' }), 'cookie');
   idp.forge = true; await refused(flow(), 'signature'); idp.forge = false;
   for (const claims of [{ aud: 'another-app' }, { iss: 'https://evil.example' }, { exp: 1 }, { nonce: 'replayed' }, { sub: '' }]) { idp.claims = claims; await refused(flow(), JSON.stringify(claims)); }
+});
+
+test('PostgreSQL verifies the key at startup and before adopting an existing project database', { skip: unavailable }, async t => {
+  const databaseUrl = await pg.database();
+  const connect = key => PostgresStore.connect({ databaseUrl, key });
+  const correct = await connect(key);
+  t.after(() => correct.close());
+  await assert.rejects(connect('7'.repeat(64)), /authenticate the PostgreSQL key check/);
+  await correct.importState({ version: 1, users: [{ id: 'person', username: 'pilot' }], sessions: [], audit: [],
+    projects: [{ id: 'initial', userId: 'person', project: { name: 'Synthetic study' } }] });
+  await correct.close();
+  // Simulate a database created by the pre-marker implementation.
+  await pg.query(databaseUrl, 'DROP TABLE cerebro_key_check');
+  await assert.rejects(connect('7'.repeat(64)), /Existing project authentication failed/);
+  const upgraded = await connect(key);
+  t.after(() => upgraded.close());
+  assert.equal((await pg.query(databaseUrl, 'SELECT * FROM cerebro_key_check')).length, 1);
+  await assert.rejects(connect('7'.repeat(64)), /authenticate the PostgreSQL key check/);
+});
+
+test('PostgreSQL rolls back incomplete imports and serializes competing migrations', { skip: unavailable }, async t => {
+  const databaseUrl = await pg.database();
+  const stores = await Promise.all([1, 2].map(() => PostgresStore.connect({ databaseUrl, key })));
+  t.after(() => Promise.all(stores.map(store => store.close())));
+  const state = { version: 1, users: [{ id: 'person', username: 'synthetic' }], sessions: [], audit: [],
+    projects: [{ id: 'same', userId: 'person', project: { name: 'First' } }] };
+  await assert.rejects(stores[0].importState({ ...state, projects: [{ ...state.projects[0], userId: 'missing' }] }), /Invalid project owner/);
+  await assert.rejects(stores[0].importState({ ...state, teams: [{ id: 't', members: [{ userId: 'person', role: 'viewer' }], invites: [] }] }), /Invalid team membership/);
+  await assert.rejects(stores[0].importState({ ...state, projects: [...state.projects, ...state.projects] }), /Import count mismatch/);
+  assert.deepEqual(await pg.query(databaseUrl, 'SELECT id FROM cerebro_users'), []);
+  assert.deepEqual(await pg.query(databaseUrl, 'SELECT id FROM cerebro_projects'), []);
+  const attempts = await Promise.allSettled(stores.map(store => store.importState(state)));
+  assert.equal(attempts.filter(a => a.status === 'fulfilled').length, 1);
+  const failed = attempts.find(a => a.status === 'rejected').reason;
+  assert.ok(failed.code === '55P03' || /already holds accounts/.test(failed.message));
+  assert.deepEqual(await pg.query(databaseUrl, 'SELECT id FROM cerebro_projects'), [{ id: 'same' }]);
+});
+
+test('PostgreSQL CLI migrates a real encrypted pilot then two workers race and a fresh database restores the winner', { skip: unavailable }, async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'cerebro-restore-db-'));
+  const file = await start(t, 'File', { directory });
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const user = await file.register('owner'), team = (await file.post('teams', user, { name: 'Restore team' })).body;
+  const code = (await file.post('teams/' + team.id + '/invites', user, { role: 'editor' })).body.code;
+  const projectTitle = 'Synthetic restore';
+  assert.equal((await file.post('projects/same', user, { baseRevision: 0, project: project(projectTitle) }, 'PUT')).status, 200);
+  assert.equal((await file.post('projects/same', user, { baseRevision: 0, teamId: team.id, project: project('Team copy') }, 'PUT')).status, 200);
+  const snapshot = path.join(directory, 'workspace.enc'), before = readFileSync(snapshot);
+  const databaseUrl = await pg.database(), target = await pg.database();
+  const migrate = () => spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/import-sync-to-postgres.mjs', import.meta.url)), snapshot],
+    { encoding: 'utf8', env: { ...process.env, SYNC_KEY: key, DATABASE_URL: databaseUrl } });
+  const result = migrate();
+  assert.equal(result.status, 0, result.stderr);
+  const summary = JSON.parse(result.stdout);
+  assert.equal(summary.status, 'verified-import');
+  assert.equal(summary.projects, 2);
+  assert.equal(summary.revokedSessions, 1);
+  assert.equal(summary.revokedInvites, 1);
+  assert.deepEqual(readFileSync(snapshot), before);
+  const retry = migrate();
+  assert.equal(retry.status, 1);
+  for (const secret of [databaseUrl, key, snapshot, projectTitle]) assert.ok(!retry.stderr.includes(secret));
+  const [one, two] = await Promise.all([1, 2].map(() => start(t, 'PostgreSQL', {}, databaseUrl)));
+  assert.equal((await one.request('projects', { auth: user })).status, 401);
+  const current = signedIn(await one.post('login', null, { username: 'owner', password }));
+  assert.equal((await one.post('teams/join', await one.register('visitor'), { code })).status, 404);
+  const responses = await Promise.all([one, two].map((s, i) => s.post('projects/same', current, { baseRevision: 1, project: project('Winner ' + i) }, 'PUT')));
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 409]);
+  const name = 'Winner ' + responses.findIndex(r => r.status === 200);
+  assert.equal((await one.request('projects/same', { auth: current })).body.name, name);
+  assert.ok((await pg.query(databaseUrl, 'SELECT hash FROM cerebro_sessions')).length > 0);
+  pg.dumpRestore(databaseUrl, target);
+  const restored = await start(t, 'PostgreSQL', {}, target);
+  assert.equal((await restored.request('projects', { auth: current })).status, 401);
+  const fresh = signedIn(await restored.post('login', null, { username: 'owner', password }));
+  const copies = (await restored.request('projects', { auth: fresh })).body.projects;
+  assert.equal(copies.length, 2);
+  assert.deepEqual(copies.map(p => p.name).sort(), ['Team copy', name]);
+  assert.equal(copies.find(p => p.name === name).revision, 2);
+  assert.equal((await restored.request('teams', { auth: fresh })).body.teams[0].role, 'owner');
 });

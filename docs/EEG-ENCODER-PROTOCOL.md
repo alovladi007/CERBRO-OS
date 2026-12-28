@@ -103,3 +103,51 @@ For each cohort the reader checks the two reference class counts, the spatial co
 File hashes for the two external JSON references are operator-supplied identifiers. The browser checks their format and that the identifiers differ. They are not proof of origin. Script fingerprints are pinned and covered by a test against repository bytes. Verify the source checkout, training data, model states and reference files independently before relying on any reported score.
 
 Export inspection writes a reduced report with a different schema. It excludes operator text, individual epochs and individual starts. Clearing or leaving the view drops the in-memory comparison. The inspector never writes to a project or enables held-out scoring. Tests use conventional model summaries as structural fixtures. The [published evaluation](EEG-ENCODER-RESULTS.md) appears above the inspector and passes through the same checks.
+
+## Private recovery inventory
+
+After staging the training cache, stop writers and run the following
+before and after each recovery block.
+
+```sh
+umask 077
+python scripts/eeg_run_ledger.py "$P/enc-input.npz" "$P/enc"
+```
+
+The ledger takes the same exclusive directory lock as the training
+runner. It checks the pinned training arrays, fold counters, tensor
+identities and epoch snapshots. Two independent inventory passes must
+match. Each of the 100 slots records its fold, window, seed, current
+state, completed epochs and file digest when present. A completed fit
+represents 40 training epochs even if an earlier epoch was selected.
+An interrupted fit has no final validation status.
+
+Each distinct inventory stays in the operator directory under a
+content-derived filename. An identical rerun checks the existing bytes.
+A conflicting file blocks publication. Preserve the ledger and cache
+together on trusted storage. Neither belongs in source control or a
+browser upload. Standard output contains aggregate counts and a ledger
+digest only. Exit 2 means more fits are required, exit 1 means an audit
+error, and exit 0 means all pairs are present. The separate validation
+replays and scoring checks still apply.
+
+## Secondary paired check before reading the new scores
+
+For both pre-cue and spatial comparators, count the same trial as
+correct for both, corrected by post-cue, lost by post-cue, or wrong for
+both. These observed tables are distinct from bounds based on marginal
+confusion counts. Pool the counts, but keep the original participant
+and class weighting for the score changes. Do not infer the change from
+the pooled net number alone. This descriptive check introduces no new
+hypothesis tests or thresholds.
+
+After the original scoring command, repeat the frozen evaluation.
+The checker reconstructs the spatial calls, independently sums each
+trial's 50 probabilities, checks all pooled confusion counts and
+recomputes the paired changes and intervals using bootstrap frequency
+weights. It requires the full original report to match before returning
+any joint counts. The two runs share preprocessing and inference code.
+
+```sh
+python scripts/encoder_pairs.py "$P/phys" "$P/graz" "$P/cho" "$P/enc" "$P/enc-input.npz" "$P/graz.json" "$P/cho.json" "$P/encoder.json"
+```

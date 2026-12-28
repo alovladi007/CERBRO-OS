@@ -2,10 +2,11 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.52.0-encoder';
+const VERSION = CACHE_PREFIX + '1.53.0-comparison';
 const SHELL = [
   '/app/js/preload.mjs',
-  '/lib/encoder-evaluation.mjs',
+  '/lib/encoder-evaluation.mjs', '/lib/encoder-results.mjs', '/lib/encoder-comparison.mjs',
+  '/lib/brainvision-validator.mjs', '/lib/sleep-telemetry-evidence.mjs', '/lib/brainvision-selection.mjs', '/lib/brainvision-audit.mjs',
   '/lib/run-refits-evidence.mjs', '/lib/run-transfer.mjs', '/lib/run-transfer-evidence.mjs',
   '/lib/history-transfer.mjs', '/lib/history-transfer-evidence.mjs',
   '/lib/covariance-pca-evidence.mjs',

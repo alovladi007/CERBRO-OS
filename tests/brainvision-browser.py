@@ -1,4 +1,5 @@
 """Actual encrypted sync API + application in a disposable loopback server."""
+import json
 import os
 from pathlib import Path
 import secrets
@@ -31,7 +32,32 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator("#codes-done").click()
         page.locator("#sign-out").wait_for()
         page.goto("http://127.0.0.1:4701/app/#research-labs/brainvision")
+        rows = page.locator("#bv-retention tbody tr")
+        rows.last.wait_for()
+        assert rows.last.locator("td").all_text_contents() == ["3","46","33","13"]
+        page.locator("#bv-choice").press("End")
+        assert rows.last.locator("td").all_text_contents() == ["3","45","34","13"]
+        page.keyboard.press("Tab")
+        assert page.locator("#bv-retention .table-wrap:focus").count() == 1
+        page.locator("#bv-discrepancies summary").click()
+        assert page.locator("#bv-audit table").count() == 2
+        with page.expect_download() as artifact:
+            page.locator("#bv-audit-download").click()
+        exported = json.loads(artifact.value.path().read_bytes())
+        assert exported["decision"] == "hold"
+        assert exported["comparison"]["tasks"] == ["memory", "music"]
+        assert len(exported["sizes"]) == 2
+        page.locator("#bv-choice").select_option("0")
+        assert page.locator("#bv-audit table").count() == 1
+        assert "27 people had channel flags only" in page.locator("#bv-audit").inner_text()
         page.locator("#bv-choice").select_option("9")
+        page.locator("#bv-validator summary").click()
+        assert "45,492" in page.locator("#bv-validator").inner_text()
+        with page.expect_download() as diagnostic:
+            page.click("#bv-validator-download")
+        counts = json.loads(diagnostic.value.path().read_bytes())
+        assert counts["findings"]["error"]["total"] == 541
+        assert counts["decision"] == "hold" and not counts["payloadValidated"]
         page.locator("#bv-save").click()
         saved = page.locator("#bv-list button").first
         saved.wait_for()

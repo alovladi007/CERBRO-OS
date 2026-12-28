@@ -41,3 +41,10 @@ test('server and dev defaults are in the 4700 block on loopback', () => {
   const compose = readFileSync(join(ROOT, 'deploy/docker-compose.yml'), 'utf8');
   for (const m of compose.matchAll(/^\s*-\s*"([^"]+)"/gm)) if (/^\d|127/.test(m[1])) assert.match(m[1], /^127\.0\.0\.1:47\d\d:\d+$/, `compose port must be fixed and loopback-bound: ${m[1]}`);
 });
+
+test('optional PostgreSQL test port 4703 stays on IPv4 loopback and requires authentication', () => {
+  const fixture = readFileSync(join(ROOT, 'tests/postgres-fixture.mjs'), 'utf8');
+  assert.match(fixture, /port = tcp \? 4703 : 5432/);
+  assert.match(fixture, /-h 127\.0\.0\.1 -p \$\{port\}/);
+  assert.match(fixture, /tcp \? \['-A', 'scram-sha-256'/);
+});

@@ -52,3 +52,35 @@ The aggregate report is in [`web/lib/encoder-evaluation.mjs`](../web/lib/encoder
 Sources: Schalk G (2009), [EEGMMIDB v1.0.0](https://doi.org/10.13026/C28G6P), PhysioNet, ODC-By 1.0.
 [BNCI 001-2014](https://bnci-horizon-2020.eu/database/data-sets), Graz University of Technology, CC BY-ND 4.0.
 [Cho et al. (2017)](https://doi.org/10.5524/100295), GigaDB.
+
+## Reconciliation
+
+Two complete training runs used the same protocol and the same 60-person,
+2,692-trial training fingerprint. These reports cover overlapping evaluation
+cohorts. Treat the December 24 publication as the historical reference for
+[CEEG-FU1](EEG-FOLLOWUP.md) and retain the [December 23 workbench](EEG-ENCODER-WORKBENCH.md)
+as a separate rebuild. Neither the 91-fit inventory nor the partial 9-fit
+recovery contributes a third result.
+
+| Participant-mean balanced accuracy | [Dec 23 workbench](https://github.com/alovladi007/CERBRO-OS/commit/3dffa24a5c5c16e828c2b88b5148f8b2eb4cb07d) | [Dec 24 main](https://github.com/alovladi007/CERBRO-OS/commit/e629428da59d6daa3c13f300ef596f94eab7037e) | Main minus workbench (percentage points) |
+|---|---:|---:|---:|
+| PhysioNet holdout | 68.91% | 68.76% | −0.147 |
+| Graz | 51.33% | 50.60% | −0.728 |
+| Cho | 49.11% | 49.13% | +0.015 |
+
+The [comparison](../web/lib/encoder-comparison.mjs) subtracts full-precision
+post-cue estimates. It checks protocol, training hash, cohort and class
+counts, paired starts and the spatial baseline. All three spatial confusion
+matrices match exactly. The pre-cue selected epoch range ends at 38 on the
+workbench and 29 on main. Both external reference JSON digests differ.
+A digest mismatch alone cannot distinguish serialization changes from
+changes in content. The aggregate files cannot identify the cause of the
+prediction differences. Keep the two runs separate and do not average them
+or treat their scores as independent observations.
+
+To investigate, compare the original reference JSON semantically, record the
+two environments and per-seed checkpoint digests in private storage, and
+replay the same evaluation files in both environments. Protect all row-level
+outputs. The **Study inventory** export includes the two reduced reports,
+commit IDs and an explicit difference table. The paired correctness counts
+belong to the workbench run only. No cross-run joint decisions were inferred.

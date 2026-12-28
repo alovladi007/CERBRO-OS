@@ -202,6 +202,7 @@ const ROUTES = {
  ],
  "research-labs/sleep-validation": [
   "views/sleep-validation.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs",
   "../../lib/sleep-evidence.mjs"
  ],
  "research-labs/atlas-alignment": [
@@ -251,7 +252,9 @@ const ROUTES = {
   "../../lib/sleep-evidence.mjs",
   "../../lib/connectome-evidence.mjs",
   "../../lib/paired-errors.mjs",
-  "../../lib/encoder-evaluation.mjs"
+  "../../lib/encoder-comparison.mjs",
+  "../../lib/encoder-evaluation.mjs",
+  "../../lib/encoder-results.mjs"
  ],
  "research-labs/mouse-forecast": [
   "views/mouse-forecast.mjs",
@@ -280,7 +283,10 @@ const ROUTES = {
  ],
  "research-labs/brainvision": [
   "views/brainvision.mjs",
+  "../../lib/brainvision-validator.mjs",
   "../../lib/brainvision.mjs",
+  "../../lib/brainvision-audit.mjs",
+  "../../lib/brainvision-selection.mjs",
   "../../lib/brainvision-inventory.mjs",
   "sync.mjs",
   "sync-project.mjs"

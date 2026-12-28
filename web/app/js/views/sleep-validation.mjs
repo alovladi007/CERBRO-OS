@@ -1,3 +1,4 @@
+import { telemetry } from '../../../lib/sleep-telemetry-evidence.mjs';
 import { $, pageHead, metric, table, notice, download } from '../ui.mjs';
 import { evidence as study } from '../../../lib/sleep-evidence.mjs';
 import { localPanel,attachNight } from './sleep-recording.mjs';
@@ -71,6 +72,15 @@ export function renderSleep(main){
     <p>The primary model uses Fpz-Cz and Pz-Oz. The horizontal eye channel (EOG) can also pick up brain activity. The progress control uses only the elapsed fraction of the recording.</p>
     <div id="sleep-comparison"></div>
     <p>Intervals resample people 10,000 times with their nights together. Predictions stay fixed. The intervals omit uncertainty from retraining.</p></section>
+    <section class="card"><div class="eyebrow">External evaluation · Sleep Telemetry</div>
+    <h2>Do the linear models transfer to another study?</h2>
+    <p>We trained four linear models on 153 Sleep Cassette nights, then evaluated 44 hospital nights from 22 people. The models above use trees. Only linear models enter this comparison.</p>
+    <label class="field">Telemetry evaluation window<select id="telemetry-window"><option value="full">Full recordings · primary</option><option value="sleepContext">Sleep with 30-minute margins</option></select></label>
+    <div id="telemetry-results" aria-live="polite"></div>
+    <details id="telemetry-design"><summary>Alignment, exclusions and uncertainty</summary>
+    <p>Two readers agreed on ${count(telemetry.audit.epochs)} complete epochs. We discarded ${telemetry.trailingSeconds} trailing seconds, ${count(telemetry.audit.unknown)} unscored epochs, ${count(telemetry.audit.movement)} movement epochs and ${count(telemetry.audit.amplitude)} epochs outside the signal range.</p>
+    <p>Each of 10,000 bootstrap samples keeps both nights together. Intervals condition on fixed models. We pooled placebo and temazepam nights. These estimates cannot establish a drug effect or rule out overlap of individuals across studies.</p></details>
+    <button class="btn" id="telemetry-export">Export Sleep Telemetry results</button></section>
     ${localPanel}
     <section class="card"><h2>Study design and exclusions</h2>
     <p>Of ${count(a.total)} windows, ${count(a.unknown)} were unscored, ${count(a.movement)} marked movement and ${count(a.amplitude)} failed the signal range check. The same ${count(study.full.epochs)} windows entered all four models.</p>
@@ -82,5 +92,33 @@ export function renderSleep(main){
   for(const key of ['method','scope'])$('#sleep-'+key,main).onchange=()=>refresh(main);
   $('#sleep-export',main).onclick=()=>download('Cerebro-Sleep-Cassette.json',JSON.stringify(study,null,2));
   refresh(main);
+  $('#telemetry-window',main).onchange=()=>external(main);
+  $('#telemetry-export',main).onclick=()=>download('Cerebro-Sleep-Telemetry.json',JSON.stringify(telemetry,null,2));
+  external(main);
   attachNight(main);
+}
+
+function external(main) {
+  const scope=$('#telemetry-window',main).value;
+  const {models,paired:p}=telemetry.scopes[scope];
+  const primary=p.personMeanChange;
+  $('#telemetry-results',main).innerHTML=
+    '<div class="metrics">'+metric('Paired accuracy change',delta(primary.value)+' pp','Mean across '+p.people+' people')+
+    metric('95% interval',primary.bootstrap95.map(delta).join(' to '),'Percentage points')+
+    metric('Scored epochs',count(p.windows),'30 seconds each')+'</div>'+
+    (scope==='full'?'':notice('This secondary subset uses known sleep boundaries with 30-minute margins. It requires the reference labels.','warn'))+
+    table(['Linear model','Accuracy','Macro F1','Mean recall','κ'],Object.entries(methods).map(([key,label])=>{
+      const m=models[key];
+      return [label,pct(m.accuracy),pct(m.macroF1),pct(m.balanced),m.kappa.toFixed(3)];
+    }),{numeric:[1,2,3,4]})+
+    '<h3>What changed when we added the eye channel?</h3>'+
+    '<p>Each column counts the same epochs. A correction fixes an EEG error. A loss turns a correct EEG decision into an error.</p>'+
+    table(['Reference','Both correct','Corrected','Lost','Both wrong'],p.stages.map((r,i)=>
+      [stages[i],...[r.bothCorrect,r.corrected,r.lost,r.bothWrong].map(count)]),{numeric:[1,2,3,4]})+
+    '<p>Pooling all epochs gives '+delta(p.pooledChange.value)+' percentage points. The primary estimate gives each person equal weight across both nights.</p>';
+  for(const el of main.querySelectorAll('#telemetry-results .table-wrap')){
+    el.tabIndex=0;
+    el.setAttribute('role','region');
+    el.setAttribute('aria-label',el.querySelector('th').textContent+' comparison');
+  }
 }

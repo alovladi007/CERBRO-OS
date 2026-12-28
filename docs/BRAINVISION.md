@@ -72,3 +72,121 @@ python scripts/bids_brainvision.py --root "$DATASET" \
 `GET/POST /api/sync/brainvision` and owner-only `DELETE /api/sync/brainvision/{id}` share session, origin, CSRF and encrypted snapshot protections. The server rebuilds canonical plans from the pinned commit and one of ten task pairs, deduplicates retries, includes plans in account export and removes them on account deletion. Existing encrypted backups follow their ordinary retention period. No free-text notes, reports, participant IDs, private keys or raw EEG are accepted as plan fields.
 
 `tests/test_bids_brainvision.py` compares a generated waveform with MNE-Python and known power, exercises integrity failures, and checks held-out isolation. `tests/brainvision-browser.py` drives the real encrypted server in Chromium. CI uses generated fixtures only.
+
+## Visit-level selection audit · December 23, 2026
+
+The pinned Git inventory reproduced all 900 records. For eyes closed
+versus eyes open, 46, 47 and 46 people had both records free of the
+two metadata flags at visits one, two and three respectively. The
+intersection fell from 46 to 46 to 33. Thus 27 of 60 people (45%)
+would be excluded by the all-visits screen. This attrition can affect
+generalizability. It does not establish corruption or biased outcomes.
+
+Run the following with the pinned Git checkout. The script reads only
+committed metadata and annex pointers, requires exact inventory agreement
+and cross-checks set intersections against direct per-person screening
+for all ten comparisons.
+
+```sh
+python scripts/brainvision_selection.py "$DATASET" > "$PRIVATE/visits.json"
+```
+
+**Intake decision — hold.** No recording is cleared by this calculation.
+Resolve the channel declaration and signal size discrepancies with an
+authorized review, check header calibration, marker timing and channel
+order, and validate the complete approved snapshot before analysis.
+The planner keeps the same protocol and cannot issue clearance.
+
+## Channel classifications and exact sizes · December 28, 2026
+
+The [pinned CC0 metadata](https://github.com/OpenNeuroDatasets/ds004148/tree/0c740d838a2c33feeec0b6e514aea323d0e65ca4)
+give a more specific explanation for the exclusions. All 900 channel tables
+list the same 61 names in the same order and classify them all as EEG. Every
+JSON sidecar names FCz as the reference. The JSON classification varies.
+
+| JSON channel counts | Recording sets | Wrong size for the proposed reader | Eyes closed or open |
+| --- | ---: | ---: | ---: |
+| 61 EEG, 0 miscellaneous | 699 | 3 | 279 |
+| 60 EEG, 1 miscellaneous | 200 | 1 | 80 |
+| 64 EEG, 0 miscellaneous | 1 | 0 | 1 |
+
+The 200 sidecars in the second row agree on the total number of channels
+but disagree with the tables on their types. The metadata alone cannot
+identify which electrode the authors considered miscellaneous. The 64-channel
+declaration also disagrees on the total. Its annex pointer gives the
+61-channel byte count. A matching size cannot establish the actual encoding.
+
+The frozen reader expects 300 seconds × 500 samples/s × 61 channels × 4 bytes,
+or 36,600,000 bytes per signal. Exactly 896 published signal pointers
+match. The other four belong to arithmetic (visits 2 and 3), memory
+(visit 3) and music (visit 3). Across the dataset, one recording has both
+flags, giving 204 distinct flagged records (201 + 4 − 1). Two people have
+both kinds of flags across their records. These counts answer different
+questions.
+
+For the eyes comparison, **all 360 pointers have the expected size**.
+The 81 channel conflicts account for all 27 excluded people. The original
+33 candidates and the intake hold remain unchanged. Before revising the
+screen, establish which channel was classified differently, verify headers
+and channel order, and resolve the four size discrepancies with the data
+provider. No headers, markers or waveforms were read for this audit. A
+complete authorized checkout and official BIDS validation remain necessary.
+
+### Repeat the check
+
+Use a local clone with the pinned tag. This command needs only Git objects.
+It compares to the original inventory, checks all ten task comparisons and
+stops if the exact-size check disagrees with the original byte flag.
+
+```sh
+python scripts/brainvision_audit.py "$DATASET" --module | cmp - web/lib/brainvision-audit.mjs
+DS004148_METADATA="$DATASET" python -m unittest discover -s tests -p 'test_brainvision_audit.py'
+```
+
+In the planner, choose a task pair and expand **Review channel and file-size
+discrepancies**. The export includes the pinned commit, description digest,
+aggregate counts and affected task/visit sizes. It includes no paths or
+participant identifiers. It is separate from the study plan, authorization
+and private payload manifest.
+
+## BIDS metadata diagnostic · December 28, 2026
+
+**Hold** for [Wang et al., ds004148 1.0.0](https://doi.org/10.18112/openneuro.ds004148.v1.0.0),
+declared CC0. The [official Deno build](https://github.com/bids-standard/bids-validator/tree/9b8167c61171e41dedf92b213a11bf49eedb1013)
+(version 3.1.1-19-g6abe40b6, bundled schema 2.1.0-dev) examined the pinned
+Git tree in offline mode. The run returned exit 16 across 5,585 entries.
+The [aggregate](../web/lib/brainvision-validator.mjs) records 541 error
+occurrences and 45,492 warning occurrences. A finding can repeat across
+files belonging to one recording. They are not participant counts.
+
+| Error | Occurrences | Review needed |
+|---|---:|---|
+| REQUIRED_COORDSYSTEM | 180 | Check electrode coordinates against the corresponding coordinate-system file. |
+| TSV_ADDITIONAL_COLUMNS_MUST_DEFINE | 360 | Supply source-supported definitions for size and manufacturer in the associated metadata. |
+| TSV_VALUE_INCORRECT_TYPE | 1 | Review the offending value and intended column type with the source curator. |
+
+The validator did not recognize BIDS version 1.2 as written. Its 603 EEG and
+600 miscellaneous channel mismatch warnings are consistent with three
+findings per affected recording set. Preserve the original release. Request
+any corrections as a new reviewed revision. Recheck the full checkout with
+a vetted release validator and approved schema before processing. No raw
+waveform, header calibration, or marker timing was qualified by this run.
+
+### Reproduce the negative result
+
+Use a private, metadata-only Git clone of the [pinned tag](https://github.com/OpenNeuroDatasets/ds004148/tree/1.0.0)
+and a separate local checkout of the validator build at the commit above.
+Pass the native Deno 2.5.6 executable. The command checks the release tag,
+six JavaScript file digests and the runtime version, reads all metadata
+rows and denies network access to the validator. It retains only allowlisted
+issue counts. Never publish raw validator JSON, which contains participant
+metadata and paths.
+
+```sh
+status=0
+python scripts/brainvision_validator.py "$METADATA" "$BUNDLE" "$DENO" > "$PRIVATE/counts.mjs" || status=$?
+test "$status" = 2 && cmp "$PRIVATE/counts.mjs" web/lib/brainvision-validator.mjs
+```
+
+Exit 2 means the diagnostic reproduced a validation failure. Exit 1 means
+the diagnostic itself could not be verified. Neither outcome grants clearance.

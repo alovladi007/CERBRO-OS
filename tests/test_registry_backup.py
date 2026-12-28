@@ -47,7 +47,12 @@ class BackupRestoreTests(unittest.TestCase):
             self.assertEqual(verify(db, self.key1)['integrity'],'passed')
         with self.assertRaises(ValueError):
             decrypt_restore(archive, output, mac_key=self.key1, encryption_key=self.key2)
-        archive.write_bytes(archive.read_bytes()[:-1] + b'x')
+        # A constant replacement can equal the original random byte.
+        original = archive.read_bytes()
+        modified = bytearray(original)
+        modified[-1] ^= 1
+        archive.write_bytes(modified)
+        self.assertNotEqual(original, archive.read_bytes())
         with self.assertRaises(Exception):
             decrypt_restore(archive, self.folder / 'tampered.sqlite', mac_key=self.key1, encryption_key=self.key2)
         self.assertFalse((self.folder / 'tampered.sqlite').exists())

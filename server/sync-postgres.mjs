@@ -3,8 +3,11 @@
 // named by `scope`, and the differences are written back in one SERIALIZABLE transaction.
 // The `pg` driver is loaded only when DATABASE_URL is set.
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 const SCHEMA = `
+CREATE TABLE IF NOT EXISTS cerebro_key_check (
+  singleton boolean PRIMARY KEY CHECK (singleton), body bytea NOT NULL);
 CREATE TABLE IF NOT EXISTS cerebro_users (
   id text PRIMARY KEY, username text UNIQUE NOT NULL, oidc text UNIQUE, doc jsonb NOT NULL);
 CREATE TABLE IF NOT EXISTS cerebro_teams (
@@ -39,9 +42,14 @@ const TABLES = [
   ['audit', 'cerebro_audit', a => ({ id: a.id }), a => ({ user_id: a.userId, at: a.at, doc: a })],
 ];
 
+// An authenticated sentinel prevents two workers writing with different keys, even on an
+// empty database. Its reserved, non-UUID owner can never be an account or team.
+const keyCheck = { userId: 'cerebro:postgres:key-check', id: 'v1' };
+
 export class PostgresStore {
   static async connect({ databaseUrl, key, logger = () => {} }) {
     if (!/^[a-f0-9]{64}$/i.test(key || '')) throw Error('SYNC_KEY must contain exactly 64 hexadecimal characters.');
+    if (typeof databaseUrl !== 'string' || !databaseUrl.trim()) throw Error('DATABASE_URL is required.');
     let pg;
     try { pg = (await import('pg')).default; }
     catch { throw Error('DATABASE_URL needs the PostgreSQL driver. Run `npm install` once, then start again.'); }
@@ -62,6 +70,26 @@ export class PostgresStore {
       await client.query('BEGIN');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('cerebro-schema'))"); // several instances may start together
       await client.query(SCHEMA);
+      const { rows } = await client.query('SELECT body FROM cerebro_key_check WHERE singleton');
+      if (rows.length) {
+        try {
+          const check = this.open({ owner: keyCheck.userId, id: keyCheck.id, body: rows[0].body });
+          if (!isDeepStrictEqual(check, keyCheck)) throw Error();
+        } catch { throw Error('Cannot authenticate the PostgreSQL key check. Verify SYNC_KEY and the database backup.'); }
+      } else {
+        // On upgrade the pre-marker database may already contain encrypted projects.
+        // Authenticate all of them in small batches before accepting this key.
+        await client.query('LOCK TABLE cerebro_projects IN SHARE MODE');
+        await client.query('DECLARE check_projects CURSOR FOR SELECT owner, id, body FROM cerebro_projects');
+        for (;;) {
+          const batch = await client.query('FETCH 8 FROM check_projects');
+          if (!batch.rows.length) break;
+          try { for (const row of batch.rows) this.open(row); }
+          catch { throw Error('Existing project authentication failed. Verify SYNC_KEY and the database backup.'); }
+        }
+        await client.query('CLOSE check_projects');
+        await client.query('INSERT INTO cerebro_key_check (singleton, body) VALUES (true, $1)', [this.seal(keyCheck)]);
+      }
       await client.query('COMMIT');
     } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
   }
@@ -75,7 +103,9 @@ export class PostgresStore {
   open({ owner, id, body }) {
     const cipher = createDecipheriv('aes-256-gcm', this.key, body.subarray(0, 12));
     cipher.setAAD(Buffer.from(`cerebro-project-v1 ${owner} ${id}`)); cipher.setAuthTag(body.subarray(12, 28));
-    return JSON.parse(Buffer.concat([cipher.update(body.subarray(28)), cipher.final()]).toString());
+    const record = JSON.parse(Buffer.concat([cipher.update(body.subarray(28)), cipher.final()]).toString());
+    if (record.id !== id || ownerOf(record) !== owner) throw Error('Inconsistent encrypted project identity.');
+    return record;
   }
   async load(client, scope) {
     const docs = async (sql, values) => (await client.query(sql, values)).rows.map(r => r.doc);
@@ -150,15 +180,50 @@ export class PostgresStore {
       }
     }
   }
-  /** Move a decoded single-file snapshot into an empty database. */
+  /** Import a pilot without reviving browser sessions or outstanding invitations. */
   async importState(state) {
+    const users = new Set(state.users.map(u => u.id));
+    const teams = (state.teams ?? []).map(team => {
+      if (!Array.isArray(team.invites)) throw Error('Invalid team invites in snapshot.');
+      return { ...team, invites: [] };
+    });
+    const teamIds = new Set(teams.map(team => team.id));
+    for (const team of teams) {
+      const members = new Set(team.members.map(m => m.userId));
+      if (users.has(team.id) || members.size !== team.members.length || !team.members.some(m => m.role === 'owner') ||
+          team.members.some(m => !users.has(m.userId) || !['owner', 'editor', 'viewer'].includes(m.role)))
+        throw Error('Invalid team membership in snapshot.');
+    }
+    for (const p of state.projects) {
+      if (Boolean(p.teamId) === Boolean(p.userId) || !(p.teamId ? teamIds.has(p.teamId) : users.has(p.userId)))
+        throw Error('Invalid project owner in snapshot.');
+    }
+    const imported = { ...state, sessions: [], teams, brainvision: state.brainvision ?? [],
+      audit: state.audit.filter(a => users.has(a.userId)) };
+    const empty = Object.fromEntries(TABLES.map(([kind]) => [kind, []]));
+    const counts = Object.fromEntries(TABLES.map(([kind]) => [kind, imported[kind].length]));
     await this.run('SERIALIZABLE', async client => {
+      // Refuse overlapping migrations and active writers. Take the lock before the first data snapshot.
+      await client.query(`LOCK TABLE ${TABLES.map(([, table]) => table).join(', ')} IN SHARE ROW EXCLUSIVE MODE NOWAIT`);
       const { rows } = await client.query('SELECT (SELECT count(*) FROM cerebro_users) + (SELECT count(*) FROM cerebro_teams) AS n');
       if (Number(rows[0].n)) throw Error('The database already holds accounts. Import needs an empty database.');
-      const users = new Set(state.users.map(u => u.id));
-      const empty = Object.fromEntries(TABLES.map(([kind]) => [kind, []]));
-      await this.save(client, empty, { ...state, audit: state.audit.filter(a => users.has(a.userId)) });
+      await this.save(client, empty, imported);
+      // Map-based writes could collapse duplicate source IDs. Check both row counts and every
+      // decoded value (including encrypted projects) inside the transaction before committing.
+      for (const [kind, table, key] of TABLES) {
+        const expected = new Map(imported[kind].map(record => [JSON.stringify(key(record)), record]));
+        const result = await client.query(`SELECT ${kind === 'projects' ? 'owner, id, body' : 'doc'} FROM ${table}`);
+        if (expected.size !== counts[kind] || result.rowCount !== counts[kind]) throw Error(`Import count mismatch in ${kind}.`);
+        for (const row of result.rows) {
+          const value = kind === 'projects' ? this.open(row) : row.doc;
+          const id = JSON.stringify(key(value));
+          if (!isDeepStrictEqual(value, expected.get(id))) throw Error(`Import verification failed in ${kind}.`);
+          expected.delete(id);
+        }
+      }
     });
+    return { ...counts, revokedSessions: state.sessions.length, revokedInvites: (state.teams ?? []).reduce((n, t) => n + t.invites.length, 0),
+      omittedOrphanAudit: state.audit.length - counts.audit };
   }
   async purgeExpiredSessions(now = Date.now()) { await this.pool.query('DELETE FROM cerebro_sessions WHERE expires_at <= $1', [now]); }
   health() { return { ...this.metrics, hasData: true, backup: { enabled: true, external: true, lastSuccess: null, failures: 0, intervalMs: null } }; }

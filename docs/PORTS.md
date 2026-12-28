@@ -7,6 +7,7 @@ Cerebro OS uses the **4700 block**, which no other platform on the host machine 
 | 4700 | Cerebro OS server (`npm start`, Docker, docker-compose) |
 | 4701 | Development server (`npm run dev`) |
 | 4702 | Optional static nginx edge (`docker compose --profile nginx`) |
+| 4703 | Disposable PostgreSQL test cluster, only with `POSTGRES_TEST_TCP=1` (loopback with a random SCRAM password) |
 
 Docker compose publishes fixed ports only. It never uses random ephemeral host ports, which could land on reserved ports such as 55434, 56381 or 58000.
 

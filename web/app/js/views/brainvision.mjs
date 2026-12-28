@@ -1,5 +1,6 @@
+import { diagnostic } from '../../../lib/brainvision-validator.mjs';
 import { $, esc, metric, notice, pageHead, table, download } from '../ui.mjs';
-import { inventory as data, buildPlan } from '../../../lib/brainvision.mjs';
+import { inventory as data, buildPlan, visitScreen, discrepancyReview } from '../../../lib/brainvision.mjs';
 import { syncClient } from '../sync.mjs';
 
 const names = { eyesclosed: 'Eyes closed', eyesopen: 'Eyes open', mathematic: 'Arithmetic', memory: 'Memory', music: 'Music' };
@@ -7,6 +8,12 @@ const title = row => row.tasks.map(t => names[t]).join(' vs ');
 const gb = bytes => (bytes / 1e9).toFixed(2) + ' GB';
 
 export function renderBrainvision(main) {
+  const {error,warning} = diagnostic.findings;
+  if (diagnostic.commit !== data.commit || diagnostic.tag !== data.version ||
+      diagnostic.decision !== 'hold' || diagnostic.payloadValidated !== false) {
+    main.innerHTML = notice('Validator evidence does not match this release. Planning is disabled.', 'warn');
+    return;
+  }
   main.innerHTML = pageHead('Research / Human EEG', 'BrainVision study planner',
     'Compare two conditions across three visits. Each person stays in one partition throughout the study.')
     + notice('Metadata only. A plan records a proposed experiment. Processing requires separate review and verified local recordings.', 'warn')
@@ -14,6 +21,11 @@ export function renderBrainvision(main) {
       <div class="eyebrow">OpenNeuro · ds004148 · 1.0.0</div>
       <label class="field">Study comparison<select id="bv-choice">${data.contrasts.map((r,i) => `<option value="${i}">${esc(title(r))}</option>`).join('')}</select></label>
       <div id="bv-counts" aria-live="polite"></div>
+      <details id="bv-discrepancies">
+        <summary>Review channel and file-size discrepancies</summary>
+        <div id="bv-audit"></div>
+        <button class="btn" id="bv-audit-download">Export metadata review</button>
+      </details>
       <h3>How the proposed study works</h3>
       ${table(['Group', 'Visit', 'Purpose'], [
         ['Training','1','Estimate scaling and ridge weights from posterior EEG power.'],
@@ -30,6 +42,17 @@ export function renderBrainvision(main) {
         ${metric('Channel disagreements', data.countMismatch, 'All channel tables list 61')}
         ${metric('Irregular signal sizes', data.irregularBytes, 'Incompatible with 61 × 2-byte frames')}</div>
       <p>${data.declaredChannels[60]} descriptions list 60 channels, ${data.declaredChannels[61]} list 61 and ${data.declaredChannels[64]} lists 64. Flags can overlap. The header, calibration and signal quality checks are still pending.</p>
+      <details id="bv-validator">
+        <summary>BIDS metadata check failed · ${error.total} errors</summary>
+        <p>The pinned validator checked ${diagnostic.files.toLocaleString('en-US')} Git entries across three visits. It also reported ${warning.total.toLocaleString('en-US')} warnings. A single recording can produce several findings.</p>
+        ${table(['Error','Findings'], [
+          ['Missing coordinate system',error.byCode.REQUIRED_COORDSYSTEM],
+          ['Missing definitions for extra columns',error.byCode.TSV_ADDITIONAL_COLUMNS_MUST_DEFINE],
+          ['Incorrect value type',error.byCode.TSV_VALUE_INCORRECT_TYPE]
+        ], {numeric:[1]})}
+        <p>Validator ${esc(diagnostic.validator.version)} used schema ${esc(diagnostic.validator.schemaVersion)}. The declared BIDS version was unrecognized. Signal files were unavailable. Keep processing on hold pending source review and full validation.</p>
+        <button class="btn" id="bv-validator-download">Export validation counts</button>
+      </details>
       <p class="small muted">Wang et al. · <a href="https://openneuro.org/datasets/ds004148/versions/1.0.0">A test-retest resting and cognitive state EEG dataset</a>
       · <code style="overflow-wrap:anywhere">${data.commit}</code></p>
     </section>
@@ -38,6 +61,7 @@ export function renderBrainvision(main) {
       <label class="field">Aggregate JSON<input id="bv-file" type="file" accept=".json"></label><div id="bv-report" role="status"></div>
     </section>`;
   const get = id => $('#bv-' + id, main);
+  get('validator-download').onclick = () => download('ds004148-bids-metadata.json', JSON.stringify(diagnostic, null, 2));
   const choice = get('choice'), status = get('status'), list = get('list'), file = get('file'), report = get('report');
   const row = () => data.contrasts[Number(choice.value)];
   const plan = () => buildPlan({ tasks: row().tasks, commit: data.commit });
@@ -51,9 +75,43 @@ export function renderBrainvision(main) {
       ${metric('Candidate participants', n+' / '+data.people, (data.people-n)+' excluded')}
       ${metric('Candidate recordings', n*6, 'Two conditions × three visits each')}
       ${metric('Candidate file size', gb(r.candidateBytes), 'Header, markers and EEG')}</div>
-      <p>Among ${r.recordings} recordings, ${r.countMismatch} disagree on channel count and ${r.irregularBytes} fail the size check. A participant needs six complete, unflagged recordings.</p>`;
+      <p>Among ${r.recordings} recordings, ${r.countMismatch} disagree on channel count and ${r.irregularBytes} fail the size check. A participant needs six complete, unflagged recordings.</p>
+      <h3>Who remains eligible across visits?</h3>
+      <div id="bv-retention">${table(['Visit','Pass this visit','Pass all visits so far','New exclusions'],visitScreen(r),{numeric:[0,1,2,3]})}</div>
+      <p>Each visit checks both conditions. Someone who passes one visit may fail another. The final group could differ systematically from the full cohort. A metadata flag requires review before interpreting the signal.</p>`;
+    const {comparison: c, expectedSignalBytes, sizes} = discrepancyReview(r);
+    const people = c.people;
+    get('audit').innerHTML = `
+      <p><strong>On hold.</strong> All channel tables list the same 61 EEG channels in the same order.
+        The JSON descriptions disagree on the following records for this comparison.</p>
+      ${table(['JSON description', 'Records'], [
+        ['60 EEG + 1 miscellaneous', c.typeOnlyDisagreement],
+        ['64 EEG', c.totalDisagreement]
+      ], {numeric:[1]})}
+      <p>Across all three visits, ${people.channelOnly} people had channel flags only,
+        ${people.sizeOnly} had size flags only and ${people.both} had both kinds of flags.
+        Each person counts once.</p>
+      <p>The reader expects ${expectedSignalBytes.toLocaleString('en-US')} bytes per signal
+        (300 seconds × 500 Hz × 61 channels × 4 bytes).
+        The size check flagged ${c.sizeMismatch} of ${c.records} recordings.
+        Of those, ${c.bothFlags} also failed the channel check.</p>
+      ${sizes.length ? table(['Task', 'Visit', 'Listed bytes'], sizes.map(e =>
+        [names[e.task], data.sessions.indexOf(e.session)+1, e.bytes.toLocaleString('en-US')]), {numeric:[1,2]}) : ''}
+      <p>Check the original headers and channel types with the data provider before analysis.
+        Sizes alone cannot confirm the waveform format. The metadata review leaves the plan unchanged.</p>`;
+    for (const region of get('audit').querySelectorAll('.table-wrap')) {
+      region.tabIndex = 0;
+      region.setAttribute('role','region');
+      region.setAttribute('aria-label',region.querySelector('th').textContent + ' discrepancies');
+    }
+    const box = get('retention').querySelector('.table-wrap');
+    box.tabIndex = 0;
+    box.setAttribute('role','region');
+    box.setAttribute('aria-label','Eligibility across visits');
   };
   choice.onchange();
+  get('audit-download').onclick = () => download('ds004148-'+row().tasks.join('-')+'-review.json',
+    JSON.stringify(discrepancyReview(row()), null, 2));
   get('download').onclick = () => download('ds004148-'+row().tasks.join('-')+'.json', JSON.stringify(plan(), null, 2));
   async function sync(action, id) {
     const buttons = [get('load'), get('save'), choice];

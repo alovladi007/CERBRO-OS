@@ -55,7 +55,7 @@ export function renderInventory(main) {
         <p>Possible coverage if both sets were available together is <strong>${bounds.fits.join('–')} of 100</strong> distinct fits and ${bounds.pairs.join('–')} of 50 pairs. These are bounds from fold counts. We tried every placement of the rebuilt starts within each fold.</p>
         <p>The earlier files were unavailable for comparison. The same start can occur in both sets. Only an offline check of the original files can establish their exact overlap.</p>
       </details>
-      <p>These earlier snapshots were incomplete. A later run finished all 100 fits; its evaluation is below.</p>
+      <p>These earlier snapshots were incomplete. Two later runs each finished all 100 fits. Compare them below.</p>
       <label>Inspect a local training report <input type="file" id="replay-file" accept=".json,application/json"></label>
       <p class="small muted">Choose aggregate output from eeg_recovery.py, eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
       <div id="replay-status" role="status"></div>
