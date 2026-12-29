@@ -370,10 +370,26 @@ async function cycle(root,scope,a,b) {
       restoredWorkerOfflineMiss:true},unrelatedCachesPreserved:true};
 }
 
-export async function rehearse({treesOnly=false}={}) {
+function scratchDirectory() {
   const parent=realpathSync(tmpdir());
   check(process.platform!=='win32' && parent!==REPO && !parent.startsWith(REPO+'/'),'Use a POSIX temporary directory outside the repository');
-  const root=mkdtempSync(join(parent,'cerebro-static-rollback-'));
+  return mkdtempSync(join(parent,'cerebro-static-rollback-'));
+}
+
+// Let upgrade tests use the same pinned inventory and private staging checks as the
+// historical comparison. Neither a revision nor a path to a different worker can be supplied.
+export async function withPinnedCandidate(fn) {
+  const root=scratchDirectory();
+  try {
+    const candidate=extract('candidate',root,!havePins());
+    return await fn(candidate);
+  } finally {
+    rmSync(root,{recursive:true,force:true});
+  }
+}
+
+export async function rehearse({treesOnly=false}={}) {
+  const root=scratchDirectory();
   try {
     const a=extract('previous',root,treesOnly), b=extract('candidate',root,treesOnly);
     const added=[...b.files.keys()].filter(p=>!a.files.has(p));

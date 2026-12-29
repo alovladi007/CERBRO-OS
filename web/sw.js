@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.62.0-transitions';
+const VERSION = CACHE_PREFIX + '1.63.0-models';
 const SHELL = [
   '/app/js/preload.mjs', '/app/js/views/team-replays.mjs',
     '/lib/lesion-masks.mjs',
@@ -13,6 +13,8 @@ const SHELL = [
     '/app/js/views/vascular-review.mjs',
     '/lib/oncology-review.mjs',
     '/app/js/views/oncology-review.mjs',
+  '/lib/chb-signal-evidence.mjs',
+  '/lib/connectome-contrasts-evidence.mjs',
   '/lib/sleep-transitions.mjs',
   '/lib/sleep-transitions-evidence.mjs',
   '/app/js/views/sleep-transitions.mjs',
@@ -94,32 +96,364 @@ const SHELL = [
   '/app/js/views/overview.mjs', '/app/js/views/evidence.mjs', '/app/js/views/screening.mjs', '/app/js/views/datasets.mjs', '/app/js/views/lab.mjs', '/app/js/views/protocols.mjs', '/app/js/views/library.mjs', '/app/js/views/settings.mjs', '/app/js/views/models.mjs', '/app/js/models.mjs', '/app/js/views/genes.mjs', '/app/js/cancer-sources.mjs',
   '/app/js/views/lab/cohort.mjs', '/app/js/views/lab/stats.mjs', '/app/js/views/lab/regression.mjs', '/app/js/views/lab/survival.mjs', '/app/js/views/lab/signal.mjs', '/app/js/views/lab/meta.mjs', '/app/js/views/lab/power.mjs', '/app/js/views/lab/oncology.mjs', '/app/js/views/lab/ml.mjs',
   '/lib/science.mjs', '/lib/stats.mjs', '/lib/meta.mjs', '/lib/power.mjs', '/lib/signal.mjs', '/lib/csv.mjs', '/lib/worker.mjs', '/lib/oncology.mjs', '/lib/ml.mjs', '/lib/ml-demo.mjs', '/lib/ml-report.mjs', '/lib/ml-eval.mjs', '/lib/ml-shap.mjs', '/lib/ml-embed.mjs', '/lib/ml-pipeline.mjs', '/lib/ml-impute.mjs',
-  '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
+  '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
-const SHELL_SET = new Set(SHELL.map(path => new URL(path.slice(1), BASE).href));
+// BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
+const SHELL_DIGEST = 'd5736530b473aea5923911006166ab51929191ae6ea0b21c640acc4423b9e9b3';
+const SHELL_CONTENT = {
+  "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
+  "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
+  "/app/index.html": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
+  "/app/js/boot.mjs": [443,"591a3f62be447d69b43ff986b9c6d0d0c1c8e16b9609a507b110e66158cb57a5"],
+  "/app/js/cancer-sources.mjs": [13097,"99471fbaa98907f9d020694819c93626c16578ab48fb296e633590032769368e"],
+  "/app/js/charts.mjs": [21251,"fc8e16f3887ecd6ec77bdaa17b6739b146c50c7a12c82dc6fdd5a96f902dcec0"],
+  "/app/js/guard.mjs": [2227,"8578456dd1c0b3fd50428082b1f7b3e8ef584c3073ee40f5659e038cec1959b5"],
+  "/app/js/main.mjs": [12884,"72e7dc3531732a237a516bf3b850c0246268d1cc1446f3b93e5341a8e10771e5"],
+  "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
+  "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
+  "/app/js/preload.mjs": [11393,"e0882fe37940e6db78bade72dc74712b2c99dd28e498b15e2c63545087e01883"],
+  "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
+  "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
+  "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
+  "/app/js/store.mjs": [12782,"04c340de8473e93b66c9bdcdb89d9111e380b47d97be9646b382eaf80ebfc772"],
+  "/app/js/sync-project.mjs": [2812,"38a8fbd3aa522335b541aeee8364d658ac0fb921532b83ca02d0f4ce38dcbd1f"],
+  "/app/js/sync.mjs": [7168,"3cdfbd504ad63ed415cea59cbc58312f39f7d2a082baff2a6ed60a327eb73769"],
+  "/app/js/ui.mjs": [9082,"5ef44e0f2cd88da8126e3c7a298af7e68fec95e5e8998cb895369a6cb677603f"],
+  "/app/js/views/account.mjs": [18128,"352981361187444c60193586855044caeafff78e64a80775e6f5c81648291e27"],
+  "/app/js/views/alteration-survival.mjs": [4468,"04137570a8e8579ffe0e8d8b09eebad9fd52b16c4ca65d31328de2fe7039d247"],
+  "/app/js/views/atlas-alignment.mjs": [12003,"e54c116fa46944bb44f191c1b12159e63a61fd7be10ebc1059486eb60cd32277"],
+  "/app/js/views/atlas-centers.mjs": [4315,"9953d342759431f60fb51d5f168fb80e2b18165c74a8de8723bef490d2048466"],
+  "/app/js/views/atlas-robustness.mjs": [4971,"58f31a591520662ffa25ecdfbd1df35d6682b61127b30c9036d6c594ae49051c"],
+  "/app/js/views/brainvision.mjs": [16170,"dfc6e8df2ae4127e54b948d79f7e91bfe93ee73ba198f07c60546b7319194547"],
+  "/app/js/views/center-sensitivity.mjs": [4581,"67f3584d143fe1ad491c611a4ce426edf09f56a5814bd9f4d1c201d4308c770d"],
+  "/app/js/views/connectome.mjs": [17692,"967b0327c3b3bc2969f043d35a71d18aa568f0baa45aa870e135348e99689cdb"],
+  "/app/js/views/continuity-review.mjs": [11101,"fba5d982582d1b0ba128baab209e86bb34ab609581b309988f2b631881b68e55"],
+  "/app/js/views/cross-task.mjs": [34509,"a3468766e049a921d09a617f615abf43da65ff35cb4a22aea1f9227d1690c9dc"],
+  "/app/js/views/datasets.mjs": [11460,"66241a331b3ae124300ceb22680d9bea279b94b8c49ffafe109418ca6d06629d"],
+  "/app/js/views/device-twin.mjs": [1977,"f26dc22f68c3b14bf3593566adf9a0f1beec53ba2ede134a5c905558e50a4dbf"],
+  "/app/js/views/dreyer-cues.mjs": [6948,"eebc8f989b1a0511ff331d84cdbd484c91296c71a195c63f7dfdce39cf3eea47"],
+  "/app/js/views/eeg-replay.mjs": [4278,"181fd3830d44a3444b959ba8770bb38d3ebe549f0608fe131da3c29bc0f9426d"],
+  "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
+  "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
+  "/app/js/views/encoder-report.mjs": [8063,"ad71cb8818e922095d2a170438a2c6477fa7ebad6acfa691c54c9e487f403715"],
+  "/app/js/views/event-review.mjs": [20304,"b037f9f7db4e51e2726babf7d7da1a3ba89b103f3f8cc650f87b83b0f0a5743b"],
+  "/app/js/views/evidence.mjs": [13896,"67a27e4a04f1eacc1e173d8f6fe83671115b53905cbb2e12e0c1149fbc4bd3dd"],
+  "/app/js/views/foundation-validation.mjs": [8035,"0aee7b5c4f2a79aeda701d1f61f1a7816e56b57d723df95e7b531f54bd2251af"],
+  "/app/js/views/genes.mjs": [15431,"0d16c3d7962f827cd9a5227b5aa082ba93ce3596e4a574aa5d038ae2cbe534b7"],
+  "/app/js/views/graz-b.mjs": [11314,"1a62a0edb0587cc8242429f147c9bab04a2078fea9f1edb94774adae674fe56f"],
+  "/app/js/views/human-eeg.mjs": [5865,"fb4ae64e4f1a5135dd5e6b27b4f0bed40c21a46c4e8e4944e40fe1387fc3b32f"],
+  "/app/js/views/imagery-pairs.mjs": [8459,"b8080979412834641557eb376c71e028877863ed511951857910e528c71ff746"],
+  "/app/js/views/lab.mjs": [8511,"4d0295b1a351289125c1bb0c6ab42b63421be4d70ebfd384fff915925014ab17"],
+  "/app/js/views/lab/cohort.mjs": [6161,"eaf274e048c33a8c2ef9737c7eab8f39e5a3bb37ee5241a5ca572724f81a09b7"],
+  "/app/js/views/lab/meta.mjs": [9457,"2ee1a4c6d321c7237640506d41c1fb29c03149360a1ae7a4b696139c89ab73c9"],
+  "/app/js/views/lab/ml.mjs": [40852,"d97be3ed8c2ebb2df33500a918081e7784b203f5ecfcd61bfdb47e51dca7dbff"],
+  "/app/js/views/lab/oncology.mjs": [31211,"f63ee14c3519f9fd808d6455242407e2f4eede7fb4592505cf16ee9931ffba3a"],
+  "/app/js/views/lab/power.mjs": [8452,"ca808ebe5b523ffe29252a43183fab105dd2faeda6370a04a512a963415eba54"],
+  "/app/js/views/lab/recipes.mjs": [11235,"e7b13d01643ad68212183cf2a16fa6b4a8d313e34d3abb20b666982daf7c90b0"],
+  "/app/js/views/lab/regression.mjs": [4709,"bacf915abd051837a88097b3868e146198ff8f43a7485e58135b2dc261b60ffc"],
+  "/app/js/views/lab/signal.mjs": [11201,"6a6d737bb50a8b5dddcffc1110e71e531f31c5f59470bfe8c13c8016728983cb"],
+  "/app/js/views/lab/stats.mjs": [11236,"f67a63c7517c210f4f17cb7921ce0aea5560c176d212899fa1f10389b476ec22"],
+  "/app/js/views/lab/survival.mjs": [4440,"4599d7d47b1fe72ccfe578e66ead1a9a67625c89a4033fb7cf89dbcc8ccec7c2"],
+  "/app/js/views/library.mjs": [5840,"3f9b58066165bf4d7f7f791154e5cd54e16fa38299e4e6484289595e77ff9b54"],
+  "/app/js/views/longitudinal-review.mjs": [12208,"b4e9b1b0533444297985bda0e5fc6125d6e6901b5dc55249b5f2f6bb722db3ec"],
+  "/app/js/views/models.mjs": [16196,"d1633ba6da05544c6d0e27b567ef5ab51ca904347fec981fa5f3f0bc8a13552a"],
+  "/app/js/views/motor-imagery.mjs": [10219,"7257c6651b768567320b086874b67d4598ee15d0f962ffc555b23573c9aabb9a"],
+  "/app/js/views/mouse-forecast.mjs": [7716,"7d0f61704942568740a019198a927b626d67a228a8633c0eafbec187517ae21c"],
+  "/app/js/views/oncology-review.mjs": [10858,"62cfab49d1a6fc5312c10427d19765bd9e79a72ebe414b65f9f9b70f035ff86b"],
+  "/app/js/views/overview.mjs": [7717,"241e0ee9c442152b07e1e76ca3323b1c504e1f1de65360baf46c38dd64ba88e9"],
+  "/app/js/views/paired-screening.mjs": [289,"a92d95a74f4d98f71e81e72104ced04758e71d1f16f68783204e4fc548299f0d"],
+  "/app/js/views/pediatric-review.mjs": [8698,"fcac70465bca97c2870a95ad44997ad65bceb3529bfb68943ac53a8e7fd95c27"],
+  "/app/js/views/phantom-replay.mjs": [4580,"21aadea6910b8e6c8f13fd1c663ca035dec58af704e84d5517c72a2a61e8e27b"],
+  "/app/js/views/physionet.mjs": [7365,"24a53e887fb1144e4b884a204662eaef27c2e308237671edb86339e8cae2ebe1"],
+  "/app/js/views/project-bundle.mjs": [12539,"25914168c8d39d771494724623a175075e3e2c26e4aede3e8c29538f1457b039"],
+  "/app/js/views/protocols.mjs": [9337,"1f65b688148ec57eb8b11e778e84c9e1953e83d878ee69fa1a6493300aa3eee3"],
+  "/app/js/views/recording-replay.mjs": [4147,"222eb2bd12af5b2d3317b15aaf1a3d6131be53ea6174d065aafe907b3850d240"],
+  "/app/js/views/research-labs.mjs": [13058,"81887dcd33bb125007384dec1ea68dc4eb9a38820be228803075f6ff9a2b89b9"],
+  "/app/js/views/research-tools.mjs": [19068,"65ab5c3f54f8b30492d01ec17db037a1b7852db73f1cf228fc96e70d63bb40bf"],
+  "/app/js/views/screening.mjs": [10998,"7093e0763d8a85f74935ed49b4320f80b9e0bbf70925b88962c31b585d8cfc43"],
+  "/app/js/views/session-repeatability.mjs": [5246,"029dc69a4eb9d8530ed5b67a0fae45012e1e1bec0699229fc562b31c2bb81887"],
+  "/app/js/views/settings.mjs": [8197,"e0eb1ed9db2e0c04b40872cb5a38b3b7521402f6c62549d7ace0e5bf5692c64d"],
+  "/app/js/views/signal-audit.mjs": [9267,"7454cad2d16a7541ee36952c437c0ed75fce40e22c3ccb7fd76fda85eee7360b"],
+  "/app/js/views/signed-review.mjs": [14070,"41a94295612b295a9cd735f5d3024fc7bc47b51c7e350e7aaba0cb297cd58197"],
+  "/app/js/views/sleep-forest.mjs": [5437,"d808e67c0d48ba506aee774f5cba86c76ce72ec6639e6580faa8f35b0082e264"],
+  "/app/js/views/sleep-linear.mjs": [5178,"155dfb0585e25e96705415611cc4384879865940f3098550d44ee718291b22b1"],
+  "/app/js/views/sleep-overlap.mjs": [5993,"5c1cfde17eac90d2d77a02df269294755d1ce49606143115c1c96744821bf77b"],
+  "/app/js/views/sleep-recording.mjs": [5927,"0b4483bbaef823ed9b543f737e1e6a388d9a2ac61bf1b178372addf035fef77c"],
+  "/app/js/views/sleep-review.mjs": [9943,"2f849c8a48765b6358a09f23880c3e8c7f703df85fdfe86f2175d3f2501a2c52"],
+  "/app/js/views/sleep-transitions.mjs": [8605,"f44add0db3033915891aa8e38bba0b506337a77cac06c8b190a0d0e35e2b67ed"],
+  "/app/js/views/sleep-validation.mjs": [11287,"7e56655b02fade8f483c4249c43033f11481ff81e7a7dab7dbd5067c9cf82794"],
+  "/app/js/views/state-replay.mjs": [8501,"3cea598f022e9136af68402c01e0e5a65fc8c44aebacaa1a961f730934c3c4c4"],
+  "/app/js/views/study-inventory.mjs": [17245,"60ad4fdef6118a7cd58bc2588b9c8b9184987822f8756afc63941cb7d5647196"],
+  "/app/js/views/team-replays.mjs": [7298,"670ee7f83b219a885c3b74bdf478543aeecb7c9211cbf9a3080248ae8b9db377"],
+  "/app/js/views/tmb.mjs": [2864,"97f3269eeb40a698b81ac2820616a7a0d739555a900e9204fbd9ad549a8abd85"],
+  "/app/js/views/transfer-pairs.mjs": [6231,"3faca09c112db8cb7851dccd44ad8c1f1d3c269b06d5da3df6b05479b120556e"],
+  "/app/js/views/twin-registry.mjs": [7039,"ee93d4a040d10f9abed4128327f556e1d58b6af47b14fdb2e6f71a11465b4cbd"],
+  "/app/js/views/vascular-review.mjs": [13372,"cae2a6c805f80b6232f02f039dae4981d346cdafad9893a826cdffe63baa7f5b"],
+  "/assets/css/tokens.css": [4720,"7fa015f5659b62648029aa02ff6abd1a4e47bb19f1194bafbe1bf29a97730351"],
+  "/assets/favicon.svg": [393,"ebef9eda717ecc132840246a819ad76612208011f61adfebf2b6e85457803efc"],
+  "/assets/fonts/ibm-plex-mono-400.woff2": [14708,"08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7"],
+  "/assets/fonts/ibm-plex-mono-500.woff2": [14888,"01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22"],
+  "/assets/fonts/inter-var.woff2": [48256,"3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62"],
+  "/assets/fonts/source-serif-4-var-italic.woff2": [51516,"663e7ef3037a56dce81dfc33f68c1e6445995ffd8887991b3c0b68a7689c9da5"],
+  "/assets/fonts/source-serif-4-var.woff2": [50824,"c1df4596be5029233ed2afbb8b2f6ea20784b3fb1aa5d6b5c6519ccd85eb3dfb"],
+  "/assets/js/theme-init.js": [306,"d9b43715069d4291501aec84f72945dca12fd67351123105262e41a557653099"],
+  "/lib/alteration-survival.mjs": [3101,"e2a8e31d09f106ae355c2f5ba90f945372809856ccb1b3c737ae72dea2e983b6"],
+  "/lib/atlas-alignment-evidence.mjs": [16530,"1cbdf32e4b80c68555eb9e2ce9e2c5aff4496f3bf2385b360f92ead8e20dad89"],
+  "/lib/atlas-alignment-worker.mjs": [1236,"1c91004918329dcd6b8473b23c75631b5c4c03a49c4ee81308bf41b023a8afb8"],
+  "/lib/atlas-alignment.mjs": [5987,"592fe4cb1000958209ec459d8104c4dc666c36cc6de0e94a6ab3ccc2b2ffd00f"],
+  "/lib/atlas-centers-evidence.mjs": [11860,"6843959c75754fc183187c06139a7c6eedf02c1e6c1fb1925eda5b578471a3b8"],
+  "/lib/atlas-robustness.mjs": [4824,"4cc250487e344adcc2c67e5992807d42e66b70d0285ca3ed92a013dcf0e56cf3"],
+  "/lib/brainvision-audit.mjs": [4483,"d9596383408c2d12bcd368e64c545ae6312578045c583c4158c22888110a316d"],
+  "/lib/brainvision-inventory.mjs": [3541,"985d965788f1542c31d587eae4c26788db5ac7962a9408f2a6be9b746cab7254"],
+  "/lib/brainvision-order.mjs": [7678,"b85fbc6b97bd1e95410cf11836302dc0fb2f79f404586a2eba728387d5651b4b"],
+  "/lib/brainvision-selection.mjs": [3300,"dc4f3bb47b687471a1e599d480dcafcd3a264ec636d882fbb8b51b5a0a0b0b57"],
+  "/lib/brainvision-validator.mjs": [1162,"e8350cace318b04d15539abafc7e7a63e388e5f220e641d1348e3e6b632615a7"],
+  "/lib/brainvision.mjs": [10097,"bd2c2a6d3a201dd0cff86b9d03302f8188c7f7171401dd75f66487903f839349"],
+  "/lib/center-sensitivity.mjs": [4857,"bbfdc6c41b65ab88e98f6c847ce1e117146e497ae39383c6c6fc283fa7148406"],
+  "/lib/chb-signal-evidence.mjs": [9965,"d7afa09fdd194d3a0644d8d443b18041a85a8a685503df23a9f20d2bd36dc0bf"],
+  "/lib/cho-evidence.mjs": [5548,"b62aec83a87399502ae6f230f4e91383ff9b87fa3d6989af5f6b3e2f91b96ac8"],
+  "/lib/connectivity-worker.mjs": [660,"7b71aa800af7b62ca33d7f1be1a17610e37ec3c4914ae7d8853497adf832cc80"],
+  "/lib/connectivity.mjs": [4106,"dbd86ebb96da876f3acf1eed2a751ee7587c1b15d370054b10b464982b7bc585"],
+  "/lib/connectome-contrasts-evidence.mjs": [14691,"c16a8932ca6a410f4a27f7269bb5ef4b067e6132ed8546c832c8d66f11c0e628"],
+  "/lib/connectome-evidence.mjs": [302816,"2d22157ebd99ebcbb1da90e31b112f97929d7e2b56fddb5778b28b631be6466c"],
+  "/lib/connectome-replay.mjs": [7825,"f06e7b1962b07dcd02139a2d7b8e957ab95b11f5e575960924c7f9fd1cb0ef96"],
+  "/lib/connectome-worker.mjs": [417,"5e6e81909bcb3584a5fe1ed64cd04a7f0ece5f1e68de9de8bb30eb67eb856f06"],
+  "/lib/continuity-review.mjs": [10807,"535bd1444fa1954bc48cf0260d622416d4a040cccc42ba8311003ff9fcb5e3f3"],
+  "/lib/covariance-pca-evidence.mjs": [3983,"5ac45caafd88331511fa381999717b3b95bfb0abe925535a21418fd73bf8576b"],
+  "/lib/cross-task-evidence.mjs": [54752,"51e20c2075496193222ffd0f0e9c5fb13c6ab043bd5c3292f76307c955b0f9df"],
+  "/lib/cross-task.mjs": [8070,"7d66d11caa494396933e575ce0dd0ada5ecbcec54833ebf4436b43c669aa700b"],
+  "/lib/csv.mjs": [2799,"20f94fc469d046abb3bf210509c28b5c36dac9f97b67c00d290e0920c297f199"],
+  "/lib/cue-overlap.mjs": [4585,"6ea4f0af142749e3076168f59a3a0fb340b049240f40716b9cbf75b5f89fc4ca"],
+  "/lib/device-twin.mjs": [2421,"62e1d6aeb377c469994a174eb68662471f8ec95ef9471eaba3b6fe704c2abeaa"],
+  "/lib/dreyer-cues-evidence.mjs": [7153,"3fe6dc5785b250f57a0b100ce1269ae9da4699c70b4b50249e84713fac67d84d"],
+  "/lib/dreyer-inventory-evidence.mjs": [855,"fc46e20dac8f7698da7170663cb5a9ed910ca455800ca659da9007e0b47b5e35"],
+  "/lib/dreyer-transfer-evidence.mjs": [1902,"0ec9a66013c84259ab86bef8aff2ec7c6ee981c8b62653a6eeb42a4aa76add5f"],
+  "/lib/edf.mjs": [6201,"776b3cf05e62a154a06d832df1c9f4559aa40db93cfed3b797f6b2e9b7e3eba8"],
+  "/lib/eeg-release-files.mjs": [2904,"613d8e10fdc477daf76d186e09b9c60d7a8c0b42d950a94f6bac781cdd72fed7"],
+  "/lib/eeg-reliability-evidence.mjs": [2871,"6c128b89a7e377498169936e8c23447d420be7af119ed6bb548d257e4f55670a"],
+  "/lib/eeg-reliability.mjs": [5388,"a5b3d9d30719a09579e5c94fb9aa827abfb26d3b25fb035061592f86411111ce"],
+  "/lib/eeg-routing.mjs": [2852,"36fffd29fc5f364e8b4fe4ac57c7e76cab43eb6d376a216a45f81e980fffdcc9"],
+  "/lib/eeg-sensitivity.mjs": [4313,"de4406886b195c132225689ebaf7ee784f758bc990039baf4933ce55f268e996"],
+  "/lib/eeg-transfer-evidence.mjs": [8955,"643d4bd5f3625af1656f94b46ccb0702458e496a4c73c17063d0885835c92e2d"],
+  "/lib/eegmmidb-evidence.mjs": [5299,"0ebc3556764eee295fc7d6133422142b30aa686137b2c99af03e49f212b74d92"],
+  "/lib/eegmmidb-worker.mjs": [428,"ee2d3dd6d9c4bb678248b76f06fd57c81e8980cbf2fbf4b290ffe43d3df4678e"],
+  "/lib/eegmmidb.mjs": [8684,"5d64d4ec966766f9b5640f9951801ae80ba68164295ad422b1a9459c6fd9e6c2"],
+  "/lib/emn2.mjs": [11698,"4f82c6777697aebb68e9fdb54dbe2f86022bca1e4af1614d2d357df8a57fd09a"],
+  "/lib/encoder-comparison.mjs": [2891,"6f431d337e95a316e79a9eea0cba4483340ee30244e34ac9d8a6f975a0fd4a8b"],
+  "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
+  "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],
+  "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
+  "/lib/encoder-report.mjs": [7022,"b6f6cb0aa81ddfc081ed88fb58a38b2f48ede802808e6a1c1111700237e1602e"],
+  "/lib/encoder-results.mjs": [4561,"834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"],
+  "/lib/event-review.mjs": [11307,"6e5ade8a744740877b9bf42e710ca0f28a8f5fd2c455166692963c5bbaf1b060"],
+  "/lib/foundation-validation.mjs": [6312,"f8c87e6ae54f96ddb365f0224b7caaf32b25e6a103bebf3b07e3c61974289272"],
+  "/lib/gaze-evidence.mjs": [3660,"3ad03dc63ddd52622dfa7804564d90eef77f50cf61a66d646d0ac2725112a79f"],
+  "/lib/graz-b-evidence.mjs": [43577,"dc7e699b4f84de522735e266de2746b740ab09f4d779e350cb66c9c08d072d63"],
+  "/lib/graz-b.mjs": [5457,"c19ff4d087844e19c98d56e68a5c88b2c0e85f972f72823d6466763d93cccee7"],
+  "/lib/history-balance-evidence.mjs": [27218,"0e54b5cd6d43a16821d9a7b0916140e10b432febd30a0c1ad79587cc5a06082d"],
+  "/lib/history-balance.mjs": [3734,"d8d7028188c6a089b96a604d15e90911fd32065bf78b64af5737a5de3fb50238"],
+  "/lib/history-transfer-evidence.mjs": [8936,"9eea60e7c4a1071bc8c0bdad01fe688648f87af10290f387243a8fafac8d38e3"],
+  "/lib/history-transfer.mjs": [3855,"d5e82765eb2e75047f9b368a1ffe4fab3caac1123e1daf3b03b39d7d361deb0a"],
+  "/lib/imagery-intervals-evidence.mjs": [2263,"8424283f7f06c45f5870f9fc2883a69a6ee3ddc3a0ac985654c255441e8d44bd"],
+  "/lib/imagery-overlap.mjs": [6449,"e9b97d9bc4d25eb80e3f3b8fcde926f88edb37ff292278e1d41bef5e8e508a15"],
+  "/lib/imagery-pairs-evidence.mjs": [1838,"924ef495f5d555a2899d430ba9650341c383cde1169ae6e0463ba7a54fbe6cfa"],
+  "/lib/imagery-resampling-evidence.mjs": [1255,"0dc32001c8edd485d142f08296bad15142f431be515d1e5094dbca4a50909610"],
+  "/lib/imagery-uncertainty.mjs": [3345,"b26a813448b8cad28631e4a0ab7c08beec2cd0c01e5e47e0dc09a28953b2c73e"],
+  "/lib/input-checks.mjs": [1567,"6302f0b1a666b936bb6a68442a8736346562c242af6bf184b17f28cb004fca85"],
+  "/lib/lesion-masks.mjs": [7047,"fc6c5ea9d2501761318f57ed697f8cb7aa3a5b076b44cbac7052507bd09f5078"],
+  "/lib/longitudinal-review-evidence.mjs": [4617,"5cd4918ef1a305043381ee80508dc3256965bdf96e6c97d9224d85e663042521"],
+  "/lib/longitudinal-review.mjs": [8535,"7ac31ca773ab582cb58d77bebfd517a6119efc8540b5cb83dd885605cbae6a51"],
+  "/lib/masked-controls-evidence.mjs": [2345,"70b236e8ad5af2861fa974b79bc2ce41cbfc1ef4721a8c3e7177efd4f4f695c0"],
+  "/lib/masked-eeg-evidence.mjs": [1818,"2be25f0c9d90db7979831933b8b426a060d641d2356021bdadfc6dc0393622cc"],
+  "/lib/meta.mjs": [5850,"1f06c467321686acc4bae4c55c9c247fd11f65533b2007e32449ca40117d98f2"],
+  "/lib/ml-demo.mjs": [2590,"263ff715d440ebfa3d226566c45cde48adf682f538fc25350930e26902111a54"],
+  "/lib/ml-embed.mjs": [12094,"14353bd1c2ca96b35bc994c158137235dbe974b015d416bf2fdb0fe5f2b34fad"],
+  "/lib/ml-eval.mjs": [6416,"c6cda9d64258bcd60f44465c8d45fd32e9ea7fa294a538ce8bce58476efb3040"],
+  "/lib/ml-impute.mjs": [4949,"52b0e660b622eef9f556ee12fe67a2dace139a4894be8acd8c14edc642dc72a1"],
+  "/lib/ml-pipeline.mjs": [3686,"e97d3dad84ff07e751b01dfe218a6848acb3105601a70eb59855e4b66e243f5a"],
+  "/lib/ml-report.mjs": [9327,"26332be0633cd29d20da219c9c5eb3be6165e0de5703c98476fc874f97ef5840"],
+  "/lib/ml-shap.mjs": [5508,"032b5a99ae13beced0e74d523bbfc90267cf7dd9f432f97fa8fa8c2dc7269ce5"],
+  "/lib/ml.mjs": [65223,"848f4bebe7bc7c4b47a2d05dc35d44a70f41a9a13a62e844d747bf2eb51604fc"],
+  "/lib/models/infer-worker.mjs": [4347,"64d6fd83b067c75fb70a96fcbc0d8149ced4a42faa21c5c4278df4c6e840cb31"],
+  "/lib/models/installation.mjs": [2335,"0c834ad766eb86cbaa2cfbc0e53be491304428265a150b2ffb298aa9cdbec56a"],
+  "/lib/models/ner.mjs": [3040,"1c2e90ca792574cc27cdf3c112c8d6c955e1cbe0e92982c552c6f7077e61eb47"],
+  "/lib/models/pipeline.mjs": [3573,"7dd97be9fb128803c2dc7be067db98a7c5c5d8c313926ac1335a909848caedd8"],
+  "/lib/models/tokenizer.mjs": [4500,"6e711bcd0012de0355b67cd5474ab8096d9d749be4833f872961371affd8d85a"],
+  "/lib/motor-imagery-evidence.mjs": [4342,"d427c3738424e6cb18b33a2678c93a5fe93ca8653eb420779c88c1b5e368f800"],
+  "/lib/motor-imagery-worker.mjs": [808,"50b1a093f5f4663debad98b4430d2b58b692a5c5dfde78567774a49823931893"],
+  "/lib/motor-imagery.mjs": [7543,"3490596994b4b327393414c95cb934d150b2fa183aaf4901b42c9c89ae650718"],
+  "/lib/mouse-forecast.mjs": [1736,"a3511378cd8201ea261d71ccaa037caed9f819f73c3f4f30927ca713f1d37d55"],
+  "/lib/mouse-holdout.mjs": [2004,"3526f50bac6dcea237f8dbe208cdbfdef73582d76db8e9f273e508db1624d623"],
+  "/lib/mouse-model.mjs": [9563,"8eb7973ca410e94959c3b663844bbaf5fa95c531a9834672e134fcd420b50941"],
+  "/lib/oncology-review.mjs": [11860,"1814be483b61ca1cb52362506c9b9111cf80909633a151c786121a480a7ce123"],
+  "/lib/oncology.mjs": [23274,"d3294c164aeb1116a041d06aa7e1f55c00672a4cf2c1994f6aef42c510a40438"],
+  "/lib/paired-errors.mjs": [4894,"121acfbb5458cb59469d4cb9d387487dadf6a7f6c8b726a58f1a9c83daaa643d"],
+  "/lib/pediatric-review.mjs": [7487,"2ba9e80a291f0b1e579cfd543e69d2fa69023ee6fa3594ecc0ead4542a10ad96"],
+  "/lib/phantom-replay.mjs": [6044,"83d21e63e46b394254a9ed088ce59df7bf7738e61dda7f5ab9d671758a75d7bf"],
+  "/lib/power.mjs": [5638,"3168be5183170e885315c769a1de2c94d4a9cc7c25d8dcf5edb77bd4bfbd7fdb"],
+  "/lib/project-bundle.mjs": [15265,"516b665ee23d3530f359953a4e6530cd981b27fefa7674ba3be864f282ee5344"],
+  "/lib/recording-replay.mjs": [2586,"fd68f0f191ae80eaa9e7e5c5a96ed48a32e9ea4a89af1d7f696a69de2fa95aa0"],
+  "/lib/replay-evidence.mjs": [1353,"f06d632cb0d80b5bd14ced6e7abf57e2693cbea475f3d7108389295b12b50782"],
+  "/lib/research-governance.mjs": [6776,"c2cd4d5fbcf6acdd0febc51860de29e8b169c150b546bf6f26f7c0a60fd607bb"],
+  "/lib/research-labs.mjs": [7602,"a44171c22a6efd4ed11a184880ab5163f4c46de8f0924fc2cfa885b082b79a5c"],
+  "/lib/research-tools.mjs": [7011,"0c4540090474ec1a153b379670cd659846f57d29cefa299eb385226053ecaac3"],
+  "/lib/review-project.mjs": [4511,"bc0a33a78a8baa2f92e792e28965a4dba7e12bd6b15d36ca1adaa980d1296e3b"],
+  "/lib/routing-recording.mjs": [3053,"6a5bad8decb17f5c393c886666b03fb0a4e8e630a7d816eaf68b4055e0a308a1"],
+  "/lib/run-refits-evidence.mjs": [5543,"ca955db3ffc3404b32b3cd8bb305dc71c6c4ce4c70a7496fbaec8781bf98a581"],
+  "/lib/run-transfer-evidence.mjs": [36744,"4681aebe847a556b7e464d25f2fbab75237ee2a68a166341dafe412f0da12d95"],
+  "/lib/run-transfer.mjs": [5772,"d43dd83a875c85b429f8ebf0ce868b5550c4e8da71a8bc322c80cc966f769be3"],
+  "/lib/science.mjs": [2550,"bad9cedc56054afedaeaf275e343808c2c9da7808f6722c779bbb08c50c8b016"],
+  "/lib/session-repeatability.mjs": [4208,"7e8a49132ec7fef52dc3dfdbb635984946423a39b2963800e5ceaf6077506d59"],
+  "/lib/signal.mjs": [10065,"bd902f88dbfbf19dc8ff854a5a1eb37e72ec162308d83795e8e7605814c8b050"],
+  "/lib/signed-review.mjs": [10707,"adf37e11d5d3806d40a53f15f5d618504eb6f2d91601c7bd6ebb6daaa51d0ea5"],
+  "/lib/sleep-channels-evidence.mjs": [9037,"52b2cff9f5db4bd37300d466c6178ea4fc919a3ff3c534deccdb753d4288b2ee"],
+  "/lib/sleep-epoch.mjs": [4077,"77dcac8a4004723e6bcbf817cf5cccd17abbd70794409b74724270a58d953ef6"],
+  "/lib/sleep-evidence.mjs": [8944,"4856cbc7f53272cfb1d4c0e4848873052e80ca3c1145ac7e969a19041a1a990d"],
+  "/lib/sleep-forest-evidence.mjs": [14662,"33f249e09ab054c60a9a58567771b41158872bf0ce4d3feb7b7687d39a7618e2"],
+  "/lib/sleep-linear-evidence.mjs": [9704,"82f7118e983c39a0fe84253575e96e6eccc795385faeda3e970a26ffb5930521"],
+  "/lib/sleep-linear-stages-evidence.mjs": [3895,"b5d82f880053b3af62193ef46910cc0d513e90b9951dce1eb78e4f183f27c1a5"],
+  "/lib/sleep-overlap.mjs": [5904,"45747ec4ddf3565bafa60b1e43ae6d7e00db6cbce1736a289639f5b3ffa7f71e"],
+  "/lib/sleep-pairs.mjs": [21545,"97f4ad1ebc61655c49d3cf0a6e483259bd635f13cf1de458c8a34140e124faf0"],
+  "/lib/sleep-review.mjs": [5434,"5158bba447ce8c8a9b962d9ea61b9032922c2d151f8662be86140ac4f0c7e45a"],
+  "/lib/sleep-telemetry-evidence.mjs": [4986,"8d5d799c300d5b7c104927ede0406a0de0a8079f712ea33c0a4f2b8ba28dc990"],
+  "/lib/sleep-transitions-evidence.mjs": [7260,"6a6e98ddda2b00dc770302742f02d9dd80ad27882e5aec27c668b2ff466ff474"],
+  "/lib/sleep-transitions.mjs": [4525,"98795ff5ae63f50c492d297123ea1ece5f3883b04f04c509668bd603c49d2fa4"],
+  "/lib/sleep-worker.mjs": [549,"d93122546f5e4eabd8cb9bb6726564adfe0faa4fd4efd230fcd1c81c236e031c"],
+  "/lib/state-replay.mjs": [23191,"4601855fdf5392581c2bb6f9b2f1265cfaf4b3805141182ae20dc472d46443ef"],
+  "/lib/stats.mjs": [19691,"d0e8c4d222a07b5ad087225759c52d2e76d0630b3b777d8f554c86c200fe23d1"],
+  "/lib/study-inventory.mjs": [34549,"fee4c574e7d94f14e7d9bdf9be11cd30eb2da621d30d77762ef45025ac7f376b"],
+  "/lib/table-replay-worker.mjs": [1003,"b8e4f38b56c185b8bf72401c651e77aa72f352671a7e4e35c3b7fc7bdb939282"],
+  "/lib/table-replay.mjs": [8198,"544e0fd93d7b75e2080ca9ce785a05407eda455824bfc0f0ece1a132bb1a9ff0"],
+  "/lib/tmb.mjs": [2496,"3d5a3e5a647a7799cd589d15f5d1c71986ded09abe7431f145b356f30806e678"],
+  "/lib/transfer-pairs-evidence.mjs": [8377,"8c85b476308961e4629ee9f3507ef16e3f1871dd4ad0aa1b48820d9f57f20020"],
+  "/lib/twin-revision.mjs": [2804,"6485b9d9d9654df6845f72f79f7cc8ddecfd4c4b7b6d330a8c18402cbb768aae"],
+  "/lib/vascular-review-worker.mjs": [633,"1ebed76a424bc2e2553894372bfc51ccea16851e1fca8c1aa78abe3ef7e049aa"],
+  "/lib/vascular-review.mjs": [10828,"b10315d49bf30353e3de56055177ef44c4ff304ff9a77677262257a684510464"],
+  "/lib/worker.mjs": [1087,"0211c176f3e323d63759978ff54f3891511a326f6a0b6c243717fca561214d3f"],
+  "/manifest.webmanifest": [517,"566db9c69d2db85ae785cab35e592e3158e25b729fd0513c5a78443c4b37e1ed"],
+  "/models/registry.json": [4002,"45f43e49c1fff2ac862a9bf62a059f4b879d0e14ecc85329e59c19a04c70ee82"]
+};
+// END GENERATED SHELL DIGESTS
+
+// The digest is also part of the cache key when the display version stays the same.
+const SHELL_CACHE = VERSION + ':' + SHELL_DIGEST;
+const SHELL_URLS = new Map(SHELL.map(path => [new URL(path.slice(1), BASE).href, SHELL_CONTENT[path]]));
+// On-demand runtime files share the model cache and are removed by its clear action.
+const RUNTIME_FILES = {
+  "vendor/onnxruntime-web/1.30.0/ort-wasm-simd-threaded.mjs": [
+    24381,
+    "e13f7f94fc51b4ca72b12faeb1ee95f4ace6dfbc8939bc718aabdc0a27c4299b"
+  ],
+  "vendor/onnxruntime-web/1.30.0/ort-wasm-simd-threaded.wasm": [
+    14239897,
+    "3398c10d07d229bd91b364548e130e0e51a8e5704b88c7c083ebbeb78842dee2"
+  ],
+  "vendor/onnxruntime-web/1.30.0/ort.wasm.min.mjs": [
+    50126,
+    "219e6a1fc8a9938268d18efca3c91d310bd2f4a59bbd13744df5b2b7fc6cee3b"
+  ]
+};
+const RUNTIME_URLS = new Map(Object.entries(RUNTIME_FILES).map(([file, pin]) => [new URL(file, BASE).href, pin]));
+const APP_INDEX = new URL('app/index.html', BASE).href;
+const hexDigest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+  .map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function verified(response, url) {
+  const [size, hash] = SHELL_URLS.get(url) || RUNTIME_URLS.get(url);
+  if (response?.status !== 200 || response.redirected || !response.body) throw Error('Shell asset unavailable');
+  // Hash the decoded body, including compressed HTTP responses. Stop on overflow.
+  const bytes = new Uint8Array(size), reader = response.clone().body.getReader();
+  let offset = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (offset + value.byteLength > size) throw Error('Shell asset exceeds expected size');
+      bytes.set(value, offset);
+      offset += value.byteLength;
+    }
+    if (offset !== size || await hexDigest(bytes) !== hash) throw Error('Shell asset digest mismatch');
+    return response;
+  } catch (error) {
+    reader.cancel().catch(() => {});
+    response.body.cancel().catch(() => {});
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function downloadAsset(url) {
+  const response = await fetch(url, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
+  return verified(response, url);
+}
 
 self.addEventListener('install', e => {
-  // Keep only a bounded group of downloads in flight. An incomplete install
-  // never claims clients or removes the previously active release.
   e.waitUntil((async () => {
-    const cache = await caches.open(VERSION);
-    const urls = [...SHELL_SET];
-    for (let start = 0; start < urls.length; start += 8) {
-      await cache.addAll(urls.slice(start, start + 8));
+    // Avoid staging another update behind a worker already waiting for active tabs to close.
+    if (self.registration.active && self.registration.waiting) throw Error('Earlier shell update still waiting');
+    if (SHELL_URLS.size !== SHELL.length || SHELL.length !== Object.keys(SHELL_CONTENT).length ||
+        SHELL.some(path => !Object.hasOwn(SHELL_CONTENT, path)) ||
+        await hexDigest(new TextEncoder().encode(JSON.stringify(SHELL_CONTENT))) !== SHELL_DIGEST)
+      throw Error('Invalid offline inventory');
+    const existing = (await caches.keys()).includes(SHELL_CACHE);
+    const cache = await caches.open(SHELL_CACHE);
+    try {
+      const urls = [...SHELL_URLS.keys()];
+      for (let i = 0; i < urls.length; i += 8) {
+        // Settle every write before dropping an interrupted cache.
+        const batch = await Promise.allSettled(urls.slice(i, i + 8).map(async url => {
+          const body = await downloadAsset(url);
+          await cache.put(url, body);
+        }));
+        const error = batch.find(result => result.status === 'rejected');
+        if (error) throw error.reason;
+      }
+    } catch (error) {
+      if (!existing) await caches.delete(SHELL_CACHE);
+      throw error;
     }
-    await self.skipWaiting();
+    // Default lifecycle. An update waits for all clients of the old worker to leave.
   })());
 });
-// Old app-shell caches are removed on update; verified model files (cerebro-models-*) are kept.
+
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && (k.startsWith(CACHE_PREFIX) || (BASE.pathname === '/' && /^cerebro-\d+\.\d+\.\d+$/.test(k)))).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter(k => k !== SHELL_CACHE &&
+      (k.startsWith(CACHE_PREFIX) || (BASE.pathname === '/' && /^cerebro-\d+\.\d+\.\d+$/.test(k))));
+    await Promise.all(old.map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
+
+async function serveAsset(url, cacheName=SHELL_CACHE) {
+  const cache = await caches.open(cacheName).catch(() => null);
+  if (cache) {
+    try {
+      const hit = await cache.match(url);
+      if (hit) return await verified(hit, url);
+    } catch { /* Repair only from matching release bytes. */ }
+  }
+  const response = await downloadAsset(url);
+  if (cache) await cache.put(url, response.clone()).catch(() => {});
+  return response;
+}
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE.pathname) || url.pathname.startsWith(new URL('api/', BASE).pathname)) return;
-  // Network first (fresh code after deploys), cache fallback (offline).
-  e.respondWith(fetch(e.request).then(res => {
-    if (res.ok && SHELL_SET.has(url.href)) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
-    return res;
-  }).catch(() => caches.open(VERSION).then(cache => cache.match(e.request).then(hit => hit || (e.request.mode === 'navigate' && url.pathname.startsWith(new URL('app/', BASE).pathname) ? cache.match(new URL('app/index.html', BASE).href).then(shell => shell || Response.error()) : Response.error())))));
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin ||
+      !url.pathname.startsWith(BASE.pathname) || url.pathname.startsWith(new URL('api/', BASE).pathname)) return;
+  url.search = '';
+  url.hash = '';
+  if (SHELL_URLS.has(url.href)) {
+    e.respondWith(serveAsset(url.href).catch(() => Response.error()));
+  } else if (RUNTIME_URLS.has(url.href)) {
+    e.respondWith(serveAsset(url.href, 'cerebro-models-v1').catch(() => Response.error()));
+  } else if (url.pathname.endsWith('.mjs') &&
+      (url.pathname.startsWith(new URL('app/js/', BASE).pathname) || url.pathname.startsWith(new URL('lib/', BASE).pathname))) {
+    // Unknown app modules belong to a different release. Keep unlisted vendor resources network-only.
+    e.respondWith(Response.error());
+  } else if (e.request.mode === 'navigate' && url.pathname.startsWith(new URL('app/', BASE).pathname)) {
+    e.respondWith(fetch(e.request).catch(() => serveAsset(APP_INDEX)).catch(() => Response.error()));
+  }
 });

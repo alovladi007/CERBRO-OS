@@ -79,6 +79,10 @@ const ROUTES = {
  ],
  "models": [
   "views/models.mjs",
+  "../../lib/models/installation.mjs",
+  "../../lib/models/pipeline.mjs",
+  "../../lib/models/tokenizer.mjs",
+  "../../lib/models/ner.mjs",
   "models.mjs"
  ],
  "recording-replay": [
@@ -225,6 +229,7 @@ const ROUTES = {
  ],
  "research-labs/event-review": [
   "views/event-review.mjs",
+  "../../lib/chb-signal-evidence.mjs",
   "../../lib/event-review.mjs"
  ],
  "research-labs/signal-audit": [
