@@ -55,7 +55,7 @@ export async function renderRoutingNative(main) {
   if (!main.isConnected) return;
   main.innerHTML = pageHead('Research / Signal reliability', 'Recovering a channel swap',
     'Compare two rules on real EEG with known software changes. Each person contributed an imagery run, a movement run and a separate control recording.',
-    '<a class="btn" href="#research-labs/signal-audit">Test a paired recording</a><button id="rn-export" class="btn primary">Export comparison</button>')+
+    '<a class="btn" href="#research-labs/signal-audit">Test a paired recording</a><a class="btn" href="#research-labs/sleep-routing">Compare different nights</a><button id="rn-export" class="btn primary">Export comparison</button>')+
     `<section class="card"><div class="eyebrow">109 people · 327 recordings · 10 channels</div>
       <h2>What changed with a relative margin?</h2>
       <p>In the primary test the experimental rule recovered both swapped channels for 50 additional people. With stronger noise it recovered the entire map for only 68 of 109 people in that same run.</p>

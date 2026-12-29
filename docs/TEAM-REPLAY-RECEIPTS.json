@@ -235,6 +235,40 @@
           "settledCost": null
         }
       }
+    },
+    {
+      "sha256": "76c4aa128101216dc0fa88dd2a7e0c4df407b73ae45e9f44bb3d08fba0e9059a",
+      "receipt": {
+        "schema": "cerebro-team-replay-drill-v1",
+        "method": "epi-motion",
+        "methodPin": "2914fa506b9445c1ed9d6baea33b1f057e4e172867d2b9136b2195a27fd288f6",
+        "state": "verified",
+        "failure": null,
+        "attempts": 2,
+        "interruptionRequested": true,
+        "interruptAfterMillis": 250,
+        "setupMillis": 6462,
+        "submitToResultMillis": 67129,
+        "workerReconnectMillis": 136,
+        "restoreMillis": 617,
+        "workerLoginChecks": "passed",
+        "generatedTeam": true,
+        "humanReview": false,
+        "decision": "investigate",
+        "restoredReceiptMatches": true,
+        "measurement": {
+          "wallMillis": 66481,
+          "cpuMillis": 40701,
+          "peakKiB": 104316
+        },
+        "usage": {
+          "firstWaitMillis": 18,
+          "attemptCpuMicros": 42008480,
+          "peakAttemptKiB": 105104,
+          "interruptedCpuMicros": 83625,
+          "settledCost": null
+        }
+      }
     }
   ]
 }

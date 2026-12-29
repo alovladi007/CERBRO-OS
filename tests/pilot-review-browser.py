@@ -54,18 +54,24 @@ def check(page, origin):
     rows = page.locator("#pr-published tbody tr")
     assert rows.count() == 5 + 27
     drills = page.locator("#pr-drills")
-    expect(drills.locator("#dr-coverage")).to_contain_text("5 of 7 methods")
+    expect(drills.locator("#dr-coverage")).to_contain_text("6 of 7 methods")
     choose = drills.locator("#dr-method")
     detail = drills.locator("#dr-result")
-    expect(detail).to_contain_text("203.304 s")
-    expect(detail.locator("tbody tr")).to_have_count(7)
+    expect(detail).to_contain_text("245.313 s")
+    expect(detail.locator("tbody tr")).to_have_count(8)
     choose.select_option("eeg-archive")
     expect(detail).to_contain_text("No verified receipt")
     assert not detail.locator("table").count()
     choose.select_option("epi-motion")
-    expect(detail).to_contain_text("memory pressure")
+    expect(detail.locator("tbody tr")).to_have_count(1)
+    expect(detail).to_contain_text("After 250 ms")
+    expect(detail).to_contain_text("136 ms")
+    expect(detail).to_contain_text("67,129 ms")
+    expect(detail).to_contain_text("617 ms")
+    expect(detail).to_contain_text("83.63 ms")
+    expect(detail).to_contain_text("42.008 s")
     choose.press("Home")
-    expect(detail).to_contain_text("203.304 s")
+    expect(detail).to_contain_text("245.313 s")
     choose.select_option("chb-annotations")
     expect(detail.locator("tbody tr")).to_have_count(2)
     expect(detail).to_contain_text("504 ms")
@@ -78,7 +84,9 @@ def check(page, origin):
     with page.expect_download() as audit_file:
         drills.locator("#dr-report").press("Enter")
     drill_audit = json.loads(audit_file.value.path().read_bytes())
-    assert drill_audit["reports"] == 7 and drill_audit["attempts"] == 13
+    assert drill_audit["reports"] == 8 and drill_audit["attempts"] == 15
+    assert drill_audit["methodsWithoutVerifiedReport"] == drill_audit["missingRetryEvidence"] == ["eeg-archive"]
+    assert drill_audit["methodsWithVerifiedReport"] == 6
     assert drill_audit["humanReviews"] == drill_audit["freshExecutions"] == 0
     assert drill_audit["billedCost"] is None
     drills.locator("summary").press("Enter")

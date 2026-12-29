@@ -54,7 +54,7 @@ export async function renderDrills(root,release) {
       report.coverage.map(r=>'<option value="'+esc(r.method)+'">'+esc(labels.get(r.method))+'</option>').join('')+
       '</select></label><div id="dr-result" aria-live="polite"></div>'+
       '<details><summary>Evidence and limits</summary><p>An earlier CHB-MIT run exited without a receipt. Its cause remains unknown. '+
-      'The phantom exercise also stopped before returning a receipt. Neither has a measured duration here. The retained reports cannot establish a completion rate or a cost per job.</p>'+
+      'An earlier phantom run stopped under memory pressure without a receipt. Neither stopped run has a measured duration here. The later successful phantom rerun is counted separately. The retained reports cannot establish a completion rate or a cost per job.</p>'+
       '<p>These checks do not establish off-site recovery or service availability. The export includes the entire reviewed set, even when one method is selected.</p>'+
       '<p>Full set SHA-256<br><code>'+drillPin+'</code></p>'+
       '<div class="actions"><button class="btn" id="dr-download">Save all receipts</button>'+

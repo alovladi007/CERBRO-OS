@@ -470,6 +470,11 @@ const ROUTES = {
   "../../lib/chb-signal-evidence.mjs",
   "../../lib/event-review.mjs"
  ],
+ "research-labs/sleep-routing": [
+  "views/sleep-routing.mjs",
+  "../../lib/sleep-routing.mjs",
+  "../../lib/sleep-routing-evidence.mjs"
+ ],
  "research-labs/routing-native": [
   "views/routing-native.mjs",
   "../../lib/routing-native.mjs",

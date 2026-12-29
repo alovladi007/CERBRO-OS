@@ -14,6 +14,7 @@ The following are individual measurements on a shared Linux host on December 29,
 | Matched fMRI donor budgets, 121 sessions | 2 | 7,943 ms | 7,604 ms | 6,333 ms | 73,528 KiB | 255 ms |
 | Neonatal observer intervals, 79 recordings | 2 | 17,313 ms | 15,350 ms | 8,960 ms | 62,672 KiB | 3,458 ms |
 | CHB-MIT text summaries, interrupted and retried | 2 | 953 ms | 509 ms | 288 ms | 16,896 KiB | 504 ms |
+| Water phantom motion, 24 digital transformations | 2 | 67,129 ms | 66,481 ms | 40,701 ms | 104,316 KiB | 617 ms |
 
 Each verified receipt records a match to the complete published aggregate for its method, including its exact fingerprint. The restored job matched its previous method, project fingerprint, attempts, result, flag and reviewer key. No money or price was inferred. These measurements do not establish production throughput, availability or recovery objectives.
 
@@ -31,14 +32,28 @@ The first attempt received a cancellation request scheduled for 250 ms and consu
 
 At 11:37 EST an earlier CHB-MIT command exited with code 2 and produced no receipt. Its cause is unknown. A separate water phantom motion drill was interrupted under memory pressure and also produced no receipt. Neither invocation can be counted as a verified result or an observed number of worker attempts. Both remain outside the receipt totals. Zero recorded failures in the supplied set therefore cannot establish that every invocation succeeded.
 
+### Water phantom retry and restore
+
+After the host reconnected, the operator ran a separate water phantom drill from 12:32:35 to 12:33:55 EST on December 29, 2026. It used the same unmodified [published implementation](https://github.com/alovladi007/CERBRO-OS/blob/7d0412e7f792233b8593d50a36382143e2241731/scripts/team-replay-drill.mjs). This drill produced one verified receipt with SHA-256 `76c4aa128101216dc0fa88dd2a7e0c4df407b73ae45e9f44bb3d08fba0e9059a`. The earlier interruption still has no receipt.
+
+Within the completed drill, the worker received a cancellation request scheduled for 250 ms. That attempt used 83,625 microseconds of CPU. Reconnecting the restricted worker took 136 ms and the login checks passed. The retry reproduced the [water phantom motion report](EPI-MOTION-RECOVERY-RESULTS.md) in two passes over the same study inputs. Both attempts together used 42,008,480 microseconds of recorded CPU, with peak attempt RSS of 105,104 KiB. The successful analysis alone has the separate timing and memory figures in the table. The generated editor flagged the result for investigation. The restored receipt matched, with no human assessment or observed bill.
+
 ## Check the detached receipts
 
-The [seven reports](TEAM-REPLAY-RECEIPTS.json) account for thirteen worker attempts and cover five of the seven methods. Each of those five has a verified retry. The two imagery reports and two CHB-MIT reports reuse their respective inputs. The full EEG archive and water phantom queue methods have no success receipt in this set. Reproducing an analysis outside the worker is a separate check. Removing only the last report reproduces the earlier six-report set with SHA-256 `fe0f1f0790f66042bf7382671da010d7bdffea646f983e80571b7e6013e693e4`.
+The [eight reports](TEAM-REPLAY-RECEIPTS.json) account for fifteen worker attempts and cover six of the seven methods. Each of those six has a verified retry. The two imagery reports and two CHB-MIT reports reuse their respective inputs. The full EEG archive still has no verified queue receipt. Reproducing an analysis outside the worker is a separate check.
+
+The regression checks reconstruct both earlier sets from the first six and first seven reports in the same order and exact JSON format.
+
+| Retained reports | Worker attempts | Methods with a verified report | Set SHA-256 |
+| ---: | ---: | ---: | --- |
+| 6 | 11 | 5 | `fe0f1f0790f66042bf7382671da010d7bdffea646f983e80571b7e6013e693e4` |
+| 7 | 13 | 5 | `403857bebe05819d11aa0ff294feadf637f83dcfdb8823492913045ee15e53ca` |
+| 8 | 15 | 6 | `e050e077e145d3132aa7662eabb5ecb9f3cc82f4845c1183c66daa9006a2eaee` |
 
 ```sh
 node scripts/replay-drill-audit.mjs --published
-node scripts/replay-drill-audit.mjs --expect-set 403857bebe05819d11aa0ff294feadf637f83dcfdb8823492913045ee15e53ca < docs/TEAM-REPLAY-RECEIPTS.json
-node --test tests/replay-drill-audit.test.mjs
+node scripts/replay-drill-audit.mjs --expect-set e050e077e145d3132aa7662eabb5ecb9f3cc82f4845c1183c66daa9006a2eaee < docs/TEAM-REPLAY-RECEIPTS.json
+node --test --test-concurrency=1 tests/replay-drill-audit.test.mjs tests/replay-drill-review.test.mjs
 ```
 
 For a separate set, obtain its SHA-256 from a trusted independent record. Preserve all receipts in run order, including failed jobs. Wrap each as `{"sha256":"…","receipt":{…}}` in the `runs` array of the same schema. Compute an individual digest over the original two-space-indented JSON plus one trailing newline. The set uses the same UTF-8 format. Preserve key order. Supply the expected set digest and pipe those exact bytes to `--expect-set`. The operator accepts up to 128 receipts and 256 KiB in total.
@@ -62,6 +77,8 @@ export REPLAY_NEONATAL_DIR=/private/path/to/neonatal-labels
 node scripts/team-replay-drill.mjs neonatal-agreement --interrupt
 ```
 
+To repeat the water phantom drill, use a separate [EPI worker environment](TEAM-REPLAYS.md#two-pass-studies). Set `REPLAY_PYTHON` to its absolute interpreter path and `REPLAY_EPI_DIR` to the private directory containing the five verified objects. Run `node scripts/team-replay-drill.mjs epi-motion --interrupt`.
+
 The `--interrupt` flag exercises the startup path. For the two longer EEG methods, `--interrupt-after-10s` postpones the abort request by ten seconds. If an invocation finishes first the interruption requirement fails. Omit both flags for a single uninterrupted attempt.
 
 A successful invocation prints a small aggregate on stdout. A failed public input is recorded as a failed job and the script returns exit status 2, even if restoring the failure record succeeded. A prerequisite, authorization, receipt or restore failure also returns 2 and suppresses the summary. Never infer a successful replay from the presence of a JSON file alone.
@@ -79,7 +96,7 @@ Run the generated failure and permissions checks locally with `node --test --tes
 
 Open **Overview → Replay and recovery → Which analyses survived a worker restart?** Choose a method to compare interruption delay, worker reconnect, wait for the result, restoration and CPU time. An unavailable receipt leaves all measurements unknown. A run without any interruption has no delay or reconnect observation. Two early retried runs lack the delay field and retain their measured interrupted CPU time.
 
-Across the seven retained reports the worker accounted for 203.304365 CPU seconds in 13 attempts. Of that total, 7.487758 seconds belong to interrupted attempts. The peak of 183,440 KiB belongs to one attempt. The totals exclude unrecorded jobs and the database setup work. No estimate of monetary cost, service uptime, study quality or the probability of a successful retry can be inferred.
+Across the eight retained reports the worker accounted for 245.312845 CPU seconds in 15 attempts. Of that total, 7.571383 seconds belong to seven interrupted attempts. The peak of 183,440 KiB belongs to one attempt. The totals exclude unrecorded jobs and the database setup work. No estimate of monetary cost, service uptime, study quality or the probability of a successful retry can be inferred.
 
 The EEG example above the selector is included once. The method choice changes only the displayed rows. Both downloads cover the full reviewed set. The browser checks the set digest, each individual digest and the installed method pins. The command line additionally checks the implementation files. Run the following from the reviewed checkout to reproduce the two exports. Save to a new private directory.
 

@@ -38,8 +38,8 @@ test('reject an unreadable or changed installed set before showing any totals',a
 test('CPU, attempts, peak and missing timer counts include the earlier EEG drill exactly once',async()=>{
   const result=await verifyDrills();
   const selected=selectDrills(result);
-  assert.deepEqual(selected.stats,{attempts:13,interrupted:6,missingDelays:2,
-    interruptedCpuMicros:7487758,attemptCpuMicros:203304365,peakAttemptKiB:183440});
+  assert.deepEqual(selected.stats,{attempts:15,interrupted:7,missingDelays:2,
+    interruptedCpuMicros:7571383,attemptCpuMicros:245312845,peakAttemptKiB:183440});
   const example=sha(JSON.stringify(pilotRelease.replay,null,2)+'\n');
   assert.equal(selected.runs.filter(r=>r.sha256===example).length,1);
   const eeg=selectDrills(result,'eeg-integrity');
@@ -53,15 +53,28 @@ test('CPU, attempts, peak and missing timer counts include the earlier EEG drill
 
 test('no evidence stays unmeasured and a missing method cannot become a zero-duration experiment',async()=>{
   const report=await verifyDrills();
-  for(const m of ['eeg-archive','epi-motion']){
-    const {stats,runs}=selectDrills(report,m);
-    assert.equal(stats,null);
-    assert.deepEqual(runs,[]);
-  }
+  const {stats,runs}=selectDrills(report,'eeg-archive');
+  assert.equal(stats,null);
+  assert.deepEqual(runs,[]);
   for(const m of ['constructor','unknown','toString',null,1])
     assert.throws(()=>selectDrills(report,m));
   report.coverage[0].attempts++;
   assert.throws(()=>selectDrills(report));
+});
+
+test('phantom measurements cover only the completed drill and its interrupted first attempt',async()=>{
+  const report=await verifyDrills();
+  const {stats,runs}=selectDrills(report,'epi-motion');
+  assert.equal(runs.length,1);
+  assert.equal(runs[0].interruption,'250ms');
+  assert.equal(runs[0].workerReconnectMillis,136);
+  assert.equal(runs[0].submitToResultMillis,67129);
+  assert.equal(runs[0].restoreMillis,617);
+  assert.deepEqual(stats,{attempts:2,interrupted:1,missingDelays:0,
+    interruptedCpuMicros:83625,attemptCpuMicros:42008480,peakAttemptKiB:105104});
+  const all=selectDrills(report).stats;
+  assert.equal(all.attemptCpuMicros-stats.attemptCpuMicros,203304365);
+  assert.equal(all.interruptedCpuMicros-stats.interruptedCpuMicros,7487758);
 });
 
 test('CHB-MIT records one successful standalone run and one interruption with verified retry',async()=>{

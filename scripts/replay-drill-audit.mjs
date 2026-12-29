@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { availableMethods, checkSource } from '../server/replay-methods.mjs';
 
-export const reviewedSet = '403857bebe05819d11aa0ff294feadf637f83dcfdb8823492913045ee15e53ca';
+export const reviewedSet = 'e050e077e145d3132aa7662eabb5ecb9f3cc82f4845c1183c66daa9006a2eaee';
 const maxBytes = 256 * 1024;
 const sha = data => createHash('sha256').update(data).digest('hex');
 const pretty = value => JSON.stringify(value, null, 2) + '\n';

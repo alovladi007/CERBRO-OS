@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.119.0-comparisons';
+const VERSION = CACHE_PREFIX + '1.120.0-routing';
 const SHELL = [
+  '/app/js/views/sleep-routing.mjs', '/lib/sleep-routing.mjs', '/lib/sleep-routing-evidence.mjs',
   '/lib/public-sleep-comparisons.mjs', '/lib/public-imaging-comparisons.mjs', '/lib/public-reader-comparisons.mjs',
   '/app/js/views/neonatal-review.mjs', '/lib/neonatal-review.mjs', '/lib/neonatal-review-evidence.mjs',
   '/app/js/views/sleep-coverage.mjs', '/lib/sleep-coverage.mjs', '/lib/sleep-coverage-evidence.mjs',
@@ -167,7 +168,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '4fda4d913ca99e2f1023fedfa27c4c9983e15e513180a685c04508f188466506';
+const SHELL_DIGEST = '1eca5cebf00db18ff78031e605e6a227c877c8db42c29e1831c3c706117422df';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -179,7 +180,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [22235,"a5bfce78b744fe72a46a0f4e907dd43cba44885b80744e9774857dfdfb18b630"],
+  "/app/js/preload.mjs": [22376,"a18acb3c52636b35c940164dd19888e7a99e2338612074e245ecc7ab10f1f3fe"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -274,12 +275,12 @@ const SHELL_CONTENT = {
   "/app/js/views/public-comparison.mjs": [8473,"4eb2d9ce5166b4bc4958359020c1132ff97bec93c3f8bf18e43de31f87967d2c"],
   "/app/js/views/recording-replay.mjs": [16854,"40a4631c7764028edc374d042948bb84eedf7b5d1fac347dcdb5674aef6287be"],
   "/app/js/views/reference-exchange.mjs": [11392,"f5af2f27a9061f09e5c4683de52e678f0ab6e32f01266d3bbe5a60fe13f26519"],
-  "/app/js/views/replay-drills.mjs": [5524,"9edca6fa8f6bf86174d51191a35d76519820d0451465074773efb475cc7dab6e"],
-  "/app/js/views/research-labs.mjs": [15996,"e6ca43b3e193447fe2e9439939f95f2d0a5ddb61f9f6bd378de9210b4be786e7"],
+  "/app/js/views/replay-drills.mjs": [5604,"510d91db21fe6438026454da05b339f6762075c7d9c781ae921dc9a045fb2cbc"],
+  "/app/js/views/research-labs.mjs": [16172,"4a3c4ff4ce50d5705ab1e16840fd11c0a87a4633ceef832f4080a9c1321b2b4a"],
   "/app/js/views/research-notebook.mjs": [21769,"878fb13389b82ba44887f623b3aac2aeb3001f65d36f026c976c92735195fe2a"],
   "/app/js/views/research-observation.mjs": [13953,"d9744fdd1ff6ea369cec4fd607b31df0231abfeacc5075976ae7c15a6002e2d4"],
   "/app/js/views/research-tools.mjs": [20493,"fd29a6e3dbd6f1113755d7f3a64593d46a8f0917c680f842f1f4c4590d7a640a"],
-  "/app/js/views/routing-native.mjs": [7346,"aeb43a1ae6493e06e7a041a775a07166b2cab618d1595aa3a34d86e3c39e24d0"],
+  "/app/js/views/routing-native.mjs": [7425,"971b50046bbd246a7fe02877ec265f0980e11d9a266d405ceb53df522eee5d81"],
   "/app/js/views/screening-flow.mjs": [5691,"d8c3897fb5c04bdf1c1e24c2f9c86d3cf28ee4e870b6114b58b2f928703c3ef6"],
   "/app/js/views/screening.mjs": [16811,"8cdf53d85dc962bc185b446a0c295accc7de47670c8a43c15d71857b8a785144"],
   "/app/js/views/search-monitor.mjs": [15124,"e1e41e24e957e8bfc1c4ec280fd3c0fcda7505a596b590897f65946c3a6431d5"],
@@ -299,6 +300,7 @@ const SHELL_CONTENT = {
   "/app/js/views/sleep-repeatability.mjs": [8221,"c3fe040a9ffa46a16d61952e33eb2c7fb53b77fb88aba1bf9a760c4bac37ca2b"],
   "/app/js/views/sleep-review-budget.mjs": [11810,"c2422ec13eaee94beae8d8d625462f98654170ca170d0a20c2d242939527d780"],
   "/app/js/views/sleep-review.mjs": [10018,"2af90f1b6905bcb5ed6efbc077197489dcad4221743e72a6c4bdf3aa13462058"],
+  "/app/js/views/sleep-routing.mjs": [7852,"affa18752c4cd07fb6431bce570e33112984007cc2b88b9d9e2346ff24c5ec29"],
   "/app/js/views/sleep-stage-mix.mjs": [11087,"0000a92b5367ebb0e875a295e593b807c0bfe702b73bb603c95c9ee5b2747277"],
   "/app/js/views/sleep-transitions.mjs": [8683,"58a0f08f11529952ee940fcbfc8b1689ebd8de5aa151a15d58dcacfe5306bcb9"],
   "/app/js/views/sleep-validation.mjs": [12081,"9d6428a6d7886dcedc80bfbdf507065f6339d0e2c44c0c918ffbb466de11228a"],
@@ -494,7 +496,7 @@ const SHELL_CONTENT = {
   "/lib/publication-handoff.mjs": [6197,"e0c694a24430b02e9abda7404de4c620029a9b7299454aabdf88c3126317476f"],
   "/lib/recording-replay.mjs": [2586,"fd68f0f191ae80eaa9e7e5c5a96ed48a32e9ea4a89af1d7f696a69de2fa95aa0"],
   "/lib/reference-exchange.mjs": [16053,"74d362e691f7355be92404dbbd1422bb549e0712553173f88eb00e8a4b198ce1"],
-  "/lib/replay-drill-evidence.mjs": [5511,"b20578ffbbe1752fa2408ed15c51066f6471ce51dd7f9f7cace193c72922e853"],
+  "/lib/replay-drill-evidence.mjs": [6267,"e4a44c1d3dd9cbcdf8321a1804040a9eddd3b93ae504874c7517029337f81369"],
   "/lib/replay-drill-receipts.mjs": [5578,"3fe59411dee64dfbd9d317bf66775fcb325ee67646448cf265d4018052d7ea94"],
   "/lib/replay-drill-review.mjs": [2012,"8f8c531e92ac50a18adfa14b112a1c2f35f01e9405de27f03b2437f6587421f1"],
   "/lib/replay-evidence.mjs": [1353,"f06d632cb0d80b5bd14ced6e7abf57e2693cbea475f3d7108389295b12b50782"],
@@ -543,6 +545,8 @@ const SHELL_CONTENT = {
   "/lib/sleep-review-budget-evidence.mjs": [6018,"5b98d505f02b5f794c25c5a00bce94d66907e33ac7f566a8d77f7a20a3f28e40"],
   "/lib/sleep-review-budget.mjs": [9137,"4b3c85b50e378196c83f67d5137aee6579aa9784aa0c5f1358477647ad6e46cb"],
   "/lib/sleep-review.mjs": [5434,"5158bba447ce8c8a9b962d9ea61b9032922c2d151f8662be86140ac4f0c7e45a"],
+  "/lib/sleep-routing-evidence.mjs": [5107,"035c901d95f6ef9219ff80c1cb73d5238ad96ea242d2fa67fa35f256b8a56a4e"],
+  "/lib/sleep-routing.mjs": [5775,"aae80e43a8460a1c0fd30c0679fa12e72e7ec63f33d1cbf484cc7f9d5fd09c52"],
   "/lib/sleep-stage-mix-evidence.mjs": [9373,"0ba124c4695aa50da8f03ed5b7bf979051b1fbd19a63a0af2ddfe37499c592bb"],
   "/lib/sleep-stage-mix.mjs": [6426,"bbac6fa478488909fefbad85c1b0e7016f1a5a2d36cabc88f9b010a3ed0c4f57"],
   "/lib/sleep-telemetry-evidence.mjs": [4986,"8d5d799c300d5b7c104927ede0406a0de0a8079f712ea33c0a4f2b8ba28dc990"],
