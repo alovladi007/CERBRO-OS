@@ -2,9 +2,10 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.53.0-comparison';
+const VERSION = CACHE_PREFIX + '1.54.0-review';
 const SHELL = [
   '/app/js/preload.mjs',
+  '/lib/brainvision-order.mjs', '/lib/sleep-review.mjs', '/app/js/views/sleep-review.mjs',
   '/lib/encoder-evaluation.mjs', '/lib/encoder-results.mjs', '/lib/encoder-comparison.mjs',
   '/lib/brainvision-validator.mjs', '/lib/sleep-telemetry-evidence.mjs', '/lib/brainvision-selection.mjs', '/lib/brainvision-audit.mjs',
   '/lib/run-refits-evidence.mjs', '/lib/run-transfer.mjs', '/lib/run-transfer-evidence.mjs',
@@ -66,7 +67,16 @@ const SHELL = [
 const SHELL_SET = new Set(SHELL.map(path => new URL(path.slice(1), BASE).href));
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll([...SHELL_SET])).then(() => self.skipWaiting()));
+  // Keep only a bounded group of downloads in flight. An incomplete install
+  // never claims clients or removes the previously active release.
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    const urls = [...SHELL_SET];
+    for (let start = 0; start < urls.length; start += 8) {
+      await cache.addAll(urls.slice(start, start + 8));
+    }
+    await self.skipWaiting();
+  })());
 });
 // Old app-shell caches are removed on update; verified model files (cerebro-models-*) are kept.
 self.addEventListener('activate', e => {

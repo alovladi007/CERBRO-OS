@@ -10,18 +10,56 @@ const TOOLS = [
   ['Meta-analysis & power', 'REML, Paule–Mandel and DL random effects, Hartung–Knapp, Egger’s test, exact noncentral-t power.', 'lab/meta'],
 ];
 
+function projectReview(project) {
+  const protocol = project.protocols[0];
+  const latest = new Map();
+  for (const run of project.runs) {
+    const digest = run?.input?.sha256;
+    if (run?.tool !== 'sleep-review' || !/^[a-f0-9]{64}$/.test(digest) ||
+        !['pending', 'investigate', 'checked'].includes(run.result?.state) || latest.has(digest)) continue;
+    latest.set(digest, run.result);
+  }
+  const states = { pending: 'Awaiting review', investigate: 'Needs investigation', checked: 'Checked locally' };
+  const queue = [...latest].filter(([, record]) => record.state !== 'checked');
+  return `<div class="section-head"><h2>Project review</h2><a href="#library/runs">Run history →</a></div>
+    <div class="grid2">
+      <section class="card">
+        <div class="eyebrow">Current protocol</div>
+        ${protocol ? `<h3><a href="#protocols/${encodeURIComponent(protocol.id)}">${esc(protocol.title)}</a></h3>
+          <p>Draft version ${esc(protocol.version || 1)}</p>` :
+          '<h3>Define your question and outcomes</h3><p><a href="#protocols/new">Start a study protocol</a></p>'}
+        <hr class="divider">
+        <div class="eyebrow">Sleep-EDF Expanded · 1.0.0</div>
+        <h3>Compare sleep-stage errors</h3>
+        <p>Recalculate the published results and exchange a review file with a colleague.</p>
+        <a class="btn primary" href="#research-labs/sleep-review">Review sleep results</a>
+      </section>
+      <section class="card"><div class="eyebrow">Local assignments</div>
+        <h3>${queue.length} open · ${latest.size - queue.length} checked</h3>
+        ${queue.length ? queue.map(([digest, r]) => `<a class="list-row" href="#research-labs/sleep-review/${digest}">
+           <div><strong>${esc(r.study)} · ${states[r.state]}</strong><p class="mono">${digest.slice(0, 12)}</p></div>${icon('external', 15)}</a>`).join('') :
+          '<p class="muted">Use Queue for review on a sleep result to keep a copy of its settings in this project.</p>'}
+        <p class="small muted">Review records stay in this browser and are excluded from project sync.</p>
+      </section>
+    </div>`;
+}
+
 export function render(main) {
   const p = store.project, screened = Object.values(p.screening), included = screened.filter(s => s.decision === 'include').length;
   const lastRun = p.runs[0], lastSearch = p.searches[0];
   main.innerHTML = pageHead('Overview', esc(p.name), '', `<a class="btn primary" href="#evidence">${icon('search', 15)} New search</a><a class="btn" href="#protocols/new">New protocol</a>`)
-    + `<div class="lede"><p>From question to reproducible result. Search the literature, screen it transparently, find versioned open data, and run verified analyses — every result recorded with its method and an input fingerprint.</p>
-       <p class="small muted" style="font:inherit;font-size:13px">Workspace stored locally in this browser (${esc(store.backend)}). Nothing leaves this device unless you export it.</p></div>`
+    + `<div class="grid3 tools">
+        <a class="tool" href="#research-labs/study-inventory"><span class="num-label">Published results</span><h3>Explore studies</h3><p>Inspect cohorts, model comparisons and source checks.</p></a>
+        <a class="tool" href="#lab/signal"><span class="num-label">Local analysis</span><h3>Analyze a recording</h3><p>Choose CSV as the signal source to process a file locally.</p></a>
+        <a class="tool" href="#research-labs/signal-reliability"><span class="num-label">Synthetic inputs</span><h3>Run a demonstration</h3><p>Test signal recovery under different levels of interference.</p></a>
+      </div>`
     + `<div class="stats">
         <a class="stat" href="#library"><span>Saved records</span><strong>${p.papers.length}</strong><small>Literature and trials</small></a>
         <a class="stat" href="#screening"><span>Screened</span><strong>${screened.length}</strong><small>${included} included</small></a>
         <a class="stat" href="#protocols"><span>Protocols</span><strong>${p.protocols.length}</strong><small>Structured drafts</small></a>
         <a class="stat" href="#library/runs"><span>Analysis runs</span><strong>${p.runs.length}</strong><small>With SHA-256 provenance</small></a>
       </div>`
+    + projectReview(p)
     + `<div class="section-head"><h2>Toolkit</h2><a href="#lab">Open the analysis lab →</a></div>
       <div class="grid3 tools">${TOOLS.map(([h, t, href], i) => `<a class="tool" href="#${href}"><span class="num-label">${String(i + 1).padStart(2, '0')}</span><h3>${h}</h3><p>${t}</p></a>`).join('')}</div>`
     + `<div class="grid2" style="margin-top:36px">

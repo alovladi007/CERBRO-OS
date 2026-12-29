@@ -38,7 +38,7 @@ def vector(x, edges):
     return x.astype(float)
 
 
-def cohort(root, atlas, duration):
+def cohort(root, atlas, duration, *, keep_sessions=False):
     suffix = release.DURATIONS[duration]
     n = release.ATLASES[atlas]
     edges = n*(n-1)//2
@@ -57,6 +57,10 @@ def cohort(root, atlas, duration):
                 ensure(key not in participants and person["atlas"] == atlas, "Subject or atlas mismatch")
                 participants.add(key)
                 sessions = many(person["sess"])
+                if keep_sessions:
+                    names = [s["sess_name"] for s in sessions]
+                    ensure(len(names) > 0 and all(isinstance(v, str) and v.strip() for v in names)
+                           and len(set(names)) == len(names), "Unexpected session labels")
                 fmri = []
                 eeg = {method: [] for method in methods}
                 for session in sessions:
@@ -72,10 +76,12 @@ def cohort(root, atlas, duration):
                         ensure([b["name"] for b in bands] == BANDS, "Frequency mismatch")
                         eeg[measure["name"]].append(np.stack([vector(b["conn"], edges) for b in bands]))
                 groups.append(s)
-                y.append(np.mean(fmri, axis=0))
+                y.append(np.stack(fmri) if keep_sessions else np.mean(fmri, axis=0))
                 for method in methods:
-                    x[method].append(np.mean(eeg[method], axis=0))
+                    x[method].append(np.stack(eeg[method]) if keep_sessions else np.mean(eeg[method], axis=0))
     ensure(len(seen) == (121 if duration == "full" else 72), "Session count mismatch")
+    if keep_sessions:
+        return np.array(groups), x, y, len(seen)
     return np.array(groups), {k: np.stack(v) for k, v in x.items()}, np.stack(y), len(seen)
 
 

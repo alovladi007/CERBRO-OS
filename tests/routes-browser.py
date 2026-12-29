@@ -35,7 +35,7 @@ with sync_playwright() as pw:
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
-                 'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'];
+                 'research-labs/study-inventory','research-labs/sleep-review','research-labs/foundation-validation','research-labs/atlas-alignment'];
             }""")
             # The laboratory index must not download any study's evidence data.
             requested = []
@@ -74,7 +74,7 @@ with sync_playwright() as pw:
                 if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
-                 'research-labs/study-inventory','research-labs/foundation-validation','research-labs/atlas-alignment'):
+                 'research-labs/study-inventory','research-labs/sleep-review','research-labs/foundation-validation','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route in ("research-labs/motor-imagery", "research-labs/physionet"):
                     prefix = "#mi-" if route.endswith("motor-imagery") else "#mm-"

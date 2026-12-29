@@ -200,6 +200,12 @@ const ROUTES = {
   "../../lib/sleep-linear-evidence.mjs",
   "../../lib/sleep-linear-stages-evidence.mjs"
  ],
+ "research-labs/sleep-review": [
+  "views/sleep-review.mjs",
+  "../../lib/sleep-review.mjs",
+  "../../lib/sleep-evidence.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs"
+ ],
  "research-labs/sleep-validation": [
   "views/sleep-validation.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
@@ -285,6 +291,7 @@ const ROUTES = {
   "views/brainvision.mjs",
   "../../lib/brainvision-validator.mjs",
   "../../lib/brainvision.mjs",
+  "../../lib/brainvision-order.mjs",
   "../../lib/brainvision-audit.mjs",
   "../../lib/brainvision-selection.mjs",
   "../../lib/brainvision-inventory.mjs",

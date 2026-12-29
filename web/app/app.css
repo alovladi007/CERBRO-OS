@@ -476,3 +476,26 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
   #ct-position-summary table { table-layout: fixed; }
   #ct-position-summary .num { font-size: 12px; }
 }
+
+/* Aggregate replay uses the same panel widths and type as the sleep laboratory. */
+.sr-layout { display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(290px, 1fr); gap:20px; align-items:start; }
+.sr-layout > *, #sleep-review input, #sleep-review select { min-width:0; max-width:100%; }
+.sr-layout summary { padding:12px 0; cursor:pointer; font-weight:550; }
+.sr-layout details { border-top:1px solid var(--line); }
+.sr-layout code, #sr-status { overflow-wrap:anywhere; }
+.sr-layout ol { padding-left:20px; }
+.sr-layout li + li { margin-top:8px; }
+.sr-bars { margin:16px 0; }
+.sr-bar { display:grid; grid-template-columns:95px 1fr 70px 70px; gap:10px; align-items:center; font:13px var(--font-mono); margin:10px 0; }
+.sr-bar b, .sr-bar span:last-child { text-align:right; }
+.sr-bar span:first-child { font-family:var(--font-sans); }
+.sr-bar > div { height:10px; background:var(--bg-sunken); border-radius:2px; }
+.sr-bar i { display:block; height:100%; background:var(--muted); border-radius:2px; }
+.sr-bar.hit i { background:var(--accent); }
+.sr-bar.hit span:first-child { color:var(--accent); font-weight:650; }
+@media (max-width:1100px) { .sr-layout { grid-template-columns: minmax(0,1fr); } }
+@media (max-width:590px) {
+  #sr-controls { grid-template-columns: minmax(0,1fr); }
+  .sr-bar { grid-template-columns:1fr auto auto; font-size:12px; row-gap:5px; }
+  .sr-bar > div { grid-row:2; grid-column:1 / -1; height:7px; }
+}

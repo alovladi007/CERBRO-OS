@@ -10,6 +10,7 @@ const STUDIES = {
   'foundation-validation': async () => (await import('./foundation-validation.mjs')).renderFoundation,
   'cue-sensitivity': async () => (await import('./eeg-sensitivity.mjs')).renderSensitivity,
   'sleep-sensitivity': async () => { const { renderSensitivity } = await import('./eeg-sensitivity.mjs'); return main => renderSensitivity(main, true); },
+  'sleep-review': async () => (await import('./sleep-review.mjs')).renderSleepReview,
   'sleep-validation': async () => (await import('./sleep-validation.mjs')).renderSleep,
   'atlas-alignment': async () => (await import('./atlas-alignment.mjs')).renderAlignment,
   'connectome': async () => (await import('./connectome.mjs')).renderConnectome,
@@ -23,10 +24,10 @@ const STUDIES = {
 };
 
 /** Router hook: load a study before anything is drawn, so a late import cannot overwrite a newer page. */
-export async function resolve([id] = []) {
+export async function resolve([id, ...args] = []) {
   if (!Object.hasOwn(STUDIES, id)) return { render };
   const study = await STUDIES[id]();
-  return { render: main => study(main) };
+  return { render: main => study(main, ...args) };
 }
 
 export function render(main,{params=[]}={}) {
@@ -46,7 +47,7 @@ export function render(main,{params=[]}={}) {
     +(!selected || ['sleep','signal-reliability','multimodal'].includes(selected.id) ? `<section class="card">
       <div class="eyebrow">Sleep physiology · 153 nights</div><h2>Sleep-stage agreement</h2>
       <p>Inspect stage errors in 78 held-out participants and explore original Sleep Cassette waveforms locally.</p>
-      <a class="btn primary" href="#research-labs/sleep-validation">Explore sleep validation</a> <a class="btn" href="#research-labs/sleep-sensitivity">Sleep-stage sensitivity</a></section>` : '')
+      <a class="btn primary" href="#research-labs/sleep-validation">Explore sleep validation</a> <a class="btn" href="#research-labs/sleep-review">Review sleep results</a> <a class="btn" href="#research-labs/sleep-sensitivity">Sleep-stage sensitivity</a></section>` : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor tasks</div><h2>Movement and imagery</h2><p>Compare left and right fists or both fists and feet. Test whether models transfer between actual and imagined movement, and inspect cue order across the full PhysioNet release.</p><a class="btn primary" href="#research-labs/cross-task">Compare motor tasks</a> <a class="btn" href="#research-labs/motor-imagery">Open motor imagery study</a></section><section class="card"><div class="eyebrow">Human EEG · Graz 2b</div><h2>EEG calibration across days</h2><p>Compare six training plans across five recording sessions. Inspect left and right errors and test what the model can predict before the cue.</p><a class="btn primary" href="#research-labs/graz-b">Explore calibration</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
     +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')
