@@ -167,10 +167,17 @@ test('Overview loads evidence only for sleep rows and ignores late results after
   t.after(() => { store.state = initial; });
   store.state = createWorkspaceStore().state;
   const node = { isConnected:true, innerHTML:'', textContent:'' };
-  const main = { querySelector() { return node; } };
+  // The study queue has its own DOM target, absent until a plan is saved.
+  const plans = { isConnected:true, innerHTML:'', textContent:'' };
+  const main = { querySelector(selector) {
+    if (selector==='#overview-sleep') return node;
+    if (selector==='#overview-study-queue' && this.innerHTML.includes('id="overview-study-queue"')) return plans;
+    return null;
+  } };
   await render(main);
   assert.match(main.innerHTML,/0 open · 0 checked/);
   assert.equal(node.innerHTML,'');
+  assert.equal(plans.innerHTML,'');
   const pending = await saved(), damaged = await saved('telemetry','checked',1);
   damaged.inputSha256 = 7;
   store.project.runs = [damaged,pending];
@@ -187,4 +194,24 @@ test('Overview loads evidence only for sleep rows and ignores late results after
   await later;
   assert.equal(node.innerHTML,'');
   assert.match(node.textContent,/could not be checked/);
+});
+
+test('a saved plan and a sleep assignment render into separate Overview panels', async t=>{
+  const initial=store.state;
+  t.after(()=>{store.state=initial;});
+  store.state=createWorkspaceStore().state;
+  const run=await saved();
+  const p=project(run);
+  await freeze(p,'telemetry');
+  store.state.projects.push(p);
+  store.state.activeProjectId=p.id;
+  const panels=Object.fromEntries(['#overview-study-queue','#overview-sleep'].map(id=>
+    [id,{isConnected:true, innerHTML:'', textContent:''}]));
+  const main={querySelector:selector=>panels[selector]??null};
+  await render(main);
+  for (const id of Object.keys(panels)) assert.ok(main.innerHTML.includes('id="'+id.slice(1)+'"'));
+  assert.match(panels['#overview-study-queue'].innerHTML,/Study queue · 1 open/);
+  assert.ok(panels['#overview-sleep'].innerHTML.includes('#research-labs/sleep-review/'+run.input.sha256));
+  assert.doesNotMatch(panels['#overview-sleep'].innerHTML,/Study queue/);
+  assert.ok(!panels['#overview-study-queue'].innerHTML.includes(run.input.sha256));
 });

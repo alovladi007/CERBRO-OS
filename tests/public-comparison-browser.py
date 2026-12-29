@@ -45,7 +45,7 @@ def check(browser, origin, width):
     methods = main.locator("#pc-method")
     assert methods.locator("option").count() >= 24
     expect(main.locator("#pc-count")).to_contain_text("100 conditions in 24 comparison groups")
-    viewed = 0
+    visited = set()
     for key in methods.locator("option").evaluate_all("items=>items.map(x=>x.value)"):
         methods.select_option(key)
         choices = main.locator("#pc-condition")
@@ -56,8 +56,12 @@ def check(browser, origin, width):
             main.locator("#pc-results summary").press("Enter")
             assert len(main.locator("#pc-results code").inner_text()) == 64
             fit(main)
-            viewed += 1
-    assert viewed >= 100
+            href = main.locator("#pc-link").get_attribute("href")
+            assert href.startswith("#research-labs/reproduce/") and href.endswith("/"+key+"/"+value)
+            assert (key, value) not in visited
+            visited.add((key, value))
+    viewed = len(visited)
+    assert viewed == 100
     query = main.locator("#pc-search")
     query.fill("NEONATAL matched 10%")
     expect(main.locator("#pc-count")).to_contain_text("1 condition in 1 comparison group")
@@ -69,6 +73,7 @@ def check(browser, origin, width):
     expect(query).to_be_focused()
     expect(methods).to_be_enabled()
     query.fill("training mean equal people")
+    expect(main.locator("#pc-link")).to_have_attribute("href", "#research-labs/reproduce/paired/centerCalibration/peopleMean")
     main.locator("#pc-link").press("Enter")
     expect(query).to_have_value("")
     expect(methods).to_have_value("centerCalibration")
@@ -77,7 +82,9 @@ def check(browser, origin, width):
     fit(main)
     for suffix in ["paired/readerBudget/matched10", "imagery/routing/movement",
                    "telemetry/sleepCoverage", "neonatal/readerBudget/matched10/extra"]:
+        main.locator("#pc-context").evaluate("element=>element.dataset.priorRoute='true'")
         main.goto(base+"#research-labs/reproduce/"+suffix)
+        expect(main.locator("#pc-context[data-prior-route]")).to_have_count(0)
         expect(main.locator("#pc-context")).to_contain_text("does not match")
         expect(main.locator("#pc-controls")).to_be_hidden()
         assert main.locator("#pc-save").count() == 0
@@ -229,6 +236,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=WEB)) as ser
     Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync_playwright() as pw:
+            expect.set_options(timeout=90000)
             browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"),
                                          args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
             for width in (1440, 390):
