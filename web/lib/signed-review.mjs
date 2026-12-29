@@ -1,5 +1,6 @@
 // Offline two-reader evidence review. No network, persistent storage or text rendering here.
 import { pairedScreen } from './research-tools.mjs';
+import { fieldsFor, TEMPLATES } from './protocol-fields.mjs';
 
 const format = 'cerebro-signed-review-v1';
 export const REVIEW_LIMIT = 12 * 1024 * 1024;
@@ -233,4 +234,77 @@ export async function checkCalculationAssessment(packet) {
   assessmentShape(snapshot.body);
   const body=await verify(snapshot,assessmentType);
   return {body,reviewer:await reviewDigest(snapshot.key)};
+}
+
+// Protocol-only review is a different purpose from voting on publications
+// or checking calculations. Both signatures cover an explicit purpose.
+const requestType='protocol-request-v1', decisionType='protocol-decision-v1';
+export const PROTOCOL_DECISIONS=Object.freeze({
+  endorse:'Endorse this version', revise:'Request revisions', decline:'Decline endorsement',
+});
+function signingProtocol(protocol) {
+  protocolShape(protocol);
+  check(Object.hasOwn(TEMPLATES,protocol.template),'Unknown protocol template.');
+  const fields=fieldsFor(protocol).slice(1);
+  check(fields.length===protocol.sections.length && fields.every(([id,label],i)=>
+    id===protocol.sections[i].id && label===protocol.sections[i].label),
+  'The sections do not match the selected template.');
+}
+function pins(author,reviewer) {
+  check(isHex(author,64) && isHex(reviewer,64),'Use two independently confirmed 64-character key fingerprints.');
+  check(author!==reviewer,'The author and reviewer must use different profile keys.');
+}
+
+export async function issueProtocolRequest(keys,protocol,reviewer) {
+  const snapshot=structuredClone(protocol);
+  signingProtocol(snapshot);
+  pins(await reviewKeyId(keys),reviewer);
+  return sign(keys,{type:requestType,nonce:crypto.randomUUID(),at:new Date().toISOString(),reviewer,protocol:snapshot});
+}
+
+async function readSignedRequest(request) {
+  const body=await verify(request,requestType);
+  exact(body,['type','nonce','at','reviewer','protocol']);
+  timestamp(body.at);
+  check(typeof body.nonce==='string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(body.nonce));
+  signingProtocol(body.protocol);
+  const author=await reviewDigest(request.key);
+  pins(author,body.reviewer);
+  return {author,reviewer:body.reviewer,at:body.at,protocol:body.protocol,
+    protocolSha256:await reviewDigest(body.protocol),requestSha256:await reviewDigest(request)};
+}
+
+export async function inspectProtocolRequest(input) {
+  return readSignedRequest(structuredClone(input));
+}
+
+function judgment(body) {
+  exact(body,['type','requestSha256','verdict','reason','at']);
+  timestamp(body.at);
+  check(body.type===decisionType && isHex(body.requestSha256,64));
+  check(typeof body.verdict==='string' && Object.hasOwn(PROTOCOL_DECISIONS,body.verdict),'Choose a review decision.');
+  text(body.reason,2000);
+}
+
+export async function decideProtocol(keys,input,{author,verdict,reason}) {
+  const request=structuredClone(input);
+  const read=await readSignedRequest(request);
+  check(read.author===author,'The author key differs from the trusted fingerprint.');
+  check(read.reviewer===await reviewKeyId(keys),'The request names a different reviewer key.');
+  const body={type:decisionType,requestSha256:read.requestSha256,verdict,reason,at:new Date().toISOString()};
+  judgment(body);
+  return {request,decision:await sign(keys,body)};
+}
+
+export async function checkProtocolDecision(input,{author,reviewer}) {
+  pins(author,reviewer);
+  const snapshot=structuredClone(input);
+  exact(snapshot,['request','decision']);
+  const read=await readSignedRequest(snapshot.request);
+  check(read.author===author && read.reviewer===reviewer,'The request does not match both independently confirmed keys.');
+  const result=await verify(snapshot.decision,decisionType);
+  judgment(result);
+  check(await reviewDigest(snapshot.decision.key)===reviewer,'The response was signed by a different reviewer key.');
+  check(result.requestSha256===read.requestSha256,'This decision belongs to a different signed request.');
+  return {...read,verdict:result.verdict,reason:result.reason,decidedAt:result.at};
 }

@@ -8,9 +8,9 @@ const completeness = p => { const f = fieldsFor(p); return f.filter(([k]) => Str
 
 function list(main) {
   const ps = store.project.protocols;
-  main.innerHTML = pageHead('Protocols', 'Give your study a clear foundation.', 'Structured protocol drafts with design-specific templates, version history and Markdown export.', `<a class="btn primary" href="#protocols/new">${icon('plus', 16)} New protocol</a> <a class="btn" href="#paired-review/assignments">Sign for review</a>`)
+  main.innerHTML = pageHead('Protocols', 'Give your study a clear foundation.', 'Structured protocol drafts with design-specific templates, version history and Markdown export.', `<a class="btn primary" href="#protocols/new">${icon('plus', 16)} New protocol</a> <a class="btn" href="#protocols/review/signoff">Protocol sign-off</a> <a class="btn" href="#paired-review/assignments">Assign screening</a>`)
     + notice('Drafts are saved in this browser. Saving here does not preregister a study or obtain ethics approval.')
-    + (ps.length ? `<div class="grid2">${ps.map((p, i) => { const c = completeness(p); return `<article class="card"><div class="inline"><span class="tag accent">${esc(TEMPLATES[p.template]?.label || TEMPLATES.generic.label)}</span><span class="tag">v${esc(p.version || 1)}</span></div><h3 style="margin-top:10px">${esc(p.title)}</h3><p class="muted small">${esc(String(p.question || 'Research question not yet defined.').slice(0, 220))}</p><div class="completeness"><i style="width:${c * 100}%"></i></div><p class="muted small">${Math.round(c * 100)}% complete · updated ${new Date(p.updatedAt).toLocaleDateString()}</p><div class="actions"><a class="btn small" href="#protocols/${encodeURIComponent(p.id)}">Continue editing</a><a class="btn small" data-history="${i}" href="#protocols/${encodeURIComponent(p.id)}/history">Version history</a><button class="btn small" data-export="${i}">${icon('download', 14)} Markdown</button><button class="btn small danger" aria-label="Delete ${esc(p.title)}" data-del="${i}">${icon('trash', 14)}</button></div></article>`; }).join('')}</div>`
+    + (ps.length ? `<div class="grid2">${ps.map((p, i) => { const c = completeness(p); return `<article class="card"><div class="inline"><span class="tag accent">${esc(TEMPLATES[p.template]?.label || TEMPLATES.generic.label)}</span><span class="tag">v${esc(p.version || 1)}</span></div><h3 style="margin-top:10px">${esc(p.title)}</h3><p class="muted small">${esc(String(p.question || 'Research question not yet defined.').slice(0, 220))}</p><div class="completeness"><i style="width:${c * 100}%"></i></div><p class="muted small">${Math.round(c * 100)}% complete · updated ${new Date(p.updatedAt).toLocaleDateString()}</p><div class="actions"><a class="btn small" href="#protocols/${encodeURIComponent(p.id)}">Continue editing</a><a class="btn small" data-history="${i}" href="#protocols/${encodeURIComponent(p.id)}/history">Version history</a><a class="btn small" data-signoff="${i}" href="#protocols/${encodeURIComponent(p.id)}/signoff">Request review</a><button class="btn small" data-export="${i}">${icon('download', 14)} Markdown</button><button class="btn small danger" aria-label="Delete ${esc(p.title)}" data-del="${i}">${icon('trash', 14)}</button></div></article>`; }).join('')}</div>`
       : empty('Your next research question belongs here.', 'Start from a template to connect the question, outcomes, analysis plan and evidence.', '<div class="actions" style="justify-content:center"><a class="btn primary" href="#protocols/new">Create a protocol</a></div>'));
   $$('[data-export]').forEach(b => b.onclick = () => exportProtocol(ps[Number(b.dataset.export)]));
   $$('[data-del]',main).forEach(b => b.onclick = async () => {
@@ -111,6 +111,10 @@ function edit(main, id) {
 }
 
 export async function resolve([id,action]=[]) {
+  if (id && action==='signoff') {
+    const {renderSignoff}=await import('./protocol-signoff.mjs');
+    return {render:main=>renderSignoff(main,id)};
+  }
   if (id && action==='history') {
     const {renderProtocolHistory}=await import('./protocol-history.mjs');
     return {render:main=>renderProtocolHistory(main,id)};
