@@ -338,6 +338,8 @@ const ROUTES = {
  ],
  "research-labs/foundation-validation": [
   "views/foundation-validation.mjs",
+  "views/exposure-screen.mjs",
+  "../../lib/exposure-screen.mjs",
   "views/dreyer-cues.mjs",
   "../../lib/dreyer-transfer-evidence.mjs",
   "../../lib/dreyer-cues-evidence.mjs",

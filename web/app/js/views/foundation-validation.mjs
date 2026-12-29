@@ -1,3 +1,4 @@
+import { exposurePanel, wireExposure } from './exposure-screen.mjs';
 import {cuePanel,wireCues} from './dreyer-cues.mjs';
 import { $, esc, notice, pageHead, table } from '../ui.mjs';
 import { references, protocols, compareTask, devices, planWindow } from '../../../lib/foundation-validation.mjs';
@@ -77,6 +78,7 @@ export function renderFoundation(main) {
     '<form id="fm-form" novalidate><div class="grid2"><label class="field">Recording type<select id="fm-device">'+options(devices)+'</select></label>'+
     '<label class="field"><span id="fm-label">Number of electrodes</span><input type="number" min="1" max="100000" step="1" value="10" id="fm-count" required></label></div>'+
     '<button class="btn" type="submit">Calculate patches</button></form><div id="fm-grid" role="status"></div></section>'+
+    exposurePanel+
     '<section class="card"><h2>Sources and use</h2><p>Banville et al. studied a shared encoder for five recording types. Keep noncommercial weights in the research environment. Review dataset terms separately.</p>'+
     '<ul>'+Object.entries(references).map(([title,url])=>'<li><a href="'+esc(url)+'" rel="noreferrer">'+esc(title)+'</a></li>').join('')+'</ul></section>';
   const el=id=>$('#fm-'+id,main);
@@ -108,6 +110,7 @@ export function renderFoundation(main) {
     if (!el('count').validity.valid) el('count').focus();
   };
   wireCues(main);
+  wireExposure(main);
   refresh();
   change();
   calculate();

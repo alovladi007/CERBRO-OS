@@ -20,6 +20,10 @@ them to the preview. Use independently retained expected SHA-256 values.
 A matching digest verifies the bytes against that expectation. It cannot
 prove completeness, identity resolution, permission or provenance.
 
+For larger sorted inventories and an exact checkpoint comparison,
+use the [streaming operator](EXPOSURE-STREAM.md). Its categorical
+output can be checked offline in Foundation model validation.
+
 ## Private manifest
 
 Use a UTF-8 JSON object with exactly these fields.
