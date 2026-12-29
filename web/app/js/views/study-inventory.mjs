@@ -22,7 +22,7 @@ export function renderInventory(main) {
     'Trace each result to its source and see which measurements came from the same people or animals.',
     '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="inventory-export">Export inventory</button>') +
     `<section class="card">
-      <div class="eyebrow">Three mouse studies · published results</div>
+      <div class="eyebrow">Three mouse voltage studies · published results</div>
       <div class="metrics">${metric('Voltage samples',fmt(mouse.samples))}${metric('Overlapping windows',fmt(mouse.windows))}
       ${metric('Sweeps',fmt(mouse.sweeps))}</div>
       <p>Each prediction uses 40 time bins. Moving the window forward by five bins reuses 35 of them. The number of windows greatly exceeds the number of independent observations.</p>
@@ -188,7 +188,7 @@ function wireCatalog(main,data) {
     const repeats = bySource.get(s.id).length;
     const button = repeats ? `<br><button type="button" class="btn small" data-reuse="${esc(s.id)}"
       aria-label="Follow-up analyses using ${esc(s.title)}">${repeats} follow-up${repeats===1?'':'s'}</button>` : '';
-    const credit = link(s.url,s.credit) + (s.archiveUrl ? ' · '+link(s.archiveUrl,'Original archive') : '');
+    const credit = link(s.url,s.credit) + (s.archiveUrl ? ' · '+link(s.archiveUrl,s.id==='dallas'?'Earlier recall release':'Original archive') : '');
     const license = s.terms ? link(s.terms,s.license) : esc(s.license);
     return [
       `${studyLink(s)}${s.metadata?'<br><small>Metadata or labels only</small>':''}${button}`,

@@ -189,6 +189,7 @@ const ROUTES = {
   "../../lib/ivygap-agreement.mjs",
   "../../lib/dallas-forecast-evidence.mjs",
   "../../lib/dallas-forecast.mjs",
+  "../../lib/camri-validation-evidence.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/review-project.mjs",
   "../../lib/signed-review.mjs",
@@ -198,6 +199,11 @@ const ROUTES = {
   "../../lib/ml.mjs",
   "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/camri-validation": [
+  "views/camri-validation.mjs",
+  "../../lib/camri-validation.mjs",
+  "../../lib/camri-validation-evidence.mjs"
  ],
  "research-labs/dallas-forecast": [
   "views/dallas-forecast.mjs",
@@ -475,6 +481,7 @@ const ROUTES = {
   "../../lib/ivygap-agreement.mjs",
   "../../lib/dallas-forecast-evidence.mjs",
   "../../lib/dallas-forecast.mjs",
+  "../../lib/camri-validation-evidence.mjs",
   "../../lib/paired-errors.mjs",
   "../../lib/encoder-comparison.mjs",
   "../../lib/encoder-evaluation.mjs",

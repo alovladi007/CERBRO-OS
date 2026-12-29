@@ -40,6 +40,7 @@ import { ivygapAgreement as ivy } from './ivygap-agreement-evidence.mjs';
 import { reconcileIvygapAgreement } from './ivygap-agreement.mjs';
 import { dallasReportText } from './dallas-forecast-evidence.mjs';
 import { reconcileDallas } from './dallas-forecast.mjs';
+import { camriValidationText } from './camri-validation-evidence.mjs';
 import { LABS } from './research-labs.mjs';
 
 const mraIndex=JSON.parse(indexReportText);
@@ -158,6 +159,7 @@ const bnciSource = { license:'CC BY-ND 4.0', url:calibration.source };
 
 export function inventory() {
   const waveform=chbSignalSummary();
+  const camri = JSON.parse(camriValidationText);
   const dallas = JSON.parse(dallasReportText);
   const studies = mouse.map((r, i) => ({
     title: ['DANDI 001544', 'DANDI 000292', 'DANDI 001261'][i],
@@ -268,7 +270,14 @@ export function inventory() {
       counts:{'people on roster':dallas.allocation.roster,'eligible development':dallas.allocation.development.eligible,
         'eligible evaluation':dallas.allocation.evaluation.eligible,'later recall':dallas.outcomes.C.observed,
         'later MRI':dallas.outcomes.H.observed},
-      note:'One site with overlapping follow-up groups. The original episodic memory workbook repeated working memory. The amended analysis used the earlier recall workbook and retained the failed check. Missing visits limit the forecasts.' }
+      note:'One site with overlapping follow-up groups. The original episodic memory workbook repeated working memory. The amended analysis used the earlier recall workbook and retained the failed check. Missing visits limit the forecasts.' },
+    { id:'camri', title:'CAMRI Mouse Brain MRI', kind:'mouse', route:'camri-validation',
+      doi:'10.18112/openneuro.ds002868.v1.0.1', version:camri.source.tag,
+      credit:'Hsu et al. · OpenNeuro ds002868', license:'CC0 1.0',
+      terms:'https://creativecommons.org/publicdomain/zero/1.0/',
+      counts:{'subject codes':camri.coverage.subjectCodes,'session labels':camri.coverage.sessionLabels,
+        'MRI files':camri.coverage.images,'files checked':camri.coverage.files,'source bytes':camri.coverage.bytes},
+      note:'File checks only. Both runs found 644 warnings with a newer BIDS schema. The damaged header control failed as expected. Processing remains on hold. These images are excluded from voltage totals.' }
   );
   for (const row of studies) {
     row.cohort ??= row.title;

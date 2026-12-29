@@ -20,9 +20,9 @@ def check(page, origin):
     page.locator('.page-head a[href="#research-labs/study-inventory"]').click()
     page.locator("#inventory-filter").wait_for()
     rows = page.locator("#inventory-rows tbody tr")
-    assert rows.count() == 22
+    assert rows.count() == 23
     assert "82,447,308" in page.locator("main").inner_text()
-    for kind, n in (("mouse",3), ("phantom",1), ("human",18), ("metadata",3), ("checked",5)):
+    for kind, n in (("mouse",4), ("phantom",1), ("human",18), ("metadata",3), ("checked",5)):
         page.select_option("#inventory-filter",kind)
         assert rows.count() == n
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -57,7 +57,7 @@ def check(page, origin):
         assert page.locator(f'#inventory-workflow-list [data-workflow="{status}"]').count() == n
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     page.locator('[data-inventory-panel="studies"]').click()
-    assert rows.count() == 22
+    assert rows.count() == 23
     page.locator("#inventory-query").fill("HNR")
     assert rows.count() == 1 and "3,827" in rows.inner_text()
     assert page.locator('#inventory-rows a[href="#research-labs/longitudinal-review"]').count() == 1
@@ -96,7 +96,7 @@ def check(page, origin):
         page.set_input_files("#replay-file", dict(name="local.json", mimeType="application/json",
                                                   buffer=json.dumps(body).encode()))
         page.locator("#replay-status").get_by_text(msg, exact=False).wait_for()
-    assert len(data["studies"]) == 22 and data["mouseTotals"]["windows"] == 15844243
+    assert len(data["studies"]) == 23 and data["mouseTotals"]["windows"] == 15844243
     with page.expect_download() as file:
         page.click("#inventory-reference")
     ref = file.value.path()

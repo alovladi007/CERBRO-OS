@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,22);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,22);
+  assert.equal(report.studies.length,23);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,23);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -337,4 +337,17 @@ test('Dallas keeps both release identifiers and the two follow-up denominators i
   assert.deepEqual(rows[0].counts,{'people on roster':464,'eligible development':154,
     'eligible evaluation':108,'later recall':74,'later MRI':69});
   assert.match(rows[0].note,/failed check/);
+});
+
+test('CAMRI validation is a separate mouse source and cannot add voltage measurements',async()=>{
+  const {verifiedCamriValidation}=await import('../web/lib/camri-validation.mjs');
+  await verifiedCamriValidation();
+  const {studies,mouseTotals}=inventory();
+  const row=studies.find(x=>x.id==='camri');
+  assert.equal(row.kind,'mouse');
+  assert.match(row.note,/on hold/);
+  assert.equal(row.counts['MRI files'],32);
+  assert.equal(row.counts['subject codes'],16);
+  for (const [k,n] of Object.entries(mouseTotals))
+    assert.equal(n,studies.filter(x=>x.kind==='mouse').reduce((sum,s)=>sum+(s.counts[k]??0),0));
 });

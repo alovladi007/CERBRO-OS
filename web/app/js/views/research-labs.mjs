@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'camri-validation': async () => (await import('./camri-validation.mjs')).renderCamriValidation,
   'dallas-forecast': async () => (await import('./dallas-forecast.mjs')).renderDallasForecast,
   'ivygap-agreement': async () => (await import('./ivygap-agreement.mjs')).renderIvygapAgreement,
   'aneurysm-review': async () => (await import('./aneurysm-review.mjs')).renderAneurysmReview,
@@ -67,7 +68,7 @@ const catalog = [
     [['sleep-validation','Explore sleep validation'],['sleep-review','Review sleep results'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
   ['multimodal','Multimodal brain research','Public + local','72 people · four imaging centers',
     'Compare simultaneous EEG and fMRI, explore two cortical atlases or load local regional time series.',
-    [['connectome','Explore connectivity'],['connectome-contrasts','Compare held-out centers'],['epi-phantom','Water phantom MRI'],['atlas-alignment','Group map alignment'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],
+    [['connectome','Explore connectivity'],['connectome-contrasts','Compare held-out centers'],['epi-phantom','Water phantom MRI'],['camri-validation','Check mouse MRI files'],['atlas-alignment','Group map alignment'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],
   ['digital-twin','Brain digital twins','Public + local','Session variation · device calibration',
     'Replay a withheld session from 26 people, test drift and compare against personal history. Device calibration remains separate.',
     [['state-replay','Compare session forecasts'],['connectome','Inspect repeat sessions'],['#twin-registry','Device registry'],['#device-qualification','Equipment checks'],['signal-audit','Routing controls']]],

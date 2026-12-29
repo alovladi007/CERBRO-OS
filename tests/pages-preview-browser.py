@@ -113,6 +113,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                                     ("aneurysm-review", "#an-export"),
                                     ("ivygap-agreement", "#ia-export"),
                                     ("dallas-forecast", "#dallas-export"),
+                                    ("camri-validation", "#camri-export"),
                                     ("reproduce", "#pc-save"),
                                     ("imagery-calibration", "#ic-export"),
                                     ("sleep-stage-mix", "#sm-export"),
