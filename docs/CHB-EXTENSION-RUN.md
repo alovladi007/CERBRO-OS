@@ -34,6 +34,19 @@ To continue, repeat with the same paths. Omit `--limit` for the rest of the inve
 
 The progress log counts measured channel samples, verified EDF bytes and coverage. Keep error positions private. A failed transfer generates no receipt and can be retried. An input conflict stays unresolved unless the source and method can be reconciled under the same protocol. A digest confirms content consistency. It cannot establish that an operator or input source is trustworthy.
 
+## Running on a host with limited disk space
+
+Use the bounded driver when other projects share the receipt volume. It defaults to a completely offline replay. Each transfer needs a fixed, zero-based slice of the [frozen order](CHB-EXTENSION-PLAN.md). A slice includes any previous receipts at those positions. A skipped or failed recording cannot shift later positions into the batch.
+
+```sh
+umask 077
+python -B scripts/bounded_recordings.py "$PRIVATE/chb-text" "$PRIVATE/chb-signal" "$PRIVATE/chb-extension" --begin 0 --count 3 --seconds 900 --fetch
+```
+
+The Linux driver requires a private temporary directory on a separate memory-backed `/tmp` device. It processes one anonymous waveform at a time with a process file-size limit of at most 256 MiB. At most 12 positions and 900 seconds of transfer and decoding are allowed per invocation. The only new study files on the receipt volume are verified receipts, each limited to 4 KiB of payload including its wrapper. Filesystem metadata and any private log are additional. Each object requires at least 513 MiB free in the receipt filesystem, 512 MiB free in scratch and 1,200 MiB available memory, checked before loading and again before persistence. Resource readings are snapshots. They cannot reserve memory against other workloads. The operator should check host usage before selecting the next slice.
+
+A successful slice returns 0 even if other positions remain. Status 2 on a valid fetch means an object could not be verified. Status 3 indicates a resource stop. Review the private summary, resolve capacity or input problems, and repeat the same slice if needed. Never publish the log, which includes order positions. After a stop use the default offline check to confirm the entire receipt directory before resuming.
+
 ## Offline analysis
 
 After the writer releases the directory lock, replay the aggregate from local evidence. This step rechecks both the earlier benchmark and new receipts. It does not download or rescore waveforms.

@@ -7,7 +7,7 @@ no download, hosted-run, browser, training or approval mode. A passing
 check says that a particular local comparison passed. It does not grant
 permission to use data or establish clinical validity.
 
-## Observed private run
+## First selection of 17 methods
 
 On December 29, 2026 **17 of 17 selected methods passed**, with zero
 skips and zero failures, in a single serial run on local inputs. The
@@ -57,6 +57,37 @@ python3 -I -B scripts/private_qualification.py \
   --input DS004148_METADATA --input DS004148_ORDER_METADATA --input DS007558_METADATA \
   --input CHB_ANNOTATIONS_DIR --input CHB_SIGNAL_DIR --input CEREBRO_NEONATAL_CACHE \
   --input CEREBRO_CONTRAST_CACHE --input PHANTOM_SHIFT_KIT --input STATE_REPLAY_DIR
+```
+
+## Separate selection of three methods
+
+A later December 29, 2026 [three-method run](PRIVATE-QUALIFICATION-3.json)
+passed all three checks with no skips or failures. The reviewed
+[selection](PRIVATE-SELECTION-3.json) and report agree on SHA-256
+`68d0e4feacaa74d57a198da148bfa17593fb3fd290e51b51945a19a6655f93a1`.
+The report itself has SHA-256
+`603f532e6152200ea39a09e5e150985097f26403162017571e38e02b6fb2d6ab`.
+The public runner, discovery and test hashes match local commit
+`adc9b86eadce26f3c2ba66682d5fcf77a87653e1`.
+
+| Local replay | What the pass preserves | Seconds | Peak KiB |
+| --- | --- | ---: | ---: |
+| [IvyGAP](IVYGAP-AGREEMENT-RESULTS.md) | Original whole-tumor rejection and eligible region estimates | 1.081 | 45,056 |
+| [Dallas](DALLAS-FORECAST-AMENDMENT.md) | Amended source rules for the two disjoint forecasts | 7.371 | 56,872 |
+| [CAMRI](CAMRI-VALIDATION.md) | One negative control, two full validations, all warnings and the version mismatch | 16.112 | 242,376 |
+
+Total wall time was 24.564 seconds. CAMRI includes the integrity checks
+and all subprocesses. These are three additional comparisons, separate
+from the earlier run of 17. The two commands used different runner
+revisions. There is no single combined pass for a frozen release.
+To inspect the second selection, use the command below in the reviewed
+checkout. Later additions can change the selection digest.
+
+```sh
+python3 -I -B scripts/private_qualification.py --preview \
+  --suite test_ivygap_agreement --suite test_dallas_forecast --suite test_camri_validation \
+  --input CEREBRO_IVYGAP_ZIP --input CEREBRO_DALLAS_CACHE \
+  --input CEREBRO_CAMRI_DIR --input CEREBRO_CAMRI_DENO
 ```
 
 ## Choose the checks

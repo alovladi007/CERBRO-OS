@@ -38,6 +38,8 @@ import { reconcileAneurysm } from './aneurysm-review.mjs';
 import { indexReportText, extensionReportText } from './aneurysm-review-evidence.mjs';
 import { ivygapAgreement as ivy } from './ivygap-agreement-evidence.mjs';
 import { reconcileIvygapAgreement } from './ivygap-agreement.mjs';
+import { dallasReportText } from './dallas-forecast-evidence.mjs';
+import { reconcileDallas } from './dallas-forecast.mjs';
 import { LABS } from './research-labs.mjs';
 
 const mraIndex=JSON.parse(indexReportText);
@@ -156,6 +158,7 @@ const bnciSource = { license:'CC BY-ND 4.0', url:calibration.source };
 
 export function inventory() {
   const waveform=chbSignalSummary();
+  const dallas = JSON.parse(dallasReportText);
   const studies = mouse.map((r, i) => ({
     title: ['DANDI 001544', 'DANDI 000292', 'DANDI 001261'][i],
     id:'dandi-'+['001544','000292','001261'][i], license:'CC0 1.0', credit:'DANDI',
@@ -257,7 +260,15 @@ export function inventory() {
       license:ivy.license, terms:'https://creativecommons.org/licenses/by/3.0/',
       counts:{'people in collection':ivy.coverage.people,'paired segmentations':ivy.coverage.paired,
         'people in comparison table':ivy.coverage.table,'evaluated enhancing tumors':ivy.regions.ET.counts.validated},
-      note:'Reanalysis of published segmentation metrics. Two workflow outputs were compared for each person. No raw MRI was processed. All 29 whole-tumor rows failed a consistency check and those results remain withheld.' }
+      note:'Reanalysis of published segmentation metrics. Two workflow outputs were compared for each person. No raw MRI was processed. All 29 whole-tumor rows failed a consistency check and those results remain withheld.' },
+    { id:'dallas', title:'Dallas Lifespan Brain Study', kind:'human', route:'dallas-forecast',
+      doi:dallas.source.original.doi, archiveUrl:doiUrl(dallas.source.correction.doi),
+      credit:'Park et al. · OpenNeuro ds004856', version:'1.3.0 with 1.2.0 recall',
+      license:'CC0 1.0', terms:'https://creativecommons.org/publicdomain/zero/1.0/',
+      counts:{'people on roster':dallas.allocation.roster,'eligible development':dallas.allocation.development.eligible,
+        'eligible evaluation':dallas.allocation.evaluation.eligible,'later recall':dallas.outcomes.C.observed,
+        'later MRI':dallas.outcomes.H.observed},
+      note:'One site with overlapping follow-up groups. The original episodic memory workbook repeated working memory. The amended analysis used the earlier recall workbook and retained the failed check. Missing visits limit the forecasts.' }
   );
   for (const row of studies) {
     row.cohort ??= row.title;
@@ -304,7 +315,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); } catch { return false; }
+  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&

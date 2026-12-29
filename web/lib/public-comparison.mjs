@@ -59,7 +59,15 @@ export const COMPARISONS = freeze({
   ivygap:{title:'Tumor overlap loss beyond volume differences',route:'ivygap-agreement',
     source:['IvyGAP paired tumor measurements','2','Pati et al. · TCIA IvyGAP-Radiomics','CC BY 3.0','https://doi.org/10.7937/9j41-7d44'],
     variants:{ET:'Enhancing tumor',NET:'Nonenhancing tumor',ED:'Edema',TC:'Tumor core'},
-    limits:'The two expert-approved workflows also differ in registration. Unavailable and zero-overlap pairs can bias the comparison. All whole-tumor rows failed a consistency check and remain withheld.'}
+    limits:'The two expert-approved workflows also differ in registration. Unavailable and zero-overlap pairs can bias the comparison. All whole-tumor rows failed a consistency check and remain withheld.'},
+  dallas:{title:'Error in forecasts of later recall and MRI',route:'dallas-forecast',
+    source:['Dallas Lifespan Brain Study','1.3.0 with 1.2.0 recall','Park et al. · OpenNeuro ds004856','CC0 1.0','https://doi.org/10.18112/openneuro.ds004856.v1.3.0'],
+    variants:{Caddition:'Recall · add MRI',Haddition:'MRI · add recall',
+      Cjoint:'Recall · both vs persistence',Hjoint:'MRI · both vs persistence',
+      Csingle:'Recall · one vs persistence',Hsingle:'MRI · one vs persistence',
+      Cgroup:'Recall · group slope vs persistence',Hgroup:'MRI · group slope vs persistence',
+      Cpersonal:'Recall · personal slope vs persistence',Hpersonal:'MRI · personal slope vs persistence'},
+    limits:'Smaller error is better. Only observed visits are compared. The same people can contribute to both outcomes. The amended analysis used recall from release 1.2.0 because the 1.3.0 workbook failed. Review missing-visit bounds and uncertainty before interpreting the estimate.'}
 });
 
 function selection(input) {
@@ -75,7 +83,7 @@ export function primarySource(input) {
   const {study,variant}=selection(input);
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',alarms:'chb',
-    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap'})[study];
+    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas'})[study];
 }
 
 // A row preserves the original numerator and denominator. Directly reported
@@ -90,6 +98,8 @@ const formulas = {
   ratio:['Second ÷ first','×'],
   alarm:['Second minus first','alarms/hour'],
   overlap:['Second minus first','Dice units'],
+  C:['Second minus first','words'],
+  H:['Second minus first','parts per thousand of baseline intracranial volume'],
   dvars:['Second minus first','DVARS units']
 };
 function contrast(digest,scope,metric,type,first,second,expected) {
@@ -197,6 +207,14 @@ async function compute({study,variant}) {
     return contrast(ivygapAgreementDigest,g.counts.validated+' of '+r.coverage.paired+' paired people',
       'Mean loss in Dice overlap','overlap',
       row('Minimum from volumes',g.means.mismatch.value),row('Observed loss',g.means.loss.value),g.means.residual.value);
+  }
+  if (study==='dallas') {
+    const {verifiedDallas,dallasDigest}=await import('./dallas-forecast.mjs');
+    const d=await verifiedDallas(), key=variant[0];
+    const {outcome,labels,contrast:c}=d.review(key,variant.slice(1));
+    return contrast(dallasDigest,outcome.observed+' of '+outcome.issued+' eligible people with follow-up',
+      'Mean absolute error',key,row(labels[c.right],outcome.rules[c.right].mae),
+      row(labels[c.left],outcome.rules[c.left].mae),c.delta);
   }
   check(study==='phantom');
   const {verifiedEpi,epiDigest}=await import('./epi-phantom.mjs');

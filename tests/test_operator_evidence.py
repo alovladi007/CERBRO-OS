@@ -69,6 +69,23 @@ class PublicOperatorEvidence(unittest.TestCase):
                                       "CHB_SIGNAL_DIR", "CEREBRO_NEONATAL_CACHE", "CEREBRO_CONTRAST_CACHE",
                                       "PHANTOM_SHIFT_KIT", "STATE_REPLAY_DIR"])
 
+    def test_separate_three_method_selection_matches_public_preview(self):
+        preview = self.report("PRIVATE-SELECTION-3.json",
+                              "372cca123c1f2222f7b6ee12c32c45a0f9665a140a328a57f26f237614dc3a81")
+        result = self.report("PRIVATE-QUALIFICATION-3.json",
+                             "603f532e6152200ea39a09e5e150985097f26403162017571e38e02b6fb2d6ab")
+        selected = preview["selection"]
+        expected = sha256(json.dumps(selected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(expected, preview["selectionSha256"])
+        self.assertEqual(expected, result["selectionSha256"])
+        self.assertEqual([result[k] for k in ("selectedMethods", "passed", "skipped", "failed")], [3, 3, 0, 0])
+        self.assertEqual(result["outcomes"], {"passed": 3})
+        self.assertEqual([(m["suite"], m["runtime"]) for m in result["methods"]],
+                         [(m["suite"], m["runtime"]) for m in selected["methods"]])
+        self.assertTrue(all(m["status"] == "passed" for m in result["methods"]))
+        self.assertEqual(result["wallMillis"], sum(m["wallMillis"] for m in result["methods"]))
+        self.assertEqual(result["peakKiB"], max(m["peakKiB"] for m in result["methods"]))
+
 
 if __name__ == "__main__":
     unittest.main()

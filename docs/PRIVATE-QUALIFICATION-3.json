@@ -1,0 +1,37 @@
+{
+  "schema": "cerebro-private-qualification-v1",
+  "ok": true,
+  "selectedMethods": 3,
+  "passed": 3,
+  "skipped": 0,
+  "failed": 0,
+  "outcomes": {
+    "passed": 3
+  },
+  "wallMillis": 24564,
+  "peakKiB": 242376,
+  "methods": [
+    {
+      "suite": "test_ivygap_agreement",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 1081,
+      "peakKiB": 45056
+    },
+    {
+      "suite": "test_dallas_forecast",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 7371,
+      "peakKiB": 56872
+    },
+    {
+      "suite": "test_camri_validation",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 16112,
+      "peakKiB": 242376
+    }
+  ],
+  "selectionSha256": "68d0e4feacaa74d57a198da148bfa17593fb3fd290e51b51945a19a6655f93a1"
+}

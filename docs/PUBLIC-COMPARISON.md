@@ -1,6 +1,6 @@
 # Reproduce an installed comparison
 
-Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 32 comparisons across twelve analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
+Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 42 comparisons across thirteen analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
 
 1. Choose the comparison and condition. Read the population, units and two numbers. When a denominator is present, the calculation uses the numerator multiplied by the displayed scale and divided by that denominator. Reported means are used directly. Effects use unrounded inputs.
 2. Open **Methods and uncertainty** to see the original experiment, comparison design and limitations. Reproducing arithmetic cannot validate the design, obtain a clinical result or replicate data collection.
@@ -24,6 +24,7 @@ Use **Research laboratories → Reproduce public results** (`#research-labs/repr
 | [Neonatal ratings](NEONATAL-AGREEMENT-RESULTS.md) | Neonatal EEG observer labels | Pooled pair agreement minus the equal-recording mean | Specific agreement counts two matching ratings per matching pair. Each disagreement contributes one. No gold standard was assigned. |
 | [Mask overlap](ANEURYSM-EXTENSIONS-RESULTS.md) | Lausanne aneurysm masks | Volume-based ceiling minus spatial Dice | An artificial translation on a measured mask tests sensitivity to displacement. It cannot measure reader accuracy. |
 | [Tumor overlap](IVYGAP-AGREEMENT-RESULTS.md) | IvyGAP paired tumor measurements | Mean observed Dice loss minus the minimum implied by volumes | Four verified compartments reuse people. The withheld whole-tumor result cannot be selected. |
+| [Dallas forecasts](DALLAS-FORECAST-RESULTS.md) | Memory and MRI from two releases of a single cohort | Mean absolute error for a proposed forecast minus the comparison rule | 74 recall and 69 MRI follow-ups overlap. Negative differences favor the proposed forecast. Review attrition and interval estimates. |
 
 ## Verification boundary
 

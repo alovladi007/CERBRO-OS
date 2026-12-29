@@ -1,0 +1,41 @@
+{
+  "selection": {
+    "schema": "cerebro-private-selection-v1",
+    "runnerSha256": "4a220d05d236795952d4a3d4bfe2f298c0972a8467db295e389ebbe22536870f",
+    "discoverySha256": "c11c69da7ef899a5a2fd7667baba1c38ad26a10567b0df489c89b5dab7246f67",
+    "methods": [
+      {
+        "suite": "test_ivygap_agreement",
+        "method": "test_ivygap_agreement.AgreementTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_IVYGAP_ZIP"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "3da12a10f22b19a0caca3c88d8152ab37423fd384bd53170dc8c6d16576a8e84"
+      },
+      {
+        "suite": "test_dallas_forecast",
+        "method": "test_dallas_forecast.Frozen.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_DALLAS_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "e3e43d7fa22802b08cc59f1cde3a36fb5fe2ee65e01f44202413efb2319708d6"
+      },
+      {
+        "suite": "test_camri_validation",
+        "method": "test_camri_validation.Camri.test_private_replay",
+        "inputs": [
+          "CEREBRO_CAMRI_DENO",
+          "CEREBRO_CAMRI_DIR"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "5b487c1c815f83d3e6cd728db6b39e3145a825336a61fe8e27eafa9f23938b86"
+      }
+    ]
+  },
+  "selectionSha256": "68d0e4feacaa74d57a198da148bfa17593fb3fd290e51b51945a19a6655f93a1"
+}

@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,21);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,21);
+  assert.equal(report.studies.length,22);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,22);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -140,7 +140,7 @@ test('every source credits an actual release and every study points to a real la
   const ids = new Set(studies.map(s=>s.id));
   assert.equal(ids.size,studies.length);
   assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision','neonatal']);
-  assert.equal(studies.filter(s=>s.kind==='human').length,17);
+  assert.equal(studies.filter(s=>s.kind==='human').length,18);
   for (const row of studies) {
     assert.ok(routes.has(row.route),row.route);
     assert.ok(row.credit && row.license && row.note);
@@ -327,4 +327,14 @@ test('IvyGAP counts the source collection once and separates paired coverage fro
   assert.equal(rows[0].counts['evaluated enhancing tumors'],28);
   assert.equal(r.regions.WT.status,'withheld');
   assert.match(rows[0].note,/withheld/);
+});
+
+test('Dallas keeps both release identifiers and the two follow-up denominators in one study',()=>{
+  const rows=inventory().studies.filter(item=>item.doi?.includes('ds004856'));
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].doi,'10.18112/openneuro.ds004856.v1.3.0');
+  assert.equal(rows[0].archiveUrl,'https://doi.org/10.18112/openneuro.ds004856.v1.2.0');
+  assert.deepEqual(rows[0].counts,{'people on roster':464,'eligible development':154,
+    'eligible evaluation':108,'later recall':74,'later MRI':69});
+  assert.match(rows[0].note,/failed check/);
 });

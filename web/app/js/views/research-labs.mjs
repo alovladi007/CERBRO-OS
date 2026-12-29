@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'dallas-forecast': async () => (await import('./dallas-forecast.mjs')).renderDallasForecast,
   'ivygap-agreement': async () => (await import('./ivygap-agreement.mjs')).renderIvygapAgreement,
   'aneurysm-review': async () => (await import('./aneurysm-review.mjs')).renderAneurysmReview,
   'neonatal-agreement': async () => (await import('./neonatal-agreement.mjs')).renderNeonatalAgreement,
@@ -79,9 +80,9 @@ const catalog = [
   ['pediatric','Pediatric neuroscience','Public + local','Age coverage · CHB-MIT metadata',
     'Inspect enrollment bands or measure usable recording time in a local study with families kept together.',
     [['pediatric-review','Review pediatric coverage'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Annotation coverage']]],
-  ['degeneration','Neurodegeneration','Public + local','42 people · longitudinal voice study',
+  ['degeneration','Neurodegeneration','Public + local','Repeated visits · voice, memory and MRI',
     'Compare forecasts across repeated visits, check dropout and align imaging and cognitive measures from a local study.',
-    [['longitudinal-review','Review repeated visits']]],
+    [['dallas-forecast','Compare recall and MRI forecasts'],['longitudinal-review','Review repeated visits']]],
   ['stroke','Stroke and vascular research','Public + local','198 aneurysm masks · local outcomes',
     'Check lesion overlap and outcome calibration by site and scanner, with the analysis frozen before evaluation.',
     [['aneurysm-review','Measure mask displacement'],['vascular-review','Review vascular outcomes']]],

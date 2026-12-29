@@ -187,6 +187,8 @@ const ROUTES = {
   "../../lib/aneurysm-review-evidence.mjs",
   "../../lib/ivygap-agreement-evidence.mjs",
   "../../lib/ivygap-agreement.mjs",
+  "../../lib/dallas-forecast-evidence.mjs",
+  "../../lib/dallas-forecast.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/review-project.mjs",
   "../../lib/signed-review.mjs",
@@ -196,6 +198,11 @@ const ROUTES = {
   "../../lib/ml.mjs",
   "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/dallas-forecast": [
+  "views/dallas-forecast.mjs",
+  "../../lib/dallas-forecast.mjs",
+  "../../lib/dallas-forecast-evidence.mjs"
  ],
  "research-labs/ivygap-agreement": [
   "views/ivygap-agreement.mjs",
@@ -466,6 +473,8 @@ const ROUTES = {
   "../../lib/aneurysm-review-evidence.mjs",
   "../../lib/ivygap-agreement-evidence.mjs",
   "../../lib/ivygap-agreement.mjs",
+  "../../lib/dallas-forecast-evidence.mjs",
+  "../../lib/dallas-forecast.mjs",
   "../../lib/paired-errors.mjs",
   "../../lib/encoder-comparison.mjs",
   "../../lib/encoder-evaluation.mjs",
