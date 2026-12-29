@@ -120,6 +120,8 @@ old file alone loses their changes. Reconcile those changes first.
 
 ### PostgreSQL recovery rehearsal
 
+For a recovery that crosses an account deletion, credential change or team role change, [compare the isolated database with the approved inventory](POSTGRES-RECOVERY-INVENTORY.md). The checker reads both states without running migrations. A historical match still requires separate review of later deletions and identity changes.
+
 Run `node --test tests/accounts.test.mjs tests/postgres-input.test.mjs` with the optional
 `pg` dependency and a PostgreSQL installation including `initdb`, `pg_ctl`, `pg_dump` and
 `pg_restore`. The suite auto-detects Debian-style installations. For other layouts, set
