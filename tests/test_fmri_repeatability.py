@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import connectome_fetch as release
 from connectome_study import validate_sessions
 import fmri_repeatability as repeat
+import verify_fmri_repeatability as verify
 
 
 class SessionComparison(unittest.TestCase):
@@ -24,6 +25,14 @@ class SessionComparison(unittest.TestCase):
         for rows in ([], [empty, named], [named, named], [named, {"sess_name": " first "}]):
             with self.assertRaisesRegex(ValueError, "session labels"):
                 validate_sessions(rows)
+
+    def test_cross_atlas_matching_rejects_equal_counts_with_changed_sessions(self):
+        keys = {("site", i, 0) for i in range(72)} | {("site", i, 1) for i in range(49)}
+        other = (keys - {("site", 1, 1)}) | {("site", 1, 2)}
+        with patch.object(verify, "_session_index", side_effect=[keys, keys, keys, other]):
+            self.assertEqual(verify.matching_sessions(None), 121)
+            with self.assertRaisesRegex(ValueError, "Different"):
+                verify.matching_sessions(None)
 
     def test_unequal_sessions_against_explicit_pairs(self):
         rng = np.random.default_rng(38)

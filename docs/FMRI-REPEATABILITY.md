@@ -50,22 +50,38 @@ requires unique, nonempty session names for every person contributing to
 the comparison. Every fMRI vector is checked for duplication. We made no
 inferences about the ordering or elapsed time between sessions.
 
+## Sensitivity to the anatomical atlas
+
+Using the finer Destrieux atlas (148 regions, 10,878 edges) gave similar
+contrasts within this acquisition group. This comparison reuses the same
+participants. A direct comparison of site, person and session keys matched
+all 121 acquisitions across the two archives. It cannot establish generalization to a different population.
+
+| Measure | Within-person MSE | Same-site between-person MSE | Reduction | Conditional 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| fMRI | 0.03908039 | 0.05830901 | 32.98% | 28.45%–37.36% |
+| EEG imaginary coherency | 0.00043954 | 0.00105174 | 58.21% | 48.70%–66.96% |
+
 ## Source and replay
 
-We verified all 33,881,215 bytes of the full Desikan archive against the
-[project digest](../scripts/connectome.lock.json). The aggregates use NumPy
+The Desikan archive (33,881,215 bytes), Destrieux archive (159,927,715
+bytes) and atlas labels (2,728 bytes) matched the publisher's MD5 values
+and the [project SHA-256 digests](../scripts/connectome.lock.json). The aggregates use NumPy
 2.3.5 and SciPy 1.17.0 with one BLAS thread. In a private environment
 with the [pinned intake](FMRI-REPEATABILITY-PLAN.md) complete, run
 
 ```sh
 umask 077
 OPENBLAS_NUM_THREADS=1 python scripts/fmri_repeatability.py "$PRIVATE_CONNECTOMES" desikan > "$PRIVATE_CONNECTOMES/desikan-report.json"
-OPENBLAS_NUM_THREADS=1 python scripts/verify_fmri_repeatability.py "$PRIVATE_CONNECTOMES" "$PRIVATE_CONNECTOMES/desikan-report.json"
+OPENBLAS_NUM_THREADS=1 python scripts/fmri_repeatability.py "$PRIVATE_CONNECTOMES" destrieux > "$PRIVATE_CONNECTOMES/destrieux-report.json"
+OPENBLAS_NUM_THREADS=1 python scripts/verify_fmri_repeatability.py "$PRIVATE_CONNECTOMES" "$PRIVATE_CONNECTOMES/desikan-report.json" --match-atlases
+OPENBLAS_NUM_THREADS=1 python scripts/verify_fmri_repeatability.py "$PRIVATE_CONNECTOMES" "$PRIVATE_CONNECTOMES/destrieux-report.json"
 ```
 
 The verification operator enumerates all session pairs directly and checks
 the point estimates. All six Desikan estimates agreed with zero observed
-absolute difference. It shares the archive parser. It does not recompute the
+absolute difference. The largest absolute discrepancy for the six Destrieux
+estimates was 1.11 × 10⁻¹⁶. The check shares the archive parser. It does not recompute the
 bootstrap intervals. These data are processed connectomes, so the comparison
 does not qualify [raw MRI realignment](FMRI-REALIGNMENT.md).
 

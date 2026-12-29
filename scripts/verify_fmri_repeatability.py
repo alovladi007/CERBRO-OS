@@ -1,16 +1,46 @@
 """Privately compare aggregate session estimates with direct pairwise differences."""
 import argparse
+import io
 import itertools
 import json
 import math
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
+from scipy.io import loadmat
 
-from connectome_study import SITES, cohort
-from connectome_fetch import ATLASES, manifest
+from connectome_study import SITES, cohort, many, validate_sessions
+from connectome_fetch import ATLASES, manifest, verified
 from fmri_repeatability import PROTOCOL
 from physionet_fetch import ensure, private
+
+
+def _session_index(root, atlas):
+    """Build a transient site/person/session key set. Keep all key material local."""
+    keys = set()
+    with ZipFile(io.BytesIO(verified(root, f"eeg-fmri_connectomes_{atlas}.zip"))) as archive:
+        for site, size in SITES.items():
+            name = f"eeg-fmri_connectomes_{atlas}_scrubbed_{site}.mat"
+            records = loadmat(io.BytesIO(archive.read(name)), simplify_cells=True)["subj"]
+            ensure(len(records) == size, "Unexpected acquisition group")
+            for person in records:
+                sessions = many(person["sess"])
+                validate_sessions(sessions)
+                for item in sessions:
+                    label = item["sess_name"]
+                    key = (site, person["name"], None if isinstance(label, np.ndarray) else label)
+                    ensure(key not in keys, "Duplicated session")
+                    keys.add(key)
+    return keys
+
+
+def matching_sessions(root):
+    first = _session_index(root, "desikan")
+    second = _session_index(root, "destrieux")
+    ensure(len(first) == 121 and first == second and len({k[:2] for k in first}) == 72,
+           "Different session sets across atlases")
+    return len(first)
 
 
 def direct(people):
@@ -54,6 +84,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("aggregate", type=Path)
+    parser.add_argument("--match-atlases", action="store_true",
+                        help="Verify subject and session correspondence across both full archives")
     args = parser.parse_args()
     ensure(args.aggregate.is_file() and args.aggregate.stat().st_size <= 2**20, "Invalid aggregate")
-    print(json.dumps(verify(private(args.root), json.loads(args.aggregate.read_bytes())), allow_nan=False))
+    root = private(args.root)
+    result = verify(root, json.loads(args.aggregate.read_bytes()))
+    if args.match_atlases:
+        result["matchedSessions"] = matching_sessions(root)
+    print(json.dumps(result, allow_nan=False))
