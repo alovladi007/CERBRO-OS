@@ -1,5 +1,6 @@
 import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
 import { VASCULAR_INPUT, VASCULAR_MAX_BYTES, VASCULAR_SCHEMA } from '../../../lib/vascular-review.mjs';
+import { enableBoundaries } from './vascular-boundaries.mjs';
 
 const pct=value=>value===null?'—':(100*value).toFixed(1)+'%';
 const f3=value=>value===null?'—':value.toFixed(3);
@@ -120,7 +121,8 @@ export function renderVascularReview(main) {
       <p id="vascular-status" role="status">Choose the manifest and all matching image pairs.</p>
       <p class="small muted">The files stay in this tab. Project history is unchanged. The export includes group codes and study hashes. Keep it private until disclosure review.</p>
       ${guide()}
-    </section><section id="vascular-results" class="card" hidden></section>`;
+    </section><section id="vascular-results" class="card" hidden></section>
+    <section class="card" id="vascular-boundaries"></section>`;
   const el=id=>$('#vascular-'+id,main);
   const manifest=el('manifest'),masks=el('masks'),run=el('run'),clear=el('clear'),out=el('results'),
     save=el('export'),status=el('status'),progress=el('progress');
@@ -157,6 +159,7 @@ export function renderVascularReview(main) {
     reset();
     status.textContent='Local review cleared.';
   };
+  enableBoundaries(main,{manifest,masks,clear,input:el('input')});
   save.onclick=()=>{if(report)download('Cerebro-Vascular-Review.json',JSON.stringify(report,null,2));};
   run.onclick=()=>{
     reset();

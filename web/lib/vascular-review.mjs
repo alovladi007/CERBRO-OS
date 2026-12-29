@@ -167,16 +167,24 @@ function stratify(rows,key) {
   return [...groups.keys()].sort().map(code=>({code,...summarize(groups.get(code))}));
 }
 
-export async function reviewVascular(bytes,files,{signal,onProgress}={}) {
-  signal?.throwIfAborted();
-  const input=decode(bytes);
+// A separate local boundary review can reuse these exact gates without
+// running or exposing the outcome analysis.
+export {decode as decodeVascularManifest,digest as vascularDigest};
+export async function validateVascularInput(input,files) {
   fields(input,['schema','sourceSha256','protocolSha256','protocol','development','heldOut']);
   check(input.schema===VASCULAR_INPUT&&sha(input.sourceSha256)&&sha(input.protocolSha256),
     'Check the manifest schema, source digest and frozen protocol digest.');
   const policy=input.protocol;
   check(await protocolFingerprint(policy)===input.protocolSha256,
     'Protocol digest mismatch. Use the original approved settings.');
-  const assigned=validateStudy(input,files);
+  return validateStudy(input,files);
+}
+
+export async function reviewVascular(bytes,files,{signal,onProgress}={}) {
+  signal?.throwIfAborted();
+  const input=decode(bytes);
+  const assigned=await validateVascularInput(input,files);
+  const policy=input.protocol;
   const rows=[],references=new Set();
   let voxelValues=0;
   const read=entry=>readLesionMask(assigned.get(entry.name),{sha256:entry.sha256,signal});

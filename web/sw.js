@@ -2,8 +2,10 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.104.0-night';
+const VERSION = CACHE_PREFIX + '1.105.0-boundaries';
 const SHELL = [
+  '/lib/lesion-boundaries.mjs', '/lib/vascular-boundaries.mjs',
+  '/lib/vascular-boundaries-worker.mjs', '/app/js/views/vascular-boundaries.mjs',
   '/lib/telemetry-pairs.mjs', '/lib/sleep-layout.mjs',
   '/lib/sleep-checkpoint-evidence.mjs', '/lib/sleep-checkpoint.mjs', '/app/js/views/sleep-checkpoint.mjs',
   '/app/js/views/exposure-screen.mjs', '/lib/exposure-screen.mjs',
@@ -153,7 +155,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '02cf574fb7a1646927d546dfdc8eed62bafb3df164c4b228ab02620c2cbcdf88';
+const SHELL_DIGEST = '73e853971c984bb1941ba188a163e2939653402eaeb94e22c12bf13e453e48da';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -165,7 +167,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [20814,"a885d1c10bcd931ffbc7135f3793e0e6c9bffaf5f6dee211bf020740b4a3e2b0"],
+  "/app/js/preload.mjs": [20925,"e2c26c0b973a7ee832271dd42bb16d8511b60adeb1d99d622de563522c081e09"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -287,7 +289,8 @@ const SHELL_CONTENT = {
   "/app/js/views/tmb.mjs": [2864,"97f3269eeb40a698b81ac2820616a7a0d739555a900e9204fbd9ad549a8abd85"],
   "/app/js/views/transfer-pairs.mjs": [6231,"3faca09c112db8cb7851dccd44ad8c1f1d3c269b06d5da3df6b05479b120556e"],
   "/app/js/views/twin-registry.mjs": [7039,"ee93d4a040d10f9abed4128327f556e1d58b6af47b14fdb2e6f71a11465b4cbd"],
-  "/app/js/views/vascular-review.mjs": [13444,"12fc2ccb8887bb319efbae7d1911297616f73971e5967dfbac47391c0cdae48a"],
+  "/app/js/views/vascular-boundaries.mjs": [14431,"b899bdbe59fde2dbcf046dbfd7bf69d79472c80334523791a131fa54bf1eebb4"],
+  "/app/js/views/vascular-review.mjs": [13635,"d356d1231fd60a881aec58d20802c1996033e1e347120a31b3b1fd3401b3751a"],
   "/app/js/workspace-preflight.mjs": [6485,"9cb2eea6f3bc87d3990b790074e1da7b95b421324562b0f888ea54c50e98184d"],
   "/assets/css/tokens.css": [4720,"7fa015f5659b62648029aa02ff6abd1a4e47bb19f1194bafbe1bf29a97730351"],
   "/assets/favicon.svg": [393,"ebef9eda717ecc132840246a819ad76612208011f61adfebf2b6e85457803efc"],
@@ -398,6 +401,7 @@ const SHELL_CONTENT = {
   "/lib/ivygap-agreement.mjs": [4921,"2999ee16da41535c25a121e690c48a69d1fb10c3a69bdd46a7ed9d1edf3a82f4"],
   "/lib/ivygap-consistency-evidence.mjs": [4332,"6f21c5a548783fbc1c36bb2db7af9b8d418417cfb9f0570b5189e5bd7c176d8e"],
   "/lib/ivygap-consistency.mjs": [5413,"0a12ada90d5312688e2a4dd2718bf6040fb9ae2a6b4ec027fbd0f4a804f9bebe"],
+  "/lib/lesion-boundaries.mjs": [6032,"eba38845c4702875d5dc4e2592faa6629d072451e67b7bc9ed9dca0cd0e9be64"],
   "/lib/lesion-masks.mjs": [7047,"fc6c5ea9d2501761318f57ed697f8cb7aa3a5b076b44cbac7052507bd09f5078"],
   "/lib/longitudinal-review-evidence.mjs": [4617,"5cd4918ef1a305043381ee80508dc3256965bdf96e6c97d9224d85e663042521"],
   "/lib/longitudinal-review.mjs": [8535,"7ac31ca773ab582cb58d77bebfd517a6119efc8540b5cb83dd885605cbae6a51"],
@@ -511,8 +515,10 @@ const SHELL_CONTENT = {
   "/lib/tmb.mjs": [2496,"3d5a3e5a647a7799cd589d15f5d1c71986ded09abe7431f145b356f30806e678"],
   "/lib/transfer-pairs-evidence.mjs": [8377,"8c85b476308961e4629ee9f3507ef16e3f1871dd4ad0aa1b48820d9f57f20020"],
   "/lib/twin-revision.mjs": [2804,"6485b9d9d9654df6845f72f79f7cc8ddecfd4c4b7b6d330a8c18402cbb768aae"],
+  "/lib/vascular-boundaries-worker.mjs": [1377,"87a9965ec693f224d846b89b6afa66017e4803bf3cd1b5c1ba8878fac692d596"],
+  "/lib/vascular-boundaries.mjs": [8051,"ec713d9f3bda0c69adc7c24f5819313a9a0f218d67bffcecbde2e3633240257a"],
   "/lib/vascular-review-worker.mjs": [633,"1ebed76a424bc2e2553894372bfc51ccea16851e1fca8c1aa78abe3ef7e049aa"],
-  "/lib/vascular-review.mjs": [10828,"b10315d49bf30353e3de56055177ef44c4ff304ff9a77677262257a684510464"],
+  "/lib/vascular-review.mjs": [11157,"33772ed6011726dc5757326bbc1fd425c8719ac241056141ad396c68e60cb5a8"],
   "/lib/worker.mjs": [1087,"0211c176f3e323d63759978ff54f3891511a326f6a0b6c243717fca561214d3f"],
   "/manifest.webmanifest": [517,"566db9c69d2db85ae785cab35e592e3158e25b729fd0513c5a78443c4b37e1ed"],
   "/models/registry.json": [4002,"45f43e49c1fff2ac862a9bf62a059f4b879d0e14ecc85329e59c19a04c70ee82"]

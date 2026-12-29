@@ -420,7 +420,10 @@ const ROUTES = {
  "research-labs/vascular-review": [
   "views/vascular-review.mjs",
   "../../lib/vascular-review.mjs",
-  "../../lib/lesion-masks.mjs"
+  "../../lib/lesion-masks.mjs",
+  "views/vascular-boundaries.mjs",
+  "../../lib/lesion-boundaries.mjs",
+  "../../lib/vascular-boundaries.mjs"
  ],
  "research-labs/continuity-review": [
   "views/continuity-review.mjs",
