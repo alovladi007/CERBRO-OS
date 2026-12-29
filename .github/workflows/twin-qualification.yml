@@ -1,37 +1,36 @@
 name: Twin qualification
-on:
+"on":
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+# No path exclusions. Tests check docs/ reports and protocol hashes as well as code.
 permissions:
   contents: read
+
 jobs:
   bench:
-    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 cannot install Chromium on.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/device-twin.test.mjs tests/recording-replay.test.mjs tests/edf.test.mjs tests/replay-evidence.test.mjs tests/twin-revision.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.56.0 numpy==2.2.6
+      - name: Check test discovery and package coverage
+        run: python scripts/qualification.py --check
+      - name: Verify generated preloads and worker digests
+        run: npm run check:hosts
+      - name: Twin and replay unit tests
+        run: >-
+          node --test --test-concurrency=1 tests/device-twin.test.mjs
+          tests/recording-replay.test.mjs tests/edf.test.mjs
+          tests/replay-evidence.test.mjs tests/twin-revision.test.mjs
+          tests/device-qualification.test.mjs tests/device-timing.test.mjs
+      - run: python -m pip install playwright==1.56.0 numpy==2.2.6
       - run: python -m playwright install --with-deps chromium
-      - run: python tests/twin-browser.py
-      - run: python tests/workspace-browser.py
-      - run: python tests/research-tools-browser.py
-      - run: python tests/provenance-browser.py
-      - run: python tests/research-ecosystem-browser.py
-      - run: python tests/brainvision-browser.py
-      - run: python tests/accounts-browser.py
-      - run: python tests/physionet-browser.py
-      - run: python tests/motor-imagery-browser.py
-      - run: python tests/connectivity-browser.py
-      - run: python tests/pages-preview-browser.py
-      - run: python tests/routes-browser.py
-      - run: python tests/cross-task-browser.py
-      - run: python tests/graz-b-browser.py
-      - run: python tests/study-inventory-browser.py
+      - name: Serial Chromium checks without external recordings
+        run: python scripts/qualification.py --run browser
