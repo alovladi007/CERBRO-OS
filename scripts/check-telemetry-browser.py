@@ -57,7 +57,15 @@ def main(index_root, signal_root):
         page.reload(wait_until="domcontentloaded")
         get=lambda key: page.locator("#night-"+key)
         get("file").wait_for()
-        assert page.evaluate("navigator.onLine===false")
+        # A reported online flag can survive emulation. Require a controlled reload
+        # and an actual failure on a unique network-only resource with the server closed.
+        assert page.evaluate("""async()=>{
+            if(!navigator.serviceWorker.controller)return false;
+            try{
+                await fetch('/api/offline-probe-'+crypto.randomUUID(),{cache:'no-store'});
+                return false;
+            }catch(error){return error.name==='TypeError';}
+        }""")
         print("Offline installation checked and HTTP server closed",flush=True)
         get("file").set_input_files([originals[0],originals[2]])
         get("load").press("Enter")
