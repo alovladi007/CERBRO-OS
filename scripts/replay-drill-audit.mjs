@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { availableMethods, checkSource } from '../server/replay-methods.mjs';
 
-export const reviewedSet = 'fe0f1f0790f66042bf7382671da010d7bdffea646f983e80571b7e6013e693e4';
+export const reviewedSet = '403857bebe05819d11aa0ff294feadf637f83dcfdb8823492913045ee15e53ca';
 const earlier = new Set([
   '654d52c87d5937ebb73b286b61cccf72dcde193495799ece7809fd953ff5248b',
   'd17f17532c5cf779002d01876ae241e2f671a2912fcc5e874a00ab21d9341abb',

@@ -13,22 +13,31 @@ The following are individual measurements on a shared Linux host on December 29,
 | Neonatal labels, 1,208,475 ratings | 2 | 8,470 ms | 7,640 ms | 5,002 ms | 67,444 KiB | 353 ms |
 | Matched fMRI donor budgets, 121 sessions | 2 | 7,943 ms | 7,604 ms | 6,333 ms | 73,528 KiB | 255 ms |
 | Neonatal observer intervals, 79 recordings | 2 | 17,313 ms | 15,350 ms | 8,960 ms | 62,672 KiB | 3,458 ms |
+| CHB-MIT text summaries, interrupted and retried | 2 | 953 ms | 509 ms | 288 ms | 16,896 KiB | 504 ms |
 
-Each final invocation reproduced the complete published aggregate for its method, including its exact fingerprint. The restored job matched its previous method, project fingerprint, attempts, result, flag and reviewer key. No money or price was inferred. These were three jobs on different inputs. They do not establish production throughput, availability or recovery objectives.
+Each verified receipt records a match to the complete published aggregate for its method, including its exact fingerprint. The restored job matched its previous method, project fingerprint, attempts, result, flag and reviewer key. No money or price was inferred. These measurements do not establish production throughput, availability or recovery objectives.
 
-For the two interrupted runs the supervisor requested cancellation 250 milliseconds after starting the first invocation. The recorded CPU before cancellation was 337 microseconds for imagery and 156,045 microseconds for neonatal labels. A signal during startup does not demonstrate interruption midway through an analysis. The database worker login reconnected and passed its checks in 307 and 338 milliseconds respectively. These times exclude retry computation. A retry starts the public method from its beginning. For epoch-boundary training recovery use the [separate model drill](EEG-RUN-RESTORE.md).
+The first interrupted imagery and neonatal label receipts predate the timer field. Their recorded CPU before cancellation was 337 and 156,045 microseconds respectively. A signal during startup does not demonstrate interruption midway through an analysis. The database worker login reconnected and passed its checks in 307 and 338 milliseconds respectively. These times exclude retry computation. A retry starts the public method from its beginning. For epoch-boundary training recovery use the [separate model drill](EEG-RUN-RESTORE.md).
 
 Another job repeated the imagery replay with the abort requested after ten seconds. The interrupted child consumed 7,044,647 microseconds of CPU. The replacement worker reconnected and repeated the login checks in 512 ms. It reproduced the complete 327-recording report. Submission to verified result took 174,168 ms, of which the successful invocation used 163,143 ms wall time, 95,872 ms CPU and 183,440 KiB peak process RSS. Restoring the receipt took 1,254 ms. [The recorded aggregate](TEAM-REPLAY-INTERRUPTION.json) contains no project, account or job identifier. These are the same source recordings as in the earlier imagery exercise.
 
 The [donor and interval runs](https://github.com/alovladi007/CERBRO-OS/commit/35af265053447d6111ddd4ce38cea0f58562ed0d) used the two-pass methods. The first attempt stopped after a cancellation request scheduled for 250 ms. Reconnecting the restricted database worker took 32 and 158 ms respectively. Each retry had to match the second computation and the installed reference before review. The recorded interruptions consumed 201,937 and 16,625 microseconds of CPU. No uncertainty estimate or time guarantee follows from a single run.
 
+### CHB-MIT interruption and separate incomplete runs
+
+At 11:42:56 EST on December 29, 2026, the operator verified the [published drill implementation](https://github.com/alovladi007/CERBRO-OS/blob/7d0412e7f792233b8593d50a36382143e2241731/scripts/team-replay-drill.mjs) using the exported `drill('chb-annotations', true)` function and a disposable PostgreSQL 17.9 instance with password-authenticated loopback. The run used already-held text summaries only, with no download or EEG waveform analysis. The receipt SHA-256 is `6e1e7bc08ab6cbf1de269e43260521b120854a5070542f3ce8a7ce35da6bde17`.
+
+The first attempt received a cancellation request scheduled for 250 ms and consumed 68,167 microseconds of CPU. Reconnecting the restricted worker took 50 ms. The two attempts together used 372,797 microseconds of recorded CPU, with a peak of 17,024 KiB across the attempt measurements. The table reports the successful analysis separately. The generated editor selected `investigate` and the restored receipt matched. The decision was automated, and billed cost remains unknown.
+
+At 11:37 EST an earlier CHB-MIT command exited with code 2 and produced no receipt. Its cause is unknown. A separate water phantom motion drill was interrupted under memory pressure and also produced no receipt. Neither invocation can be counted as a verified result or an observed number of worker attempts. Both remain outside the receipt totals. Zero recorded failures in the supplied set therefore cannot establish that every invocation succeeded.
+
 ## Check the detached receipts
 
-The [six reports](TEAM-REPLAY-RECEIPTS.json) account for eleven attempts and cover five of the seven methods. The imagery study appears twice. The full archive and water phantom queue methods have no success receipt in this set. The CHB-MIT check covers text summaries alone and completed without a retry. Reproducing an analysis outside the worker is a separate check.
+The [seven reports](TEAM-REPLAY-RECEIPTS.json) account for thirteen worker attempts and cover five of the seven methods. Each of those five has a verified retry. The two imagery reports and two CHB-MIT reports reuse their respective inputs. The full EEG archive and water phantom queue methods have no success receipt in this set. Reproducing an analysis outside the worker is a separate check. Removing only the last report reproduces the earlier six-report set with SHA-256 `fe0f1f0790f66042bf7382671da010d7bdffea646f983e80571b7e6013e693e4`.
 
 ```sh
 node scripts/replay-drill-audit.mjs --published
-node scripts/replay-drill-audit.mjs --expect-set fe0f1f0790f66042bf7382671da010d7bdffea646f983e80571b7e6013e693e4 < docs/TEAM-REPLAY-RECEIPTS.json
+node scripts/replay-drill-audit.mjs --expect-set 403857bebe05819d11aa0ff294feadf637f83dcfdb8823492913045ee15e53ca < docs/TEAM-REPLAY-RECEIPTS.json
 node --test tests/replay-drill-audit.test.mjs
 ```
 
