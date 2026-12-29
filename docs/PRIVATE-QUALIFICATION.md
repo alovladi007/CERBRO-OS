@@ -1,0 +1,160 @@
+# Qualifying selected local research inputs
+
+Use [the private runner](../scripts/private_qualification.py) to execute
+specific Python checks that [routine CI](CI-QUALIFICATION.md) skips.
+This is an operator action on a trusted Linux machine. The command has
+no download, hosted-run, browser, training or approval mode. A passing
+check says that a particular local comparison passed. It does not grant
+permission to use data or establish clinical validity.
+
+## Choose the checks
+
+```sh
+python3 -I -B scripts/private_qualification.py --list
+```
+
+Listing inspects the test declarations. It does not import studies or
+look for any inputs. The list shows each module name, exact unittest
+method, required variable names, runtime profile and whether Node is
+needed. Only the optional Python methods identified by
+[discovery](../scripts/qualification.py) are eligible. A new gate needs
+a reviewed runtime assignment.
+
+Name each suite with `--suite` and each required variable name with
+`--input`. Repeating a suite or input, omitting a required variable
+name, providing a path as an input name or adding an unrelated name
+fails selection. There is no implicit selection from the environment.
+A suite runs only its discovered optional methods. No ordinary test
+from that module runs as a side effect of suite selection.
+
+Set the approved values in the operator's environment, using canonical
+absolute paths outside the checkout. Supply directories except for the
+original phantom ZIP. Preserve the source-specific permissions and
+layout required by the original study. Use only approved immutable
+copies and the checks appropriate to those copies. The tool does not
+acquire missing data, infer eligibility or replace the study's checks.
+
+| Named inputs | Suites | Runtime |
+| --- | --- | --- |
+| `CEREBRO_ANEURYSM_CACHE` | `test_aneurysm_index`, `test_aneurysm_extensions` | Regression and Node |
+| `CEREBRO_EPI_WATER_CACHE` | `test_epi_water_phantom` | Regression |
+| `DS004148_METADATA` | `test_brainvision_audit`, `test_brainvision_snapshot` | Regression and local Git |
+| `DS004148_ORDER_METADATA` | `test_brainvision_order` | Regression and local Git, both tags |
+| `DS007558_METADATA` | `test_second_candidate` | Regression and local Git |
+| `CHB_ANNOTATIONS_DIR` | `test_chb_annotations`, `test_chb_enrichment`, `test_chb_signal`, `test_pediatric_coverage` | Encoder |
+| `CHB_ANNOTATIONS_DIR` and `CHB_SIGNAL_DIR` | `test_chb_extension`, `test_chb_signal_release` | Encoder and Node |
+| `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement` | Encoder |
+| `CEREBRO_CONTRAST_CACHE` | `test_connectome_contrasts` | Encoder |
+| `PHANTOM_SHIFT_KIT` | `test_phantom_shift` | Encoder |
+| `STATE_REPLAY_DIR` | `test_state_replay` | Encoder |
+
+The pediatric comparison also requires the original `SUBJECT-INFO`
+metadata. Its conditional skip is a failed qualification if requested.
+The CHB extension test checks the previously verified subset against
+the extension's missing-data bounds. Passing it cannot establish a
+complete 473-recording analysis. Git metadata tests cover their pinned
+inventories only. They cannot establish signal availability.
+
+## Match the study environment
+
+Set `REGRESSION_PYTHON` and `ENCODER_PYTHON` to the relevant trusted
+interpreters. Supplying a profile requires its interpreter path.
+Keep the environment entry point for a virtual environment. Resolving
+a Python symlink to the underlying base executable can lose the
+installed packages.
+
+| Profile | CPython | NumPy | SciPy | NiBabel |
+| --- | --- | --- | --- | --- |
+| Regression | 3.12.16 | 2.2.6 | 1.15.3 | 5.3.2 |
+| Encoder | 3.12.16 | 2.3.5 | 1.17.0 | 5.3.2 |
+
+These profiles identify the two installed release stacks. Individual
+checks may use only part of a stack. The encoder profile also serves
+numerical studies with no model training. A method needing Node
+checks v24.24.0 from the trusted search path. Supply `--node` with
+an absolute path to the `node` executable to override its location.
+Local Git must be available in the system executable directories for
+the metadata checks.
+
+With approved CHB text and the original private receipt directory
+already exported, request only the two receipt-based comparisons.
+
+```sh
+python3 -I -B scripts/private_qualification.py \
+  --encoder-python "$ENCODER_PYTHON" \
+  --suite test_chb_signal_release --suite test_chb_extension \
+  --input CHB_ANNOTATIONS_DIR --input CHB_SIGNAL_DIR
+```
+
+To check two studies that require different numerical stacks, export
+their approved paths and supply both interpreters.
+
+```sh
+python3 -I -B scripts/private_qualification.py \
+  --regression-python "$REGRESSION_PYTHON" --encoder-python "$ENCODER_PYTHON" \
+  --suite test_epi_water_phantom --suite test_state_replay \
+  --input CEREBRO_EPI_WATER_CACHE --input STATE_REPLAY_DIR
+```
+
+## Execution and interpretation
+
+The runner launches one method at a time in a fresh isolated interpreter.
+Each child uses one CPU from the available affinity mask, one numerical
+thread, private scratch storage, a temporary home, no bytecode writes and
+no core dumps. The environment contains only the current method's named
+inputs and a small set of execution controls. Other inputs, proxy
+settings, credentials, Python package search paths and Node runtime
+options are not forwarded.
+
+The child checks the test file digest before and after execution. A
+Python audit hook denies outbound socket operations and limits child
+commands to approved local utility patterns. Local Git reads disable
+protocol access. The hook cannot sandbox native libraries, executable
+files or their subprocesses. Keep the trusted checkout and reviewed
+inputs on a host with external network access disabled.
+
+Each method has a 1,200-second wall limit. `--timeout` can set 1 to
+3,600 seconds per method. A timeout stops the isolated process group.
+Elapsed milliseconds use a monotonic clock and include process launch,
+runtime checks and cleanup. Peak KiB comes from Linux `wait4` if
+available. The reported peak is the maximum observed across methods,
+never the sum of concurrent memory use.
+
+The command discards child output and receives only a fixed verdict
+code through a dedicated pipe. An early successful process exit with
+no verdict fails. The JSON gives selected, passed, skipped and failed
+counts, a breakdown by outcome, timings and RSS. Per-method entries
+include public test module and runtime names. They omit paths, input
+values, exception messages and test data. Keep even these summaries
+private pending review.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Listing succeeded, or every selected method actually ran and passed |
+| 1 | One or more methods skipped, failed, timed out or could not run |
+| 2 | Discovery, arguments or suite selection failed |
+| 130 | The operator interrupted the run |
+
+Resolve missing inputs or runtime mismatches before repeating. A test
+error can reflect a source, integrity or numerical issue. Investigate
+through the original study's authorized private procedure. Never paste
+raw test output or individual records into public logs.
+
+## Generated checks
+
+Run [the fixture suite](../tests/test_private_qualification.py) with
+each interpreter in turn.
+
+```sh
+"$REGRESSION_PYTHON" -B -m unittest discover -s tests -p test_private_qualification.py
+"$ENCODER_PYTHON" -B -m unittest discover -s tests -p test_private_qualification.py
+```
+
+Both release profiles passed the generated checks locally. The fixtures
+exercise exact input selection, isolated imports, sibling scripts,
+subprocesses bound to the selected Python, timeout, skip handling,
+unexpected exits and redaction. A separate generated two-profile run
+checked scientific-package imports and Node 24.24.0. Eight deliberately
+empty input fixtures produced seven test errors and one skip. The
+command exited 1 with no false pass. These are runner checks. They
+supply no evidence about the contents of a real private cache.

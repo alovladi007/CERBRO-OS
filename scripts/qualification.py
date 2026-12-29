@@ -23,7 +23,7 @@ HELPERS = {"browser_wait.py", "verify_fmri_capacity.py", "lesion-masks-fixture.m
            "oncology-review-fixture.mjs", "postgres-fixture.mjs", "vascular-fixture.mjs"}
 # The only *whole* script requiring a private file. Optional methods stay in routine suites.
 EXTERNAL = {"tests/phantom-review-browser.py": "PHANTOM_NPZ"}
-REPLAY = {"CEREBRO_ANEURYSM_CACHE", "CEREBRO_EPI_WATER_CACHE", "CEREBRO_CONTRAST_CACHE", "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "DS004148_METADATA",
+REPLAY = {"CEREBRO_NEONATAL_CACHE", "CEREBRO_ANEURYSM_CACHE", "CEREBRO_EPI_WATER_CACHE", "CEREBRO_CONTRAST_CACHE", "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "DS004148_METADATA",
           "DS004148_ORDER_METADATA", "DS007558_METADATA", "PHANTOM_SHIFT_KIT", "STATE_REPLAY_DIR"}
 BROWSER_OPTIONS = {"CONNECTOME_PRIVATE", "SLEEP_PRIVATE", "EEGMMIDB_PRIVATE", "IMAGERY_PRIVATE",
                    "CEREBRO_TEST_REPLAYS", "CEREBRO_REQUIRE_NER", "PHANTOM_NPZ"}
