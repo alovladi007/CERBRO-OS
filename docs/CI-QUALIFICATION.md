@@ -16,6 +16,8 @@ python3 -B scripts/qualification.py --list browser
 python3 -B scripts/qualification.py --list external
 ```
 
+To pause and resume real browser execution, see [the Chromium operator](BROWSER-QUALIFICATION.md). This preserves the full routine denominator when selecting one or more scripts. Keep separate evidence for local data, database and hosting checks.
+
 ## What the review found
 
 On December 29, 2026 the local working tree had 96 Node suites, 25
