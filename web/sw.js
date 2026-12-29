@@ -2,8 +2,10 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.90.0-follow-up';
+const VERSION = CACHE_PREFIX + '1.91.0-cohort-linkage';
 const SHELL = [
+  '/lib/neonatal-intervals.mjs', '/lib/neonatal-intervals-evidence.mjs',
+  '/app/js/views/encoder-cohort.mjs', '/lib/encoder-cohort.mjs', '/lib/encoder-cohort-lock.mjs',
   '/lib/dallas-complete-case.mjs', '/lib/dallas-complete-case-evidence.mjs',
   '/lib/extension-masks.mjs',
   '/app/js/views/protocol-signoff.mjs', '/lib/protocol-signoff.mjs',
@@ -134,7 +136,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '1ca0f0ae4846f04a4f5be8d6b3009d124d95d2ce0a71de7eaa64ba4accacc8d4';
+const SHELL_DIGEST = 'b4afd053dfdb5ffd8d13c55a98f81041ff173376d5e33ed79a21addf5e7c5947';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40404,"27caf6557d917a58ae1c3004c357514da6b75f045a84c767930ee66d63b69b6d"],
@@ -146,7 +148,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13318,"b89e994ca7c253ea5b8dc44c7dd8f50da938fa0acef4aef2c62a4637281ad99d"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [18949,"93730f12c079c2befc103fecbca77980771982b762c73b058dcbb471d8959359"],
+  "/app/js/preload.mjs": [19137,"6147629df6ba36012710e77c22051213503c291d6e2567595d8b18643196a2c4"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
@@ -178,7 +180,8 @@ const SHELL_CONTENT = {
   "/app/js/views/eeg-replay.mjs": [4278,"181fd3830d44a3444b959ba8770bb38d3ebe549f0608fe131da3c29bc0f9426d"],
   "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
-  "/app/js/views/encoder-report.mjs": [9980,"fa3c1fcf6389335d8090c09e82dc0f10ca94e372be0a4d1567ca9adf74fe4d5c"],
+  "/app/js/views/encoder-cohort.mjs": [6100,"6eba4645471ef5628c0d9ca294f01862cc0821b227507f470b8ccbd7fa2176da"],
+  "/app/js/views/encoder-report.mjs": [10085,"aaaaa8006e0fc14565568ed0d5e34cc07a57005f2d2dd4894a832e7de7cf6d45"],
   "/app/js/views/epi-phantom.mjs": [15840,"9e34d0d60778842684a708fad5609d1a88032d1db4e44b8bb7415aa45440fb5a"],
   "/app/js/views/epi-stability.mjs": [9594,"9fd753cbc77193bcfd7c0fd3d56947e7f73c815efc80f88df47bc4ad57a50311"],
   "/app/js/views/event-review.mjs": [20379,"ea31bad9cac3fab10d1c21b66455409c8e4ee6e3fd4e5ed4f33dc7df1c1e978d"],
@@ -208,7 +211,7 @@ const SHELL_CONTENT = {
   "/app/js/views/motor-imagery.mjs": [10219,"7257c6651b768567320b086874b67d4598ee15d0f962ffc555b23573c9aabb9a"],
   "/app/js/views/mouse-forecast.mjs": [7716,"7d0f61704942568740a019198a927b626d67a228a8633c0eafbec187517ae21c"],
   "/app/js/views/mri-review.mjs": [6520,"5cee8c8caa05a85817c49bca616872ce31026b3bd8c4dd548f9cfd3b9af0e62d"],
-  "/app/js/views/neonatal-agreement.mjs": [11166,"03ceb2989a73e033a8514ea9b092053849546f79e2625120a1d1e1fa87741de7"],
+  "/app/js/views/neonatal-agreement.mjs": [19969,"b9a8862b22493361b15e8f793a72bfcd26f0dcac127aa093d2e86b3c0b405946"],
   "/app/js/views/oncology-review.mjs": [10938,"3316e86eae8275f45df42c13417339ef58c49b1d569ee3a8f05913efc6435349"],
   "/app/js/views/overview.mjs": [8389,"e49b58b73434dae7a604b2fc97cbe28476d2485040f427842f4fce7562dc1f1c"],
   "/app/js/views/paired-followup.mjs": [15902,"064af2e7209604afcca08ab666044e3d0439228a285b202ac0ddb60f7b551554"],
@@ -321,12 +324,14 @@ const SHELL_CONTENT = {
   "/lib/eegmmidb-worker.mjs": [428,"ee2d3dd6d9c4bb678248b76f06fd57c81e8980cbf2fbf4b290ffe43d3df4678e"],
   "/lib/eegmmidb.mjs": [8684,"5d64d4ec966766f9b5640f9951801ae80ba68164295ad422b1a9459c6fd9e6c2"],
   "/lib/emn2.mjs": [11698,"4f82c6777697aebb68e9fdb54dbe2f86022bca1e4af1614d2d357df8a57fd09a"],
+  "/lib/encoder-cohort-lock.mjs": [1706,"440a848a72457e6a7c77d7c545fccd5fc1a3abe53c8007ecff83cf8b404447aa"],
+  "/lib/encoder-cohort.mjs": [7210,"df1aa4b2d2c3141ad3434a7daecea86f0a3ba6440f87cd5cb5515c052d12abc4"],
   "/lib/encoder-comparison.mjs": [2891,"6f431d337e95a316e79a9eea0cba4483340ee30244e34ac9d8a6f975a0fd4a8b"],
   "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
   "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],
   "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
   "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
-  "/lib/encoder-report.mjs": [7022,"b6f6cb0aa81ddfc081ed88fb58a38b2f48ede802808e6a1c1111700237e1602e"],
+  "/lib/encoder-report.mjs": [7029,"ea945c0ba5d8d98692eded2220b96f6ad32adfdb0c38be00727c07e8a16ab4bc"],
   "/lib/encoder-results.mjs": [4561,"834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"],
   "/lib/epi-phantom-evidence.mjs": [7069,"8a8254e4b10221db10535010742c1e1310654a20d3b60242116a7ce20fceea48"],
   "/lib/epi-phantom.mjs": [7251,"29febee3520793451643c6690e638fee062f6dbfe9a04fc84c626d9194fd5534"],
@@ -382,6 +387,8 @@ const SHELL_CONTENT = {
   "/lib/mri-quality.mjs": [4107,"09137758aa34921325a80c5285c4346a1fab80858053840034b20560e7c85f2e"],
   "/lib/neonatal-agreement-evidence.mjs": [6925,"3a7c7ba1183041c551277e68d3c313c7fdac0b8cfc0a5a4c0c7703debf4c81d1"],
   "/lib/neonatal-agreement.mjs": [7020,"4b16d88a0f5c260df1dab1bee7520d517a4a80af6b21aa9fae8f731c8ffdfa23"],
+  "/lib/neonatal-intervals-evidence.mjs": [7176,"f8bb67a87e240cbabb87961f3a6ae087b64df04bba22bb936379133b792ac117"],
+  "/lib/neonatal-intervals.mjs": [7357,"24fa08f5b8e7b2bf4338597999c6fec02e7c60228704a15d9dc4f74ee987b01f"],
   "/lib/oncology-review.mjs": [11860,"1814be483b61ca1cb52362506c9b9111cf80909633a151c786121a480a7ce123"],
   "/lib/oncology.mjs": [23274,"d3294c164aeb1116a041d06aa7e1f55c00672a4cf2c1994f6aef42c510a40438"],
   "/lib/paired-errors.mjs": [4894,"121acfbb5458cb59469d4cb9d387487dadf6a7f6c8b726a58f1a9c83daaa643d"],

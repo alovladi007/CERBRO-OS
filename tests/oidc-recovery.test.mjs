@@ -219,7 +219,7 @@ if (process.argv[2] === '--generated-oidc-worker') {
     });
     assert.equal(restored.status, 0);
     assert.deepEqual(JSON.parse(restored.stdout), {
-      status: 'isolated-restore-complete', users: 2, projects: 1, revokedSessions: 2,
+      status: 'isolated-restore-complete', users: 2, projects: 1, revokedSessions: 2, revokedInvites: 0,
     });
     assert.equal(statSync(destination).mode & 0o777, 0o700);
     const verified = performance.now();

@@ -16,6 +16,63 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
+def linked_inspection(page):
+    # Generated development accounting, plus published marginals with one
+    # feasible joint table. This is only an interaction test of the inspector.
+    fixture = page.evaluate("""async()=>{
+      const {developmentLock,cohortLock}=await import('../lib/encoder-cohort-lock.mjs');
+      const {evaluation:e}=await import('../lib/encoder-evaluation.mjs');
+      const {pairedErrors}=await import('../lib/paired-errors.mjs');
+      const {sha256}=await import('../lib/science.mjs');
+      const d={schema:'cerebro-development-join-v1',binding:developmentLock,
+        joinSha256:cohortLock.inputs['scripts/eeg_development_join.py'],developmentTrials:2692,
+        developmentPeople:60,protocol:e.protocol,pairs:50,pairsByFold:[10,10,10,10,10],
+        verified:{pre:50,post:50},epochs:4000,archiveSetSha256:'a'.repeat(64),evaluatedTestPeople:0,
+        torchReplay:{tolerance:1e-12,maxAbsoluteError:0},numpyReplay:{tolerance:1e-6,maxAbsoluteError:0},
+        timingsByFold:Array.from({length:5},()=>({blocks:1,epochsWithTiming:799,epochsWithoutTiming:1,
+          recordedCpuMillis:1234,summedBlockMillis:2000,largestRecordedProcessKiB:2345})),
+        pre6100:{epochIdentical:true,lossBitsIdentical:true,stateDigestIdentical:true,identicalTensors:21}};
+      const study=e.studies.source,joint={};
+      for(const baseline of ['pre','spatial']){
+        const b=pairedErrors(study.models[baseline].confusion,study.models.post.confusion);
+        joint['post-'+baseline]={corrected:b.corrected[1],lost:b.lost[1],bothCorrect:b.bothCorrect[0],bothWrong:b.bothWrong[0]};
+      }
+      const dev=JSON.stringify(d);
+      return {dev,score:JSON.stringify({schema:'cerebro-single-cohort-v1',implementation:cohortLock,
+        protocol:e.protocol,cohort:'source',training:e.training,fits:100,pairedStarts:50,
+        developmentSha256:developmentLock.developmentSha256,archiveSetSha256:d.archiveSetSha256,
+        developmentReportSha256:await sha256(dev),referenceSha256:e.referenceSha256,
+        study,joint,resamples:10000,seed:742,
+        limitations:'Repeated directional-cue study with known historical results. Intervals condition on the fitted models. No clinical or device validation.'})};
+    }""")
+
+    def pick(selector, data):
+        page.set_input_files(selector, dict(name="generated.json", mimeType="application/json",
+                                            buffer=data.encode()))
+
+    pick("#ec-dev", fixture["dev"])
+    page.locator("#ec-check").press("Enter")
+    page.locator("#ec-missing").get_by_text("PhysioNet", exact=False).wait_for()
+    assert "5 epochs have no timing record" in page.locator("#ec-out").inner_text()
+    pick("#ec-cohorts", fixture["score"])
+    page.locator("#ec-check").press("Enter")
+    page.locator("#ec-missing").get_by_text("Graz, Cho", exact=False).wait_for()
+    assert "Both correct" in page.locator("#ec-out").inner_text()
+    with page.expect_download() as exported:
+        page.locator("#ec-export").press("Enter")
+    report = json.loads(exported.value.path().read_text())
+    assert list(report["studies"]) == ["source"]
+    assert report["development"]["sha256"] == sha256(fixture["dev"].encode()).hexdigest()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    pick("#ec-dev", fixture["dev"] + " ")
+    assert page.locator("#ec-export").is_disabled() and not page.locator("#ec-out").inner_text()
+    page.locator("#ec-check").press("Enter")
+    page.locator("#ec-status").get_by_text("could not be linked", exact=False).wait_for()
+    assert page.locator("#ec-export").is_disabled()
+    page.locator("#ec-clear").press("Enter")
+    assert page.locator("#ec-check").is_disabled()
+
+
 def check(page, origin):
     page.goto(origin+"app/#research-labs")
     page.locator('.page-head a[href="#research-labs/study-inventory"]').click()
@@ -106,6 +163,7 @@ def check(page, origin):
         assert sha256(exported.value.path().read_bytes()).hexdigest() == comparison["runs"][pub]["referenceSha256"][key]
     assert len(comparison["runs"]) == 2 and "joint" in comparison["runs"]["workbench"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    linked_inspection(page)
     replay = data["encoderReplay"]
     assert "NumPy" in page.locator("#replay-snapshot").inner_text()
     recovery = dict(schema="cerbro-recovery-v1", savedEpochs=35, partialFits=2,

@@ -14,6 +14,19 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import neonatal_intervals as study
 
+RELEASE = Path(__file__).resolve().parents[1]/"docs/NEONATAL-INTERVAL-RESULTS.json"
+DIGEST = "24e233bc1df71dd73dece01882de14016b9934bdc6acfe7752d9b024c81a7cd7"
+
+
+def published():
+    raw = RELEASE.read_bytes()
+    if sha256(raw).hexdigest() != DIGEST:
+        raise ValueError("Interval aggregate digest changed")
+    report = json.loads(raw)
+    if report["checks"]["identicalProcesses"] != 2 or study.encode(report) != raw:
+        raise ValueError("A verified two-process release is required")
+    return report
+
 
 def generated_cohort():
     """Arbitrary invented patterns at the required shape. Never use the public rating distribution."""
@@ -40,6 +53,24 @@ def generated_cohort():
 
 
 class ReplayTests(unittest.TestCase):
+    def test_published_aggregate_bound_to_analysis_and_prior_evidence(self):
+        report = published()
+        prior = study.frozen()
+        self.assertEqual(report["schema"], study.SCHEMA)
+        self.assertEqual(report["protocol"], study.PLAN)
+        self.assertEqual(report["codeSha256"], sha256(study.HERE.read_bytes()).hexdigest())
+        self.assertEqual(report["supportingSha256"], study.PINS)
+        self.assertEqual(report["priorProtocol"], prior["protocol"])
+        for key in ("files", "votes", "source", "version", "license", "doi", "descriptor"):
+            self.assertEqual(report[key], prior[key])
+        for key, value in prior["coverage"].items():
+            self.assertEqual(report["coverage"][key], value)
+        self.assertEqual(report["bootstrap"]["draws"], study.DRAWS)
+        self.assertEqual(report["bootstrap"]["seed"], study.SEED)
+        self.assertEqual(report["checks"]["generatedControls"], study.generated_controls())
+        self.assertEqual(report["rules"]["third"]["matchedTrios"], 182)
+        self.assertIsNone(report["rules"]["third"]["unmatchedBreakdown"])
+
     def test_original_commitments_and_reject_changed_pin(self):
         prior = study.frozen()
         self.assertEqual(prior["protocol"], "5640a28f4b61e2a7d73736eab1907c52b56b4609")
@@ -159,8 +190,12 @@ class ReplayTests(unittest.TestCase):
     def test_private_replay(self):
         # A single pass lets the protected suite prohibit arbitrary subprocesses.
         # Publication additionally requires the two fresh interpreters of the dedicated CLI.
+        reference = published()
         report = study.evaluate(Path(os.environ["CEREBRO_NEONATAL_CACHE"]))
         self.assertEqual(report["checks"]["identicalProcesses"], 1)
+        # Require exact equality except for the additional CLI replication attestation.
+        reference["checks"]["identicalProcesses"] = 1
+        self.assertEqual(study.encode(report), study.encode(reference))
         self.assertEqual(report["files"], study.frozen()["files"])
         self.assertEqual(report["coverage"]["unanimousPositiveSeconds"], 39259)
         for rule in study.RULES:

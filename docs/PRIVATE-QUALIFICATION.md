@@ -170,10 +170,10 @@ acquire missing data, infer eligibility or replace the study's checks.
 | `DS007558_METADATA` | `test_second_candidate` | Regression and local Git |
 | `CHB_ANNOTATIONS_DIR` | `test_chb_annotations`, `test_chb_enrichment`, `test_chb_signal`, `test_pediatric_coverage` | Encoder |
 | `CHB_ANNOTATIONS_DIR` and `CHB_SIGNAL_DIR` | `test_chb_extension`, `test_chb_signal_release` | Encoder and Node |
-| `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement` | Encoder |
+| `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement`, `test_neonatal_intervals_replay` | Encoder, interval input directory outside every Git tree |
 | `CEREBRO_CORK_SUMMARIES` | `test_cork_continuity` | Encoder, one private hourly summaries JSON file |
 | `CEREBRO_IVYGAP_ZIP` | `test_ivygap_agreement` | Encoder, one private SRI ZIP file |
-| `CEREBRO_DALLAS_CACHE` | `test_dallas_forecast` | Regression, private directory |
+| `CEREBRO_DALLAS_CACHE` | `test_dallas_forecast`, `test_dallas_complete_case` | Regression, private directory |
 | `CEREBRO_CAMRI_DIR` and `CEREBRO_CAMRI_DENO` | `test_camri_validation` | Regression, cached validation directory and pinned Deno executable |
 | `CEREBRO_CONTRAST_CACHE` | `test_connectome_contrasts` | Encoder |
 | `PHANTOM_SHIFT_KIT` | `test_phantom_shift` | Encoder |

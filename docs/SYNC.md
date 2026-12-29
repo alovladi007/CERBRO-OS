@@ -259,9 +259,15 @@ authentication, session expiry, account ownership, CSRF/origin/Host checks, conc
 account export/deletion, encryption/tamper detection, and the same sync client used by the browser.
 `npm test`, `npm run check` and `npm run check:hosts` remain the repository-wide checks.
 
+`node --test --test-concurrency=1 tests/sync-restore.test.mjs tests/sync-release.test.mjs`
+exercises isolated file recovery with generated accounts and no HTTP listener. A fixed clock keeps
+sessions and invitations within their lifetime. After restore, the tests check rejected cookies and
+invitation codes, fresh sign-in and viewer access, denied edits, malformed access records, and
+unchanged snapshot and live files.
+
 ## Encrypted backup and operational monitoring
 
-Set `SYNC_BACKUP_DIR` to a dedicated private directory outside both the data directory and web
+For the single-file store, set `SYNC_BACKUP_DIR` to a dedicated private directory outside both the data directory and web
 root to enable automatic encrypted snapshots. Provision that directory on separate durable storage;
 the server does not copy the encryption key. `SYNC_BACKUP_INTERVAL_MINUTES` defaults to 1440;
 `SYNC_BACKUP_KEEP` defaults to 7 (1–90). The first successful write generates a snapshot, and
@@ -272,19 +278,26 @@ successful/failed transaction counts, last write duration, last successful backu
 Alert on backup failures or no successful backup within the configured interval, sustained failed
 writes, and increasing write latency. Do not expose backup files or logs to users.
 
-Restore rehearsal: stop the writer, retain the live ciphertext and the key separately, copy a
-chosen encrypted snapshot into a new private test data directory as `workspace.enc`, and start
-a single isolated server using the original key. Verify access with synthetic accounts before
-replacing production data. Restoring older account state can restore deleted data and old sessions:
-coordinate revocation and retention with the operator. Backups remain opt-in for this reason.
-This is a single-host backup primitive; off-site replication, key rotation, managed recovery orchestration and reconciliation of restored deletions remain enterprise work.
-The isolated restore utility below invalidates restored sessions.
+Before a file recovery drill, stop the writer and retain the live ciphertext and original key
+separately. **Use the isolated restore utility below.** Starting a service on a direct copy of a
+snapshot can reactivate old sessions and invitations, including codes cancelled after the backup.
+The utility removes those grants only from the new workspace. It preserves the snapshot's
+memberships, passwords, recovery code hashes and identity bindings. An older snapshot can therefore
+restore credentials or roles that have since changed, and records that have since been deleted.
+Keep the recovered service isolated until these changes and retention obligations are reconciled.
 
 Authenticated `GET /api/sync/quota` reports only the caller's project bytes and count. The account
 screen displays usage against the 8 MiB account limit and 100-project limit. The server also has
 a 48 MiB aggregate project-record limit; it does not expose other accounts' usage.
 
 ### Production release gate (operator)
+
+The [preflight checks](SYNC-PREFLIGHT.md) can pass only for single-file storage. When
+`DATABASE_URL` is set, preflight checks PostgreSQL configuration without connecting and exits
+unsuccessfully even for a valid configuration (`postgresql-recovery-unverified`). It reports
+unused file settings by name. Follow the [PostgreSQL recovery rehearsal](#postgresql-recovery-rehearsal)
+and the provider's backup procedure for that mode. The file restore command cannot recover a
+PostgreSQL database, team comments or replay jobs.
 
 Run these commands from the deployment image, as the service user, with the real environment
 injected by your secret manager. Do not put the key or patient data in GitHub, CLI arguments,
@@ -295,25 +308,29 @@ npm run sync:preflight
 npm run sync:restore -- /mounted-backups/SELECTED-SNAPSHOT.enc /isolated-recovery/drill-new
 ```
 
-- Preflight fails without explicit trusted ingress CIDRs, single-process HTTPS sync, a valid key,
-  private writable data and backup directories on different filesystem device IDs, a valid schedule
-  and enabled logs. It does not provision anything or print environment values. Different device
-  IDs are not proof of remote durability; some valid volume configurations share a device ID and
-  require operator review. Confirm independent failure domains and key escrow separately.
+- Leave `REPLAY_METHODS` unset or empty in file mode. File preflight requires explicit trusted
+  ingress CIDRs, single-process HTTPS sync, a correctly formatted key, private writable data and
+  backup directories on different filesystem device IDs, a valid schedule and enabled logs.
+  It does not provision anything or print environment values. Even different device IDs can
+  share a failure domain. Confirm independent storage and key escrow separately.
 - Use only actual ingress addresses supplied by your infrastructure operator; close direct access
   to the sync server. Verify from outside that a forged X-Forwarded-For / Proto header cannot bypass
   rate limits or TLS checks, and that the ingress logs and backend agree on the real client.
-- The restore utility authenticates the selected snapshot, writes a new authenticated encrypted
-  workspace in a new private directory, and revokes **all restored sessions**. It refuses existing
-  destinations and a destination overlapping the live and backup directories set in the environment.
-  It does not modify the snapshot, live workspace, or key. Use a parent directory outside the
-  live/backup locations, accessible only to the service user. In case of I/O failure retain the
-  isolated directory for inspection rather than retrying into it.
-- Production recovery is an operator-run procedure: isolate the recovered service, verify
-  representative project counts and revisions, log in with a permitted test account, verify old
-  sessions are rejected, record recovery-point/recovery-time and check restored deletions and
-  retention restrictions before any cutover. Do not point public DNS or ingress at the recovery
-  instance. The utility does not promote the recovered data or automate deletion reconciliation.
+- The file restore utility authenticates the selected snapshot and checks account and team IDs,
+  membership roles, team ownership, invitation lists and project owners before creating a directory.
+  Legacy v1 workspaces without teams are supported. It refuses existing destinations and paths
+  overlapping the live and backup directories set in the environment. Use a private parent directory
+  outside those locations and the web root. A failed write may leave an isolated directory.
+  Preserve it for inspection and choose a fresh destination for any retry.
+- The new encrypted workspace contains **no sessions or team invitations**. The JSON result lists
+  `users`, `projects`, `revokedSessions` and `revokedInvites`. The last two count every removed
+  entry, including expired entries. The original snapshot, live file and key stay unchanged.
+- Start a single isolated instance on the new directory with the original key. Keep public DNS
+  and ingress disconnected. Check representative revisions, accounts, deleted records and roles.
+  With permitted test accounts, verify old sessions and invitations fail, then sign in afresh and
+  verify a newly issued viewer invitation permits reading and denies editing. Record the recovery
+  point, elapsed recovery time and any lost writes. The operator must reconcile later changes and
+  approve cutover separately. Issue new invitations only for confirmed recipients and roles.
 
 ### Alert collector integration
 

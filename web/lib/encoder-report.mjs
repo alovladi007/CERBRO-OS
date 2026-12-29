@@ -65,7 +65,7 @@ function checkModel(row,ref,n,spatial) {
   return {balancedAccuracy:score,bootstrap95,above,below,tied,confusion:confusion.map(r=>[...r])};
 }
 
-function checkStudy(data,ref) {
+export function checkStudy(data,ref) {
   shape(data,['participants','trials','models','differences','starts']);
   requireValue(data.participants===ref.participants && data.trials===ref.trials);
   shape(data.models,['pre','post','spatial']);

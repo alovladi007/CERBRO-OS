@@ -275,7 +275,9 @@ const ROUTES = {
  "research-labs/neonatal-agreement": [
   "views/neonatal-agreement.mjs",
   "../../lib/neonatal-agreement.mjs",
-  "../../lib/neonatal-agreement-evidence.mjs"
+  "../../lib/neonatal-agreement-evidence.mjs",
+  "../../lib/neonatal-intervals.mjs",
+  "../../lib/neonatal-intervals-evidence.mjs"
  ],
  "research-labs/imagery-calibration": [
   "views/imagery-calibration.mjs",
@@ -491,6 +493,12 @@ const ROUTES = {
   "../../lib/encoder-rebuild-evidence.mjs",
   "../../lib/encoder-coverage.mjs",
   "views/encoder-report.mjs",
+  "views/encoder-cohort.mjs",
+  "../../lib/encoder-cohort.mjs",
+  "../../lib/encoder-cohort-lock.mjs",
+  "../../lib/encoder-evaluation.mjs",
+  "../../lib/encoder-comparison.mjs",
+  "../../lib/encoder-results.mjs",
   "../../lib/encoder-report.mjs",
   "../../lib/eeg-transfer-evidence.mjs",
   "../../lib/cho-evidence.mjs",
@@ -545,10 +553,7 @@ const ROUTES = {
   "../../lib/cork-continuity-evidence.mjs",
   "../../lib/cork-continuity.mjs",
   "../../lib/paired-errors.mjs",
-  "../../lib/encoder-references.mjs",
-  "../../lib/encoder-comparison.mjs",
-  "../../lib/encoder-evaluation.mjs",
-  "../../lib/encoder-results.mjs"
+  "../../lib/encoder-references.mjs"
  ],
  "research-labs/mouse-forecast": [
   "views/mouse-forecast.mjs",

@@ -31,11 +31,12 @@ test('offline restore authenticates source, clears sessions, retains projects, a
     await assert.rejects(restoreSnapshot({...options,snapshot:tampered}),/authenticate/);
     assert.ok(!(await readdir(root)).includes('recovered'));
     await assert.rejects(restoreSnapshot({...options,destination:path.join(directory,'child')}),/overlaps/);
-    assert.deepEqual(await restoreSnapshot(options),{users:1,projects:1,revokedSessions:1});
+    assert.deepEqual(await restoreSnapshot(options),{users:1,projects:1,revokedSessions:1,revokedInvites:0});
     assert.equal((await stat(destination)).mode & 0o777,0o700);
     const check = new SyncStore({directory:destination,key,webRoot});
     try {
       assert.deepEqual(await check.read(s=>s.sessions),[]);
+      assert.equal(await check.read(s=>Object.hasOwn(s,'teams')),false);
       assert.deepEqual(await check.read(s=>s.projects),await db.read(s=>s.projects));
       assert.deepEqual(await check.read(s=>s.users),await db.read(s=>s.users));
     } finally { await check.close(); }
