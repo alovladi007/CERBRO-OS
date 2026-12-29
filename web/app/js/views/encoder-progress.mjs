@@ -1,5 +1,5 @@
 import {$,download,metric,table} from '../ui.mjs';
-import {inspectProgress,startsFor,worklist} from '../../../lib/encoder-progress.mjs';
+import {inspectProgress,inspectRecovery,startsFor,worklist} from '../../../lib/encoder-progress.mjs';
 
 const format=n=>n.toLocaleString('en-US');
 const duration=n=>n===null?'Unknown':(n/1000).toLocaleString('en-US',{maximumFractionDigits:3})+' s';
@@ -17,6 +17,15 @@ export function progressPanel() {
     Choose its aggregate JSON only. No model files, private ledgers or recordings.</p>
     <label class="field" style="grid-template-columns:minmax(0,1fr)">Progress JSON up to 16 KiB
       <input id="ep-file" type="file" accept=".json,application/json" style="min-width:0;width:100%"></label>
+    <details id="ep-drill"><summary>Compare a recovery drill with this snapshot</summary>
+      <p>Choose the progress file from before recovery above, then both original files below.
+      Keep the writers paused until the second progress check ends. To inspect a single snapshot again, clear the drill files.</p>
+      <label class="field" style="grid-template-columns:minmax(0,1fr)">Version 2 drill receipt · under 4 KiB
+        <input id="ep-drill-file" type="file" accept=".json,application/json" style="min-width:0;width:100%"></label>
+      <label class="field" style="grid-template-columns:minmax(0,1fr)">Progress after recovery · up to 16 KiB
+        <input id="ep-after" type="file" accept=".json,application/json" style="min-width:0;width:100%"></label>
+      <button id="ep-detach" class="btn" type="button">Clear drill files</button>
+    </details>
     <div class="actions"><button id="ep-check" type="button" class="btn primary" disabled>Inspect progress</button>
       <button id="ep-export" type="button" class="btn" disabled>Save remaining work</button>
       <button id="ep-clear" type="button" class="btn">Clear snapshot</button></div>
@@ -62,6 +71,26 @@ function overview(report) {
     <p class="small">Snapshot content SHA-256<br><code>${report.sha256}</code></p></details>`;
 }
 
+function recoveryOverview(review) {
+  const r=review.receipt;
+  const millis=n=>(n/1000).toLocaleString('en-US',{maximumFractionDigits:3});
+  return `<div id="ep-match" class="card">
+    <div class="eyebrow">Same-host recovery · consistent records</div>
+    <h3>Both progress files match the restored inventory</h3>
+    <p>The operator reports comparing ${format(r.filesCompared)} files across five folds.
+    That includes ${r.completedFits} selected models, ${r.partialFits} unfinished checkpoints,
+    ${r.receiptsCompared} timing receipts and five training records.</p>
+    <p>The check took ${millis(r.elapsedMicros.total)} ms. Peak process memory was ${format(r.peakKiB)} KiB.</p>
+    <details><summary>Recovery times and source digests</summary>
+    ${table(['Step','Milliseconds'],[['Inspect original','source'],['Encrypt','seal'],['Restore and compare','readback'],
+      ['Recheck inventory','recheck'],['Clean up and verify','finalChecks']].map(([step,k])=>[step,millis(r.elapsedMicros[k])]),{numeric:[1]})}
+    <p>Progress file SHA-256<br><code>${r.progressFileSha256}</code></p>
+    <p>Drill receipt SHA-256<br><code>${review.receiptSha256}</code></p></details>
+    <p>The operator used a temporary encrypted copy on the same host and discarded it.
+    Independent recovery and a durable off-site backup remain unverified. The drill excludes the training cache and scores no participants.</p>
+    </div>`;
+}
+
 function regions(container) {
   for (const box of container.querySelectorAll('.table-wrap')) {
     box.tabIndex=0;
@@ -73,6 +102,7 @@ function regions(container) {
 export function wireProgress(main) {
   const get=id=>$('#ep-'+id,main),file=get('file'),fold=get('fold'),status=get('status');
   const check=get('check'),save=get('export'),out=get('out'),work=get('work');
+  const receipt=get('drill-file'),after=get('after');
   let report=null,sequence=0;
   function displayFold() {
     const start=Number(fold.value);
@@ -88,15 +118,21 @@ export function wireProgress(main) {
     sequence++;
     report=null;
     save.disabled=true;
-    check.disabled=file.files.length!==1;
-    status.textContent='';
+    const drill=receipt.files.length || after.files.length;
+    check.textContent=drill?'Check recovery':'Inspect progress';
+    check.disabled=file.files.length!==1 || !!(drill && (receipt.files.length!==1 || after.files.length!==1));
+    status.textContent=(receipt.files.length!==after.files.length)?'Add both drill files or clear them.':'';
     out.replaceChildren();
     displayFold();
   }
   fold.onchange=displayFold;
-  file.onchange=reset;
+  file.onchange=receipt.onchange=after.onchange=reset;
+  get('detach').onclick=()=>{
+    receipt.value=after.value='';
+    reset();
+  };
   get('clear').onclick=()=>{
-    file.value='';
+    file.value=receipt.value=after.value='';
     fold.value='1';
     reset();
     status.textContent='Progress cleared. Showing the training plan.';
@@ -108,23 +144,24 @@ export function wireProgress(main) {
   check.onclick=async()=>{
     reset();
     if (check.disabled) return;
-    const id=sequence,selected=file.files[0];
-    const live=()=>out.isConnected && id===sequence && selected===file.files[0];
+    const id=sequence,selected=file.files[0],seal=receipt.files[0],second=after.files[0];
+    const live=()=>out.isConnected && id===sequence && selected===file.files[0] && seal===receipt.files[0] && second===after.files[0];
     check.disabled=true;
     status.textContent='Checking the training plan and five fold reports…';
     try {
-      const result=await inspectProgress(selected);
+      const drill=seal?await inspectRecovery(selected,seal,second):null;
+      const result=drill?.progress ?? await inspectProgress(selected);
       if (!live()) return;
       report=result;
-      out.innerHTML=overview(report);
+      out.innerHTML=(drill?recoveryOverview(drill):'')+overview(report);
       regions(out);
       displayFold();
       save.disabled=false;
-      status.textContent='Snapshot accounting is consistent. This is a planning report only.';
+      status.textContent=drill?'The recovery receipt agrees with both progress files.':'Snapshot accounting is consistent. This is a planning report only.';
     } catch {
       if (live()) {
         reset();
-        status.textContent='Cannot verify this snapshot. Use the original five-fold progress JSON up to 16 KiB.';
+        status.textContent=seal?'Cannot verify recovery. Check the original version 2 receipt and the two unedited progress files.':'Cannot verify this snapshot. Use the original five-fold progress JSON up to 16 KiB.';
       }
     } finally {if (live()) check.disabled=false;}
   };

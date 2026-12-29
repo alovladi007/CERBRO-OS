@@ -1,5 +1,6 @@
 """Generated public training indices. No model files, training data or fitting."""
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -28,6 +29,21 @@ def fixture():
                          complete=final, elapsedMillis=1000, processCpuMillis=900, peakKiB=1024)]
         rows.append(progress.describe(i, set(order[:count]), {} if final else {order[-1]:40}, receipts))
     return progress.encode(progress.report(rows, lock, progress.block.digest(Path(progress.__file__))))
+
+
+def synthetic_receipt(raw):
+    doc = json.loads(raw)
+    record = dict(schema="cerebro-eeg-rebuild-restore-v2",
+        operatorSha256=sha256((ROOT/"scripts/eeg_rebuild_restore.py").read_bytes()).hexdigest(),
+        inspectorSha256=doc["inspectorSha256"], progressFileSha256=sha256(raw).hexdigest(),
+        plan=doc["binding"]["plan"], protocol=doc["protocol"], scope="five development folds",
+        completedFits=99, completePairs=49, partialFits=1, absentFits=0, completedEpochs=4000,
+        epochsWithoutTiming=40, filesCompared=110, receiptsCompared=5, bindingsCompared=5,
+        encryptedReadback=True, recomputedInventoryMatches=True, sourceStable=True, copyStable=True,
+        observerIndependent=None, crossHost=False, durableBackup=False, trainingCacheIncluded=False,
+        verifiedLosses=False, scoredPeople=0, trainingEpochsAdded=0, scratchRemoved=True, peakKiB=1024,
+        elapsedMicros=dict(source=200, seal=2, readback=12, recheck=14, finalChecks=5, total=233))
+    return json.dumps(record, sort_keys=True, indent=2).encode()+b"\n"
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -85,6 +101,28 @@ def check(page, origin, expect):
     assert exported["totals"]["remainingEpochs"] == 0 and not exported["totals"]["candidateForJoin"]
     assert exported["snapshotSha256"] == json.loads(raw)["sha256"]
     expect(page.locator("#ec-check")).to_be_disabled()
+    page.locator("#ep-drill summary").press("Enter")
+    receipt = synthetic_receipt(raw)
+    field = page.locator("#ep-drill-file")
+    field.set_input_files({"name":"drill.json", "mimeType":"application/json", "buffer":receipt})
+    expect(save).to_be_disabled()
+    expect(page.locator("#ep-check")).to_be_disabled()
+    page.locator("#ep-after").set_input_files({"name":"after.json", "mimeType":"application/json", "buffer":raw})
+    page.locator("#ep-check").press("Enter")
+    expect(status).to_contain_text("agrees with both")
+    expect(page.locator("#ep-match")).to_contain_text("110 files")
+    page.locator("#ep-match summary").press("Enter")
+    expect(page.locator("#ep-match")).to_contain_text(sha256(raw).hexdigest())
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    field.set_input_files({"name":"bad.json", "mimeType":"application/json", "buffer":receipt.rstrip()})
+    expect(page.locator("#ep-match")).to_have_count(0)
+    page.locator("#ep-check").press("Enter")
+    expect(status).to_contain_text("Cannot verify recovery")
+    expect(save).to_be_disabled()
+    page.locator("#ep-detach").press("Enter")
+    expect(field).to_have_value("")
+    expect(page.locator("#ep-after")).to_have_value("")
+    expect(page.locator("#ep-check")).to_be_enabled()
     choose.set_input_files({"name": "invalid.json", "mimeType": "application/json", "buffer": raw.rstrip()})
     expect(save).to_be_disabled()
     expect(page.locator("#ep-out")).to_have_text("")

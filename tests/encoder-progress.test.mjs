@@ -103,3 +103,45 @@ test('Reject duplicate keys, changed formatting, invalid encoding and oversized 
     await assert.rejects(inspectProgress(new Blob([raw])));
   }
 });
+
+import {inspectRecovery} from '../web/lib/encoder-progress.mjs';
+function recovery(data) {
+  const t=data.totals,blocks=data.folds.reduce((n,r)=>n+r.timing.blocks,0);
+  return {schema:'cerebro-eeg-rebuild-restore-v2',
+    operatorSha256:hash(readFileSync(new URL('../scripts/eeg_rebuild_restore.py',import.meta.url))),
+    inspectorSha256:script('progress'),progressFileSha256:hash(encode(data)),plan:data.binding.plan,
+    protocol:data.protocol,scope:'five development folds',completedFits:t.fits,completePairs:t.pairs,
+    partialFits:t.partialFits,absentFits:t.missingFits,completedEpochs:t.finalizedEpochs+t.checkpointEpochs,
+    epochsWithoutTiming:t.epochsWithoutTiming,filesCompared:blocks+5+t.fits+t.partialFits,
+    receiptsCompared:blocks,bindingsCompared:5,encryptedReadback:true,recomputedInventoryMatches:true,
+    sourceStable:true,copyStable:true,observerIndependent:null,crossHost:false,durableBackup:false,
+    trainingCacheIncluded:false,verifiedLosses:false,scoredPeople:0,trainingEpochsAdded:0,scratchRemoved:true,
+    peakKiB:999,elapsedMicros:{source:300,seal:2,readback:100,recheck:110,finalChecks:20,total:532}};
+}
+const sealFile=row=>new Blob([JSON.stringify(JSON.parse(canonical(row)),null,2)+'\n']);
+test('Recovery binds all three exports and does not conflate content and file digests',async()=>{
+  for (const data of [fixture(),fixture(13,8),fixture(20,0)]) {
+    const row=recovery(data),receipt=sealFile(row);
+    const review=await inspectRecovery(blob(data),receipt,blob(data));
+    assert.deepEqual(review.receipt,row);
+    assert.equal(review.receiptSha256,hash(await receipt.text()));
+    assert.notEqual(review.progress.sha256,row.progressFileSha256);
+    const changed=structuredClone(data);
+    changed.folds[1].timing.summedBlockMillis++;
+    await assert.rejects(inspectRecovery(blob(data),receipt,blob(changed)));
+    await assert.rejects(inspectRecovery(blob(changed),receipt,blob(changed)));
+  }
+});
+test('Recovery rejects invented outcomes, loose encodings, invalid accounting and timing drift',async()=>{
+  const data=fixture(),input=blob(data),row=recovery(data);
+  for (const patch of [{completePairs:50},{filesCompared:120},{receiptsCompared:7},{bindingsCompared:4},
+    {epochsWithoutTiming:0},{verifiedLosses:true},{scoredPeople:43},{durableBackup:true},
+    {observerIndependent:true},{crossHost:true},{operatorSha256:'a'.repeat(64)},{scratchRemoved:false},
+    {trainingEpochsAdded:1},{path:'private'},{peakKiB:0},{peakKiB:true},{peakKiB:1.5},
+    {elapsedMicros:{...row.elapsedMicros,total:531}},{elapsedMicros:{...row.elapsedMicros,recheck:114,seal:-2}}])
+    await assert.rejects(inspectRecovery(input,sealFile({...row,...patch}),input));
+  const text=await sealFile(row).text();
+  for (const data of [text.trimEnd(),text.replace('{','{\n  "peakKiB": 999,'),'\ufeff'+text,
+    ' '.repeat(4096),JSON.stringify(row)+'\n',new Uint8Array([255])])
+    await assert.rejects(inspectRecovery(input,new Blob([data]),input));
+});

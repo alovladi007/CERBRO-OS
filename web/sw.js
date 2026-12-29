@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.111.0-timing';
+const VERSION = CACHE_PREFIX + '1.112.0-recovery';
 const SHELL = [
   '/app/js/views/dallas-timing.mjs', '/lib/dallas-timing.mjs', '/lib/dallas-timing-evidence.mjs',
   '/lib/edf-decoder-evidence.mjs', '/app/js/views/decoder-study.mjs',
@@ -159,7 +159,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'f87067bb2bf34dbc8af1ebb30bbfaf0eee9883c274a509da02434827b97a762a';
+const SHELL_DIGEST = '03d83c8e996994ea8116a5553cbeb89ce3e17c5e48f887fea4213a2bb33c8f71';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -212,7 +212,7 @@ const SHELL_CONTENT = {
   "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
   "/app/js/views/encoder-cohort.mjs": [6614,"dd1ff85d53c6974fd6767b055bb477219bc5fd21e4003d88a469ecea10c5eb13"],
-  "/app/js/views/encoder-progress.mjs": [7526,"69b2242a92929c948755d8e79bc14ec935e6972623c04bbfedd134c69f7b4298"],
+  "/app/js/views/encoder-progress.mjs": [10691,"697a5823081bd61f73bf9a97eeb838ce0bdd4871ca0e836a2671892e6fd38e02"],
   "/app/js/views/encoder-report.mjs": [10085,"aaaaa8006e0fc14565568ed0d5e34cc07a57005f2d2dd4894a832e7de7cf6d45"],
   "/app/js/views/epi-motion.mjs": [10364,"9850b97ef5fe7c871c493587a6f1df49f74238beae27584d92b1f2233c36a864"],
   "/app/js/views/epi-phantom.mjs": [16280,"5067f567c62bb33d7024bf37d7e6dc9ed24df60efad57ca71558309d9ea724da"],
@@ -382,7 +382,7 @@ const SHELL_CONTENT = {
   "/lib/encoder-comparison.mjs": [2891,"6f431d337e95a316e79a9eea0cba4483340ee30244e34ac9d8a6f975a0fd4a8b"],
   "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
   "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],
-  "/lib/encoder-progress.mjs": [5681,"b5d560ae93e179f2f39f8b8cb1fbd24f0a6ca4ba4970b30934e77a6b3dd7ac38"],
+  "/lib/encoder-progress.mjs": [7946,"57a965d1312e80080e7ec3aee6a57f3949ef4a15ecf2d2e7246bf7e1537d50c2"],
   "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
   "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
   "/lib/encoder-report.mjs": [7029,"ea945c0ba5d8d98692eded2220b96f6ad32adfdb0c38be00727c07e8a16ab4bc"],

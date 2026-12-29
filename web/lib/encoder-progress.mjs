@@ -76,7 +76,7 @@ export async function inspectProgress(file) {
     const expected={schema,protocol,binding:developmentLock,joinSha256,inspectorSha256,folds,totals};
     const fingerprint=await sha256(encode(expected));
     check(encode({...expected,sha256:fingerprint})+'\n'===text);
-    return {folds,totals,sha256:fingerprint};
+    return {folds,totals,sha256:fingerprint,fileSha256:await sha256(text)};
   } catch {
     throw Error('Use an original progress JSON up to 16 KiB from the pinned five-fold inspector.');
   }
@@ -103,4 +103,39 @@ export function worklist(report) {
       absent:[...row.missing],remainingPairs:startsFor(row.fold,report).filter(s=>!s.paired).map(s=>s.seed),
       timing:{...row.timing}})),
     scope:'Planning only. Recheck the originals at rest. Separate joining, validation and evaluation are required.'};
+}
+
+// Compare only public aggregates. The two observations must both be complete
+// progress exports. A receipt cannot establish which operator produced them.
+const recoveryOperator='803d1fba8629ca646dd192afcfe5ef71af0922ac04a157819c2849b51a44f7c3';
+export async function inspectRecovery(before,receipt,after) {
+  try {
+    check(receipt instanceof Blob && receipt.size>0 && receipt.size<4096);
+    const first=await inspectProgress(before),last=await inspectProgress(after);
+    check(first.fileSha256===last.fileSha256);
+    const bytes=new Uint8Array(await receipt.arrayBuffer());
+    check(bytes.length===receipt.size);
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+    const {elapsedMicros:cost,peakKiB}=JSON.parse(text);
+    const phases=['source','seal','readback','recheck','finalChecks'];
+    keys(cost,[...phases,'total']);
+    check(count(peakKiB,1e10) && peakKiB>0 && Object.values(cost).every(n=>count(n,1e14)) &&
+      cost.total>0 && phases.reduce((v,k)=>v+cost[k],0)===cost.total);
+    const t=first.totals;
+    check(t.fits+t.partialFits>0);
+    const blocks=first.folds.reduce((n,f)=>n+f.timing.blocks,0);
+    const expected={schema:'cerebro-eeg-rebuild-restore-v2',operatorSha256:recoveryOperator,inspectorSha256,
+      progressFileSha256:first.fileSha256,plan:developmentLock.plan,protocol,scope:'five development folds',
+      completedFits:t.fits,completePairs:t.pairs,partialFits:t.partialFits,absentFits:t.missingFits,
+      completedEpochs:4000-t.remainingEpochs,epochsWithoutTiming:t.epochsWithoutTiming,
+      filesCompared:t.fits+t.partialFits+blocks+5,receiptsCompared:blocks,bindingsCompared:5,
+      encryptedReadback:true,recomputedInventoryMatches:true,sourceStable:true,copyStable:true,
+      observerIndependent:null,crossHost:false,durableBackup:false,trainingCacheIncluded:false,
+      verifiedLosses:false,scoredPeople:0,trainingEpochsAdded:0,scratchRemoved:true,
+      peakKiB,elapsedMicros:cost};
+    check(JSON.stringify(ordered(expected),null,2)+'\n'===text);
+    return {progress:first,receipt:expected,receiptSha256:await sha256(text)};
+  } catch {
+    throw Error('Use the two matching progress files and the original version 2 recovery receipt.');
+  }
 }

@@ -70,3 +70,27 @@ does not create an enduring backup, recover the development source
 from a remote site, prove key custody, identify an independent
 reviewer, train a model, verify selected losses or authorize evaluation.
 The two-reader join and cohort checks remain separate requirements.
+
+## Compare the three operator files
+
+Keep the five writers paused and run the [progress inspector](EEG-DEVELOPMENT-PROGRESS.md)
+immediately before and after the drill. With either an unfinished or a
+finished workspace, both progress exports must be byte-identical. A
+return code of 2 is valid for unfinished progress only. The drill must
+return 0. Keep the exit codes separately.
+
+Open **Research laboratories → Study inventory → Which paired starts remain?**
+Choose the progress JSON from before the drill. Expand **Compare a recovery
+drill with this snapshot**. Select the original version 2 receipt and the
+second progress file. Select **Check recovery**. The client reconstructs
+both progress reports and the expected receipt, including the exact
+operator hashes, snapshot fingerprint, number of model files, timing
+gaps and number of included records. Check both file digests against
+the operator's independently recorded values. The worklist export still
+contains planning information only. Clearing drill files keeps the first
+input selected and removes the comparison.
+
+Matching aggregates cannot establish who operated the host, when a file
+was written, or whether two independent observations were made. Someone
+could select the same progress file twice. Keep the two original runs,
+execution logs and separate host evidence under the applicable controls.
