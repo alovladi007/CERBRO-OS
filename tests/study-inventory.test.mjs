@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,20);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,20);
+  assert.equal(report.studies.length,21);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,21);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -140,7 +140,7 @@ test('every source credits an actual release and every study points to a real la
   const ids = new Set(studies.map(s=>s.id));
   assert.equal(ids.size,studies.length);
   assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision','neonatal']);
-  assert.equal(studies.filter(s=>s.kind==='human').length,16);
+  assert.equal(studies.filter(s=>s.kind==='human').length,17);
   for (const row of studies) {
     assert.ok(routes.has(row.route),row.route);
     assert.ok(row.credit && row.license && row.note);
@@ -313,4 +313,18 @@ test('two reviews use the same Lausanne masks, with repeat metrics kept distinct
   assert.equal(row.counts['identifiers with repeat metric files'],10);
   assert.equal(included.masks,150);
   assert.equal(included.identifiers,118);
+});
+
+test('IvyGAP counts the source collection once and separates paired coverage from validated regions',async()=>{
+  const {verifiedIvygapAgreement}=await import('../web/lib/ivygap-agreement.mjs');
+  const r=await verifiedIvygapAgreement();
+  const rows=inventory().studies.filter(item=>item.doi===r.doi);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].version,r.version);
+  assert.equal(rows[0].counts['people in collection'],37);
+  assert.equal(rows[0].counts['paired segmentations'],31);
+  assert.equal(rows[0].counts['people in comparison table'],29);
+  assert.equal(rows[0].counts['evaluated enhancing tumors'],28);
+  assert.equal(r.regions.WT.status,'withheld');
+  assert.match(rows[0].note,/withheld/);
 });

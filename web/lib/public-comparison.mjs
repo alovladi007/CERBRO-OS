@@ -55,7 +55,11 @@ export const COMPARISONS = freeze({
   aneurysm:{title:'Overlap loss after a one-voxel shift',route:'aneurysm-review',
     source:['Lausanne aneurysm masks','1.0.1','Di Noto et al. · OpenNeuro ds003949','CC0 1.0','https://doi.org/10.18112/openneuro.ds003949.v1.0.1'],
     variants:{primary:'Primary group',replication:'Replication group'},
-    limits:'The shifts are simulated on real masks. Only complete identifiers enter after the revised header review. Both groups use the same source. The gap does not measure disagreement between human readers.'}
+    limits:'The shifts are simulated on real masks. Only complete identifiers enter after the revised header review. Both groups use the same source. The gap does not measure disagreement between human readers.'},
+  ivygap:{title:'Tumor overlap loss beyond volume differences',route:'ivygap-agreement',
+    source:['IvyGAP paired tumor measurements','2','Pati et al. · TCIA IvyGAP-Radiomics','CC BY 3.0','https://doi.org/10.7937/9j41-7d44'],
+    variants:{ET:'Enhancing tumor',NET:'Nonenhancing tumor',ED:'Edema',TC:'Tumor core'},
+    limits:'The two expert-approved workflows also differ in registration. Unavailable and zero-overlap pairs can bias the comparison. All whole-tumor rows failed a consistency check and remain withheld.'}
 });
 
 function selection(input) {
@@ -71,7 +75,7 @@ export function primarySource(input) {
   const {study,variant}=selection(input);
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',alarms:'chb',
-    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm'})[study];
+    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap'})[study];
 }
 
 // A row preserves the original numerator and denominator. Directly reported
@@ -185,6 +189,14 @@ async function compute({study,variant}) {
     return contrast(aneurysmDigests.followup,g.identifiers+' complete identifiers · '+g.masks+' masks',
       'Mean Dice across identifiers','overlap',
       row('Translated mask',g.means.dice),row('Ceiling from volumes',g.means.ceiling),g.means.gap);
+  }
+  if (study==='ivygap') {
+    const {verifiedIvygapAgreement,ivygapAgreementDigest,ivygapRegion}=await import('./ivygap-agreement.mjs');
+    const r=await verifiedIvygapAgreement(),g=ivygapRegion(r,variant);
+    check(g.status==='reported' && g.counts.failed===0 && r.regions.WT.status==='withheld');
+    return contrast(ivygapAgreementDigest,g.counts.validated+' of '+r.coverage.paired+' paired people',
+      'Mean loss in Dice overlap','overlap',
+      row('Minimum from volumes',g.means.mismatch.value),row('Observed loss',g.means.loss.value),g.means.residual.value);
   }
   check(study==='phantom');
   const {verifiedEpi,epiDigest}=await import('./epi-phantom.mjs');

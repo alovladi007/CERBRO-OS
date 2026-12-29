@@ -1,0 +1,31 @@
+{
+  "schema": "cerebro-team-replay-drill-v1",
+  "method": "eeg-integrity",
+  "methodPin": "e3b7a2dae3f07f19446a057fbe26c6d3a15899eb1b5bbae385d7b2cc8c494b3a",
+  "state": "verified",
+  "failure": null,
+  "attempts": 2,
+  "interruptionRequested": true,
+  "interruptAfterMillis": 10000,
+  "setupMillis": 3552,
+  "submitToResultMillis": 174168,
+  "workerReconnectMillis": 512,
+  "restoreMillis": 1254,
+  "workerLoginChecks": "passed",
+  "generatedTeam": true,
+  "humanReview": false,
+  "decision": "investigate",
+  "restoredReceiptMatches": true,
+  "measurement": {
+    "wallMillis": 163143,
+    "cpuMillis": 95872,
+    "peakKiB": 183440
+  },
+  "usage": {
+    "firstWaitMillis": 8,
+    "attemptCpuMicros": 104876737,
+    "peakAttemptKiB": 183440,
+    "interruptedCpuMicros": 7044647,
+    "settledCost": null
+  }
+}

@@ -31,7 +31,7 @@ test('every public comparison uses a known primary source and finite reproducibl
   const reference=[45.871560,46.788991,31.192661,32.110092,-1.329056,1.956464,2.517483,
     13.152108,11.418924,1.789093,.006536,1.509257,1.065759,-1.399882,3.146997,
     -.003273,-.000959,-.002420,4.776786,-.401786,3.258929,-.004654,-.002518,
-    22.383755,.048613,1.613150,.132209,.149896];
+    22.383755,.048613,1.613150,.132209,.149896,.140446,.174699,.203444,.063568];
   assert.equal(choices.length,reference.length);
   for (const [i,input] of choices.entries()) {
     const data=await publicComparison(input);
@@ -100,4 +100,11 @@ test('study plans require the exact primary source, canonical calculation and pa
   assert.equal((await view()).plans.find(item=>item.link)?.status,'review');
   pristine.input.variant='imagery';
   assert.equal((await view()).plans.find(item=>item.link)?.status,'blocked');
+});
+
+test('a withheld tumor endpoint cannot be requested or substituted for a valid calculation',async()=>{
+  assert.throws(()=>primarySource({study:'ivygap',variant:'WT'}));
+  await assert.rejects(publicComparison({study:'ivygap',variant:'WT'}));
+  const value=await saved({study:'ivygap',variant:'ET'});
+  await assert.rejects(verifyComparisonRun({...value,input:{study:'ivygap',variant:'WT'}},'ivygap'));
 });

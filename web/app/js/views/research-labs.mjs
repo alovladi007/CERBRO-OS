@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'ivygap-agreement': async () => (await import('./ivygap-agreement.mjs')).renderIvygapAgreement,
   'aneurysm-review': async () => (await import('./aneurysm-review.mjs')).renderAneurysmReview,
   'neonatal-agreement': async () => (await import('./neonatal-agreement.mjs')).renderNeonatalAgreement,
   'imagery-calibration': async () => (await import('./imagery-calibration.mjs')).renderImageryCalibration,
@@ -84,9 +85,9 @@ const catalog = [
   ['stroke','Stroke and vascular research','Public + local','198 aneurysm masks · local outcomes',
     'Check lesion overlap and outcome calibration by site and scanner, with the analysis frozen before evaluation.',
     [['aneurysm-review','Measure mask displacement'],['vascular-review','Review vascular outcomes']]],
-  ['oncology','Neuro-oncology','Local analysis','NIfTI masks · landmark survival',
+  ['oncology','Neuro-oncology','Public + local','Paired tumor measurements · 29 people',
     'Align imaging, molecular findings and follow-up. Inspect missing measurements and censoring before comparing survival.',
-    [['oncology-review','Review linked outcomes']]],
+    [['ivygap-agreement','Compare tumor segmentations'],['oncology-review','Review linked outcomes']]],
 ];
 
 function directoryCard(row, i, selected) {

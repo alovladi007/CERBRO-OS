@@ -90,7 +90,7 @@ function inputGuide() {
 export function renderOncologyReview(main) {
   main.innerHTML = pageHead('Research / Neuro-oncology','Linked cohort review',
     'Match tumor masks to molecular results and evaluate survival from a prespecified landmark.',
-    '<a class="btn" href="#research-labs/oncology">Neuro-oncology lab</a>') +
+    '<a class="btn" href="#research-labs/ivygap-agreement">Compare segmentations</a> <a class="btn" href="#research-labs/oncology">Neuro-oncology lab</a>') +
     '<div class="stack" id="or-review"><section class="card"><h2>Check a local cohort</h2>' +
     '<p>Use authorized, pseudonymized inputs. Files are processed locally in this tab. No patient rows, mask bytes ' +
     'or filenames enter project storage or the export. Review aggregate counts before sharing.</p>' +

@@ -36,6 +36,8 @@ import { neonatalAgreement as neonatal } from './neonatal-agreement-evidence.mjs
 import { reconcileNeonatalAgreement } from './neonatal-agreement.mjs';
 import { reconcileAneurysm } from './aneurysm-review.mjs';
 import { indexReportText, extensionReportText } from './aneurysm-review-evidence.mjs';
+import { ivygapAgreement as ivy } from './ivygap-agreement-evidence.mjs';
+import { reconcileIvygapAgreement } from './ivygap-agreement.mjs';
 import { LABS } from './research-labs.mjs';
 
 const mraIndex=JSON.parse(indexReportText);
@@ -249,7 +251,13 @@ export function inventory() {
       counts:{'identifiers with masks':mraIndex.inventory.maskIdentifiers, 'annotated sessions':mraIndex.inventory.maskSessions,
         masks:mraIndex.inventory.masks, 'mask bytes':mraIndex.inventory.maskBytes,
         'identifiers with repeat metric files':mraIndex.inventory.repeatIdentifiers},
-      note:'The initial header check withheld all masks. After a separate review of extension framing, 150 masks across 118 complete identifiers supported simulated shifts. The original masks were reused. Repeat registration summaries do not measure lesion boundaries.' }
+      note:'The initial header check withheld all masks. After a separate review of extension framing, 150 masks across 118 complete identifiers supported simulated shifts. The original masks were reused. Repeat registration summaries do not measure lesion boundaries.' },
+    { id:'ivygap', title:'IvyGAP paired tumor measurements', kind:'human', route:'ivygap-agreement',
+      doi:ivy.doi, credit:'Pati et al. · TCIA IvyGAP-Radiomics', version:ivy.version,
+      license:ivy.license, terms:'https://creativecommons.org/licenses/by/3.0/',
+      counts:{'people in collection':ivy.coverage.people,'paired segmentations':ivy.coverage.paired,
+        'people in comparison table':ivy.coverage.table,'evaluated enhancing tumors':ivy.regions.ET.counts.validated},
+      note:'Reanalysis of published segmentation metrics. Two workflow outputs were compared for each person. No raw MRI was processed. All 29 whole-tumor rows failed a consistency check and those results remain withheld.' }
   );
   for (const row of studies) {
     row.cohort ??= row.title;
@@ -296,7 +304,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); } catch { return false; }
+  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&

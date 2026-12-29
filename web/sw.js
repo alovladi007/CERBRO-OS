@@ -2,9 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.74.0-observers';
+const VERSION = CACHE_PREFIX + '1.75.0-ivygap';
 const SHELL = [
-  '/lib/ivygap-agreement-evidence.mjs',
+  '/app/js/views/ivygap-agreement.mjs', '/lib/ivygap-agreement.mjs', '/lib/ivygap-agreement-evidence.mjs',
   '/app/js/views/aneurysm-review.mjs', '/lib/aneurysm-review.mjs', '/lib/aneurysm-review-evidence.mjs',
   '/app/js/views/neonatal-agreement.mjs', '/lib/neonatal-agreement.mjs', '/lib/neonatal-agreement-evidence.mjs',
   '/app/js/views/bundle-assessment.mjs', '/lib/bundle-assessment.mjs',
@@ -115,7 +115,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '3c7710aa68cc51f0192699ac4ba430ddcd24f2bae0df6f8751f9b3e67fb10050';
+const SHELL_DIGEST = '30ba596fb0c0108574c446a498d9a04aa99e517d6f6fae760d77251b979234c9';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
@@ -127,7 +127,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13181,"944002de3636b13ca1085e1064591c10827d1c56913c9464e57df9814a28837c"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [15771,"fc60b54c14a402317c6f6c0817cf58b82a08ff21f65bd6ea54206b25b5f798c5"],
+  "/app/js/preload.mjs": [16086,"be8847180865e38d8e3dbc078f75c02cee964baa6c9c5f9aaff542ed17df79d0"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
@@ -166,6 +166,7 @@ const SHELL_CONTENT = {
   "/app/js/views/human-eeg.mjs": [5865,"fb4ae64e4f1a5135dd5e6b27b4f0bed40c21a46c4e8e4944e40fe1387fc3b32f"],
   "/app/js/views/imagery-calibration.mjs": [12530,"a90422068b30820d1a4e756c245bb99793fd6195a87d9a6ab65a9fe63e7e6ad9"],
   "/app/js/views/imagery-pairs.mjs": [8459,"b8080979412834641557eb376c71e028877863ed511951857910e528c71ff746"],
+  "/app/js/views/ivygap-agreement.mjs": [10379,"b4491b9770fd3f138f2503e70016d5be660deac7f49f8690787bae1a8d6ede4e"],
   "/app/js/views/lab.mjs": [8511,"4d0295b1a351289125c1bb0c6ab42b63421be4d70ebfd384fff915925014ab17"],
   "/app/js/views/lab/cohort.mjs": [6161,"eaf274e048c33a8c2ef9737c7eab8f39e5a3bb37ee5241a5ca572724f81a09b7"],
   "/app/js/views/lab/meta.mjs": [9457,"2ee1a4c6d321c7237640506d41c1fb29c03149360a1ae7a4b696139c89ab73c9"],
@@ -184,7 +185,7 @@ const SHELL_CONTENT = {
   "/app/js/views/motor-imagery.mjs": [10219,"7257c6651b768567320b086874b67d4598ee15d0f962ffc555b23573c9aabb9a"],
   "/app/js/views/mouse-forecast.mjs": [7716,"7d0f61704942568740a019198a927b626d67a228a8633c0eafbec187517ae21c"],
   "/app/js/views/neonatal-agreement.mjs": [11166,"03ceb2989a73e033a8514ea9b092053849546f79e2625120a1d1e1fa87741de7"],
-  "/app/js/views/oncology-review.mjs": [10858,"62cfab49d1a6fc5312c10427d19765bd9e79a72ebe414b65f9f9b70f035ff86b"],
+  "/app/js/views/oncology-review.mjs": [10938,"3316e86eae8275f45df42c13417339ef58c49b1d569ee3a8f05913efc6435349"],
   "/app/js/views/overview.mjs": [8212,"208ffd9f2e685b1f1e1b51d07b5dcd0dbe78d1f2f8bb55360f9dda2b3f281463"],
   "/app/js/views/paired-screening.mjs": [289,"a92d95a74f4d98f71e81e72104ced04758e71d1f16f68783204e4fc548299f0d"],
   "/app/js/views/pediatric-review.mjs": [8698,"fcac70465bca97c2870a95ad44997ad65bceb3529bfb68943ac53a8e7fd95c27"],
@@ -195,7 +196,7 @@ const SHELL_CONTENT = {
   "/app/js/views/protocols.mjs": [9337,"1f65b688148ec57eb8b11e778e84c9e1953e83d878ee69fa1a6493300aa3eee3"],
   "/app/js/views/public-comparison.mjs": [6832,"98dc35b87d6292c3b9e2b544d58ff4d121d5daec2b08b93e7988c279bdb5ea47"],
   "/app/js/views/recording-replay.mjs": [4147,"222eb2bd12af5b2d3317b15aaf1a3d6131be53ea6174d065aafe907b3850d240"],
-  "/app/js/views/research-labs.mjs": [14633,"28bc1e50ceba1b1d8c2c7afb93c31704e7f4a3d712d39b152f1a507da13c694b"],
+  "/app/js/views/research-labs.mjs": [14788,"63f6422bc54e301ba36a239aaaf850877e92896aea7e2b3ce79dc674a9ed49a4"],
   "/app/js/views/research-tools.mjs": [19068,"65ab5c3f54f8b30492d01ec17db037a1b7852db73f1cf228fc96e70d63bb40bf"],
   "/app/js/views/routing-native.mjs": [7346,"aeb43a1ae6493e06e7a041a775a07166b2cab618d1595aa3a34d86e3c39e24d0"],
   "/app/js/views/screening.mjs": [10998,"7093e0763d8a85f74935ed49b4320f80b9e0bbf70925b88962c31b585d8cfc43"],
@@ -303,6 +304,7 @@ const SHELL_CONTENT = {
   "/lib/imagery-uncertainty.mjs": [3345,"b26a813448b8cad28631e4a0ab7c08beec2cd0c01e5e47e0dc09a28953b2c73e"],
   "/lib/input-checks.mjs": [1567,"6302f0b1a666b936bb6a68442a8736346562c242af6bf184b17f28cb004fca85"],
   "/lib/ivygap-agreement-evidence.mjs": [7600,"c24702c87b345935cd4576af38c3d38402d2d1b8aa44ab2e38ca85b93fb86dc6"],
+  "/lib/ivygap-agreement.mjs": [4921,"2999ee16da41535c25a121e690c48a69d1fb10c3a69bdd46a7ed9d1edf3a82f4"],
   "/lib/lesion-masks.mjs": [7047,"fc6c5ea9d2501761318f57ed697f8cb7aa3a5b076b44cbac7052507bd09f5078"],
   "/lib/longitudinal-review-evidence.mjs": [4617,"5cd4918ef1a305043381ee80508dc3256965bdf96e6c97d9224d85e663042521"],
   "/lib/longitudinal-review.mjs": [8535,"7ac31ca773ab582cb58d77bebfd517a6119efc8540b5cb83dd885605cbae6a51"],
@@ -341,7 +343,7 @@ const SHELL_CONTENT = {
   "/lib/phantom-shift-evidence.mjs": [14067,"1a7c0c36092996fde3cdbbec603c338c77de94e66b09fc88e984da4ebcd13d01"],
   "/lib/power.mjs": [5638,"3168be5183170e885315c769a1de2c94d4a9cc7c25d8dcf5edb77bd4bfbd7fdb"],
   "/lib/project-bundle.mjs": [15866,"2c577423602611fc12f616eae37f64d94ef55ff8e35caa633fcc69937455a480"],
-  "/lib/public-comparison.mjs": [14805,"0c2870ce22ab472f7461ba2371ca04a1008f13b3f0c4278573acc5ef9d415307"],
+  "/lib/public-comparison.mjs": [15922,"b67fa390877af5f3e1dd59eec1c0b236bf2790a7a8c141d89c959cbc19e4c7ed"],
   "/lib/recording-replay.mjs": [2586,"fd68f0f191ae80eaa9e7e5c5a96ed48a32e9ea4a89af1d7f696a69de2fa95aa0"],
   "/lib/replay-evidence.mjs": [1353,"f06d632cb0d80b5bd14ced6e7abf57e2693cbea475f3d7108389295b12b50782"],
   "/lib/research-governance.mjs": [6776,"c2cd4d5fbcf6acdd0febc51860de29e8b169c150b546bf6f26f7c0a60fd607bb"],
@@ -376,7 +378,7 @@ const SHELL_CONTENT = {
   "/lib/sleep-worker.mjs": [549,"d93122546f5e4eabd8cb9bb6726564adfe0faa4fd4efd230fcd1c81c236e031c"],
   "/lib/state-replay.mjs": [23191,"4601855fdf5392581c2bb6f9b2f1265cfaf4b3805141182ae20dc472d46443ef"],
   "/lib/stats.mjs": [19691,"d0e8c4d222a07b5ad087225759c52d2e76d0630b3b777d8f554c86c200fe23d1"],
-  "/lib/study-inventory.mjs": [41744,"47368a0722ff5ad0cb2c64184c8cdf62fbe086ee1d16476e24678dbba90b2b58"],
+  "/lib/study-inventory.mjs": [42628,"1e870a1264f4dadbb3b4cf8678d51528337ae19713827e31bb65732e54907e7b"],
   "/lib/study-plan.mjs": [15524,"e6b0e8f5e0ac9a61a3375013740f2763bcbbcd30c6ccd77e79aa0a6fa451ef49"],
   "/lib/table-replay-worker.mjs": [1003,"b8e4f38b56c185b8bf72401c651e77aa72f352671a7e4e35c3b7fc7bdb939282"],
   "/lib/table-replay.mjs": [8198,"544e0fd93d7b75e2080ca9ce785a05407eda455824bfc0f0ece1a132bb1a9ff0"],
