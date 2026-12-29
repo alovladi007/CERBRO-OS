@@ -22,9 +22,94 @@ Team receipts and permissions stay unchanged.
 
 1. Use the [PostgreSQL deployment instructions](SYNC.md) and run the server and worker from the same reviewed release. The default file pilot cannot run team replays. Set `REPLAY_METHODS=chb-annotations` on the PostgreSQL server to expose only the annotation check. A comma-separated list such as `chb-annotations,neonatal-agreement,eeg-integrity,eeg-archive` exposes all four. Leave the setting unset to hide the API and controls.
 2. Prepare the pinned public cache outside the checkout, outside the web root and outside shared storage served by the app. Follow the dataset instructions above. The root must be private to the operator, mode 0700. For EEG use the versions recorded in the release report, including NumPy and MNE. The worker refuses a partial or mismatched release. Both EEG methods read the same private root. The archive method requires all 1,526 source EDFs. The streaming audit ledger cannot replace raw sources on this worker. The two options have distinct pins. Existing imagery jobs retain their original pin.
-3. Run the worker as an unprivileged Linux account with the same source checkout and private working space. Use a dedicated database login with only connect, schema usage and SELECT and UPDATE on `cerebro_replays`. Provision its `DATABASE_URL` in the process environment via the credential manager. The worker does not need the sync encryption key, the API account role, the user tables or access to the project contents. The Python child receives a short, fixed environment without database credentials. Restrict network egress at the host to PostgreSQL for the supervisor and disable it for the analysis process.
+3. Run the worker as an unprivileged Linux account with the same source checkout and private working space. Use the [worker column grants](#database-roles) below. Provision its `DATABASE_URL` in the process environment via the credential manager. The worker does not need the sync encryption key, the API account role, the user tables or access to the project contents. The Python child receives a short, fixed environment without database credentials. Restrict network egress at the host to PostgreSQL for the supervisor and disable it for the analysis process.
 4. Point `REPLAY_PYTHON` to the absolute path of the review environment's Python executable. Use the canonical absolute directory `REPLAY_CHB_DIR` for annotation text, `REPLAY_NEONATAL_DIR` for the four neonatal label files and `REPLAY_EEG_DIR` for EEG. The neonatal method requires Python 3.12, NumPy 2.3.5 and SciPy 1.17.0. It checks the entire released result, including the bootstrap summaries. Its input fingerprint covers the published label file hashes. No EEG waveform is opened. Set the worker's `REPLAY_METHODS` to the methods it can perform. Run `node scripts/replay-worker.mjs --once` for one claim or omit `--once` under a process supervisor. A successful exit without output in single-claim mode means no compatible job was available.
 5. Verify the health of the server and the worker separately. A queue that remains pending can indicate a missing compatible worker, expired input availability or a release mismatch. Stop accepting new submissions before removing a worker release. Leave its worker active until pending jobs finish, or cancel old jobs and explicitly request the new release. There is no automatic reinterpretation of a queued method after an update.
+
+### Database roles
+
+Use separate, existing logins for computing and for reading queue counts. Neither should own the
+database, schema or tables, inherit broad privileges, bypass row security or have administrative
+rights. Review other role memberships and grants to `PUBLIC` separately. Apply these grants as the
+database administrator after schema setup, substituting the actual database and login names.
+
+```sql
+GRANT CONNECT ON DATABASE cerebro TO replay_worker, replay_reader;
+GRANT USAGE ON SCHEMA public TO replay_worker, replay_reader;
+
+GRANT SELECT (id, method, pin, attempts, created, updated, state, deadline, lease),
+      UPDATE (state, attempts, updated, deadline, lease, result, failure)
+  ON TABLE public.cerebro_replays TO replay_worker;
+
+GRANT SELECT (method, pin, state, attempts, deadline)
+  ON TABLE public.cerebro_replays TO replay_reader;
+```
+
+The worker grant covers [attempt accounting](REPLAY-ACCOUNTING.md). Without accounting the worker
+does not need to read `updated`. The reader requires visibility of the whole queue in the operator's
+database but no lease token, job ID, requester, project, specification, result or review column.
+Keep both credentials out of the browser and analysis process. A table-wide grant or sharing the
+application login would give these processes additional access.
+
+### Check the queue before changing workers
+
+1. Stop **new** requests at the controlled ingress and wait for in-flight submissions. Keep team
+   cancellation and listing available. Clearing the server's `REPLAY_METHODS` hides those routes too.
+   Keep the old release and its authorized caches available for draining.
+2. From the proposed release, supply the dedicated reader URL in `REPLAY_CHECK_DATABASE_URL` via the
+   credential manager. Specify the reader name, host or socket and database explicitly. Verify the
+   target independently. Use the authorized isolated database for rehearsal. Before retiring the old
+   release recheck an authoritative queue during the maintenance window. A delayed replica can miss
+   work. The tool never falls back to `DATABASE_URL` and needs no sync key or input cache.
+3. Set `REPLAY_METHODS` to the union of methods the replacement workers are provisioned to run from
+   this release. A mixed fleet on several releases needs separate checks. Example commands for a
+   replacement that supports two methods follow.
+
+```sh
+export REPLAY_METHODS=chb-annotations,eeg-integrity
+node scripts/replay-readiness.mjs
+node scripts/replay-readiness.mjs --require-drained
+```
+
+The check verifies selected source locks and computes the expected method pins locally. It opens
+one repeatable-read, read-only transaction, disables row filtering so a restrictive policy causes
+an error and groups active rows in PostgreSQL. No migrations, claims, lease renewals, writes,
+analysis or job cancellations occur. Each invocation is a snapshot. Repeat after any changes.
+
+| Status | Exit | Operator action |
+| --- | --- | --- |
+| `drained` | 0 | No queued or running rows. Required before the [recovery inventory](POSTGRES-RECOVERY-INVENTORY.md). |
+| `compatible-queue` | 0 | Only eligible queued jobs with exact replacement pins remain. Preserve worker coverage at cutover. |
+| `drain-required` | 2 | Strict mode also holds compatible queued work. Drain or obtain an authorized cancellation. |
+| `wait-for-running-work` | 2 | Keep the appropriate workers available until live claims finish and expired claims are handled. |
+| `drain-incompatible-work` | 2 | Keep or restore the matching reviewed worker until the old work finishes. Otherwise have an owner or editor cancel and request the new analysis separately. |
+| `inspect-inconsistent-work` | 2 | Pause claims and investigate an invalid attempt or deadline, or a selected pin on a different method. The worker selects by pin before checking the method name. |
+| `check-unavailable` | 1 | Hold retirement and verify arguments, release locks, reader access, schema and connection. No usable counts were obtained. |
+
+`totals` covers active jobs only. `exact` lists the proposed public method names and locally
+computed pins, including zero-count methods. `orphaned` counts jobs without an exact match in
+that selection. Its causes distinguish an unselected method, a selected method with a different
+pin and a selected pin paired with the wrong method. Stored names and incompatible pins are
+suppressed. In strict mode the method list may be empty when retiring every worker. This makes
+all remaining jobs unselected. Restrict access to these operational counts.
+
+`queued` and `running` partition the active jobs. Valid running rows split into live leases and
+expired leases using the database clock at the start of the aggregate query. Of expired leases,
+`expiredBelowLimit` have attempts remaining, while `expiredAtLimit` have used all three attempts.
+A worker's next claim first marks exhausted expired jobs failed, including other methods.
+Only a matching worker should retry an eligible job. An invalid queued or running row is counted
+in its state and flagged separately. Finished receipts have no effect on this check.
+
+Before switching, confirm the submission freeze, stop the retiring workers gracefully and recheck.
+Never rewrite a job's pin to clear a hold. Use `--require-drained` before disabling every worker or
+capturing a recovery inventory. Separately verify worker availability, the Python environment,
+resource limits and cache access. The reader has no access to job specifications and cannot
+authenticate their contents, establish scientific validity or demonstrate recovery readiness.
+
+For generated checks run `node --test --test-concurrency=1 tests/replay-readiness.test.mjs tests/replay-readiness-postgres.test.mjs`.
+The second test uses the [disposable PostgreSQL fixture](SYNC.md#postgresql-recovery-rehearsal).
+Confirm it ran without skipping. It checks column grants, stale leases, pin mismatches, row
+visibility and unchanged queue contents.
 
 ## Researcher workflow
 
