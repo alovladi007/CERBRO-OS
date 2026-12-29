@@ -1,155 +1,71 @@
-# Cerebro OS — Build-out and Scaling Plan
+# Cerebro OS research and release plan
 
-_Last updated: 2026-11-27_
+Updated December 29, 2026 · Research integration branch
 
-Audit and enterprise build plan (2026-12-04): **`docs/ENTERPRISE.md`**. Related plans: **`docs/TOOLS.md`** (tools for physicians, researchers and scientists), **`docs/ONCOLOGY.md`** (cancer research and data-analysis track) and **`docs/ML.md`** (machine learning).
+The release candidate is on [research/reproducible-platform](https://github.com/alovladi007/CERBRO-OS/tree/research/reproducible-platform). The repository default branch, `main` and this integration branch can point to different work. Always record the full commit and tree being reviewed. Approval for a production service, a clinical use, a software licence or an institutional data transfer does not follow from a successful test.
 
-## 1. What Cerebro OS is
+## One end-to-end study
 
-A local-first research workspace for neuroscience and neurology. It covers the path from a research question to a reproducible result in one place:
+1. Open **Overview → Plan a study**. Select a saved protocol, a public source and the question for this run. The [study plan](STUDY-PLAN.md) records content and version digests, source limitations and the intended analysis. Some sources have no release number in the inventory. Their snapshot is identified separately.
+2. For the shortest reproducibility exercise, use **Sleep Telemetry**. Open the sleep error review, inspect stage errors, queue the result and export the evidence. In a separate profile, import and reproduce the comparison. Investigate mismatches. Record the first attempt, including failures.
+3. Return to the plan. Link the saved run only if it actually addresses that question. The software checks the saved summary. The researcher attests to the relationship between the analysis, source and protocol. A later protocol change, missing result or edited summary needs attention.
+4. Use the [project review bundle](PROJECT-BUNDLE.md) for evidence and methods, [paired review](INDEPENDENT-SCREENING.md) for independent screening decisions and [table replay](TABLE-REPLAY.md) for private tabular analyses. A local check mark conveys no external approval. Back up the workspace separately. Run histories and study queues are local and do not travel through manual team sync.
+5. Measure time to first reproduction, completion and unresolved discrepancies using [pilot measures](PILOT-MEASURES.md). Missing observations stay unknown. Automated checks cannot supply experience from five to ten independent researchers.
 
-| Step | In Cerebro OS | Replaces |
-|---|---|---|
-| Evidence | One query across Europe PMC, PubMed and ClinicalTrials.gov, de-duplicated | Three separate search sites |
-| Screening | Include/exclude/maybe with reasons; automatic PRISMA 2020 diagram | Spreadsheets and a hand-drawn flow chart |
-| Data | Versioned open datasets from OpenNeuro and DANDI | Browsing repository websites |
-| Analysis | Statistics, regression, survival, EEG signal, meta-analysis, power | A stats package or scripts |
-| Protocol | SPIRIT-, STROBE- and PRISMA-P-style templates | Word documents |
-| Reproducibility | Versioned SHA-256 fingerprints for instrumented analysis runs | Usually nothing |
+## What can be reviewed today
 
-Research use only. Not a medical device. No patient data.
+| Workstream | Available evidence | Next acceptance decision |
+| --- | --- | --- |
+| Release engineering | [Test discovery](CI-QUALIFICATION.md), [offline shell integrity](SHELL-INTEGRITY.md), [static rollback](STATIC-ROLLBACK.md), desktop and phone navigation, and project-subpath browser tests | Repeat on the approved frozen candidate and selected host. Obtain owner review before a release tag or merge. |
+| Research custody | [Source and cache audit](EVIDENCE-AUDIT.md), [run recovery](EEG-RESTART.md), authenticated per-file counters and [derivative holds](CORPUS-LIFECYCLE.md) | Have another operator restore a complete run in an independent environment and reconcile hashes. Keep exceptions recorded. |
+| Human EEG | [Both 100-fit encoder evaluations](EEG-ENCODER-RESULTS.md#reconciliation), [full native-rate audit](EEG-RELIABILITY.md), [neural correction study](MASKED-RESIDUAL-RESULTS.md) | A separate instrument and prospective cohort with known training exposure are needed before any transfer claim. |
+| Team service | [Optional PostgreSQL persistence](SYNC.md), roles, recovery codes, OIDC support, version conflicts, account lifecycle, [bounded worker queue](TEAM-REPLAYS.md) and reviewer decisions | Qualify a real institutional identity provider and managed database, including backup and deletion behavior, on an approved pilot. |
+| Operations | Local interruption, restore, lease expiry and cancellation tests. [Offline AWS evidence checks](AWS-ISOLATION-EVIDENCE.md) distinguish templates from measurements. | Demonstrate account separation, denied access, independent backups, recovery and budgets in authorized accounts. A GPU plan is not an executed GPU job. |
+| Public service | The homepage links to real analyses. The preview has no billing or active disclosure mailbox. Policy pages are marked as drafts. | Owner and counsel must confirm the operator, software licence, policies, retention, contacts, disclosure process, jurisdiction and any commercial terms. Test reporting and support before onboarding. |
 
-## 2. How it works today
+## Evidence across twelve laboratories
 
-```
- Browser (all work happens here)                Cerebro server (stateless)
- ┌──────────────────────────────────────┐      ┌──────────────────────────────┐
- │ Workspace app (web/app)              │ ◄─── │ Serves static files          │
- │  • Analysis engines (web/lib),       │      │ Blocks OpenAI agents (UA, IP │
- │    verified against SciPy/NumPy      │      │   ranges, referrer)          │
- │  • Web Worker for heavy computation  │      │ Security headers + CSP       │
- │  • Projects in IndexedDB on device   │      │ Rate limiting, health checks │
- │  • Fetch guard: research APIs only   │      └──────────────────────────────┘
- └──────────────┬───────────────────────┘
-                ▼ direct from the browser
-   Europe PMC · PubMed · ClinicalTrials.gov · OpenNeuro · DANDI
-```
+Use **Research laboratories → Study inventory** for source credits and scopes. One source can support several experiments. A recording, an epoch, a channel value, a participant and a site are different units. Shared participants and repeated measurements preclude adding study counts to estimate a population.
 
-- **Local-first.** Projects, decisions and run history are stored in the user's browser. Participant-level data loaded into the lab is never uploaded.
-- **By default the server holds no data.** It serves files and enforces policy, so it is cheap and easy to scale. Enabling the sync pilot adds encrypted persistent storage and requires a single process; see `SYNC.md`.
-- **Verified maths.** 120 automated tests, with reference values computed independently in SciPy/NumPy, R and scikit-learn (`docs/VALIDATION.md`).
-- **OpenAI restraint, five layers.** Server 403 by user agent and published IP ranges; robots.txt, ai.txt and noai tags; CSP egress allowlist; runtime fetch guard; no framing. Details are in `docs/DEPLOYMENT.md`.
+| Laboratory | Current result or local workflow | Evidence still needed |
+| --- | --- | --- |
+| Signal reliability | [All 1,526 EEGMMIDB recordings](EEG-RELIABILITY.md) across 109 people. Two readers agreed on 1,780,056,064 calibrated measurements. The original rule missed 60 of 109 constructed swaps on each tested run. | Repeat under measured timing and wiring faults with a separate physical device. |
+| Brain foundation models | [Masked-sensor controls](MASKED-RESIDUAL-RESULTS.md) compare 60 small neural fits with ridge. The primary interval includes zero. The earlier task encoder lost its advantage on outside datasets. | Identify pretraining overlap for each proposed checkpoint. Preserve the simple baselines and reserve new data before scaling. |
+| Brain–computer interfaces | [Calibration budgets](GRAZ-B-RESULTS.md) across five sessions, [cue history](HISTORY-TRANSFER-RESULTS.md) and [run transfer](RUN-TRANSFER-RESULTS.md) | Acquire independent devices and direct gaze measures. A cue label alone cannot establish intended movement. |
+| Sleep and circadian rhythms | [External-night evaluation](SLEEP-TELEMETRY-PLAN.md) and [transition errors](SLEEP-TRANSITIONS-RESULTS.md) on 44 nights from 22 participants, separate from 153 training nights | Check new sites and scoring teams. Preserve participants across nights and gaps between excluded epochs. |
+| Multimodal research | [Held-center differences](CONNECTOME-CONTRASTS-RESULTS.md) in 72 people across 121 sessions and four centers. The primary interval includes zero. | Independently validate raw image processing, structural registration and pairing at a new center. |
+| Brain digital twin | [Session forecasts](STATE-REPLAY-RESULTS.md) and [device qualification](DEVICE-QUALIFICATION.md) are separate tools. [Phantom transfer](PHANTOM-SHIFT-RESULTS.md) exposes offset failure. | Repeat out-of-time neural predictions and qualify a serial-numbered acquisition chain on measured controls. |
+| Epilepsy | [CHB-MIT replay](CHB-SIGNAL-RESULTS.md) matched 4 of 17 events in held-out files. [Sampling analysis](CHB-ENRICHMENT-RESULTS.md) quantifies the enrichment. | Assess representative monitoring time and independent annotation. A selected subset cannot support a clinical alarm claim. |
+| Neurocritical care | [Continuity review](CONTINUITY-REVIEW.md) accepts authorized local windows and separates missing signals from measured low amplitude. | Independent annotations at several sites, with denominators for signal loss and disagreement. |
+| Pediatric neuroscience | [Age coverage](PEDIATRIC-COVERAGE.md) distinguishes metadata from measured waveforms. | Confirm permitted use, age bands, family linkage and uncertainty in an independently reviewed cohort. |
+| Neurodegeneration | [Longitudinal review](LONGITUDINAL-REVIEW.md) aligns repeated observations and checks forward prediction. Voice features provide a research benchmark. | Linked cognitive and imaging follow-up with dropout analysis in a separate cohort. |
+| Stroke and vascular research | [Vascular review](VASCULAR-REVIEW.md) checks local mask alignment, timing, scanner and outcome records. | Authorized lesion masks, later-time holdout, independent segmentation and calibration by site. |
+| Neuro-oncology | [Oncology review](ONCOLOGY-REVIEW.md) checks linked masks, molecular measurements and follow-up records. | Independent patient matching, censoring and segmentation review on an approved cohort. |
 
-### Ports (see `docs/PORTS.md`; enforced by `tests/ports.test.mjs`)
+## Data intake and operating boundaries
 
-| Port | Use |
-|---|---|
-| 4700 | Server: `npm start`, Docker, compose. Landing page at `/`, workspace at `/app/` |
-| 4701 | Development server (`npm run dev`) |
-| 4702 | Optional nginx edge (compose `nginx` profile) |
+The first OpenNeuro candidate remains on hold. [BrainVision metadata](BRAINVISION.md) for ds004148 cannot establish complete recording availability. Task order itself predicts labels in the retained subset. A full validator run requires the authorized payload and an adjudication of discrepancies. Keep these steps separate from operating a digital phantom or analyzing an explicitly permitted research release. [Dataset discovery](RESEARCH-ECOSYSTEM.md) confers no access to restricted BDSP data.
 
-All are bound to 127.0.0.1. Never use the ports reserved by the other local platforms (EUREKA, AXIOM, OCTET, NOETHER, HELIX and the rest); the full list is in `docs/PORTS.md`.
+Keep raw inputs, derived features, checkpoints and predictions out of public Git, static assets and project JSON. Permit a reviewed aggregate only when it follows the source terms. Keep CERBRO Research and CERBRO Technologies separate. Record the authorized purpose, retention, operator, upstream snapshot and permitted outputs. Recheck downstream holds before any transfer.
 
-## 3. Current scale characteristics
+## How to qualify a build
 
-| Dimension | Today |
-|---|---|
-| Visitors | Effectively unlimited: static files behind a CDN, and compute runs on each user's device |
-| Server | `WORKERS=auto` cluster mode; Docker, docker-compose and Kubernetes (3 replicas, HPA, PDB) included |
-| Per-user data | CSV files up to 50 MB; signals up to 5 M samples (Web Worker) |
-| **Main limit** | **Default static mode is single-device; the opt-in sync pilot supports account-owned project copies on one server. Managed sync and collaboration are pending.** |
+Run a clean checkout with the CI dependency pins. Record host, interpreter versions, actual skips and exit status. The test runner discovers routine suites without reading participant data. Input-dependent checks must be run separately by an authorized operator.
 
-## 4. Plan, in order
-
-Each phase builds on the one before. Tick items as they ship.
-
-### Phase 0: Launch what exists (now)
-- [x] Platform built: evidence, screening, datasets, analysis lab, protocols, provenance
-- [x] OpenAI/ChatGPT restraint across all layers
-- [x] Ports moved to the 4700 block, with a guard test
-- [x] Scientific editorial redesign (PR #2)
-- [x] Merge PR #2 into `main`
-- [ ] Set `main` as the GitHub default branch (Settings → General)
-- [ ] Choose a domain; deploy `web/` behind a CDN with HTTPS (or Docker on a small VM)
-- [ ] Replace placeholders: legal entity, contact emails, pricing, `security.txt`; counsel review of the legal pages
-- [ ] Update the crawler IP block list periodically with `npm run import:ranges -- <folder>` (nothing contacts OpenAI)
-- [ ] Put it in front of 5–10 researchers; record which steps they actually use
-
-### Phase 1: Accounts and cloud sync (biggest unlock; makes it sellable to teams)
-
-Pilot increment: [`SYNC.md`](SYNC.md). The full managed service below is still pending.
-
-- [x] Optional username/password accounts with HttpOnly sessions and CSRF protection
-- [x] Single-process encrypted persistence with restart recovery and an exclusive writer lock
-- [x] Manual project publishing, revision conflicts and download-as-copy in the workspace
-- [x] Account export/deletion and bounded activity records; local data remains under browser control
-- [x] HTTP and client integration tests, plus static-host fallback
-
-- [x] Password recovery codes, password change and institutional sign-in (OpenID Connect)
-- [x] Teams with owner, editor and viewer roles
-- [x] PostgreSQL storage behind several server processes (not deployed anywhere yet)
-- [ ] Email sign-in links (needs a mail service)
-- [ ] Independent security review before real customers
-- [ ] Deploy the server with a managed Postgres
-- [ ] Local-first sync: the browser stays the working copy; encrypted change sync to the server
-- [ ] Encryption at rest, audit log, EU/US data residency option
-- [ ] Account export/delete (GDPR)
-
-### Phase 2: Team collaboration (what labs and institutions buy)
-- [ ] Shared projects with roles (owner, reviewer, viewer)
-- [ ] Dual-reviewer screening with conflict resolution and inter-rater agreement (Cohen's κ)
-- [ ] Comments, protocol version history and sign-off
-- [ ] Activity feed and email notifications
-
-### Phase 3: Server-side compute (beyond what a browser can do)
-- [ ] Job queue (Redis plus workers) running containerised Python/R pipelines
-- [ ] BIDS validation; EEG/MEG (MNE) and MRI (fMRIPrep) pipelines on OpenNeuro datasets, pinned to dataset versions
-- [ ] Results written to the same provenance log, with pipeline version and container digest
-
-### Product tracks (run alongside the phases)
-- **Tools by community:** see `docs/TOOLS.md`. First up: the end-to-end systematic review and the journal-club kit.
-- **Cancer research and data analysis:** see `docs/ONCOLOGY.md`. First up: the oncology survival suite (Cox, competing risks, RMST, waterfall/swimmer plots), trial-design calculators, then cancer data connectors (GDC, cBioPortal, CIViC, Open Targets): shipped as the Gene dossier.
-- **Machine learning:** see `docs/ML.md`. Stage 1 (in-browser ML tools, validation, explanations, model cards, TRIPOD+AI) and Stage 2 (pretrained models on self-hosted ONNX Runtime Web, starting with biomedical entity recognition) have shipped. Next: GPU jobs (Stage 3), federated learning (Stage 4) and a sourced research assistant (Stage 5).
-- **Analysis platform:** in-browser Python/R (Pyodide/WebR), notebooks, publication outputs. Details in `docs/ONCOLOGY.md` §3.
-
-### Phase 4: Depth and integrations
-- [ ] More sources: bioRxiv/medRxiv, Crossref, OpenAlex (with API key)
-- [ ] Email alerts on saved searches ("new since last run")
-- [ ] Zotero and EndNote sync; OSF/PROSPERO export for preregistration
-- [ ] Mixed-effects models; Bayesian meta-analysis; full-text PDF screening
-- [ ] Optional evidence assistant using a **non-OpenAI** provider: answers cite their sources and need a human to accept them
-
-### Phase 5: Enterprise and compliance (hospitals, pharma)
-- [ ] SSO/SAML, SCIM; self-hosting package and support
-- [ ] Security programme: penetration test, then SOC 2 Type I, then Type II
-- [ ] HIPAA/GDPR processes **before** handling any patient data (today the platform deliberately avoids it)
-
-## 5. Target production architecture (from Phase 1)
-
-```
-CDN (static site + app) ──► Load balancer ──► API servers (stateless, autoscaled)
-                                                │
-                       Postgres (managed, read replicas) · Redis (queue/cache)
-                       Object storage (exports, datasets) · Workers (compute jobs)
+```sh
+npm ci --ignore-scripts
+npm run check:hosts
+npm run check
+npm test
+python -B scripts/qualification.py --check
 ```
 
-When these services are added, give them ports in the 4700 block (for example API 4710, Postgres 4720, Redis 4730), record them in `docs/PORTS.md`, and add them to `tests/ports.test.mjs`.
+Use the [environment-specific commands](CI-QUALIFICATION.md) for scientific, encoder and browser runs. Exercise real offline assets at both the root and the project prefix. Verify the prior shell still works while a new one waits and that a cold reload and rollback preserve workspace state. Test PostgreSQL on a disposable local instance. Rehearse restore into an isolated destination. Never present local results as tests of a production deployment.
 
-## 6. Commercial notes
-- Pricing on the landing page is a placeholder: Researcher $0 / Professional $29 per user per month / Lab-Enterprise custom.
-- Keep cloud sync and team features labelled "Roadmap" until Phases 1–2 ship. Don't charge before accounts exist.
-- Honesty rules for marketing: no fabricated testimonials, logos, user counts, certifications or superiority claims.
+The [ports register](PORTS.md) assigns 4700 to the local server, 4701 to development and 4702 to the optional edge. The [host policy](../web/app/js/policy.mjs) is the source for the generated hosting rules. Regenerate after changing it or the static dependency graph. Preserve the existing crawler restrictions and do not introduce OpenAI endpoints, SDKs or embeds.
 
-## 7. Working agreements
-- Each change goes on a branch, then a draft PR. CI runs `npm run check`, `npm run check:hosts` and `npm test` on Node 20 and 22.
-- Merging to `main` only on the owner's explicit approval.
-- Policy lives in one place: `web/app/js/policy.mjs`. Regenerate host configs with `npm run gen:hosts`.
-- Never add OpenAI/ChatGPT endpoints, SDKs or embeds.
+## Later engineering decisions
 
-## OpenNeuro-first neuroscience program (owner-approved direction)
+Preserve the roadmap for shared comments and protocol histories, source connectors and reference-manager exchange, saved-search notifications, richer statistical models, notebooks, and governed institutional deployment. The [tools plan](TOOLS.md), [oncology plan](ONCOLOGY.md), [model plan](ML.md) and [enterprise plan](ENTERPRISE.md) detail longer-term work. Prioritize workflows with independent evidence that they save researchers time. Validate pricing with real partners before offering a paid service.
 
-See [RESEARCH-ECOSYSTEM.md](RESEARCH-ECOSYSTEM.md) for 12 research tracks, the public
-snapshot metadata inventory, complete repository discovery catalog and separately
-governed commercial/noncommercial AWS architecture. This is a staged pilot; no
-restricted research access or AWS resources are provisioned. PostgreSQL remains
-gated on stability and real infrastructure verification.
+Changes belong on a review branch. Review the exact tested candidate in a draft pull request. Merge to `main` only with explicit owner approval. A tag, commercial release, external data transfer and cloud spending are separate decisions.

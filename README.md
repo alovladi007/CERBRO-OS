@@ -6,7 +6,15 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 > Research use only. Cerebro OS is not a medical device and does not provide diagnosis, prognosis or treatment recommendations.
 
-## Research checks · December 28, 2026
+## Research checks · December 29, 2026
+
+This branch is a research integration candidate. See the [current plan and evidence for each laboratory](docs/ROADMAP.md) for the next independent checks. It has no clinical authorization, public deployment approval or approved pricing.
+
+- **Start a study.** Open `/app/#overview/plan` to [freeze a protocol and source snapshot](docs/STUDY-PLAN.md), link a saved run and track local review. [Independent screening](docs/INDEPENDENT-SCREENING.md), [private table replay](docs/TABLE-REPLAY.md) and the [review bundle](docs/PROJECT-BUNDLE.md) support work across profiles.
+- **Check signal quality.** The [completed native-rate audit](docs/EEG-RELIABILITY.md) covers 1,526 recordings, 109 people and 1,780,056,064 EEG values. The 327 imagery files are included once. The [masked sensor experiment](docs/MASKED-RESIDUAL-RESULTS.md) did not establish a neural correction advantage over ridge.
+- **Inspect failures.** Examine [sleep changes](docs/SLEEP-TRANSITIONS-RESULTS.md), [held-center EEG and fMRI comparisons](docs/CONNECTOME-CONTRASTS-RESULTS.md), [CHB-MIT event detection](docs/CHB-SIGNAL-RESULTS.md), [sampling bias](docs/CHB-ENRICHMENT-RESULTS.md) and [head-phantom transfer](docs/PHANTOM-SHIFT-RESULTS.md).
+- **Reproduce a run.** The [worker queue](docs/TEAM-REPLAYS.md) can check three public reference reports. [Pilot measures](docs/PILOT-MEASURES.md) distinguish verified work, missing attempts and unknown costs.
+
 
 - [Compare both 100-fit EEG evaluations](docs/EEG-ENCODER-RESULTS.md#reconciliation) in Study inventory. The [controlled follow-up](docs/EEG-FOLLOWUP.md) requires private inputs before any new human scores can be reported.
 - [Review BrainVision discrepancies](docs/BRAINVISION.md#bids-metadata-diagnostic--december-28-2026) in the planner. The pinned metadata failed validation. Processing is on hold.
@@ -36,12 +44,12 @@ Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desika
 
 Explore [hand-cue and sleep-stage sensitivity](docs/EEG-SENSITIVITY.md) in **Research laboratories**. Compare errors for each class, change the class proportions and export the analysis locally.
 
-Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Compare the reviewed counts for twelve studies, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
+Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Inspect the 17 source entries and their linked analyses, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
 
 ## Quick start
 
 ```sh
-git clone --branch main https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
+git clone --branch research/reproducible-platform https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
 npm run fetch:models # optional, once: download and verify model weights (67 MB)
 npm start            # http://127.0.0.1:4700  (Node ≥ 20, no npm install needed)
 ```
@@ -61,6 +69,7 @@ npm start                  # server on 127.0.0.1:4700
 npm run dev                # 127.0.0.1:4701 with access logs
 npm run start:sync         # opt-in local accounts + project-sync pilot on 127.0.0.1:4700
 npm test                   # run the Node test suites
+python3 -B scripts/qualification.py --check   # discover separate browser and scientific jobs
 npm run check              # syntax-check every module
 npm run fetch:models       # download registered model weights from their pinned revisions; verify SHA-256
 npm run fetch:models -- --check   # verify only
@@ -74,10 +83,10 @@ npm run verify:host -- <url>       # check headers and crawler blocking on a liv
 
 The build-out and scaling plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md), the audit and enterprise plan in [`docs/ENTERPRISE.md`](docs/ENTERPRISE.md), with product tracks in [`docs/TOOLS.md`](docs/TOOLS.md), [`docs/ONCOLOGY.md`](docs/ONCOLOGY.md) (cancer research and data analysis) and [`docs/ML.md`](docs/ML.md) (machine learning). Ports are listed in [`docs/PORTS.md`](docs/PORTS.md); they avoid every port reserved by the other local platforms, and a test enforces this.
 
-- `/` is the commercial landing page, with `/privacy.html`, `/terms.html` and `/security.html`.
+- `/` opens the research preview. The privacy, terms and security pages are drafts pending operator review.
 - `/app/` is the research workspace.
 
-## Workflows on main
+## Workspace workflows
 
 | Start in the workspace | What you can do |
 | --- | --- |
@@ -150,20 +159,23 @@ These tests show the arithmetic matches; they are not scientific or clinical val
 
 Run `npm run start:sync` and open **Account & sync** in the workspace. Create a server account, publish selected projects, and download copies on another browser. Version checks reject conflicting writes. Sessions, encrypted persistence, account export and deletion are implemented. Analysis runs, uploaded datasets and source API keys stay local. See [`docs/SYNC.md`](docs/SYNC.md) for setup, data boundaries, backup/recovery and limits.
 
-This is a single-server pilot with manual sync. Managed Postgres, magic-link/OIDC authentication, password recovery and team collaboration remain roadmap work. GitHub Pages can serve the static workspace. Account sync requires a persistent Node server.
+Static hosting serves the local workspace. The optional persistent server supports recovery codes, OpenID Connect configuration, teams and manual publication. A file-based pilot uses one writer. PostgreSQL supports multiple instances and bounded replay workers. Managed infrastructure, production identity enrollment and off-site recovery still need independent operational verification.
 
 ## Status and next steps
 
-- **Available in the source on `main`:**
+**Available in this research branch**
+
   - Evidence, screening, datasets, statistics, the oncology suite, the gene dossier (cancer data connectors).
   - ML Stage 1: training, imputation, tuning, validation, explanations, model cards, TRIPOD+AI.
   - ML Stage 2: pretrained models in the browser.
   - Neurotechnology: device twin and registry, recording and phantom replay, BrainVision planning.
   - Research laboratories: public human EEG, sleep, connectivity and mouse benchmarks with protocols, results and local replay.
-- **Next** (see [`docs/ML.md`](docs/ML.md) and [`docs/ROADMAP.md`](docs/ROADMAP.md)):
+
+**Next research and release decisions**
+
   - Verify the full deployed browser workflow and qualify a serial-numbered device against independent bench measurements.
   - Add live alteration-cohort retrieval and expand the model registry.
-  - Managed accounts and sync (roadmap Phase 1), which a GPU job service (ML Stage 3) needs. A single-server username/password + manual project-sync pilot is now available; see [`docs/SYNC.md`](docs/SYNC.md).
+  - Test the [optional account service](docs/SYNC.md) with a real institution and measure service isolation and recovery before considering externally funded compute.
   - Federated learning across hospitals (Stage 4).
   - A sourced research assistant using a non-OpenAI provider (Stage 5).
 
