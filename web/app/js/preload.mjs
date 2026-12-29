@@ -140,6 +140,7 @@ const ROUTES = {
  ],
  "account": [
   "views/account.mjs",
+  "views/team-comments.mjs",
   "views/team-replays.mjs",
   "sync.mjs",
   "sync-project.mjs",

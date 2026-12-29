@@ -2,6 +2,7 @@
 // read(fn) and transaction(fn) hand `fn` a plain state object. Here the state holds only the rows
 // named by `scope`, and the differences are written back in one SERIALIZABLE transaction.
 // The `pg` driver is loaded only when DATABASE_URL is set.
+import { COMMENT_SCHEMA } from './team-comments.mjs';
 import { REPLAY_SCHEMA } from './replay-queue.mjs';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -91,6 +92,7 @@ export class PostgresStore {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('cerebro-schema'))"); // several instances may start together
       await client.query(SCHEMA);
       await client.query(REPLAY_SCHEMA);
+      await client.query(COMMENT_SCHEMA);
       const { rows } = await client.query('SELECT body FROM cerebro_key_check WHERE singleton');
       if (rows.length) {
         try {

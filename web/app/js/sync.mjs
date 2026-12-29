@@ -26,6 +26,7 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
       const result = await request('status');
       state.available = result.enabled === true && result.schema === SYNC_SCHEMA;
       state.replays = result.replays === true;
+      state.comments = result.comments === true;
       state.registration = !!result.registration; state.organisation = result.organisation || null;
       if (!state.available) { state.user = null; state.csrf = null; return state; }
       const session = await request('session');
@@ -43,6 +44,13 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
     organisationURL: () => new URL('oidc/start', base).href,
     async changePassword(password, newPassword) { await request('password', 'POST', { password, newPassword }); },
     async newRecoveryCodes(password) { return (await request('recovery-codes', 'POST', { password })).recoveryCodes; },
+    async comments(teamId,projectId) {
+      return request('comments/' + encodeURIComponent(teamId) + '/' + encodeURIComponent(projectId));
+    },
+    async commentAction(teamId,projectId,action,data) {
+      if (!['post','resolve','reopen','remove'].includes(action)) throw Error('Invalid comment action.');
+      return request('comments/' + encodeURIComponent(teamId) + '/' + encodeURIComponent(projectId) + '/' + action,'POST',data);
+    },
     async replays(id) { return request('replays/' + encodeURIComponent(id)); },
     async replayAction(id, action, data) {
       if (!['request','cancel','review','remove'].includes(action)) throw Error('Invalid replay action.');

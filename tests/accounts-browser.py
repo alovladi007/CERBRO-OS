@@ -74,6 +74,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         ben.locator("[data-copy]").click()
         ben.get_by_text("Synced · revision 1").wait_for()
 
+        if os.environ.get("CEREBRO_TEST_REPLAYS") == "1":
+            ada.locator("#comment-refresh").click()
+            ada.locator("#comment-text").fill("Question <b>one</b>")
+            ada.locator("#comment-post").click()
+            ada.locator("[data-ok]").click()
+            ada.locator("[data-comment-action=resolve]").wait_for()
+            ben.locator("#comment-refresh").click()
+            ben.locator("#comment-body").get_by_text("Question <b>one</b>", exact=True).wait_for()
+            assert ben.locator("#comment-form,[data-comment-action]").count() == 0
+        else:
+            assert ada.locator("#comment-panel").count() == 0
+
         ada.reload()
         ada.locator("[data-role][aria-label='Role for ben']").select_option("editor")
         ada.get_by_text("Role changed.").wait_for()
@@ -81,6 +93,22 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         ben.locator("[data-remove]").wait_for()
 
         if os.environ.get("CEREBRO_TEST_REPLAYS") == "1":
+            ben.locator("#comment-refresh").click()
+            ben.locator("[data-comment-action=reply]").click()
+            ben.locator("#comment-text").fill("Reply from editor")
+            ben.locator("#comment-post").click()
+            ben.locator("[data-ok]").click()
+            ben.locator("#comment-body").get_by_text("Reply from editor", exact=True).wait_for()
+            assert ben.locator("[data-comment-action=resolve]").count() == 0
+            ada.locator("#comment-refresh").click()
+            ada.locator("#comment-body").get_by_text("Reply from editor", exact=True).wait_for()
+            ada.locator("[data-comment-action=resolve]").click()
+            ada.locator("[data-ok]").click()
+            ada.locator("[data-comment-action=reopen]").wait_for()
+            ben.locator("#comment-refresh").click()
+            ben.locator("#comment-current").wait_for()
+            assert ben.locator("[data-comment-action=reply]").count() == 0
+            print("Team viewer, editor reply and owner resolution passed")
             ada.locator("#replay-form button").click()
             ada.locator("#replay-body").get_by_text("Queued", exact=True).wait_for()
             proc.stdin.write(b"claim\n")

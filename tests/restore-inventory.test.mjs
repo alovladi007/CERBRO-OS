@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, chmod, stat, symlink, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { openRecoveryReader, PostgresStore } from '../server/sync-postgres.mjs';
-import { captureInventory, authenticateInventory, reconcileInventory, receiptDigest } from '../server/restore-inventory.mjs';
+import { CommentInventory, captureInventory, authenticateInventory, reconcileInventory, receiptDigest } from '../server/restore-inventory.mjs';
+import { fingerprint } from '../server/replay-methods.mjs';
 import { run } from '../scripts/restore-inventory.mjs';
 import { startPostgres, unavailable } from './postgres-fixture.mjs';
 
@@ -41,13 +42,100 @@ function initial() {
     ], invites:[] }],
     sessions:[],
     projects:[
-      { teamId:'private-team', id:'shared-copy', revision:1, project:{ label:'private-research-content' } },
+      { teamId:'private-team', id:'shared-copy', revision:1,
+        project:{ label:'private-research-content', protocols:[{title:'private-protocol'}] } },
       { userId:'closed-id', id:'removed-copy', revision:2, project:{ label:'private-removed-content' } }
     ],
     brainvision: [{ id:'private-plan', userId:'owner-id', scope:'private-source' }],
     audit:[{ id:'private-event', userId:'closed-id', at:'2026-12-01T00:00:00.000Z', action:'account.created' }]
   };
 }
+
+const commentId = n => '00000000-0000-4000-8000-' + String(300+n).padStart(12,'0');
+function comment(n, changes={}, project=initial().projects[0]) {
+  return { schema:'cerebro-comment-v1', id:commentId(n), teamId:project.teamId, projectId:project.id,
+    revision:project.revision, author:'owner-id', createdAt:'2026-12-01T00:00:00.000Z',
+    projectHash:fingerprint(project.project), text:'restricted note '+n, parentId:null,
+    protocol:{title:'private-protocol',version:1}, resolvedAt:null, ...changes };
+}
+function row(db, item) {
+  return { id:item.id, team_id:item.teamId, project_id:item.projectId, revision:item.revision, author:item.author,
+    created_at:new Date(item.createdAt), created_stamp:item.createdAt, body:db.seal(item),
+    resolved_at:item.resolvedAt && new Date(item.resolvedAt), resolved_stamp:item.resolvedAt, valid:true };
+}
+
+test('in-memory inventory requires an authenticated v2 receipt with all seven groups', () => {
+  const fixture = (schema,withComments) => {
+    const rows = { users:[],teams:[],projects:[],plans:[],audit:[],replays:[] };
+    if (withComments) rows.comments = [[secret(),secret()]];
+    const data = { schema,captured:new Date().toISOString(),salt:secret(),rows,
+      exposure:{ sessions:0,invitations:0,activeJobs:0 } };
+    const tag = createHmac('sha256',Buffer.from(evidenceKey,'hex'))
+      .update(JSON.stringify([schema,'document',data])).digest('hex');
+    const bytes = Buffer.from(JSON.stringify({data,tag})+'\n');
+    return authenticateInventory(bytes,receiptDigest(bytes),evidenceKey);
+  };
+  assert.equal(fixture('cerebro-restore-inventory-v2',true).rows.comments.length,1);
+  assert.throws(() => fixture('cerebro-restore-inventory-v2',false), /evidence/);
+  assert.throws(() => fixture('cerebro-restore-inventory-v1',false), /evidence/);
+});
+
+test('in-memory comment inventory binds content, resolution and timestamps without committing the random seal', () => {
+  const db = new PostgresStore(null, Buffer.from(key,'hex'), () => {});
+  const inspect = entry => {
+    const comments = new CommentInventory(db);
+    const result = comments.inspect(entry);
+    comments.project(initial().projects[0]);
+    comments.finish();
+    return result;
+  };
+  const first = row(db,comment(1));
+  const expected = inspect(first);
+  assert.equal(inspect(row(db,comment(1))),expected);
+  const changed = row(db,comment(1,{text:'restricted note 2'}));
+  assert.equal(first.body.length,changed.body.length);
+  assert.notEqual(inspect(changed),expected);
+  assert.notEqual(inspect(row(db,comment(1,{resolvedAt:'2026-12-02T00:00:00.000Z'}))),expected);
+  assert.notEqual(inspect({...first,created_stamp:'2026-12-01T00:00:00.000001Z'}),expected);
+  const altered = Buffer.from(first.body);
+  altered[altered.length-1] ^= 1;
+  for (const change of [{valid:false},{body:altered},{team_id:'other-team'},{id:commentId(6)},
+    {project_id:'other-project'},{revision:2},{author:'member-id'},{created_at:new Date(0)},
+    {resolved_at:new Date(1),resolved_stamp:new Date(1).toISOString()}]) {
+    assert.throws(() => inspect({...first,...change}));
+  }
+});
+
+test('in-memory comment references preserve old revisions and departed authors while requiring consistent threads', () => {
+  const db = new PostgresStore(null, Buffer.from(key,'hex'), () => {});
+  const project = initial().projects[0];
+  const later = {...project,revision:2,project:{label:'newer project',protocols:[]}};
+  function check(items, doc=project) {
+    const comments = new CommentInventory(db);
+    for (const item of items) comments.inspect(row(db,item));
+    comments.project(doc);
+    comments.finish();
+  }
+  const root = comment(1,{author:'closed-id',resolvedAt:'2026-12-02T00:00:00.000Z'});
+  const reply = comment(2,{parentId:root.id});
+  check([reply,root]);
+  check([root,reply]);
+  check([reply]); // deleted parent
+  check([root,reply],later);
+  check([comment(3,{protocol:null},later)],later);
+  for (const doc of [{...project,id:'other-project'},{...project,teamId:'other-team'},
+    initial().projects[1],{...project,project:{...project.project,label:'altered'}}]) {
+    assert.throws(() => check([root],doc),/evidence/);
+  }
+  assert.throws(() => check([comment(3,{protocol:null},later)]),/evidence/);
+  assert.throws(() => check([comment(1,{protocol:{title:'private-protocol',version:2}})]),/evidence/);
+  assert.throws(() => check([comment(1,{protocol:null}),reply]),/evidence/);
+  assert.throws(() => check([reply,comment(3,{parentId:root.id,protocol:null})]),/evidence/);
+  assert.throws(() => check([reply,comment(3,{parentId:reply.id})]),/evidence/);
+  assert.throws(() => check([comment(3,{parentId:reply.id}),reply]),/evidence/);
+  assert.throws(() => check([root,comment(3,{projectHash:secret()})],later),/evidence/);
+  assert.throws(() => check([root,comment(3,{parentId:root.id,protocol:null},later)],later),/evidence/);
+});
 
 test('disposable PostgreSQL restores detect stale identities, grants, content, reviews and deletion history', { skip:unavailable }, async t => {
   const dir = await mkdtemp(join(tmpdir(),'cerebro-inventory-'));
@@ -58,6 +146,15 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   const db = await PostgresStore.connect({databaseUrl:source,key});
   t.after(() => db.close());
   await db.importState(initial());
+  const insert = item => db.pool.query(`INSERT INTO cerebro_comments
+    (id,team_id,project_id,revision,author,created_at,body,resolved_at)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [item.id,item.teamId,item.projectId,item.revision,item.author,
+      item.createdAt,db.seal(item),item.resolvedAt]);
+  const root = comment(1);
+  await insert(root);
+  await insert(comment(2,{parentId:root.id,author:'member-id'}));
+  await insert(comment(3,{author:'closed-id'})); // author already left the team
+  await insert(comment(4,{parentId:commentId(3)}));
   await cluster.query(source, `INSERT INTO cerebro_replays
     (id,team_id,project_id,revision,project_hash,requester,method,pin,spec,state,result,reviewer,verdict,reviewed)
     VALUES ('00000000-0000-4000-8000-000000000123','private-team','shared-copy',1,'private-content-hash',
@@ -75,11 +172,13 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   } finally { await reader.end(); }
 
   const before = await captureInventory(config(source));
+  assert.equal(before.schema,'cerebro-restore-inventory-v2');
   assert.deepEqual(before.exposure, { sessions:1, invitations:1, activeJobs:0 });
-  assert.deepEqual(before.counts, { users:3, teams:1, projects:2, plans:1, audit:1, replays:1 });
+  assert.deepEqual(before.counts, { users:3, teams:1, projects:2, plans:1, audit:1, replays:1, comments:4 });
   const text = before.bytes.toString();
   for (const token of ['private-', 'old-secret-material', 'one-use-token', 'old-browser', 'old-invitation',
-    'owner-id', 'closed-id', 'accepted', 'closed-account', 'shared-copy', key, evidenceKey])
+    'owner-id', 'closed-id', 'accepted', 'closed-account', 'shared-copy', 'restricted note', root.id,
+    root.projectHash, key, evidenceKey])
     assert(!text.includes(token));
   const wrong = JSON.parse(text);
   wrong.data.rows.users.pop();
@@ -92,6 +191,20 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   assert.equal(live.matches,false);
   assert.equal(live.differences,0);
   assert.deepEqual(live.restoredExposure,before.exposure);
+  // The seal is randomized. A reseal alone is equal, an equal-sized authenticated
+  // replacement changes the commitment, and damaged ciphertext fails closed.
+  const replace = body => db.pool.query('UPDATE cerebro_comments SET body=$1 WHERE id=$2',[body,root.id]);
+  const original = db.seal(root), editedNote = db.seal({...root,text:'restricted note 9'});
+  assert.equal(original.length,editedNote.length);
+  await replace(editedNote);
+  const editedResult = await restored(source,before);
+  assert.equal(editedResult.differences,1);
+  assert.deepEqual(editedResult.groups.comments,{same:3,changed:1,missing:0,extra:0});
+  editedNote[editedNote.length-1] ^= 1;
+  await replace(editedNote);
+  await assert.rejects(restored(source,before));
+  await replace(original);
+  assert.equal((await restored(source,before)).differences,0);
   cluster.dumpRestore(source,stale);
   const invited = await restored(stale,before);
   assert.deepEqual(invited.restoredExposure,{sessions:0,invitations:1,activeJobs:0});
@@ -100,6 +213,9 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   assert.equal((await restored(stale,before)).matches,true);
 
   // Exercise actual encrypted updates and foreign-key cascades in the disposable source.
+  const resolved = {...root,resolvedAt:'2026-12-02T00:00:00.000Z'};
+  await db.pool.query('UPDATE cerebro_comments SET body=$1,resolved_at=$2 WHERE id=$3',
+    [db.seal(resolved),resolved.resolvedAt,root.id]);
   await db.transaction(s => {
     const owner = s.users.find(x => x.id === 'owner-id');
     owner.passwordHash = 'replacement-secret'; owner.recovery = [];
@@ -111,6 +227,9 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
     s.audit.push({id:'new-event',userId:owner.id,at:'2026-12-02T00:00:00.000Z',action:'project.saved'});
   }, { username:'private-owner', teams:true, projects:true, plans:true, audit:true });
   await db.transaction(s => { s.users = []; }, { username:'closed-account' });
+  const latest = await db.read(s => s.projects.find(p => p.id === 'shared-copy'),
+    { username:'private-owner', teams:true, projects:true });
+  await insert(comment(5,{protocol:null},latest));
   await cluster.query(source, "UPDATE cerebro_replays SET verdict='investigate'");
   const current = await captureInventory(config(source));
   const mismatch = await restored(stale,current);
@@ -121,9 +240,10 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
     projects:{same:0,changed:1,missing:1,extra:1},
     plans:{same:0,changed:0,missing:0,extra:1},
     audit:{same:0,changed:0,missing:1,extra:1},
-    replays:{same:0,changed:1,missing:0,extra:0}
+    replays:{same:0,changed:1,missing:0,extra:0},
+    comments:{same:2,changed:1,missing:1,extra:1}
   });
-  assert.equal(mismatch.differences,10);
+  assert.equal(mismatch.differences,13);
   assert.equal((await restored(stale,before)).matches,true); // read-only verification
   await assert.rejects(reconcileInventory(config(stale),before.bytes,current.digest));
 
@@ -138,12 +258,16 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   assert.equal((await verify(stale)).matches,false);
   cluster.dumpRestore(source,fresh);
   const result = await verify(fresh);
+  assert.equal(result.schema,'cerebro-restore-comparison-v2');
   assert.equal(result.matches,true);
   assert.equal(result.differences,0);
   assert.equal(result.groups.projects.same,2);
+  assert.equal(result.groups.comments.same,4);
   assert.equal(result.sourceExclusions.sessions,1);
   assert.equal(result.restoredExposure.sessions,0);
   assert(!JSON.stringify(result).includes('private-'));
+  assert(!JSON.stringify(result).includes('restricted note'));
+  assert(!JSON.stringify(result).includes(root.id));
   await symlink(file,file+'.link');
   await assert.rejects(run(['check',file+'.link',receipt.digest],env(fresh)));
   await chmod(file,0o644);
@@ -158,4 +282,7 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   await assert.rejects(verify(fresh), /evidence/);
   await cluster.query(stale, "UPDATE cerebro_projects SET body=decode('00','hex')");
   await assert.rejects(verify(stale));
+  await cluster.query(source, "DELETE FROM cerebro_projects WHERE id='shared-copy'");
+  const removed = await captureInventory(config(source));
+  assert.equal(removed.counts.comments,0);
 });

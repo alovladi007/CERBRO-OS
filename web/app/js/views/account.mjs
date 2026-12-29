@@ -1,3 +1,4 @@
+import { commentPanel, wireComments } from './team-comments.mjs';
 import { replayPanel, wireReplays } from './team-replays.mjs';
 import { store } from '../store.mjs';
 import { syncClient } from '../sync.mjs';
@@ -78,12 +79,14 @@ export async function render(main, { params: [outcome] = [] } = {}) {
         ${t.role === 'owner' ? `<div class="actions"><label>Invite as <select data-invite-role="${i}">${roleOptions('editor')}</select></label><button class="btn small" data-invite="${i}">Create invitation code</button>${t.openInvites ? `<button class="btn small" data-cancel="${i}">Cancel ${t.openInvites} open invitation${t.openInvites === 1 ? '' : 's'}</button>` : ''}<button class="btn small danger" data-delete-team="${i}">Delete team</button></div>` : ''}</div>`).join('')}
       <div class="team-forms"><form id="team-create"><label class="field">New team name<input name="name" required maxlength="80"></label><button class="btn" type="submit">Create team</button></form>
       <form id="team-join"><label class="field">Invitation code<input name="code" autocomplete="off" spellcheck="false" required maxlength="40"></label><button class="btn" type="submit">Join team</button></form></div></section>
+    ${state.comments && teams.length ? commentPanel(teams,remote) : ''}
     ${state.replays && teams.length ? replayPanel(teams) : ''}
     ${state.user.signIn === 'password' ? `<section class="card sync-section"><h2>Password and recovery</h2><p>${state.user.recoveryCodes ? `You have ${state.user.recoveryCodes} unused recovery code${state.user.recoveryCodes === 1 ? '' : 's'}.` : '<strong>You have no recovery codes.</strong> Without one, a forgotten password cannot be reset.'}</p>
       <div class="team-forms"><form id="password-form">${passwordField('password', 'Current password', 'current-password')}${passwordField('newPassword', 'New password', 'new-password')}<button class="btn" type="submit">Change password</button></form>
       <form id="codes-form">${passwordField('password', 'Current password', 'current-password')}<p class="muted small">New codes replace all earlier ones.</p><button class="btn" type="submit">Create new recovery codes</button></form></div></section>` : ''}
     <section class="card sync-section"><h2>Account data</h2><p class="muted">Export includes server project copies and retained activity records. Deleting this account removes its server copies and sessions; local projects remain.</p>
       <div class="actions"><button class="btn" id="export-account">Export account</button><button class="btn danger" id="delete-account">Delete account</button></div></section>`;
+  if (state.comments) wireComments(screen,teams,remote,syncClient);
   wireReplays(screen, teams, remote, syncClient);
   async function action(work, message) {
     const controls = [...screen.querySelectorAll('button')]; controls.forEach(b => b.disabled = true);

@@ -1,3 +1,4 @@
+import { manageComments, authoredComments } from './team-comments.mjs';
 import { getMethods } from './replay-methods.mjs';
 import { manageReplay } from './replay-queue.mjs';
 import { buildPlan } from '../web/lib/brainvision.mjs';
@@ -54,6 +55,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
   if (origin.origin !== config.origin || origin.username || origin.password || (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && isLoopback(origin)))) throw Error('SYNC_ORIGIN must be an HTTPS origin (HTTP is allowed on loopback only).');
   const secure = origin.protocol === 'https:', cookieName = secure ? '__Host-cerebro-session' : 'cerebro-session';
   if (config.databaseUrl && !config.store) throw Error('Connect the PostgreSQL store before starting the API.');
+  const comments = Boolean(config.databaseUrl && config.store?.pool);
   const replayMethods = getMethods(config.replayMethods);
   if (replayMethods.length && (!config.databaseUrl || !config.store?.pool)) throw Error('REPLAY_METHODS requires PostgreSQL storage.');
   const db = config.store ?? new SyncStore({ ...config, webRoot, logger: config.logger });
@@ -234,7 +236,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
       if (req.headers['sec-fetch-site'] === 'cross-site') throw fail(403, 'Cross-site request refused.');
       const write = !['GET', 'HEAD'].includes(req.method);
       if (write && req.headers.origin !== origin.origin) throw fail(403, 'A matching Origin header is required.');
-      if (urlPath === '/api/sync/status' && req.method === 'GET') { reply(200, { enabled: true, registration: !!config.registration, mode: config.store ? 'database' : 'single-server-pilot', organisation: oidc?.label || null, ...(replayMethods.length ? { replays: true } : {}), schema: SYNC_SCHEMA }); return true; }
+      if (urlPath === '/api/sync/status' && req.method === 'GET') { reply(200, { enabled: true, registration: !!config.registration, mode: config.store ? 'database' : 'single-server-pilot', organisation: oidc?.label || null, ...(replayMethods.length ? { replays: true } : {}), ...(comments ? { comments: true } : {}), schema: SYNC_SCHEMA }); return true; }
       if (urlPath === '/api/sync/session' && req.method === 'GET') {
         const value = await db.read(state => { try { const a = session(state, req); return { user: safeUser(a.user), csrf: a.session.csrf }; } catch { return { user: null }; } }, scope);
         reply(200, value); return true;
@@ -298,6 +300,21 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
           return { user: safeUser(user), ...(recovery ? { recoveryCodes: recovery.codes } : {}) };
         }, { ...scope, sessions: true });
         reply(200, result); return true;
+      }
+      const discussion = urlPath.match(/^\/api\/sync\/comments\/([a-f0-9-]{36})\/([a-zA-Z0-9_-]{1,80})(?:\/(post|resolve|reopen|remove))?$/);
+      if (discussion && comments) {
+        const [,teamId,projectId,action='list'] = discussion;
+        if (req.method !== (action === 'list' ? 'GET' : 'POST')) throw fail(405, 'Invalid method.');
+        const data = write ? await body(req) : {};
+        const change = (state, client) => {
+          const { user } = session(state, req);
+          return manageComments(client, { store:db, user, users:state.users, team:team(state,user,teamId),
+            project:findProject(state,user,projectId,teamId), action, data, now,
+            record:(event,id)=>audit(state,user.id,event,id) });
+        };
+        const at = { ...scope, projects:true };
+        reply(200, await (write ? db.transaction(change,at) : db.read(change,at)));
+        return true;
       }
       const replay = urlPath.match(/^\/api\/sync\/replays\/([a-f0-9-]{36})(?:\/(request|cancel|review|remove))?$/);
       if (replay && replayMethods.length) {
@@ -398,7 +415,16 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
         }
       }
       if (urlPath === '/api/sync/account/export' && req.method === 'GET') {
-        reply(200, await db.read(state => { const { user } = session(state, req); return { schema: 'cerebro-account-export-v1', exportedAt: new Date(now()).toISOString(), user: safeUser(user), brainvision: plans(state, user), projects: state.projects.filter(p => p.userId === user.id).map(p => ({ ...projectMeta(p), project: projectForSync(p.project) })), teams: teamsOf(state, user).map(t => ({ id: t.id, name: t.name, role: roleIn(t, user) })), audit: state.audit.filter(a => a.userId === user.id) }; }, { ...scope, projects: true, plans: true, audit: true }), { 'Content-Disposition': 'attachment; filename="cerebro-account.json"' }); return true;
+        const exported = await db.read(async (state,client) => {
+          const { user } = session(state,req);
+          return { schema:'cerebro-account-export-v1', exportedAt:new Date(now()).toISOString(), user:safeUser(user),
+            brainvision:plans(state,user),
+            projects:state.projects.filter(p=>p.userId===user.id).map(p=>({...projectMeta(p), project:projectForSync(p.project)})),
+            teams:teamsOf(state,user).map(t=>({id:t.id,name:t.name,role:roleIn(t,user)})),
+            ...(comments ? {comments:await authoredComments(client,db,user)} : {}),
+            audit:state.audit.filter(a=>a.userId===user.id) };
+        }, { ...scope, projects:true, plans:true, audit:true });
+        reply(200,exported,{ 'Content-Disposition':'attachment; filename="cerebro-account.json"' }); return true;
       }
       if (urlPath === '/api/sync/account' && req.method === 'DELETE') {
         const data = await body(req);

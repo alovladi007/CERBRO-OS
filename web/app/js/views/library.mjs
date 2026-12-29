@@ -8,18 +8,35 @@ export function exportWorkspace() {
 }
 
 async function restore(e) {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
+  const input=e.target, file=input.files[0], status=$('#restore-status');
+  input.value='';
+  if (!file || input.disabled) return;
+  const choose=$('#restore-choose');
+  input.disabled=choose.disabled=true;
+  status.textContent='Checking the backup and its local histories in this browser…';
   try {
-    if (f.size > 100e6) throw Error('Backup must be smaller than 100 MB.');
-    const data = JSON.parse(await f.text());
-    const { normalize } = await import('../store.mjs');
-    const preview = normalize(data);
-    if (!await confirmDialog(`Replace this browser’s workspace with the backup (${preview.projects.length} project(s), ${preview.projects.reduce((a, p) => a + p.papers.length, 0)} records)? Export the current workspace first if you need it.`, { confirmLabel: 'Restore backup', danger: true })) return;
-    if (!await store.restore(data)) { toast('Backup could not be saved. Original storage was not replaced. Export before closing.', 'error'); return; }
+    const {preflightWorkspaceBackup}=await import('../workspace-preflight.mjs');
+    if (!input.isConnected) return;
+    const preview=await preflightWorkspaceBackup(file,store);
+    if (!input.isConnected) return;
+    status.textContent='Backup checks passed. No changes made yet.';
+    const ok=await confirmDialog(`Replace this browser’s workspace with the backup (${preview.projects} project(s), ${preview.records} records)? Export the current workspace first if you need it. These checks cannot establish authorship or recover missing histories.`, {confirmLabel:'Restore backup',danger:true});
+    if (!input.isConnected) return;
+    if (!ok) {status.textContent='Restore cancelled. The current workspace is unchanged.';return;}
+    status.textContent='Saving the restored workspace…';
+    if (!await preview.apply()) {
+      status.textContent='Backup could not be saved. Original storage was not replaced. Export this tab before closing.';
+      toast(status.textContent,'error');
+      return;
+    }
     toast('Workspace restored.', 'good');
-    location.hash = 'overview';
-  } catch (x) { toast(x.message || 'Unable to read this backup.', 'error'); }
+    if (input.isConnected) location.hash='overview';
+  } catch (x) {
+    if (input.isConnected) {
+      status.textContent=x.message || 'Unable to read this backup.';
+      toast(status.textContent,'error');
+    }
+  } finally {input.disabled=choose.disabled=false;}
 }
 
 function runsSection() {
@@ -38,7 +55,8 @@ export async function resolve([name]=[]) {
 
 export function render(main, { params }) {
   const p = store.project;
-  main.innerHTML = pageHead('Library', 'Keep the evidence in view.', 'Saved records, analysis provenance and portable backups for this project.', `<a class="btn primary" href="#library/bundle">Review bundle</a> <button class="btn" id="exp">${icon('download', 15)} Export workspace</button><label class="btn" for="restore">${icon('upload', 15)} Restore backup</label><input type="file" id="restore" accept="application/json,.json" hidden>`)
+  main.innerHTML = pageHead('Library', 'Keep the evidence in view.', 'Saved records, analysis provenance and portable backups for this project.', `<a class="btn primary" href="#library/bundle">Review bundle</a> <button class="btn" id="exp">${icon('download', 15)} Export workspace</button><button class="btn" type="button" id="restore-choose" aria-describedby="restore-status">${icon('upload', 15)} Restore backup</button><input type="file" id="restore" accept="application/json,.json" aria-describedby="restore-status" hidden>`)
+    + '<div id="restore-status" class="small" role="status"></div>'
     + '<nav class="actions" aria-label="Project tools" style="margin-bottom:16px">'+
       '<a class="btn" href="#library/exchange">Import or export citations</a>'+
       '<a class="btn" href="#library/monitor">Check saved searches</a>'+
@@ -57,6 +75,7 @@ export function render(main, { params }) {
   $('#lib-q').oninput = draw;
   draw();
   $('#exp').onclick = exportWorkspace;
+  $('#restore-choose').onclick = () => $('#restore').click();
   $('#restore').onchange = restore;
   $('#exp-refs').onclick = () => p.papers.length ? exportDialog(p.papers, 'cerebro-references') : toast('Save some records first.');
   $$('[data-view]').forEach(b => b.onclick = () => modal(`<h2>${esc(p.runs[Number(b.dataset.view)].tool)}</h2><pre class="policy" style="max-height:60vh">${esc(JSON.stringify(p.runs[Number(b.dataset.view)], null, 2))}</pre>`, { wide: true }));

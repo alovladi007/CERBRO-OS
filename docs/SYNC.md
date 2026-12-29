@@ -11,7 +11,7 @@ server runs in one of two storage modes:
 | Backups | Built-in encrypted snapshots | Your database host's backups |
 | Install | Nothing | `npm install` once, for the `pg` driver |
 
-PostgreSQL teams can optionally [queue a public analysis for a second reviewer](TEAM-REPLAYS.md). Jobs are disabled by default and require a separately managed worker.
+PostgreSQL teams can [discuss a specific publication](#team-discussion). They can optionally [queue a public analysis for a second reviewer](TEAM-REPLAYS.md). Jobs are disabled by default and require a separately managed worker.
 
 GitHub Pages, Netlify and other static hosts cannot run accounts. They need this Node server.
 This has not had an independent security review; get one before storing work that matters.
@@ -192,7 +192,44 @@ OpenAI addresses are refused as providers.
   the server never silently replaces an unreadable database with an empty one.
 - Account deletion removes that user's server projects, sessions and retained activity from the
   live store. Operator backups and ordinary access logs need an explicit retention/deletion policy.
-  The export contains only that user's projects and up to the retained global activity window.
+  The export contains the user's own projects, team memberships, BrainVision plans, authored
+  comments when available and their retained activity.
+
+## Team discussion
+
+On a PostgreSQL server, sign in and select **Account → Team discussion**. Choose a team and
+a published copy. **Open comments** reads the discussion. The heading identifies the server
+revision. Select the project or a published protocol, write a short note and confirm before
+posting. Use **Refresh comments** to see other members' changes. **Hide comments** clears the
+panel and unsent text. There is no background polling or notification service.
+
+| Who | Available actions |
+| --- | --- |
+| Viewer | Read current and earlier discussions |
+| Editor | Also post and reply, close or reopen own current threads and remove own posts |
+| Owner | Also close or reopen other current threads and remove any post |
+
+The server checks membership, project identity, revision and a fingerprint of the saved project
+on each change. Replies inherit their root's protocol and revision. Each project holds up to
+200 posts of up to 2,000 characters each, including earlier revisions. Discussion never changes
+the project version. Publishing a new revision moves the existing threads into earlier revisions,
+where posts can still be removed. Deleting a root leaves other authors' replies visible with
+an unavailable-parent notice. A stale page can still show its last read. Refresh to check access
+and clear any copied text before sharing a device.
+
+All current members can read older discussions, including people added later. Leave out names,
+participant identifiers, raw study records and credentials. Leaving a team ends server access to
+that discussion and changes the displayed author to **Former member**. Account export still includes
+the user's own posts while those posts exist, without colleagues' posts or protocol titles.
+Deleting an account removes the account's posts. Deleting the shared project or team removes
+its discussions from the live database. Previously saved copies and database backups have separate
+retention rules.
+
+The database holds encrypted comment bodies, including text and the target protocol label.
+Team and project IDs, post and author IDs, revision and timestamps remain visible for indexing
+and deletion. The server can read the content. Activity logs record the action and project ID.
+A project download, the browser backup and a replay receipt omit the discussion. Database backup
+and recovery must include `cerebro_comments`. File storage and static hosting have no comment API.
 
 ## Security and limits
 

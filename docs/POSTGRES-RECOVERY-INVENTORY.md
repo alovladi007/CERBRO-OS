@@ -2,10 +2,12 @@
 
 A dump can restore cleanly and still bring back a deleted account, an old password, an invitation or an earlier team role. This procedure compares an isolated restore against a separately retained inventory of an approved source state. It never migrates a schema, changes the database, reissues a token, deletes a record or opens the service to users.
 
+**Version 2 includes team comments.** Capture a new `cerebro-restore-inventory-v2` from the approved source with the comment table present, even when it is empty. A version 1 receipt covers six groups and supplies no evidence about comments. Retain it for the earlier recovery point. The current checker refuses it, a missing group or a missing table. If the only surviving source is a historical backup, keep it isolated for the separate schema and deletion review. Never use a restored copy as its own approval reference.
+
 ## Record the approved state
 
 1. Identify the organization, source, backup, approved recovery point and applicable deletion records in the operator's restricted incident log. Freeze writers, drain all active jobs and wait for an authorized reviewer. Select the latest authoritative state. An inventory from before a deletion cannot establish that the deletion was honored. If the current state is unavailable, keep recovery on hold pending reconciliation against independent records.
-2. Use a dedicated read-only PostgreSQL role with full visibility of the seven public application tables and the key sentinel. The program uses a single repeatable-read, read-only transaction with row filtering disabled. A restricted row policy that would hide records causes an error. Use the same PostgreSQL version and application schema in both environments. Keep the service and workers isolated. Verify the connection target and access policy separately.
+2. Use a dedicated read-only PostgreSQL role with full visibility of the eight public application tables and the key sentinel. The program uses a single repeatable-read, read-only transaction with row filtering disabled. A restricted row policy that would hide records causes an error. Use the same PostgreSQL version and application schema in both environments. Keep the service and workers isolated. Verify the connection target and access policy separately.
 3. Inject `RECOVERY_DATABASE_URL`, the existing project `SYNC_KEY` and a separate random 32-byte `RECOVERY_EVIDENCE_KEY` in lowercase hex through the approved secret manager. Keep both keys separate from the private inventory. The command does not fall back to the service's database URL. Choose an existing operator-only directory outside the checkout, outside every web root, mode 0700. Supply a new file name.
 
 ```sh
@@ -15,7 +17,7 @@ node scripts/restore-inventory.mjs capture "$PRIVATE/recovery.inventory"
 
 Keep the returned digest, time, exclusions and source counts in the independent recovery log. Have a second operator bind that digest to the correct recovery point before the restore. The digest on its own does not identify a trustworthy source, operator or time. The capture command uses the local clock at the beginning of the operation. The file is created exclusively. An interrupted write can leave an incomplete file. Retain that file for investigation and choose a new name for a fresh capture.
 
-The inventory stores keyed row commitments randomized for each capture. The program reads account and clinical-research metadata and decrypts projects in memory. No usernames, project IDs, project texts, credential hashes, invitations, sessions or study records are needed in the inventory. Treat the file and counts as restricted operational information. The retained row counts and capture time may themselves be sensitive. Limit access, honor deletion and retention requirements and keep the file out of Git.
+The inventory stores keyed row commitments randomized for each capture. The program reads account and research metadata and decrypts projects and comments in memory. The inventory omits usernames, project IDs, project texts, comment text and authors, protocol titles, credential hashes, invitation and session tokens and study records. Treat the file and counts as restricted operational information. The retained row counts and capture time may themselves be sensitive. Limit access, honor deletion and retention requirements and keep the file out of Git.
 
 ## Rehearse restoration offline
 
@@ -27,7 +29,7 @@ Switch only `RECOVERY_DATABASE_URL` to the authorized restored database using th
 node scripts/restore-inventory.mjs check "$PRIVATE/recovery.inventory" "$APPROVED_INVENTORY_SHA256"
 ```
 
-A successful comparison reports six groups. **Same** counts expected records whose contents match. **Changed** counts expected identities with differing content. **Missing** counts expected rows absent from the restored copy. **Extra** counts restored rows absent from the approved state. A changed identity can produce both a missing and an extra row. A row excess can indicate reinstated data. Investigate with the authorized administrator instead of assuming a cause.
+An authenticated comparison returns `cerebro-restore-comparison-v2` with seven groups. **Same** counts expected records whose contents match. **Changed** counts expected identities with differing content. **Missing** counts expected rows absent from the restored copy. **Extra** counts restored rows absent from the approved state. A changed identity can produce both a missing and an extra row. A row excess can indicate reinstated data. Investigate with the authorized administrator instead of assuming a cause.
 
 | Group | Checks |
 | --- | --- |
@@ -37,8 +39,17 @@ A successful comparison reports six groups. **Same** counts expected records who
 | Study plans | Owner and full retained BrainVision record |
 | Activity | Retained audit documents, including author and time |
 | Replays | Job, revision, method, results, status and reviewer decision |
+| Comments | Authenticated discussion text, author, revision and project hash, protocol title and version, thread parent, creation and resolution timestamps |
 
-Every restored session, invitation and queued or running job blocks a match. Even expired rows count until removed. The inventory records only counts for source sessions and invitations because recovery must discard them. Active jobs prevent source capture. An account deletion can cascade to its personal projects and activity records. A deletion and a missing newer write have different implications, so inspect all six groups.
+Every restored session, invitation and queued or running job blocks a match. Even expired rows count until removed. The inventory records only counts for source sessions and invitations because recovery must discard them. Active jobs prevent source capture. An account deletion can cascade to its personal projects, comments and activity records. A deletion and a missing newer write have different implications, so inspect all seven groups.
+
+### Discussion integrity
+
+The checker authenticates each comment with the server's decoder and compares its complete contents plus the exact PostgreSQL timestamps. Sealing identical text and metadata again can change the ciphertext without changing the comparison. An authenticated replacement of the same length with different text counts as changed. Unreadable ciphertext or disagreement between the encrypted record and the indexed columns stops verification.
+
+Every author must have an account. Leaving a team does not remove a former member's contributions. Deleting an account removes its comments, and deleting a project removes its discussion. Other authors can retain replies after the root is deleted. All surviving replies to one root must agree on team, project, revision, project hash and protocol. A reply cannot be a root or carry its own resolution timestamp. A missing parent is allowed by the data model. A root recorded in the approved inventory but absent after restoration still counts as missing.
+
+Comments must point to a retained team project at an existing or older revision. The checker compares a current revision's project hash and any protocol title and version against the authenticated project. It checks agreement on the project hash among comments at each older revision. A current project alone cannot prove what previous revisions contained. Check the historical approvals separately.
 
 | Exit | Action |
 | --- | --- |
@@ -46,13 +57,17 @@ Every restored session, invitation and queued or running job blocks a match. Eve
 | 1 | Cannot verify. Check the selected recovery point, full visibility, schema, file permissions, keys, integrity and database availability. No comparison should be inferred. |
 | 2 | A comparison completed with differences or prohibited restored state. Retain isolation and investigate before a new rehearsal. |
 
-The supported scope is a pilot of at most 100,000 retained application rows across the six groups, with an inventory of at most 16 MiB. The program reads one encrypted project per fetch and at most 128 other rows. Enforce the application's row-size limits and host resource limits separately. New tables, external object stores, browser copies, replicas, worker logs, keys, database roles, third-party identity changes and deletions after the recorded point require separate review. A match cannot certify host isolation, off-site durability, a current permissions roster or the correctness of the source data. Keep the restored service closed until an independent administrator has reconciled the intervening changes and authorized reopening.
+The supported scope is a pilot of at most 100,000 retained application rows across the seven groups, with an inventory of at most 16 MiB. The program reads one encrypted project per fetch and at most 128 other rows. It holds thread relationships and hashes of referenced records in memory until the project check. Enforce the application's row-size limits and host resource limits separately. New tables, external object stores, browser copies, replicas, worker logs, keys, database roles, third-party identity changes and deletions after the recorded point require separate review. A match cannot certify host isolation, off-site durability, a current permissions roster or the correctness of the source data. Keep the restored service closed until an independent administrator has reconciled the intervening changes and authorized reopening.
 
 ## Test with disposable data
 
-Run `node --test --test-concurrency=1 tests/restore-inventory.test.mjs` with the [PostgreSQL fixture prerequisites](SYNC.md#postgresql-recovery-rehearsal). Confirm that the database test ran. The test uses disposable local databases with generated records. It checks an earlier restore after deletions, edits to credentials and roles, a revised project, a changed review and lost writes. It compares a fresh restoration, checks exclusion of sessions and invitations, rejects a queued job and verifies refusal of inconsistent inputs. The fixture disables filesystem synchronization for speed, so its elapsed times cannot establish a service recovery objective.
+Run `node --test --test-name-pattern='^in-memory' tests/restore-inventory.test.mjs` for generated version, authentication and thread checks without a database. These checks exercise the same sealed record format as the service.
 
-## Measured local rehearsal on 29 December 2026
+Run `node --test --test-concurrency=1 tests/restore-inventory.test.mjs` with the [PostgreSQL fixture prerequisites](SYNC.md#postgresql-recovery-rehearsal). Confirm that the database test ran. The test uses disposable local databases with generated records. It checks an earlier restore after deletions, edits to credentials and roles, a revised project, a changed review and lost writes. The stale copy should have two unchanged comments, an outdated resolution, a missing newer comment and an extra comment from a deleted account. The fresh restore should match all four expected comments, including a reply whose parent was deleted. The test also checks project deletion, session and invitation exclusion, queued jobs and refusal of inconsistent inputs. The fixture disables filesystem synchronization for speed, so its elapsed times cannot establish a service recovery objective.
+
+## Earlier version 1 rehearsal on 29 December 2026
+
+This historical result covers the original six groups. It predates the comments table.
 
 Both tests passed with zero skips on Node 24.24.0, pg 8.23.1, PostgreSQL 17.9 and PostgreSQL client utilities 17.12. The local database test took 8.66 seconds including setup, two dumps, two restores, comparisons, failure checks and teardown. It used only generated accounts in a disposable cluster.
 

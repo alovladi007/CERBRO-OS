@@ -391,3 +391,115 @@ test('PostgreSQL public replays isolate teams, fence stale workers and require a
   assert.equal((await put(2,'DELETE')).status,200);
   assert.equal((await list(viewer)).body.jobs.length,0);
 });
+
+test('File sync has no team discussion storage or endpoints', async t=>{
+  const s=await start(t,'File'), owner=await s.register('owner');
+  const teamId=(await s.post('teams',owner,{name:'File pilot'})).body.id;
+  assert.equal((await s.request('status')).body.comments,undefined);
+  assert.equal((await s.request('comments/'+teamId+'/p',{auth:owner})).status,404);
+  assert.equal((await s.request('account/export',{auth:owner})).body.comments,undefined);
+});
+
+test('PostgreSQL team discussions preserve exact publications, authorship, permissions and deletion boundaries',
+  {skip:unavailable},async t=>{
+  const databaseUrl=await pg.database(),s=await start(t,'PostgreSQL',{databaseUrl},databaseUrl);
+  const owner=await s.register('owner'), editor=await s.register('editor'),
+    viewer=await s.register('viewer'), other=await s.register('other');
+  const teamId=(await s.post('teams',owner,{name:'Shared group'})).body.id;
+  const publish=async(baseRevision,method='PUT')=>{
+    const copy=project('Study '+(baseRevision+1));
+    copy.protocols=[{id:'abc',title:'Analysis plan '+baseRevision,template:'generic',version:3,selection:'Hidden older selection'}];
+    return s.post('projects/shared',owner,{teamId,baseRevision,project:copy},method);
+  };
+  for (const [person,role] of [[editor,'editor'],[viewer,'viewer']]) {
+    const invite=await s.post('teams/'+teamId+'/invites',owner,{role});
+    assert.equal((await s.post('teams/join',person,{code:invite.body.code})).body.role,role);
+  }
+  const route='comments/'+teamId+'/shared', list=auth=>s.request(route,{auth});
+  const account=async auth=>(await s.request('account/export',{auth})).body;
+  assert.equal((await s.request('status')).body.comments,true);
+  assert.equal((await list()).status,401);
+  assert.equal((await list(owner)).status,404);
+  assert.equal((await publish(0)).status,200);
+  assert.equal((await list(other)).status,404);
+  const seen=(await list(editor)).body;
+  assert.equal(seen.canWrite,true);
+  assert.deepEqual(seen.targets,[{index:0,title:'Analysis plan 0',version:3}]);
+  assert.deepEqual(seen.comments,[]);
+  const stamp={revision:seen.project.revision,hash:seen.project.hash};
+  const post=(who,action,data)=>s.post(route+'/'+action,who,{...stamp,...data});
+  const first={parentId:null,protocolIndex:0,text:'<b>Team discussion only</b>'};
+  assert.equal((await s.request(route+'/post',{auth:owner,method:'POST',data:{...stamp,...first},headers:{'X-CSRF-Token':'wrong'}})).status,403);
+  assert.equal((await post(viewer,'post',first)).status,403);
+  assert.equal((await post(other,'post',first)).status,404);
+  for(const patch of [{text:' '},{text:'a'.repeat(2001)},{text:'a\x00b'},{text:[]},
+    {author:owner.user.id},{protocolIndex:1},{protocolIndex:'0'},{protocol:{title:'ignored'}}])
+    assert.equal((await post(owner,'post',{...first,...patch})).status,400);
+  assert.equal((await post(owner,'post',{...first,hash:'0'.repeat(64)})).status,409);
+  assert.equal((await post(owner,'post',{...first,revision:2})).status,409);
+  assert.deepEqual((await post(owner,'post',first)).body,{ok:true});
+  const viewerResult=(await list(viewer)).body, [root]=viewerResult.comments;
+  assert.equal(viewerResult.canWrite,false);
+  assert.equal(root.text,first.text);
+  assert.equal(root.author,'owner');
+  assert.equal(root.current,true);
+  assert.deepEqual(root.protocol,{title:'Analysis plan 0',version:3});
+  assert.equal(root.canDelete||root.canReply||root.canResolve||root.mine,false);
+  const {id}=root;
+  assert.equal((await post(editor,'resolve',{id})).status,403);
+  assert.equal((await post(editor,'remove',{id})).status,403);
+  const reply={parentId:id,protocolIndex:null,text:'Editor reply'};
+  assert.equal((await post(editor,'post',{...reply,protocolIndex:0})).status,400);
+  assert.equal((await post(editor,'post',reply)).status,200);
+  const comments=(await list(editor)).body.comments;
+  const child=comments.find(c=>c.parentId===id);
+  assert.deepEqual(child.protocol,root.protocol);
+  assert.equal(child.canDelete && child.mine,true);
+  assert.equal(child.canResolve||child.canReply,false);
+  assert.equal((await post(editor,'post',{...reply,parentId:child.id})).status,409);
+  assert.equal((await post(owner,'resolve',{id:child.id})).status,409);
+  const races=await Promise.all([post(owner,'resolve',{id}),post(owner,'resolve',{id})]);
+  assert.deepEqual(races.map(r=>r.status).sort(),[200,409]);
+  assert.ok((await list(owner)).body.comments.find(c=>c.id===id).resolvedAt);
+  assert.equal((await post(editor,'post',reply)).status,409);
+  assert.equal((await post(owner,'reopen',{id})).status,200);
+  const download=JSON.stringify((await s.request('projects/shared',{auth:viewer})).body);
+  assert.ok(!download.includes(first.text) && !download.includes('Hidden older selection') && !download.includes(reply.text));
+  const own=await account(editor);
+  assert.deepEqual(own.comments.map(c=>c.text),[reply.text]);
+  assert.ok(!JSON.stringify(own).includes(first.text));
+  assert.ok(!JSON.stringify(own).includes('Analysis plan'));
+  assert.ok(own.audit.some(e=>e.action==='comment.post' && e.projectId==='shared'));
+  assert.ok(!JSON.stringify(own.audit).includes(reply.text));
+  assert.deepEqual((await account(other)).comments,[]);
+  const pool=s.store.pool;
+  const {rows}=await pool.query('SELECT * FROM cerebro_comments');
+  for(const r of rows) for(const v of [first.text,reply.text,root.protocol.title,stamp.hash])
+    assert.ok(!r.body.includes(Buffer.from(v)));
+  const raw=rows.find(r=>r.id===id);
+  await pool.query('UPDATE cerebro_comments SET body=$1 WHERE id=$2',[rows.find(r=>r.id!==id).body,id]);
+  assert.equal((await list(owner)).status,500);
+  await pool.query('UPDATE cerebro_comments SET body=$1,author=$2 WHERE id=$3',[raw.body,editor.user.id,id]);
+  assert.equal((await list(editor)).status,500);
+  await pool.query('UPDATE cerebro_comments SET author=$1 WHERE id=$2',[owner.user.id,id]);
+  assert.equal((await publish(1)).status,200);
+  assert.equal((await post(editor,'post',first)).status,409);
+  const latest=(await list(owner)).body;
+  assert.ok(latest.comments.every(c=>!c.current && !c.canReply && !c.canResolve && c.canDelete));
+  assert.deepEqual(latest.comments[0].protocol,root.protocol);
+  Object.assign(stamp,{revision:latest.project.revision,hash:latest.project.hash});
+  assert.equal((await post(owner,'resolve',{id})).status,409);
+  assert.equal((await post(editor,'post',reply)).status,409);
+  assert.equal((await post(owner,'remove',{id})).status,200);
+  assert.equal((await list(editor)).body.comments[0].parentId,id);
+  assert.equal((await post(owner,'post',{...first,protocolIndex:null})).status,200);
+  assert.equal((await s.post('teams/'+teamId+'/members/'+editor.user.id,owner,{},'DELETE')).status,200);
+  assert.equal((await list(editor)).status,404);
+  assert.equal((await post(editor,'remove',{id:child.id})).status,404);
+  assert.equal((await list(owner)).body.comments.find(c=>c.id===child.id).author,'Former member');
+  assert.deepEqual((await account(editor)).comments.map(c=>c.text),[reply.text]);
+  assert.equal((await s.post('account',editor,{confirmUsername:'editor'},'DELETE')).status,200);
+  assert.deepEqual((await list(owner)).body.comments.map(c=>c.text),[first.text]);
+  assert.equal((await publish(2,'DELETE')).status,200);
+  assert.equal((await pool.query('SELECT id FROM cerebro_comments')).rowCount,0);
+});

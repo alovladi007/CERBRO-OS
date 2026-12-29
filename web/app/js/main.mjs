@@ -174,6 +174,8 @@ renderRecovery();
 if (migrated) toast('Your AXON v0.1 workspace was imported into Cerebro OS.', 'good');
 const { setNcbiKey } = await import('./sources.mjs');
 setNcbiKey(store.state.settings.ncbiKey);
+// A restore or reset can replace settings without reloading this page.
+store.subscribe(() => setNcbiKey(store.state.settings.ncbiKey));
 render();
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
