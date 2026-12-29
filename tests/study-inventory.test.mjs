@@ -149,7 +149,7 @@ test('every source credits an actual release and every study points to a real la
       assert.match(row.doi,/^10\.\d+\/\S+$/);
     } else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
   }
-  assert.equal(analyses.length,10);
+  assert.equal(analyses.length,11);
   assert.equal(new Set(analyses.map(a=>a.id)).size,analyses.length);
   for (const a of analyses) {
     assert.ok(routes.has(a.route),a.route);

@@ -55,7 +55,7 @@ export function renderSleepReview(main, digest) {
   const projectId = store.project.id;
   main.innerHTML = pageHead('Research / Sleep physiology', 'Review sleep results',
     'Recalculate agreement from the published counts. Export your selection so another researcher can check it offline.',
-    '<a class="btn" href="#research-labs/sleep-validation">Sleep study</a>')
+    '<a class="btn" href="#research-labs/sleep-transitions">Stage changes</a> <a class="btn" href="#research-labs/sleep-validation">Sleep study</a>')
   + `<div id="sleep-review" class="stack">
     <div class="card grid4" id="sr-controls">
     ${field('cohort', 'Study', COHORTS, 'telemetry')}${field('scope', 'Window', SCOPES, 'full')}

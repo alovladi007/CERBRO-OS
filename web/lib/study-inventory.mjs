@@ -19,6 +19,8 @@ import { PEDIATRIC_INDEX as ages } from './pediatric-review.mjs';
 import { LONGITUDINAL_EVIDENCE as voice } from './longitudinal-review-evidence.mjs';
 import { repeatReport } from './session-repeatability.mjs';
 import { STATE_REPLAY as state, makeStateReview } from './state-replay.mjs';
+import { transitions } from './sleep-transitions-evidence.mjs';
+import { reconcileTransitions } from './sleep-transitions.mjs';
 import { telemetry } from './sleep-telemetry-evidence.mjs';
 import { evidence as masked } from './masked-eeg-evidence.mjs';
 import { evidence as archive } from './dreyer-inventory-evidence.mjs';
@@ -348,6 +350,7 @@ export function checkEncoderFolds(report, numpy, cpu) {
 // These denominators describe analyses of earlier source rows, never additional observations.
 // Derive each result from the published aggregate. No model, parser or worker runs on import.
 function followups() {
+  const {totals:joint}=reconcileTransitions();
   const {r04,r12} = signal.replay;
   const {repeated,results} = repeatReport();
   const primary = state.results.desikan;
@@ -411,7 +414,12 @@ function followups() {
       counts:{people:comparison.people, nights:telemetry.nights, epochs:comparison.windows},
       finding:'Models trained on Sleep Cassette scored '+percent(models.eeg.macroF1)+' macro F1 with EEG and '+
         percent(models.combined.macroF1)+' with EEG plus the eye channel.',
-      limit:'Two nights per person. Technician ratings supply the reference. Any adjacent-stage comparison reuses these test nights.' }
+      limit:'Two nights per person. Technician ratings supply the reference. Any adjacent-stage comparison reuses these test nights.' },
+    { id:'transitions', title:'Stage changes and model disagreement', route:'sleep-transitions', sources:['cassette','telemetry'], scope:'Previously scored Telemetry nights',
+      counts:{people:transitions.people, 'stage changes':joint.change.epochs,'stable epochs':joint.stable.epochs,'unpaired epochs':joint.unpaired.epochs},
+      finding:'Adding EOG changed mean participant accuracy by '+(100*transitions.effects.change.value).toFixed(2)+
+        ' percentage points at changes and +'+(100*transitions.effects.stable.value).toFixed(2)+' points in stable periods.',
+      limit:'Technician labels define the groups. The calculation cannot anticipate a transition. Both nights stay together in each bootstrap draw.' }
   ];
 }
 

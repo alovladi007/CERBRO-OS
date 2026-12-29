@@ -1,6 +1,7 @@
 """Cross-profile handoff, project recovery, keyboard actions and offline replay."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,8 +48,37 @@ def upload(page, body):
     page.set_input_files("#sr-file", dict(name="study.json", mimeType="application/json", buffer=body))
 
 
+def transitions(page):
+    page.locator('a[href="#research-labs/sleep-transitions"]').press("Enter")
+    page.locator("#st-review").wait_for()
+    assert page.locator("[data-from][data-to]").count() == 25
+    assert "806 epochs" in page.locator("#st-cell").inner_text()
+    assert "1,819 errors in 4,364 epochs" in page.locator("#st-summary").inner_text()
+    page.locator('[data-from="4"][data-to="3"]').press("Enter")
+    assert "undefined" in page.locator("#st-cell").inner_text()
+    page.locator('[data-from="2"][data-to="2"]').press("Enter")
+    assert "17,763 epochs" in page.locator("#st-cell").inner_text()
+    page.select_option("#st-method","combined")
+    page.select_option("#st-group","stable")
+    assert "7,350 errors in 34,041 epochs" in page.locator("#st-summary").inner_text()
+    page.select_option("#st-group","unpaired")
+    assert "423 errors in 1,430 epochs" in page.locator("#st-summary").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    with page.expect_download() as d:
+        page.locator("#st-export").press("Enter")
+    assert hashlib.sha256(d.value.path().read_bytes()).hexdigest() == (
+        "6b1467ec0547a35661a279cb71ee4cdc848b0d1a4c4587e5c65f51996de9b185")
+    if os.getenv("CEREBRO_PREVIEW_DIR"):
+        page.screenshot(path=str(Path(os.environ["CEREBRO_PREVIEW_DIR"]) /
+            f"transitions-{page.viewport_size['width']}.png"), full_page=True)
+    page.locator('a[href="#research-labs/sleep-review"]').press("Enter")
+    page.locator("#sr-status").get_by_text("Calculated",exact=False).wait_for()
+    print(page.viewport_size["width"],"offline transition matrices verified",flush=True)
+
+
 def run(browser, origin):
     first, page, errors = profile(browser, origin, 1440)
+    transitions(page)
     assert "39,835" in page.locator("#sr-results").inner_text()
     page.locator("#sr-cohort").press("End")
     page.locator("#sr-model").press("Home")
@@ -75,6 +105,7 @@ def run(browser, origin):
     first.close()
 
     second, page, errors = profile(browser, origin, 390)
+    transitions(page)
     assert page.input_value("#sr-cohort") == "telemetry"
     upload(page, raw)
     page.get_by_text("File matches this release", exact=False).wait_for()

@@ -234,6 +234,12 @@ const ROUTES = {
   "../../lib/routing-recording.mjs",
   "../../lib/eeg-routing.mjs"
  ],
+ "research-labs/sleep-transitions": [
+  "views/sleep-transitions.mjs",
+  "../../lib/sleep-transitions.mjs",
+  "../../lib/sleep-transitions-evidence.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs"
+ ],
  "research-labs/sleep-review": [
   "views/sleep-review.mjs",
   "../../lib/sleep-review.mjs",
@@ -300,6 +306,8 @@ const ROUTES = {
   "../../lib/longitudinal-review-evidence.mjs",
   "../../lib/session-repeatability.mjs",
   "../../lib/state-replay.mjs",
+  "../../lib/sleep-transitions-evidence.mjs",
+  "../../lib/sleep-transitions.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
   "../../lib/masked-eeg-evidence.mjs",
   "../../lib/dreyer-inventory-evidence.mjs",
