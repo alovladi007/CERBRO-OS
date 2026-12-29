@@ -82,6 +82,7 @@ export function renderSleep(main){
     <p>Each of 10,000 bootstrap samples keeps both nights together. Intervals condition on fixed models. We pooled placebo and temazepam nights. These estimates cannot establish a drug effect or rule out overlap of individuals across studies.</p></details>
     <button class="btn" id="telemetry-export">Export Sleep Telemetry results</button></section>
     <section id="sleep-checkpoint" class="card" style="overflow-wrap:anywhere"></section>
+    <section id="sleep-repeatability" class="card" style="overflow-wrap:anywhere"></section>
     ${localPanel}
     <section class="card"><h2>Study design and exclusions</h2>
     <p>Of ${count(a.total)} windows, ${count(a.unknown)} were unscored, ${count(a.movement)} marked movement and ${count(a.amplitude)} failed the signal range check. The same ${count(study.full.epochs)} windows entered all four models.</p>
@@ -100,6 +101,10 @@ export function renderSleep(main){
   const checkpoint=$('#sleep-checkpoint',main),windowSelector=$('#telemetry-window',main);
   import('./sleep-checkpoint.mjs').then(m=>m.mountSleepCheckpoint(checkpoint,windowSelector)).catch(()=>{
     checkpoint.innerHTML=notice('The checkpoint comparison could not be verified. Earlier study results remain available.','warn');
+  });
+  const paired=$('#sleep-repeatability',main);
+  import('./sleep-repeatability.mjs').then(m=>m.mountSleepRepeatability(paired)).catch(()=>{
+    paired.innerHTML=notice('The paired sleep comparison could not be verified. Earlier study results remain available.','warn');
   });
 }
 
