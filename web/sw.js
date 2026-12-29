@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.65.0-fits';
+const VERSION = CACHE_PREFIX + '1.65.1-device';
 const SHELL = [
   '/app/js/preload.mjs', '/app/js/views/team-replays.mjs',
     '/lib/lesion-masks.mjs',
@@ -91,6 +91,7 @@ const SHELL = [
   '/lib/replay-evidence.mjs',
   '/lib/edf.mjs',
   '/lib/recording-replay.mjs', '/app/js/views/recording-replay.mjs',
+  '/lib/device-qualification.mjs', '/lib/device-timing.mjs',
   '/lib/device-twin.mjs', '/app/js/views/device-twin.mjs',
   '/app/js/sync.mjs', '/app/js/sync-project.mjs', '/app/js/views/account.mjs',
   '/app/', '/app/index.html', '/app/app.css', '/assets/css/tokens.css', '/assets/favicon.svg', '/manifest.webmanifest', '/assets/js/theme-init.js',
@@ -102,7 +103,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'fa36aaf32b53b28338c6619d5e1309e737cac3da6d6d1b0c40e77ae14011ffa9';
+const SHELL_DIGEST = '20392f18ba453103ee04b6727940faa17eb12809e274f8d5d2556c729330c2ea';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
@@ -231,6 +232,8 @@ const SHELL_CONTENT = {
   "/lib/cross-task.mjs": [8070,"7d66d11caa494396933e575ce0dd0ada5ecbcec54833ebf4436b43c669aa700b"],
   "/lib/csv.mjs": [2799,"20f94fc469d046abb3bf210509c28b5c36dac9f97b67c00d290e0920c297f199"],
   "/lib/cue-overlap.mjs": [4585,"6ea4f0af142749e3076168f59a3a0fb340b049240f40716b9cbf75b5f89fc4ca"],
+  "/lib/device-qualification.mjs": [19683,"752457dfd3190fba1f66b86af1f23548467cc2cb54c7e26c85d020172149cf9f"],
+  "/lib/device-timing.mjs": [5603,"d3749a231a98eda2dc1ccd581d7af258a9f4620239b836df34d56e8eb91c9505"],
   "/lib/device-twin.mjs": [2421,"62e1d6aeb377c469994a174eb68662471f8ec95ef9471eaba3b6fe704c2abeaa"],
   "/lib/dreyer-cues-evidence.mjs": [7153,"3fe6dc5785b250f57a0b100ce1269ae9da4699c70b4b50249e84713fac67d84d"],
   "/lib/dreyer-inventory-evidence.mjs": [855,"fc46e20dac8f7698da7170663cb5a9ed910ca455800ca659da9007e0b47b5e35"],
