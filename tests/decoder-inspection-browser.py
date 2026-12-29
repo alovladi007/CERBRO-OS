@@ -54,6 +54,18 @@ def check(page,base):
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto(base+"app/#recording-replay")
     get=lambda key:page.locator("#decoder-"+key)
+    report=get("study-result")
+    expect(report).to_have_attribute("data-condition","exchange")
+    for condition,frames,failures in (("exchange",132000,93844),("sham",132000,0),("contrast",131956,93812),
+                                      ("delay",131956,88833),("restore",132000,0)):
+        get("study-condition").select_option(condition)
+        expect(report).to_have_attribute("data-condition",condition)
+        expect(report).to_have_attribute("data-compared",str(frames))
+        expect(report).to_have_attribute("data-failures",str(failures))
+    with page.expect_download() as group:
+        get("study-export").press("Enter")
+    assert group.value.path().read_bytes()==(Path(__file__).resolve().parents[1]/"docs/EDF-DECODER.json").read_bytes()
+    expect(get("settings")).to_be_hidden()
     get("demo").press("Enter")
     expect(get("settings")).to_contain_text("Generated control")
     get("run").press("Enter")

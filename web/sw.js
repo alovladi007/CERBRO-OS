@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.106.0-replay';
+const VERSION = CACHE_PREFIX + '1.107.0-decoder';
 const SHELL = [
+  '/lib/edf-decoder-evidence.mjs', '/app/js/views/decoder-study.mjs',
   '/lib/edf-window.mjs', '/lib/decoder-inspection.mjs', '/app/js/views/decoder-traces.mjs',
   '/lib/lesion-boundaries.mjs', '/lib/vascular-boundaries.mjs',
   '/lib/vascular-boundaries-worker.mjs', '/app/js/views/vascular-boundaries.mjs',
@@ -156,7 +157,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '19416b1c4f1c8f372e413ebc501c29a12dc60802d924b968564145c7e0e308bd';
+const SHELL_DIGEST = 'c78539dc8914a7d00df78e2595f416cbb8197a366119229ec028efb6a97244cb';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -168,7 +169,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [21000,"8a7d4802081dd2322c50d147e1ca4e08132d71ef75bc447ba07049d43e81e9e9"],
+  "/app/js/preload.mjs": [21069,"5454140c43245242fe11f928b65fe0746641a31a88deef487e0fa0ebaf745543"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -198,6 +199,7 @@ const SHELL_CONTENT = {
   "/app/js/views/cross-task.mjs": [34509,"a3468766e049a921d09a617f615abf43da65ff35cb4a22aea1f9227d1690c9dc"],
   "/app/js/views/dallas-forecast.mjs": [22417,"d238b520571319fb6dc800d344ad9b5b28dfc96798cdfd1a1118763ecc8f4cc6"],
   "/app/js/views/datasets.mjs": [11460,"66241a331b3ae124300ceb22680d9bea279b94b8c49ffafe109418ca6d06629d"],
+  "/app/js/views/decoder-study.mjs": [7010,"9d41240c37e4eba9f813d2364818a4b9d5a3467e8363e57f5178a42f29c77a7e"],
   "/app/js/views/decoder-traces.mjs": [9810,"813edef5ffadd924076392303272fd45a263cfe234bc8110c7cf32b265c51ddc"],
   "/app/js/views/device-qualification.mjs": [21280,"e158e0793391579395d20c5230d3c80a649dfe54f8afc0737c3512b95ad799df"],
   "/app/js/views/device-twin.mjs": [2066,"b4059c645039f9fcd07ffc13d837203edc37ebfe16d514b132260dfbb908f511"],
@@ -255,7 +257,7 @@ const SHELL_CONTENT = {
   "/app/js/views/protocol-signoff.mjs": [10603,"c7b08cdf9628aae95cbeaf0c9e5c2aa4fba5068c60f56f379e08043a72d0e2ef"],
   "/app/js/views/protocols.mjs": [10573,"a03f702c68f527f22ec537bfcf6bcebb7d28d5dd08b3033f6dd21cee49d111ba"],
   "/app/js/views/public-comparison.mjs": [6832,"98dc35b87d6292c3b9e2b544d58ff4d121d5daec2b08b93e7988c279bdb5ea47"],
-  "/app/js/views/recording-replay.mjs": [16722,"1a1dd6100094fe6a242fcebdcb7f86c97035e21a1018133142122cef72f85520"],
+  "/app/js/views/recording-replay.mjs": [16854,"40a4631c7764028edc374d042948bb84eedf7b5d1fac347dcdb5674aef6287be"],
   "/app/js/views/reference-exchange.mjs": [11392,"f5af2f27a9061f09e5c4683de52e678f0ab6e32f01266d3bbe5a60fe13f26519"],
   "/app/js/views/research-labs.mjs": [15930,"8337de461b5d4c57af860d6ca2c1f9d05329a75936f66e4bc78a2ad734d33ace"],
   "/app/js/views/research-notebook.mjs": [21769,"878fb13389b82ba44887f623b3aac2aeb3001f65d36f026c976c92735195fe2a"],
@@ -353,6 +355,7 @@ const SHELL_CONTENT = {
   "/lib/dreyer-cues-evidence.mjs": [7153,"3fe6dc5785b250f57a0b100ce1269ae9da4699c70b4b50249e84713fac67d84d"],
   "/lib/dreyer-inventory-evidence.mjs": [855,"fc46e20dac8f7698da7170663cb5a9ed910ca455800ca659da9007e0b47b5e35"],
   "/lib/dreyer-transfer-evidence.mjs": [1902,"0ec9a66013c84259ab86bef8aff2ec7c6ee981c8b62653a6eeb42a4aa76add5f"],
+  "/lib/edf-decoder-evidence.mjs": [5126,"3656515635de24e9ea9d9a83ede09f849a7ff838684e40f4bc20bab89db8d11b"],
   "/lib/edf-window.mjs": [12770,"433b85ad5474a58d5234cd6e98b1e4ecb42e5bf42bbf59ad5b9e653932412061"],
   "/lib/edf.mjs": [6201,"776b3cf05e62a154a06d832df1c9f4559aa40db93cfed3b797f6b2e9b7e3eba8"],
   "/lib/eeg-release-files.mjs": [2904,"613d8e10fdc477daf76d186e09b9c60d7a8c0b42d950a94f6bac781cdd72fed7"],

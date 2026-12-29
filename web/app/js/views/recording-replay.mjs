@@ -3,6 +3,7 @@ import { store } from '../store.mjs';
 import { createEvidence, verifyEvidence } from '../../../lib/replay-evidence.mjs';
 import { inspectEdf, readEdfWindow } from '../../../lib/edf-window.mjs';
 import { nativeGroups, planWindow, configureReplay, traceDiagnostics, replaySummary } from '../../../lib/decoder-inspection.mjs';
+import { mountDecoderStudy } from './decoder-study.mjs';
 import { showTraces } from './decoder-traces.mjs';
 
 const fmt=v=>Number(v.toPrecision(7)).toString();
@@ -100,8 +101,10 @@ export function render(main){
       <p>The private JSON contains the complete input, including samples, channel names, settings, timing and any extra fields supplied with an imported record. Opening it here recomputes the result. A self-contained digest cannot establish the identity of the source.</p>
       <label><input type="checkbox" id="decoder-permission"> I can store this recording excerpt and its metadata in a private file.</label>
       <div class="actions"><button data-save class="btn" id="decoder-save" disabled>Export reproducible evidence</button></div>
-    </section>`;
+    </section>
+    <div id="decoder-study"></div>`;
   const get=id=>$('#decoder-'+id,main);
+  void mountDecoderStudy(get('study'));
   const file=get('file'),editor=get('json'),selection=get('selection'),settings=get('settings'),results=get('results');
   const sourceStatus=get('source-status'),rangeStatus=get('range-status'),status=get('status');
   const save=get('save'),permission=get('permission'),share=get('share');

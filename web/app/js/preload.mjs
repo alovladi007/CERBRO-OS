@@ -97,6 +97,8 @@ const ROUTES = {
   "../../lib/recording-replay.mjs",
   "../../lib/edf-window.mjs",
   "../../lib/decoder-inspection.mjs",
+  "views/decoder-study.mjs",
+  "../../lib/edf-decoder-evidence.mjs",
   "views/decoder-traces.mjs"
  ],
  "phantom-replay": [
