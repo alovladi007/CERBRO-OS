@@ -93,12 +93,29 @@ const catalog = [
     'Compare forecasts across repeated visits, check dropout and align imaging and cognitive measures from a local study.',
     [['dallas-forecast','Compare recall and MRI forecasts'],['longitudinal-review','Review repeated visits'],['paired-followup','Compare paired follow-up']]],
   ['stroke','Stroke and vascular research','Public + local','198 aneurysm masks · local outcomes',
-    'Check lesion overlap and outcome calibration by site and scanner, with the analysis frozen before evaluation.',
+    'Explore the Lausanne masks. Review local NIfTI lesion masks and check outcome calibration by site and scanner.',
     [['aneurysm-review','Measure mask displacement'],['vascular-review','Review vascular outcomes']]],
   ['oncology','Neuro-oncology','Public + local','Paired tumor measurements · 29 people',
-    'Align imaging, molecular findings and follow-up. Inspect missing measurements and censoring before comparing survival.',
+    'Compare IvyGAP measurements or link local NIfTI tumor masks with molecular findings and follow-up. Check censoring before comparing survival.',
     [['ivygap-agreement','Compare tumor segmentations'],['oncology-review','Review linked outcomes']]],
 ];
+
+// Include common study and file names without loading the evidence modules.
+const searchTerms={
+  'signal-reliability':'EEGMMIDB PhysioNet Telemetry EDF CSV montage electrodes',
+  foundation:'EEGMMIDB PhysioNet Dreyer representation learning ridge',
+  bci:'PhysioNet BNCI Graz 2a 2b Cho cues EEGMMIDB',
+  sleep:'Sleep-EDF Expanded Telemetry night viewer PSG Hypnogram EOG EEG REM',
+  multimodal:'BOLD EPI CAMRI OpenNeuro Zenodo brainvision cortical fMRI',
+  'digital-twin':'fMRI personal history calibration drift',
+  epilepsy:'CHB-MIT PhysioNet scalp EEG seizures',
+  'critical-care':'Cork neonatal EEG observer labels',
+  pediatric:'CHB-MIT neonatal EEG observer labels',
+  degeneration:'Dallas Lifespan Brain Study hippocampus recall voice',
+  stroke:'NIfTI-1 .nii .nii.gz aneurysm segmentation',
+  oncology:'NIfTI-1 .nii .nii.gz glioblastoma segmentation'
+};
+const normalize=text=>text.normalize('NFKC').toLowerCase().replace(/[-–—]/g,' ');
 
 function directoryCard(row, i, selected) {
   const [id,title,scope,subtitle,description,links] = row;
@@ -130,10 +147,10 @@ function renderDirectory(main) {
     '<p class="small muted">Research use only. The same participant may appear in several studies. Counts across laboratories overlap.</p>';
   const input=$('#lab-query',main), filter=$('#lab-scope',main), empty=$('#lab-empty',main);
   const update=()=>{
-    const words=input.value.toLowerCase().trim().split(/\s+/);
+    const words=normalize(input.value).trim().split(/\s+/);
     let count=0;
     for (const card of $$('.lab-directory-item',main)) {
-      const text=(card.textContent+' '+card.dataset.lab).toLowerCase();
+      const text=normalize([card.textContent,card.dataset.lab,searchTerms[card.dataset.lab]].join(' '));
       card.hidden= !card.dataset.scope.toLowerCase().includes(filter.value.toLowerCase()) || !words.every(word=>text.includes(word));
       if (!card.hidden) count++;
     }

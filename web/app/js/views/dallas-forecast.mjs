@@ -159,7 +159,7 @@ export function dallasSensitivityPanel({key,issued,common,outcome:o}) {
     issued+' people if the missing group averaged about <strong id="dcc-tie">'+
     dccSigned(o.tipping.averageAtTie,4)+'</strong> '+unit+' more error for the fitted model.</p>'+
     '<label class="field">Assumed mean error difference for the missing group'+
-    '<input id="dcc-assumption" type="range" min="-100" max="100" step="1" value="0" '+
+    '<input id="dcc-assumption" type="range" min="-100" max="100" step="1" value="0" style="margin-inline:0" '+
     'aria-describedby="dcc-help" aria-controls="dcc-scenario"></label>'+
     '<div class="fc-key" aria-hidden="true"><span>'+dccSigned(o.tipping.missingEnvelope[0],4)+'</span>'+
     '<span>0</span><span>'+dccSigned(o.tipping.missingEnvelope[1],4)+'</span></div>'+
@@ -300,7 +300,7 @@ export async function renderDallasForecast(main) {
       <div class="actions"><button type="button" class="btn small" id="dallas-reset">Restore primary comparison</button>
         <span class="sr-only" role="status" id="dallas-status"></span></div>
       <details id="dallas-all"><summary>See errors for all five rules</summary><div id="dallas-forecasts"></div></details>
-    </section>${sensitivity?sensitivitySection(sensitivity):notice('The secondary report could not be verified.','warn')}
+    </section>${sensitivity?sensitivitySection(sensitivity.report):notice('The secondary report could not be verified.','warn')}
     ${timing?timingSection(timing):notice('The timing analysis could not be verified. Its scores and export are withheld.','warn')}
     ${population(evidence.report)}${methods()}</div>`;
 

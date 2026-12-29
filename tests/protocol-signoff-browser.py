@@ -21,12 +21,14 @@ def run(browser, origin):
     b = browser.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
     errors = []
     network = []
+    downloads = []
 
     def open_page(context, route="protocols/review/signoff"):
         page = context.new_page()
         page.set_default_timeout(90000)
         page.on("pageerror", lambda problem: errors.append(str(problem)))
         page.on("request", lambda req: network.append(req.method) if req.method != "GET" else None)
+        page.on("download", lambda item: downloads.append(item.suggested_filename))
         page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(origin) else r.abort())
         page.goto(origin + "app/#" + route)
         return page
@@ -39,10 +41,31 @@ def run(browser, origin):
     def fits(page):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
-    def sign(page):
-        page.locator("#ps-go").press("Enter")
+    def prompt(page, kind):
+        go = page.locator("#ps-go")
+        expect(go).to_be_enabled()
+        go.press("Enter")
+        # Only the open sign-off prompt can authorize this download.
+        dialog = page.locator("#dialog[open]")
+        expect(dialog).to_be_visible()
+        expect(dialog.locator("[data-ok]")).to_have_text("Sign and save")
+        text = "Save a signed request for this reviewer?" if kind == "request" else "Sign this decision?"
+        expect(dialog).to_contain_text(text)
+        expect(go).to_be_disabled()
+        return dialog
+
+    def sign(page, kind):
+        dialog = prompt(page, kind)
         with page.expect_download() as result:
-            page.locator("[data-ok]").press("Enter")
+            dialog.locator("[data-ok]").press("Enter")
+            expect(dialog).to_have_count(0)
+            # The handler re-enables the button only after signing finishes.
+            # Catch a canceled or failed request here instead of waiting for a download.
+            expect(page.locator("#ps-go")).to_be_enabled()
+            status = page.locator("#ps-status").inner_text()
+            assert status.startswith(kind.title() + " prepared."), status
+        assert result.value.suggested_filename == f"protocol-{kind}-v1.json"
+        assert result.value.failure() is None
         return result.value.path().read_bytes()
 
     def select(page, data):
@@ -64,12 +87,20 @@ def run(browser, origin):
     page.locator("#ps-doc").wait_for()
     fits(page)
     page.locator("#ps-reader").fill(reviewer)
-    page.locator("#ps-go").press("Enter")
-    page.locator("[data-cancel]").press("Enter")
-    request = sign(page)
+    original_hash = page.locator("#ps-sha").inner_text()
+    dialog = prompt(page, "request")
+    dialog.locator("[data-cancel]").press("Enter")
+    expect(dialog).to_have_count(0)
+    expect(page.locator("#ps-go")).to_be_enabled()
+    expect(page.locator("#ps-status")).to_be_empty()
+    expect(page.locator("#ps-reader")).to_have_value(reviewer)
+    expect(page.locator("#ps-sha")).to_have_text(original_hash)
+    assert not downloads
+    request = sign(page, "request")
+    assert downloads == ["protocol-request-v1.json"]
     assert b'Private change note' not in request
     assert len(json.loads(request)["body"]["protocol"]["sections"]) == 9
-    original_hash = page.locator("#ps-sha").inner_text()
+    expect(page.locator("#ps-sha")).to_have_text(original_hash)
     page.close()
 
     reader = open_page(b)
@@ -82,7 +113,7 @@ def run(browser, origin):
     reader.locator("#ps-verdict").select_option("revise")
     reader.locator("#ps-reason").fill("Set a time window. <b>Review again.</b>")
     fits(reader)
-    response = sign(reader)
+    response = sign(reader, "decision")
     reader.close()
     b.close()
 
@@ -123,6 +154,7 @@ def run(browser, origin):
     page.locator("#ps-go").press("Enter")
     expect(page.locator("#ps-status")).to_contain_text("signature does not match")
     expect(page.locator("#ps-result")).to_have_count(0)
+    assert downloads == ["protocol-request-v1.json", "protocol-decision-v1.json"]
     assert not errors and not network, (errors, network)
     c.close()
     print("Protocol request, decision, external verification and version comparison passed", flush=True)

@@ -9,8 +9,17 @@ const usernameField = '<label class="field">Username<input name="username" autoc
 const passwordField = (name, label, complete) => `<label class="field">${label}<input type="password" name="${name}" autocomplete="${complete}" required minlength="12" maxlength="128"></label>`;
 const roleOptions = selected => ['owner', 'editor', 'viewer'].map(r => `<option value="${r}"${r === selected ? ' selected' : ''}>${{ owner: 'Owner', editor: 'Can edit', viewer: 'View only' }[r]}</option>`).join('');
 
-// Codes must not stay in the page once their dialog is closed.
-function secretModal(html) { const d = modal(html); d.addEventListener('close', () => $('#dialog-body').replaceChildren(), { once: true }); }
+// Clear these codes when the dialog closes, before a queued close event could erase a new prompt.
+function secretModal(html) {
+  const d = modal(html), body = $('#dialog-body', d), codes = $('.recovery-codes', body);
+  const watch = new MutationObserver(() => {
+    if (d.open && body.contains(codes)) return;
+    watch.disconnect();
+    if (body.contains(codes)) body.replaceChildren();
+  });
+  watch.observe(d, { attributes: true, attributeFilter: ['open'] });
+  watch.observe(body, { childList: true });
+}
 
 /** Codes are shown once; the server keeps only their hashes. */
 function showCodes(codes, done) {

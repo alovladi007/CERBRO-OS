@@ -65,9 +65,38 @@ def fits(page):
     assert page.locator("#comment-panel").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
 
 
+def dialog_transitions(page):
+    # Close events are queued. Reopen in the same task and deliver the first close
+    # while the second confirmation is still awaiting an explicit decision.
+    result=page.evaluate("""async()=>{
+      const {confirmDialog}=await import('./js/ui.mjs');
+      const dialog=document.querySelector('#dialog');
+      const closed=()=>new Promise(resolve=>dialog.addEventListener('close',()=>resolve(),{once:true}));
+      const first=confirmDialog('Discard this draft?');
+      const firstClose=closed();
+      dialog.querySelector('[data-cancel]').click();
+      const cancelled=await first;
+      const decisions=[];
+      const next=confirmDialog('Post the next comment?').then(answer=>decisions.push(answer));
+      await firstClose;
+      // Run after every listener on the old close event has returned.
+      await new Promise(requestAnimationFrame);
+      const waiting=dialog.open && decisions.length===0;
+      const secondClose=closed();
+      const ok=dialog.querySelector('[data-ok]');
+      ok.click();
+      ok.click();
+      await secondClose;
+      await next;
+      return {cancelled,waiting,decisions,open:dialog.open};
+    }""")
+    assert result=={"cancelled":False,"waiting":True,"decisions":[True],"open":False},result
+
+
 def review(page,base):
     page.goto(base+"app/#library")
     page.locator("#lib-q").wait_for()
+    dialog_transitions(page)
     page.evaluate(SETUP)
     refresh=page.locator("#comment-refresh")
     hide=page.locator("#comment-hide")
@@ -96,12 +125,21 @@ def review(page,base):
     field.fill("  New finding <svg>  ")
     post.press("Enter")
     expect(page.locator("#dialog-body")).to_contain_text("Thresholds <script>")
+    page.keyboard.press("Escape")
+    expect(page.locator("#dialog")).to_be_hidden()
+    assert page.evaluate("mockDiscussion.actions.length===0")
+    expect(field).to_have_value("  New finding <svg>  ")
+    post.press("Enter")
+    expect(page.locator("#dialog")).to_be_visible()
     page.locator("#dialog [data-cancel]").press("Enter")
     assert page.evaluate("mockDiscussion.actions.length===0")
     expect(field).to_have_value("  New finding <svg>  ")
     post.press("Enter")
+    expect(page.locator("#dialog")).to_be_visible()
     confirm.press("Enter")
     expect(message).to_contain_text("Comment posted")
+    expect(body.get_by_text("New finding <svg>",exact=True)).to_have_count(1)
+    assert page.evaluate("mockDiscussion.actions.length===1")
     first=page.evaluate("mockDiscussion.actions[0]")
     assert first=={"team":"t","id":"one","action":"post","data":{
         "revision":4,"hash":"a"*64,"text":"New finding <svg>","parentId":None,"protocolIndex":7}}

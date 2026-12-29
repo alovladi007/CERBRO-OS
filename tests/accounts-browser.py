@@ -5,7 +5,8 @@ from pathlib import Path
 import secrets
 import subprocess
 import tempfile
-from playwright.sync_api import sync_playwright
+from browser_wait import until
+from playwright.sync_api import expect, sync_playwright
 
 server = """
 import { createServer } from './server/server.mjs';
@@ -35,7 +36,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     try:
         assert proc.stdout.readline().strip() == b"ready"
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN"), args=["--no-sandbox"])
-        def person(name, password):
+        def codes_cleared(page):
+            expect(page.locator("#dialog")).to_be_hidden()
+            # Check actual removal without printing generated codes on failure.
+            assert page.evaluate("""()=>!document.querySelector('.recovery-codes,#codes-download,#invite-done')
+                && document.querySelector('#dialog-body').textContent===''""")
+
+        def person(name, password, *, escape=False):
             page = browser.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True, service_workers="block").new_page()
             page.set_default_timeout(90000)
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -47,13 +54,17 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.locator(".recovery-codes").wait_for()
             codes = page.locator(".recovery-codes").inner_text().split()
             assert len(codes) == 8
-            page.locator("#codes-done").click()
+            if escape:
+                page.keyboard.press("Escape")
+            else:
+                page.locator("#codes-done").click()
+            codes_cleared(page)
             page.locator("#sign-out").wait_for()
             return page, codes
 
         BASE, errors, first = "http://127.0.0.1:4701", [], secrets.token_hex(20)
         ada, codes = person("ada", first)
-        ben, _ = person("ben", secrets.token_hex(20))
+        ben, _ = person("ben", secrets.token_hex(20), escape=True)
 
         ada.locator("#team-create [name=name]").fill("Tau <b>lab</b>")
         ada.locator("#team-create button").click()
@@ -61,8 +72,27 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         ada.locator("[data-invite-role]").select_option("viewer")
         ada.locator("[data-invite]").click()
         code = ada.locator(".recovery-codes").inner_text()
+        # Reuse the dialog immediately after dismissing the code. The old close
+        # event must leave the new share prompt intact.
+        expect(ada.locator("[data-share]").first).to_be_enabled(timeout=90000)
+        ada.evaluate("""()=>{
+          const dialog=document.querySelector('#dialog');
+          let cleared=false;
+          dialog.addEventListener('close',()=>requestAnimationFrame(()=>{
+            window.inviteTransition=cleared && !!dialog.querySelector('#share-go');
+          }),{once:true});
+          document.querySelector('#invite-done').addEventListener('click',()=>queueMicrotask(()=>{
+            cleared=!document.querySelector('.recovery-codes,#invite-done') &&
+              !document.querySelector('#dialog-body').textContent;
+            document.querySelector('[data-share]').click();
+          }),{once:true});
+        }""")
         ada.locator("#invite-done").click()
+        until(ada, "typeof window.inviteTransition==='boolean'")
+        assert ada.evaluate("window.inviteTransition")
         assert ada.locator(".recovery-codes").count() == 0
+        expect(ada.locator("#dialog[open] #share-go")).to_be_visible()
+        ada.locator("#share-cancel").click()
         ada.locator("[data-share]").first.click()
         ada.locator("#share-go").click()
         ada.locator("[data-remove]").wait_for()

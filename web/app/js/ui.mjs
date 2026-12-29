@@ -66,10 +66,27 @@ export const closeModal = () => $('#dialog').open && $('#dialog').close();
 export function confirmDialog(message, { confirmLabel = 'Confirm', danger = false } = {}) {
   return new Promise(resolve => {
     const d = modal(`<h2>Please confirm</h2><p>${esc(message)}</p><div class="actions"><button class="btn ${danger ? 'danger' : 'primary'}" data-ok>${esc(confirmLabel)}</button><button class="btn" data-cancel>Cancel</button></div>`);
-    const done = v => { d.close(); resolve(v); };
-    $('[data-ok]', d).onclick = () => done(true);
-    $('[data-cancel]', d).onclick = () => done(false);
-    d.addEventListener('close', () => resolve(false), { once: true });
+    const body = $('#dialog-body', d), ok = $('[data-ok]', body), cancel = $('[data-cancel]', body);
+    let settled = false;
+    function done(answer) {
+      if (settled) return;
+      settled = true;
+      watch.disconnect();
+      ok.onclick = cancel.onclick = null;
+      const active = d.open && body.contains(ok);
+      if (active) d.close();
+      if (body.contains(ok)) body.replaceChildren();
+      resolve(active && answer);
+    }
+    // The native close event is queued and can arrive after the next prompt opens.
+    // Watch this prompt's dismissal (including Escape) or replacement instead.
+    const watch = new MutationObserver(() => {
+      if (!d.open || !body.contains(ok)) done(false);
+    });
+    watch.observe(d, { attributes: true, attributeFilter: ['open'] });
+    watch.observe(body, { childList: true });
+    ok.onclick = () => done(true);
+    cancel.onclick = () => done(false);
   });
 }
 

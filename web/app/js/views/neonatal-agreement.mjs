@@ -256,7 +256,7 @@ export async function renderNeonatalAgreement(main) {
   await renderThirdReader(host);
   if(!host.isConnected)return;
   const title=$('#nr-title',host);
-  if(!title){jump.hidden=true;return;}
+  if(!title){jump.remove();return;}
   jump.disabled=false;
   jump.onclick=()=>{title.focus({preventScroll:true});title.scrollIntoView({block:'start'});};
 }

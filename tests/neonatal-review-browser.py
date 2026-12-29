@@ -42,6 +42,7 @@ def fits(page):
 
 def check(page):
     jump=page.locator("#nr-jump")
+    expect(jump).to_be_visible()
     expect(jump).to_be_enabled()
     jump.press("Enter")
     expect(page.locator("#nr-title")).to_be_focused()
@@ -114,7 +115,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=ROOT/"web")) as
                     expect(page.locator("#nr-panel")).to_contain_text("failed verification")
                     expect(page.locator("#nr-export")).to_have_count(0)
                     expect(page.locator("#nr-reproduce")).to_have_count(0)
-                    expect(page.locator("#nr-jump")).to_be_hidden()
+                    expect(page.locator("#nr-jump")).to_have_count(0)
+                    expect(page.get_by_role("button",name="Compare review budgets")).to_have_count(0)
                     expect(page.locator("#na-export")).to_be_enabled()
                     expect(page.locator("#na-interval-export")).to_be_enabled()
                 else:

@@ -33,7 +33,8 @@ def interval(values, places=2):
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     for selector in ("main", "#dcc-review", "#dcc-results", "#dt-review", "#dt-results"):
-        assert page.locator(selector).evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        width, content = page.locator(selector).evaluate("el => [el.clientWidth, el.scrollWidth]")
+        assert content <= width + 1, (selector, width, content)
 
 
 def scenario(page, key, position):
@@ -140,7 +141,11 @@ def check(page, origin):
     panel = page.locator("#dcc-review")
     expect(panel).to_be_visible()
     expect(panel).to_contain_text("age, recall and MRI with persistence")
-    expect(panel).to_contain_text("same 67 people")
+    common = DATA["common"]
+    assert common == PRIMARY["coverage"]["evaluationEligibleW3"]["bothUsable"] == 67
+    heading = f"What changes when the same {common} people supply both outcomes?"
+    expect(panel.locator("#dcc-title")).to_have_text(heading)
+    expect(panel).to_have_accessible_name(heading)
     target = page.locator("#dcc-outcome")
     slider = page.locator("#dcc-assumption")
     expect(target).to_have_accessible_name("Outcome for this sensitivity analysis")
@@ -152,6 +157,7 @@ def check(page, origin):
             expect(target).to_be_focused()
         expect(target).to_have_value(key)
         row = DATA["outcomes"][key]
+        expect(page.locator("#dcc-results")).to_contain_text(f"Same {common} people with both measurements")
         expect(panel).to_contain_text(f"{row['observed']} observed outcomes")
         expect(panel).to_contain_text(f"{row['missing']} missing outcomes")
         expect(panel).to_contain_text(f"bins of {row['grid']:.2f}")
