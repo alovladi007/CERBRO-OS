@@ -501,3 +501,26 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 }
 
 #ev-file, #ev-record { max-width: 100%; min-width: 0; }
+
+/* Research directory. Keep public studies separate from teaching exercises. */
+.lab-directory-tools {display:grid;grid-template-columns:minmax(14rem,1fr) minmax(13rem,auto) auto;gap:16px;align-items:end;padding:16px 0 22px;border-top:1px solid var(--line)}
+.lab-directory-tools .field {margin:0;min-width:0}
+.lab-directory-tools :is(input, select) {width:100%;min-width:0}
+#lab-tally {padding:0 0 11px;font:500 12px var(--font-mono);color:var(--muted)}
+.lab-directory {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:22px}
+.lab-directory-item {display:flex;flex-direction:column;padding:22px 24px 16px;min-width:0;overflow-wrap:anywhere;background:var(--bg-elev);border:1px solid var(--line);border-radius:var(--radius);margin:0 0 18px}
+.lab-directory .lab-directory-item {margin:0}
+.lab-directory-item[hidden] {display:none}
+.lab-directory-item h2 {font-size:clamp(22px,2vw,27px);margin:14px 0 5px}
+.lab-directory-meta, .lab-directory-item footer {display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.lab-directory-meta {font:500 12px var(--font-mono)}
+.lab-directory-meta span:first-child {color:var(--accent)}
+.lab-source {font-size:13px;font-weight:550;color:var(--ink-2)}
+.lab-directory-item p {margin:12px 0 20px;font-size:14px;color:var(--ink-2);max-width:72ch}
+.lab-directory-links {display:flex;align-items:center;flex-wrap:wrap;gap:12px 17px;margin-top:auto;font-size:13px}
+.lab-directory-links .btn {white-space:normal;max-width:100%;text-align:center}
+.lab-directory-item footer {border-top:1px solid var(--line);margin-top:20px;padding-top:13px}
+.lab-directory-item footer a, .lab-directory-item .lab-link {color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong);font-weight:500}
+.lab-directory-item a:not(.btn):hover {color:var(--accent);text-decoration-color:currentColor}
+@media (max-width:1000px) {.lab-directory {grid-template-columns:minmax(0,1fr)}}
+@media (max-width:650px) {.lab-directory-tools {grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:6px}.lab-directory-item {padding:17px}.lab-directory-links {gap:13px}}

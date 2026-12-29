@@ -43,7 +43,7 @@ function siteDetail(s) {
         ['Reviewer marked missing',count(a.referenceMissing)],
         ['Both marked missing',count(a.agreedMissing)],
         ['Signal unavailable despite usable reference',count(a.markedMissingDespiteReference)],
-        ['Amplitude present despite missing reference',count(a.measuredDespiteReference)],
+        ['Amplitude present despite missing reference',count(a.measuredDespiteReferenceMissing)],
         ['Disagreement across reviewed windows',pct(a.errorFraction)],
       ],{numeric:[1]})
       : '<p>'+insufficient+'</p>')+

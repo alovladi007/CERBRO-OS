@@ -31,10 +31,11 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     (project / "index.html").symlink_to(ROOT / "index.html")
     server = ThreadingHTTPServer(("127.0.0.1", 4701), partial(QuietHandler, directory=folder))
     Thread(target=server.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN"), args=["--no-sandbox"])
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN"), args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
     origin = "http://127.0.0.1:4701"
     try:
         for prefix in ("", "/CERBRO-OS/web"):
+            print(prefix or "/", "opening", flush=True)
             context = browser.new_context(viewport={"width": 1440, "height": 960}, color_scheme="light")
             page = context.new_page()
             page.set_default_timeout(90_000)
@@ -83,11 +84,16 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                                     ("cross-task", "#ct-task"),
                                     ("connectome", "#fc-atlas-map canvas"),
                                     ("event-review", "#ev-file"),
+                                    ("state-replay", "#st-result"),
+                                    ("continuity-review", "#ct-file"),
+                                    ("vascular-review", "#vascular-manifest"),
+                                    ("oncology-review", "#or-manifest"),
                                     ("pediatric-review", "#pd-file"),
                                     ("longitudinal-review", "#lr-results"),
                                     ("signal-audit", "#signal-audit-summary"),
                                     ("sleep-review", "#sr-results"),
                                     ("sleep-validation", "#sleep-method")):
+                print(prefix or "/", "offline study", study, flush=True)
                 page.goto(origin+prefix+"/app/#research-labs/"+study)
                 page.locator(selector).wait_for()
                 page.reload(wait_until="domcontentloaded")

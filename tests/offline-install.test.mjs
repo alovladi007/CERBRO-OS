@@ -50,6 +50,15 @@ test('offline install bounds fetches, keeps the old release on failure and retri
     await fs.access(file);
   }
   for (const path of ['app/js/views/team-replays.mjs','lib/sleep-review.mjs','app/js/views/sleep-review.mjs','lib/brainvision-order.mjs',
+    'lib/lesion-masks.mjs',
+    'lib/vascular-review-worker.mjs',
+    'lib/continuity-review.mjs',
+    'app/js/views/continuity-review.mjs',
+    'lib/vascular-review.mjs',
+    'app/js/views/vascular-review.mjs',
+    'lib/oncology-review.mjs',
+    'app/js/views/oncology-review.mjs',
+    'lib/state-replay.mjs','app/js/views/state-replay.mjs',
     'lib/session-repeatability.mjs',
     'app/js/views/session-repeatability.mjs',
     'lib/pediatric-review.mjs',

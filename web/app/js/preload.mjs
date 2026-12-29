@@ -206,6 +206,24 @@ const ROUTES = {
   "../../lib/longitudinal-review.mjs",
   "../../lib/longitudinal-review-evidence.mjs"
  ],
+ "research-labs/state-replay": [
+  "views/state-replay.mjs",
+  "../../lib/state-replay.mjs"
+ ],
+ "research-labs/oncology-review": [
+  "views/oncology-review.mjs",
+  "../../lib/oncology-review.mjs",
+  "../../lib/lesion-masks.mjs"
+ ],
+ "research-labs/vascular-review": [
+  "views/vascular-review.mjs",
+  "../../lib/vascular-review.mjs",
+  "../../lib/lesion-masks.mjs"
+ ],
+ "research-labs/continuity-review": [
+  "views/continuity-review.mjs",
+  "../../lib/continuity-review.mjs"
+ ],
  "research-labs/pediatric-review": [
   "views/pediatric-review.mjs",
   "../../lib/pediatric-review.mjs"

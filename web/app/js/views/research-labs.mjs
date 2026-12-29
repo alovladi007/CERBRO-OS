@@ -11,6 +11,10 @@ const STUDIES = {
   'cue-sensitivity': async () => (await import('./eeg-sensitivity.mjs')).renderSensitivity,
   'sleep-sensitivity': async () => { const { renderSensitivity } = await import('./eeg-sensitivity.mjs'); return main => renderSensitivity(main, true); },
   'longitudinal-review': async () => (await import('./longitudinal-review.mjs')).renderLongitudinalReview,
+  'state-replay': async () => (await import('./state-replay.mjs')).renderStateReplay,
+  'oncology-review': async () => (await import('./oncology-review.mjs')).renderOncologyReview,
+  'vascular-review': async () => (await import('./vascular-review.mjs')).renderVascularReview,
+  'continuity-review': async () => (await import('./continuity-review.mjs')).renderContinuityReview,
   'pediatric-review': async () => (await import('./pediatric-review.mjs')).renderPediatricReview,
   'event-review': async () => (await import('./event-review.mjs')).renderEventReview,
   'signal-audit': async () => (await import('./signal-audit.mjs')).renderSignalAudit,
@@ -34,49 +38,99 @@ export async function resolve([id, ...args] = []) {
   return { render: main => id === 'sleep-review' ? study(main, args[0]) : study(main) };
 }
 
+// Keep just the catalogue here. Numeric arrays and parsers load only when selected.
+const catalog = [
+  ['signal-reliability','Signal reliability','Public + local','109 participants · 64 channels',
+    'Inspect native EEG, compare injected faults with controls and check channel routing against a synchronized reference.',
+    [['signal-audit','Inspect signal quality'],['physionet','Open EEG benchmark'],['mouse-forecast','View mouse benchmark']]],
+  ['foundation','Brain foundation models','Public study','2,692 trials · development study',
+    'Examine missing-sensor reconstruction and training exposure. Compare methods against explicit baselines.',
+    [['foundation-validation','Explore foundation model validation'],['eeg-transfer','Transfer controls']]],
+  ['bci','Brain–computer interfaces','Public study','Hand imagery · five-session calibration',
+    'Separate cue timing and eye movement from the intended task. Compare frozen and individually calibrated decoders.',
+    [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['cue-sensitivity','Hand-cue sensitivity']]],
+  ['sleep','Sleep and circadian rhythms','Public + local','153 cassette nights · 44 transfer nights',
+    'Explore sleep-stage errors, align an original EDF night to technician labels and send an aggregate review for reproduction.',
+    [['sleep-validation','Explore sleep validation'],['sleep-review','Review sleep results'],['sleep-sensitivity','Sleep-stage sensitivity']]],
+  ['multimodal','Multimodal brain research','Public + local','72 people · four imaging centers',
+    'Compare simultaneous EEG and fMRI, explore two cortical atlases or load local regional time series.',
+    [['connectome','Explore connectivity'],['atlas-alignment','Group map alignment'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],
+  ['digital-twin','Brain digital twins','Public + local','Session variation · device calibration',
+    'Replay a withheld session from 26 people, test drift and compare against personal history. Device calibration remains separate.',
+    [['state-replay','Compare session forecasts'],['connectome','Inspect repeat sessions'],['#twin-registry','Device registry'],['signal-audit','Routing controls']]],
+  ['epilepsy','Epilepsy and seizure research','Public + local','198 annotated intervals · CHB-MIT',
+    'Audit the annotation index and match local reference events to alarms. Account for missed events, timing and gaps.',
+    [['event-review','Review events']]],
+  ['critical-care','Neurocritical care','Local analysis','Annotated windows · site holdout',
+    'Measure the fraction of usable signal, low-amplitude intervals and disagreements with independent annotations.',
+    [['continuity-review','Inspect continuity'],['event-review','Event matching']]],
+  ['pediatric','Pediatric neuroscience','Public + local','Age coverage · CHB-MIT metadata',
+    'Inspect enrollment bands or measure usable recording time in a local study with families kept together.',
+    [['pediatric-review','Review pediatric coverage'],['event-review','Annotation coverage']]],
+  ['degeneration','Neurodegeneration','Public + local','42 people · longitudinal voice study',
+    'Compare forecasts across repeated visits, check dropout and align imaging and cognitive measures from a local study.',
+    [['longitudinal-review','Review repeated visits']]],
+  ['stroke','Stroke and vascular research','Local analysis','NIfTI masks · temporal holdout',
+    'Check lesion overlap and outcome calibration by site and scanner, with the analysis frozen before evaluation.',
+    [['vascular-review','Review vascular outcomes']]],
+  ['oncology','Neuro-oncology','Local analysis','NIfTI masks · landmark survival',
+    'Align imaging, molecular findings and follow-up. Inspect missing measurements and censoring before comparing survival.',
+    [['oncology-review','Review linked outcomes']]],
+];
+
+function directoryCard(row, i, selected) {
+  const [id,title,scope,subtitle,description,links] = row;
+  const lab = LABS.find(l=>l.id===id);
+  const actions = links.map(([route,label],n)=>{
+    const dest = route.startsWith('#') ? route : '#research-labs/'+route;
+    return '<a class="'+(n ? 'lab-link':'btn primary')+'" href="'+dest+'">'+esc(label)+'</a>';
+  }).join('');
+  return '<article class="lab-directory-item" data-lab="'+id+'" data-scope="'+scope+'">' +
+    '<div class="lab-directory-meta"><span>Lab '+String(i+1).padStart(2,'0')+'</span><span>'+scope+'</span></div>'+
+    '<h2>'+esc(title)+'</h2><div class="lab-source">'+esc(subtitle)+'</div><p>'+esc(description)+'</p>'+
+    '<div class="lab-directory-links">'+actions+'</div>'+
+    (selected ? '' : '<footer><span>Synthetic exercise</span><a href="#research-labs/'+id+'">Open experiment</a></footer>')+
+    (selected ? '<footer><span>Related workspace</span><a href="#'+esc(lab.route)+'">Existing tools</a></footer>' : '')+
+    '</article>';
+}
+
+function renderDirectory(main) {
+  main.innerHTML=pageHead('Research','Neuroscience laboratories',
+    'Explore published studies and analyze your own files locally. Each lab also includes a synthetic exercise for learning the method.',
+    '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>')+
+    '<section class="lab-directory-tools" aria-label="Find a laboratory">'+
+    '<label class="field">Find a lab or method<input id="lab-query" type="search" placeholder="Search by study, signal or method"></label>'+
+    '<label class="field">Data source<select id="lab-scope"><option value="">All laboratories</option><option value="Public">Includes public evidence</option><option value="local">Accepts local inputs</option></select></label>'+
+    '<div role="status" id="lab-tally"></div></section>'+
+    '<div class="lab-directory">'+catalog.map((row,i)=>directoryCard(row,i,false)).join('')+'</div>'+
+    '<div id="lab-empty" hidden><p>No labs match your search.</p><button type="button" class="btn">Clear filters</button></div>'+
+    '<p class="small muted">Research use only. The same participant may appear in several studies. Counts across laboratories overlap.</p>';
+  const input=$('#lab-query',main), filter=$('#lab-scope',main), empty=$('#lab-empty',main);
+  const update=()=>{
+    const words=input.value.toLowerCase().trim().split(/\s+/);
+    let count=0;
+    for (const card of $$('.lab-directory-item',main)) {
+      const text=(card.textContent+' '+card.dataset.lab).toLowerCase();
+      card.hidden= !card.dataset.scope.toLowerCase().includes(filter.value.toLowerCase()) || !words.every(word=>text.includes(word));
+      if (!card.hidden) count++;
+    }
+    $('#lab-tally',main).textContent=count+' of '+catalog.length+' labs';
+    empty.hidden=count>0;
+  };
+  input.oninput=filter.onchange=update;
+  $('button',empty).onclick=()=>{input.value=filter.value='';update();input.focus();};
+  update();
+}
+
 export function render(main,{params=[]}={}) {
   const selected=LABS.find(l=>l.id===params[0]);
-  main.innerHTML=pageHead('Research','Neuroscience laboratories','Explore studies of public recordings, analyze your own signals locally or run twelve synthetic experiments.', '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>')
-    +(!selected || ['signal-reliability','digital-twin','bci'].includes(selected.id) ? `<section class="card">
-      <div class="eyebrow">PhysioNet · Engineering study</div><h2>EEG quality and channel routing</h2>
-      <p>Inspect native EEG measurements from 109 people. Compare simulated routing faults with controls or check a synchronized local recording.</p>
-      <a class="btn primary" href="#research-labs/signal-audit">Inspect signal quality</a></section>` : '')
-    +(!selected || selected.id==='degeneration' ? `<section class="card">
-      <div class="eyebrow">Longitudinal research · 42 people</div><h2>Change across visits</h2>
-      <p>Compare forecasts from repeated voice measurements or align imaging and cognitive observations from a local study.</p>
-      <a class="btn primary" href="#research-labs/longitudinal-review">Review repeated visits</a></section>` : '')
-    +(!selected || selected.id==='pediatric' ? `<section class="card">
-      <div class="eyebrow">Pediatric research · Recording coverage</div><h2>Coverage by age and family</h2>
-      <p>Inspect the public CHB-MIT age bands or measure usable recording time with family members kept in the same study group.</p>
-      <a class="btn primary" href="#research-labs/pediatric-review">Review pediatric coverage</a></section>` : '')
-    +(!selected || ['epilepsy','critical-care','pediatric'].includes(selected.id) ? `<section class="card">
-      <div class="eyebrow">Epilepsy · Annotation review</div><h2>Events and false alarms</h2>
-      <p>Audit CHB-MIT annotation coverage or match local reference events to alarms. Inspect missed events, timing differences and gaps in monitoring.</p>
-      <a class="btn primary" href="#research-labs/event-review">Review events</a></section>` : '')
-    +(!selected || ['foundation','multimodal'].includes(selected.id) ? `<section class="card">
-      <div class="eyebrow">Human EEG · Development study</div><h2>Foundation model validation</h2>
-      <p>Explore a missing-sensor test on 2,692 trials, check pretraining overlap and compare task definitions with NeuralBench.</p>
-      <a class="btn primary" href="#research-labs/foundation-validation">Explore foundation model validation</a></section>` : '')
-    +(!selected || ['signal-reliability','bci','multimodal','foundation'].includes(selected.id) ? `<div class="grid2">
-      <section class="card"><div class="eyebrow">Independent EEG study</div><h2>Transfer across laboratories</h2>
-        <p>Compare frozen and personally calibrated models for hand imagery with timing and eye-channel controls.</p>
-        <a class="btn primary" href="#research-labs/eeg-transfer">Explore EEG transfer</a> <a class="btn" href="#research-labs/cue-sensitivity">Hand-cue sensitivity</a></section>
-      <section class="card"><div class="eyebrow">Simultaneous EEG and fMRI</div><h2>Functional connectivity</h2>
-        <p>Inspect two atlases, compare four imaging centers or analyze regional time series locally.</p>
-        <a class="btn primary" href="#research-labs/connectome">Explore connectivity</a> <a class="btn" href="#research-labs/atlas-alignment">Group map alignment</a></section></div>` : '')
-    +(!selected || ['sleep','signal-reliability','multimodal'].includes(selected.id) ? `<section class="card">
-      <div class="eyebrow">Sleep physiology · 153 nights</div><h2>Sleep-stage agreement</h2>
-      <p>Inspect stage errors in 78 held-out participants and explore original Sleep Cassette waveforms locally.</p>
-      <a class="btn primary" href="#research-labs/sleep-validation">Explore sleep validation</a> <a class="btn" href="#research-labs/sleep-review">Review sleep results</a> <a class="btn" href="#research-labs/sleep-sensitivity">Sleep-stage sensitivity</a></section>` : '')
-    +(!selected || selected.id==='signal-reliability' || selected.id==='bci' ? '<section class="card"><div class="eyebrow">Human EEG · Motor tasks</div><h2>Movement and imagery</h2><p>Compare left and right fists or both fists and feet. Test whether models transfer between actual and imagined movement, and inspect cue order across the full PhysioNet release.</p><a class="btn primary" href="#research-labs/cross-task">Compare motor tasks</a> <a class="btn" href="#research-labs/motor-imagery">Open motor imagery study</a></section><section class="card"><div class="eyebrow">Human EEG · Graz 2b</div><h2>EEG calibration across days</h2><p>Compare six training plans across five recording sessions. Inspect left and right errors and test what the model can predict before the cue.</p><a class="btn primary" href="#research-labs/graz-b">Explore calibration</a></section>' : '')
-    +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Human EEG · PhysioNet</div><h2>Eyes open or closed?</h2><p>Explore 218 verified recordings, compare three models and rerun the exploratory analysis locally.</p><a class="btn primary" href="#research-labs/physionet">Open EEG benchmark</a></section>' : '')
-    +(!selected || selected.id==='signal-reliability' || selected.id==='multimodal' ? '<section class="card"><div class="eyebrow">Human EEG · EMN-2</div><h2>Before or after meditation?</h2><p>Inspect 80 recordings, compare EEG with cardiac measures and see how artifact screening affects the sample.</p><a class="btn primary" href="#research-labs/human-eeg">View human EEG evidence</a> <a class="btn" href="#research-labs/brainvision">Plan a BrainVision study</a></section>' : '')
-    +(!selected || selected.id==='signal-reliability' ? '<section class="card"><div class="eyebrow">Public data benchmark · Mouse electrophysiology</div><h2>Waveform forecasting</h2><p>Compare two frozen models on 1,422 new sweeps. Explore why performance changed across three mouse studies.</p><a class="btn" href="#research-labs/mouse-forecast">View mouse benchmark</a></section>' : '')
-    +(selected?.id==='sleep'?localPanel:'')
-    +notice('The twelve pilot experiments below use synthetic data. No clinical use or restricted-data access.','warn')
-    +(selected?'<section class="card" id="research-experiment"></section>':'')
-    +`<div class="grid3" style="margin-top:18px">${LABS.map(l=>`<article class="card"><div class="eyebrow">Synthetic experiment</div><h3>${esc(l.name)}</h3><p>${esc(l.description)}</p><p class="small muted">Candidate sources: ${esc(l.sources)} (authorization pending where required)</p><div class="actions"><a class="btn primary" href="#research-labs/${l.id}">Open experiment</a><a class="btn small" href="#${l.route}">Existing tools</a></div></article>`).join('')}</div>`;
-  if(!selected)return;
+  if(!selected)return renderDirectory(main);
+  const index=catalog.findIndex(row=>row[0]===selected.id);
+  main.innerHTML=pageHead('Research','Neuroscience laboratories','Use the study tools below or explore the method with synthetic data.',
+    '<a class="btn" href="#research-labs">All laboratories</a>')+
+    directoryCard(catalog[index],index,true)+(selected.id==='sleep'?localPanel:'')+
+    notice('The exercise below uses synthetic data. Its results do not measure performance on actual recordings.','warn')+
+    '<section class="card" id="research-experiment"></section>';
   if(selected.id==='sleep')attachNight(main);
   const box=$('#research-experiment',main);
   box.innerHTML=`<h2>${esc(selected.name)}</h2><p>${esc(selected.experiment)}</p><label class="field">Synthetic challenge<select id="lab-challenge"><option value="0">Reference</option><option value="1">Moderate change</option><option value="2">Stronger change</option></select></label><div class="actions"><button class="btn primary" id="lab-run">Run synthetic experiment</button><button class="btn" id="lab-export" disabled>Export synthetic result</button></div><p id="lab-status" role="status"></p><div id="lab-result"></div>`;
