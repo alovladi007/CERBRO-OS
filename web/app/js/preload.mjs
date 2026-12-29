@@ -174,6 +174,9 @@ const ROUTES = {
  ],
  "overview/operations": [
   "views/pilot-review.mjs",
+  "views/encoder-restart-clock.mjs",
+  "../../lib/encoder-restart-clock.mjs",
+  "../../lib/encoder-cohort-lock.mjs",
   "../../lib/pilot-review.mjs",
   "../../lib/pilot-release.mjs",
   "../../lib/team-metrics.mjs"

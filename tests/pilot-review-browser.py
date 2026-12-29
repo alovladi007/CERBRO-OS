@@ -53,6 +53,25 @@ def check(page, origin):
     page.locator("#pr-published summary").press("Enter")
     rows = page.locator("#pr-published tbody tr")
     assert rows.count() == 5 + 27
+    clock = page.locator("#pr-clock")
+    expect(clock).to_contain_text("102 s")
+    limits = clock.locator("#pr-limit")
+    groups = clock.locator("#pr-boundary")
+    gaps = clock.locator("#pr-gaps")
+    expect(gaps).to_contain_text("5 / 8")
+    limits.select_option("300")
+    expect(gaps).to_contain_text("7 / 8")
+    groups.select_option("stop-request")
+    expect(gaps).to_contain_text("1 / 2")
+    groups.select_option("budget")
+    expect(gaps).to_contain_text("6 / 6")
+    clock.locator("#pr-clock-detail summary").press("Enter")
+    expect(clock.locator("tbody tr")).to_have_count(17)
+    fit(page)
+    with page.expect_download() as clock_file:
+        clock.locator("#pr-clock-export").press("Enter")
+    assert sha256(clock_file.value.path().read_bytes()).hexdigest() == "1c9c6bb2429884eabdbf6c30b8485a17442a3b4f2e0761dc66c4f446801e9f4b"
+
     camri = rows.filter(has_text="camri validation")
     assert camri.count() == 1
     expect(camri.locator("td").nth(2)).to_contain_text("failed")

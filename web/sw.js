@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.112.0-recovery';
+const VERSION = CACHE_PREFIX + '1.113.0-restart';
 const SHELL = [
+  '/app/js/views/encoder-restart-clock.mjs', '/lib/encoder-restart-clock.mjs',
   '/app/js/views/dallas-timing.mjs', '/lib/dallas-timing.mjs', '/lib/dallas-timing-evidence.mjs',
   '/lib/edf-decoder-evidence.mjs', '/app/js/views/decoder-study.mjs',
   '/lib/edf-window.mjs', '/lib/decoder-inspection.mjs', '/app/js/views/decoder-traces.mjs',
@@ -159,7 +160,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '03d83c8e996994ea8116a5553cbeb89ce3e17c5e48f887fea4213a2bb33c8f71';
+const SHELL_DIGEST = '8f4eeade9ffa8e8cab06b63819cc58a5ae469ac14227e6813b41829c9efc41ef';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -171,7 +172,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [21322,"a6bd5761fd4f8b74cee25af3130ad61421caf50c9589192352eaff69a454ca64"],
+  "/app/js/preload.mjs": [21439,"19005e8ec006109c1ea27b41a01b883d389f7a02cb618c9409ebe390ab456741"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -214,6 +215,7 @@ const SHELL_CONTENT = {
   "/app/js/views/encoder-cohort.mjs": [6614,"dd1ff85d53c6974fd6767b055bb477219bc5fd21e4003d88a469ecea10c5eb13"],
   "/app/js/views/encoder-progress.mjs": [10691,"697a5823081bd61f73bf9a97eeb838ce0bdd4871ca0e836a2671892e6fd38e02"],
   "/app/js/views/encoder-report.mjs": [10085,"aaaaa8006e0fc14565568ed0d5e34cc07a57005f2d2dd4894a832e7de7cf6d45"],
+  "/app/js/views/encoder-restart-clock.mjs": [5733,"0284969474278e2bddc8d4c9533c30c2f4408678e529bfe8fdf46710705a3132"],
   "/app/js/views/epi-motion.mjs": [10364,"9850b97ef5fe7c871c493587a6f1df49f74238beae27584d92b1f2233c36a864"],
   "/app/js/views/epi-phantom.mjs": [16280,"5067f567c62bb33d7024bf37d7e6dc9ed24df60efad57ca71558309d9ea724da"],
   "/app/js/views/epi-stability.mjs": [9594,"9fd753cbc77193bcfd7c0fd3d56947e7f73c815efc80f88df47bc4ad57a50311"],
@@ -255,7 +257,7 @@ const SHELL_CONTENT = {
   "/app/js/views/phantom-replay.mjs": [4666,"3a776f25e6c323178868f7b145babcd9796bb1662acc6ed0a8807c94ef05421a"],
   "/app/js/views/phantom-shift.mjs": [13709,"54c80a024d07ee242687dad54b20c3e7875b32dc7b4802d3bd36f5d6fbfe275a"],
   "/app/js/views/physionet.mjs": [7365,"24a53e887fb1144e4b884a204662eaef27c2e308237671edb86339e8cae2ebe1"],
-  "/app/js/views/pilot-review.mjs": [12279,"0c6d56ed53888a3d1775b59077b0fd86793c61d522ff72254d964394cff022c3"],
+  "/app/js/views/pilot-review.mjs": [12451,"6ab12d3d1aeb05f6da1aae047bb8c5be83a3d420de9ed468c532c2131324bf11"],
   "/app/js/views/project-bundle.mjs": [13048,"7f737ad723831580b8c91dcfc5cc5526794b6775b976d87d33d59d2724b689eb"],
   "/app/js/views/protocol-history.mjs": [5977,"2681b342f3d79ef5ff3f2187ee3ede4a8ed0f6f32acfcd64b10e88f8f5af5dcd"],
   "/app/js/views/protocol-signoff.mjs": [10603,"c7b08cdf9628aae95cbeaf0c9e5c2aa4fba5068c60f56f379e08043a72d0e2ef"],
@@ -386,6 +388,7 @@ const SHELL_CONTENT = {
   "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
   "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
   "/lib/encoder-report.mjs": [7029,"ea945c0ba5d8d98692eded2220b96f6ad32adfdb0c38be00727c07e8a16ab4bc"],
+  "/lib/encoder-restart-clock.mjs": [6841,"fb012147e2b986139c1ab8c42cd273198bbd143fa88489dc6717b67c5c7d77c8"],
   "/lib/encoder-results.mjs": [4561,"834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"],
   "/lib/epi-motion-evidence.mjs": [22033,"5a8b78033b1715ecbdb90cc0287c028a6887e2f4f012a2b3894ec7c6774e87cb"],
   "/lib/epi-motion.mjs": [7695,"6bb11fec0a37ebc75e9d3405b52d093f38e254dd23af9cb3468911d57739f75b"],

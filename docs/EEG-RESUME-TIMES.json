@@ -1,0 +1,178 @@
+{
+  "schema": "cerebro-development-clock-v1",
+  "fold": 5,
+  "plan": "c106407ed58eebcc00c74fbeb8e183c330597aff",
+  "trainingOperator": "89444a82e30491156a64c83c8813d55b1422b18946e60e3e98b4e2ec0498bb94",
+  "clockResolutionSeconds": 1,
+  "objectiveSeconds": null,
+  "settledCost": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "launchSecond": 0,
+      "observedSecond": 52,
+      "boundary": "stop-request",
+      "verifiedEpochs": 0,
+      "finalized": 0,
+      "verificationMillis": 8427
+    },
+    {
+      "attempt": 2,
+      "launchSecond": 276,
+      "observedSecond": 421,
+      "boundary": "budget",
+      "verifiedEpochs": 14,
+      "finalized": 0,
+      "elapsedMillis": 131783,
+      "processCpuMillis": 89713,
+      "peakKiB": 482308
+    },
+    {
+      "attempt": 3,
+      "launchSecond": 441,
+      "observedSecond": 564,
+      "boundary": "stop-request",
+      "verifiedEpochs": 26,
+      "finalized": 0,
+      "verificationMillis": 5617
+    },
+    {
+      "attempt": 4,
+      "launchSecond": 867,
+      "observedSecond": 1186,
+      "boundary": "budget",
+      "verifiedEpochs": 65,
+      "finalized": 1,
+      "elapsedMillis": 313118,
+      "processCpuMillis": 238520,
+      "peakKiB": 475612
+    },
+    {
+      "attempt": 5,
+      "launchSecond": 1258,
+      "observedSecond": 1305,
+      "boundary": "signal-9",
+      "verifiedEpochs": 65,
+      "finalized": 1,
+      "verificationMillis": 2793
+    },
+    {
+      "attempt": 6,
+      "launchSecond": 1403,
+      "observedSecond": 1697,
+      "boundary": "signal-9",
+      "verifiedEpochs": 99,
+      "finalized": 2,
+      "verificationMillis": 4828
+    },
+    {
+      "attempt": 7,
+      "launchSecond": 3634,
+      "observedSecond": 3833,
+      "boundary": "signal-9",
+      "verifiedEpochs": 121,
+      "finalized": 3,
+      "verificationMillis": 1345
+    },
+    {
+      "attempt": 8,
+      "launchSecond": 4016,
+      "observedSecond": 4096,
+      "boundary": "signal-9",
+      "verifiedEpochs": 129,
+      "finalized": 3,
+      "verificationMillis": 5213
+    },
+    {
+      "attempt": 9,
+      "launchSecond": 4285,
+      "observedSecond": 4772,
+      "boundary": "budget",
+      "verifiedEpochs": 239,
+      "finalized": 5,
+      "elapsedMillis": 483017,
+      "processCpuMillis": 453285,
+      "peakKiB": 488728
+    },
+    {
+      "attempt": 10,
+      "launchSecond": 4846,
+      "observedSecond": 5106,
+      "boundary": "signal-9",
+      "verifiedEpochs": 262,
+      "finalized": 6,
+      "verificationMillis": 3413
+    },
+    {
+      "attempt": 11,
+      "launchSecond": 5212,
+      "observedSecond": 5700,
+      "boundary": "budget",
+      "verifiedEpochs": 364,
+      "finalized": 9,
+      "elapsedMillis": 481199,
+      "processCpuMillis": 426088,
+      "peakKiB": 487880
+    },
+    {
+      "attempt": 12,
+      "launchSecond": 5795,
+      "observedSecond": 5904,
+      "boundary": "signal-9",
+      "verifiedEpochs": 377,
+      "finalized": 9,
+      "verificationMillis": 1513
+    },
+    {
+      "attempt": 13,
+      "launchSecond": 5999,
+      "observedSecond": 6483,
+      "boundary": "budget",
+      "verifiedEpochs": 502,
+      "finalized": 12,
+      "elapsedMillis": 480833,
+      "processCpuMillis": 432572,
+      "peakKiB": 468648
+    },
+    {
+      "attempt": 14,
+      "launchSecond": 6531,
+      "observedSecond": 7018,
+      "boundary": "budget",
+      "verifiedEpochs": 643,
+      "finalized": 16,
+      "elapsedMillis": 484139,
+      "processCpuMillis": 465508,
+      "peakKiB": 486104
+    },
+    {
+      "attempt": 15,
+      "launchSecond": 7137,
+      "observedSecond": 7498,
+      "boundary": "signal-9",
+      "verifiedEpochs": 710,
+      "finalized": 17,
+      "verificationMillis": 2975
+    },
+    {
+      "attempt": 16,
+      "launchSecond": 7586,
+      "observedSecond": 7758,
+      "boundary": "signal-9",
+      "verifiedEpochs": 751,
+      "finalized": 18,
+      "verificationMillis": 2394
+    },
+    {
+      "attempt": 17,
+      "launchSecond": 7828,
+      "observedSecond": 8054,
+      "boundary": "complete",
+      "verifiedEpochs": 800,
+      "finalized": 20,
+      "elapsedMillis": 223088,
+      "processCpuMillis": 214749,
+      "peakKiB": 477728
+    }
+  ]
+}

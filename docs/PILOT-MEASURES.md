@@ -11,6 +11,13 @@ reviewed. Small groups and costs can identify a team.
 
 ## Evidence available now
 
+The [EEG launch timeline](EEG-RESUME-TIMES.md) shows the observed
+intervals after all eight forced exits, two requested stops and six
+normal block boundaries on the fifth training fold. These observations
+are separate from the [five-fold recovery drill](EEG-REBUILD-RESTORE.md)
+and the team service. They provide no estimate of a researcher's setup
+time or the cost of a production pilot.
+
 | Source | Observed result | Scope |
 | --- | --- | --- |
 | Separate encoder training rebuild, December 20 | 9 of 100 fits, 4 paired starts. Each of two checks found zero differences beyond its tolerance among those 9 fits. | Both checks cover the same slots. The other 91 slots lack a result here. |
