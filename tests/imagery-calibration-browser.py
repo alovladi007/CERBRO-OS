@@ -12,6 +12,8 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "web/lib/imagery-calibration-evidence.mjs"
 REPORT = json.loads(MODULE.read_text().split(" = ", 1)[1].strip().removesuffix(";"))
+BLEND_BYTES = (ROOT / "docs/IMAGERY-BLEND-RESULTS.json").read_bytes()
+BLEND = json.loads(BLEND_BYTES)
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -22,10 +24,55 @@ class Quiet(SimpleHTTPRequestHandler):
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     wrappers = page.locator("#ic-review .table-wrap")
-    assert wrappers.count() == 3
+    assert wrappers.count() == 5
     for wrapper in wrappers.all():
         assert wrapper.get_attribute("tabindex") == "0"
         assert wrapper.get_attribute("aria-label")
+
+
+def review_blend(page):
+    card = page.locator("#ic-blend")
+    panel = page.locator("#ic-blend-results")
+    select = page.locator("#ic-blend-condition")
+    expect(card).to_contain_text("Exploratory secondary audit")
+    expect(select).to_have_accessible_name("Audit setting")
+    expect(panel).to_contain_text("at least five beating both")
+    expect(card).to_contain_text(sha256(BLEND_BYTES).hexdigest())
+    for i, key in enumerate(("postOne", "postTwo", "preOne", "anteriorOne")):
+        if i:
+            select.press("ArrowDown")
+            expect(select).to_be_focused()
+        assert select.input_value() == key
+        row = BLEND[key]
+        tables = row["cueTables"]
+        expect(panel).to_contain_text(f"{tables['pooled']['conflicts']} of 600 cues")
+        low, high = row["participantBounds"]["strictlyAboveBoth"]
+        expect(panel).to_contain_text(f"{low} to {high} of 40")
+        expect(panel).to_contain_text("descriptive reference only")
+        expect(panel).to_contain_text("no confidence level")
+        choices = panel.get_by_role("table", name="Correct decisions on disputed cues")
+        for k, side in enumerate(("left", "right", "pooled")):
+            outcomes = tables[side]
+            expected = [str(outcomes["conflicts"])]
+            expected.extend(str(outcomes["conflictHits"][v]) for v in ("blend", "donor", "personal"))
+            net = outcomes["netVsDonor"]
+            expected.append(f"{net:+d}" if net > 0 else str(net))
+            expect(choices.locator("tbody tr").nth(k).locator("td")).to_have_text(expected)
+        signs = panel.get_by_role("table", name="Balanced accuracy over all cues for each person")
+        for k, pair in enumerate(("blendPersonal", "blendDonor")):
+            counts = row["signMargins"][pair]
+            expected = [str(counts[v]) for v in ("wins", "ties", "losses")]
+            expected.append(f"{counts['fairSignReference']['fraction']*100:.2f}%")
+            expect(signs.locator("tbody tr").nth(k).locator("td")).to_have_text(expected)
+        assert page.locator("#ic-pair").input_value() == "blend-personal"
+        fits(page)
+    expect(panel).to_contain_text("cannot establish gaze")
+    with page.expect_download() as result:
+        page.locator("#ic-blend-export").press("Enter")
+    assert result.value.suggested_filename == "Cerebro-Imagery-Blend.json"
+    assert result.value.path().read_bytes() == BLEND_BYTES
+    select.press("Home")
+    expect(panel).to_contain_text("5 to 17 of 40")
 
 
 def review(page, origin):
@@ -41,6 +88,7 @@ def review(page, origin):
     expect(scope).to_have_accessible_name("Input or control")
     expect(pair).to_have_accessible_name("Methods")
     assert pair.input_value() == "blend-personal"
+    review_blend(page)
     fits(page)
     for j, key in enumerate(("post", "pre", "anterior", "realMinusShuffled")):
         if j:
@@ -67,6 +115,7 @@ def review(page, origin):
         fits(page)
     expect(panel).to_contain_text("32 times")
     expect(panel).to_contain_text("donor learned from genuine labels")
+    expect(page.locator("#ic-blend-results")).to_contain_text("265 of 600 cues")
     page.locator("#ic-review details summary").press("Enter")
     expect(page.locator("#ic-review details")).to_contain_text(REPORT["tensors"])
     fits(page)

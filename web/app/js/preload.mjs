@@ -319,7 +319,8 @@ const ROUTES = {
  "research-labs/imagery-calibration": [
   "views/imagery-calibration.mjs",
   "../../lib/imagery-calibration.mjs",
-  "../../lib/imagery-calibration-evidence.mjs"
+  "../../lib/imagery-calibration-evidence.mjs",
+  "../../lib/imagery-blend.mjs"
  ],
  "research-labs/graz-b": [
   "views/graz-b.mjs",

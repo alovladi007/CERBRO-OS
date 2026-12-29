@@ -1,6 +1,7 @@
 import {$,esc,pageHead,notice,metric,download} from '../ui.mjs';
 import {calibrationComparison,calibrationPairs,imageryCalibrationDigest,verifiedImageryCalibration}
   from '../../../lib/imagery-calibration.mjs';
+import {imageryBlendDigest,verifiedImageryBlend} from '../../../lib/imagery-blend.mjs';
 
 const names={donor:'Donor only',personal:'Personal · 1 run',blend:'Blend · 1 run',
   personalTwo:'Personal · 2 runs',blendTwo:'Blend · 2 runs'};
@@ -82,6 +83,71 @@ function compare(report,scope,key) {
       'Counts can move in a different direction from the paired mean.</p>';
 }
 
+const auditSettings={postOne:'After cue · 1 personal run',postTwo:'After cue · 2 personal runs',
+  preOne:'Before cue · 1 run',anteriorOne:'Anterior EEG · 1 run'};
+
+function auditComparison(group,key) {
+  const {cueTables:t,participantBounds:bounds,signMargins:s}=group;
+  const {cells,conflicts,cues,conflictHits:h}=t.pooled;
+  const range=values=>values.join(' to ');
+  const signed=v=>(v>0?'+':'')+v;
+  const choices=cells.followDonorRight+cells.followDonorWrong;
+  const setting={
+    postOne:'The blend gained 28 correct cues over personal alone and lost three against donor alone.',
+    postTwo:'The near tie with the donor hides fewer correct left decisions and more correct right decisions.',
+    preOne:'Earlier instructions and cue order may still influence the pre-cue window.',
+    anteriorOne:'The changes on left and right nearly cancel. Anterior EEG cannot establish gaze.'
+  };
+  return '<h3>'+auditSettings[key]+'</h3>'+
+    '<p>The donor and personal models disagreed on <strong>'+conflicts+' of '+cues+' cues</strong>. '+
+    'The blend classified <strong>'+h.blend+'</strong> correctly, compared with '+h.donor+
+    ' for the donor and '+h.personal+' for the personal model. '+setting[key]+'</p>'+
+    table('Correct decisions on disputed cues',['Instruction','Disputed','Blend','Donor','Personal','Blend minus donor'],
+      [['Left',t.left],['Right',t.right],['Total',t.pooled]].map(([label,row])=>[label,row.conflicts,
+        row.conflictHits.blend,row.conflictHits.donor,row.conflictHits.personal,signed(row.netVsDonor)]))+
+    '<p>The blend followed the donor on '+choices+' disputed cues ('+cells.followDonorRight+' correct) '+
+    'and the personal model on '+(conflicts-choices)+' ('+cells.followPersonalRight+' correct). '+
+    'On the remaining cues both were correct '+cells.bothRight+' times and wrong '+cells.bothWrong+' times.</p>'+
+    '<h3>How many people did better than with either model?</h3>'+
+    '<p><strong>'+range(bounds.strictlyAboveBoth)+' of 40</strong> had higher balanced accuracy with the blend than with both components. '+
+    range(bounds.strictlyBelowBoth)+' did worse than both. These bounds reflect the missing overlap in three paired counts. '+
+    'They carry no confidence level.</p>'+
+    table('Balanced accuracy over all cues for each person',['Blend against','Better','Tied','Worse','Fair signs'],
+      [['Personal',s.blendPersonal],['Donor',s.blendDonor]].map(([name,row])=>[name,row.wins,row.ties,
+        row.losses,pct(row.fairSignReference.fraction)]))+
+    '<p class="small muted">Each person counts once across all their test cues. Personal beat donor for '+
+    s.personalDonor.wins+' people, tied for '+s.personalDonor.ties+' and lost for '+s.personalDonor.losses+'. '+
+    (key==='postOne'?'Of the 17 who beat the donor with the blend, at most 12 could do as well or better with personal alone. That leaves at least five beating both. ':'')+
+    'The fair signs column gives the fraction of independent, equally likely win or loss sequences reaching at least '+
+    'the observed wins after removing ties. The shared donor fit and repeated use of these targets make it a descriptive reference only.</p>';
+}
+
+async function mountBlend(panel,original){
+  let audit;
+  try { audit=await verifiedImageryBlend(original); }
+  catch {
+    panel.innerHTML=notice('The secondary disagreement audit failed verification. Its results are unavailable.','warn');
+    return;
+  }
+  panel.innerHTML='<div class="eyebrow">Exploratory secondary audit</div><h2>When the two models disagree</h2>'+
+    '<p>This audit reuses the published counts for the same 40 people. It gives equal weight to each disputed cue. '+
+    'The blend averages the two signed scores. A score of zero predicts right.</p>'+
+    '<label class="field">Audit setting<select id="ic-blend-condition" aria-controls="ic-blend-results">'+
+    Object.entries(auditSettings).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
+    '<div id="ic-blend-results"></div><p class="small muted" role="status" id="ic-blend-status"></p>'+
+    '<button type="button" class="btn" id="ic-blend-export">Export secondary audit JSON</button>'+
+    '<p class="small muted">Audit SHA-256 <code class="review-digest">'+imageryBlendDigest+'</code></p>';
+  const select=$('#ic-blend-condition',panel);
+  select.onchange=()=>{
+    const key=select.value, group=audit.report[key];
+    $('#ic-blend-results',panel).innerHTML=auditComparison(group,key);
+    $('#ic-blend-status',panel).textContent=auditSettings[key]+' · '+group.cueTables.pooled.conflicts+
+      ' disputed cues. The audit selector changes only this section.';
+  };
+  select.onchange();
+  $('#ic-blend-export',panel).onclick=()=>download('Cerebro-Imagery-Blend.json',audit.text);
+}
+
 function provenance(r) {
   const a=r.acquisition;
   return '<section class="card"><h2>Where the cues came from</h2>'+
@@ -145,7 +211,7 @@ export async function renderImageryCalibration(main) {
     'The central blend before the cue reached '+pct(r.models.pre.blend.value)+' ('+interval(r.models.pre.blend,pct)+').</p>'+
     '<p>After shuffling personal labels, the personal model reached '+pct(r.models.shuffled.personal.value)+
     ' and the blend reached '+pct(r.models.shuffled.blend.value)+'. Only the blend kept a donor model trained with real labels.</p></section>'+
-    provenance(r)+'</div>';
+    '<section class="card" id="ic-blend"></section>'+provenance(r)+'</div>';
   const root=$('#ic-review',main), scope=$('#ic-condition',root), pair=$('#ic-pair',root);
   function refresh() {
     $('#ic-comparison',root).innerHTML=compare(r,scope.value,pair.value);
@@ -156,4 +222,5 @@ export async function renderImageryCalibration(main) {
   pair.onchange=refresh;
   scope.onchange();
   $('#ic-export',root).onclick=()=>download('Cerebro-Imagery-Calibration.json',JSON.stringify(r));
+  await mountBlend($('#ic-blend',root),r);
 }

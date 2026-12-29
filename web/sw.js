@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.108.0-coverage';
+const VERSION = CACHE_PREFIX + '1.109.0-blend';
 const SHELL = [
   '/lib/edf-decoder-evidence.mjs', '/app/js/views/decoder-study.mjs',
   '/lib/edf-window.mjs', '/lib/decoder-inspection.mjs', '/app/js/views/decoder-traces.mjs',
@@ -49,7 +49,7 @@ const SHELL = [
   '/app/js/views/bundle-protocol.mjs', '/lib/bundle-protocol.mjs',
   '/app/js/views/bundle-assessment.mjs', '/lib/bundle-assessment.mjs',
   '/app/js/views/public-comparison.mjs', '/lib/public-comparison.mjs',
-  '/lib/imagery-calibration-evidence.mjs', '/lib/imagery-calibration.mjs', '/app/js/views/imagery-calibration.mjs',
+  '/lib/imagery-blend.mjs', '/lib/imagery-calibration-evidence.mjs', '/lib/imagery-calibration.mjs', '/app/js/views/imagery-calibration.mjs',
   '/app/js/views/study-plan.mjs', '/lib/study-plan.mjs',
   '/app/js/preload.mjs', '/app/js/views/team-replays.mjs',
     '/lib/lesion-masks.mjs',
@@ -158,7 +158,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '9be093b92e781f25c6f22cf33c0db7199043683d59705350b3844e09ed22091b';
+const SHELL_DIGEST = 'c4697c6b37b7315976c1f317cd96ec85360acbc491e9592645c3c1d830efcdd6';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -170,7 +170,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [21185,"2b89b3c302177e835f9c380520800afd8a7ea86e91b92c9f5528295dce29c172"],
+  "/app/js/preload.mjs": [21218,"149ac81b1dbb0abd7c96b3096581f0546a71fe97e14f845d60d70596498454f7"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -222,7 +222,7 @@ const SHELL_CONTENT = {
   "/app/js/views/genes.mjs": [15431,"0d16c3d7962f827cd9a5227b5aa082ba93ce3596e4a574aa5d038ae2cbe534b7"],
   "/app/js/views/graz-b.mjs": [11314,"1a62a0edb0587cc8242429f147c9bab04a2078fea9f1edb94774adae674fe56f"],
   "/app/js/views/human-eeg.mjs": [5865,"fb4ae64e4f1a5135dd5e6b27b4f0bed40c21a46c4e8e4944e40fe1387fc3b32f"],
-  "/app/js/views/imagery-calibration.mjs": [12530,"a90422068b30820d1a4e756c245bb99793fd6195a87d9a6ab65a9fe63e7e6ad9"],
+  "/app/js/views/imagery-calibration.mjs": [17494,"5b9c013ed771c6a2ce5833ad6dfc5d38445cf589f1f6b9556246e53222a2c0d6"],
   "/app/js/views/imagery-pairs.mjs": [8459,"b8080979412834641557eb376c71e028877863ed511951857910e528c71ff746"],
   "/app/js/views/ivygap-agreement.mjs": [10926,"254c2e185673a412108477d4fd4618f3ef110d9626a224a72f71c6ede879886d"],
   "/app/js/views/ivygap-consistency.mjs": [9385,"ad22671627a600778880f7608d8ef595c8169fead378e15606077941a1e26871"],
@@ -400,6 +400,7 @@ const SHELL_CONTENT = {
   "/lib/history-balance.mjs": [3734,"d8d7028188c6a089b96a604d15e90911fd32065bf78b64af5737a5de3fb50238"],
   "/lib/history-transfer-evidence.mjs": [8936,"9eea60e7c4a1071bc8c0bdad01fe688648f87af10290f387243a8fafac8d38e3"],
   "/lib/history-transfer.mjs": [3855,"d5e82765eb2e75047f9b368a1ffe4fab3caac1123e1daf3b03b39d7d361deb0a"],
+  "/lib/imagery-blend.mjs": [6006,"55b29e6927668f8c22e533386aaf2025bed14a4a22dacb408dc2c3aa79c47777"],
   "/lib/imagery-calibration-evidence.mjs": [13604,"2cf556fe76629b90f372d41298fd519cedd9e1e07967f83ddf48200e571d6e0c"],
   "/lib/imagery-calibration.mjs": [6781,"ffd9d644646de32817bcdcdcbc8e8f5e0227d4275bc04b3e60ed8e8ddf4e1af9"],
   "/lib/imagery-intervals-evidence.mjs": [2263,"8424283f7f06c45f5870f9fc2883a69a6ee3ddc3a0ac985654c255441e8d44bd"],
