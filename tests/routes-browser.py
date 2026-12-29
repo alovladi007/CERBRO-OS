@@ -31,7 +31,7 @@ with sync_playwright() as pw:
               const {ROUTES} = await import('./js/main.mjs');
               const {TABS} = await import('./js/views/lab.mjs');
               const {LABS} = await import('../lib/research-labs.mjs');
-              return [...ROUTES.map(r=>r.id), 'overview/plan', 'overview/operations', ...TABS.map(([id])=>'lab/'+id),
+              return [...ROUTES.map(r=>r.id), 'overview/plan', 'overview/operations', 'library/notebook', 'library/monitor', 'library/exchange', ...TABS.map(([id])=>'lab/'+id),
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
@@ -73,7 +73,7 @@ with sync_playwright() as pw:
                 }""", route)
                 text = page.locator("#main").inner_text()
                 assert text.strip() and "This view failed to load" not in text, (route, text[:120])
-                if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
+                if route in ('library/notebook','library/monitor','library/exchange','research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/neonatal-agreement','research-labs/aneurysm-review','research-labs/ivygap-agreement','research-labs/dallas-forecast','research-labs/camri-validation','research-labs/cork-continuity','research-labs/session-review','research-labs/mri-review','research-labs/paired-followup','research-labs/reproduce','research-labs/imagery-calibration',

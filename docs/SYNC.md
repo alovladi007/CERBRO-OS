@@ -46,6 +46,8 @@ may refer to a run that is unavailable on the new device. Export a local backup 
 complete workspace. Sync does not automatically upload on sign-in or edit, and downloads never
 replace an existing local project.
 
+The current published protocol can include its evidence snapshot and linked run identifiers. [Earlier protocol text and change notes](PROTOCOL-HISTORY.md), [research notebook entries](RESEARCH-NOTEBOOK.md) and [monitoring results](SEARCH-MONITOR.md) are excluded from the project sync projection. A saved search itself is included. [Imported references](REFERENCE-EXCHANGE.md) become ordinary saved publications. Inspect their metadata before manual publication. Whole-workspace backups include local-only fields.
+
 ## Server configuration
 
 For access from multiple devices, deploy one Node process on a persistent server behind HTTPS,

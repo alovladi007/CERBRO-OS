@@ -12,6 +12,10 @@ The release candidate is on [research/reproducible-platform](https://github.com/
 4. Use the [project review bundle](PROJECT-BUNDLE.md) for evidence and methods, [signed assessment](BUNDLE-ASSESSMENT.md) for individual calculations, [paired review](INDEPENDENT-SCREENING.md) for independent screening decisions and [table replay](TABLE-REPLAY.md) for private tabular analyses. A local check mark conveys no external approval. Back up the workspace separately. Run histories and study queues are local and do not travel through manual team sync.
 5. Measure time to first reproduction, completion and unresolved discrepancies using **Overview → Replay and recovery** and the [pilot measures](PILOT-MEASURES.md). Missing observations stay unknown. Automated checks cannot supply experience from five to ten independent researchers.
 
+## Keep project records together
+
+Use **Library** to [exchange citations](REFERENCE-EXCHANGE.md), [check a saved search](SEARCH-MONITOR.md) or [record an experiment](RESEARCH-NOTEBOOK.md). The notebook, earlier protocol text and search monitoring records stay local. Back them up with the complete workspace. A citation imported into the project can be included in manual publication. A search refresh sends the chosen query to the selected provider when requested.
+
 ## What can be reviewed today
 
 | Workstream | Available evidence | Next acceptance decision |
@@ -68,6 +72,6 @@ The [ports register](PORTS.md) assigns 4700 to the local server, 4701 to develop
 
 ## Later engineering decisions
 
-Preserve the roadmap for shared comments and independent protocol sign-off, source connectors and reference-manager exchange, saved-search notifications, richer statistical models, notebooks, and governed institutional deployment. The [tools plan](TOOLS.md), [oncology plan](ONCOLOGY.md), [model plan](ML.md) and [enterprise plan](ENTERPRISE.md) detail longer-term work. Prioritize workflows with independent evidence that they save researchers time. Validate pricing with real partners before offering a paid service.
+Preserve the roadmap for shared comments, independent protocol sign-off, additional source connectors, richer statistical models and governed institutional deployment. The [tools plan](TOOLS.md), [oncology plan](ONCOLOGY.md), [model plan](ML.md) and [enterprise plan](ENTERPRISE.md) detail longer-term work. Prioritize workflows with independent evidence that they save researchers time. Validate pricing with real partners before offering a paid service.
 
 Changes belong on a review branch. Review the exact tested candidate in a draft pull request. Merge to `main` only with explicit owner approval. A tag, commercial release, external data transfer and cloud spending are separate decisions.

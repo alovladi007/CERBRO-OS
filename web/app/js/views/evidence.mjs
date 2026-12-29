@@ -152,7 +152,7 @@ export function render(main, { params }) {
           <div class="actions"><button class="btn primary" style="flex:1">${icon('search', 16)} Search all sources</button></div>
           <p class="hint" style="margin-top:10px">Supports source syntax: quotes, AND/OR/NOT. Query text is sent only to the selected sources.</p>
         </form>
-        <section class="card"><h2>Saved searches</h2><div id="saved-searches" style="margin-top:8px"></div></section>
+        <section class="card"><h2>Saved searches</h2><a class="btn small" href="#library/monitor">Check for updates</a><div id="saved-searches" style="margin-top:8px"></div></section>
         <section class="card"><h3>Quick topics</h3><div class="chips">${['Alzheimer plasma biomarkers', 'epilepsy EEG deep learning', 'multiple sclerosis MRI', 'stroke rehabilitation', 'ALS clinical trial', 'migraine CGRP'].map(q => `<button class="chip" data-quick="${q}">${q}</button>`).join('')}</div></section>
       </div>
       <div><div id="results"></div></div></div>`;

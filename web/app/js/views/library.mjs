@@ -30,12 +30,21 @@ function runsSection() {
 }
 
 export async function resolve([name]=[]) {
+  if (name==='exchange') return {render:(await import('./reference-exchange.mjs')).renderReferenceExchange};
+  if (name==='monitor') return {render:(await import('./search-monitor.mjs')).renderSearchMonitor};
+  if (name==='notebook') return {render:(await import('./research-notebook.mjs')).renderResearchNotebook};
   return name==='bundle' ? {render:(await import('./project-bundle.mjs')).renderProjectBundle} : {render};
 }
 
 export function render(main, { params }) {
   const p = store.project;
   main.innerHTML = pageHead('Library', 'Keep the evidence in view.', 'Saved records, analysis provenance and portable backups for this project.', `<a class="btn primary" href="#library/bundle">Review bundle</a> <button class="btn" id="exp">${icon('download', 15)} Export workspace</button><label class="btn" for="restore">${icon('upload', 15)} Restore backup</label><input type="file" id="restore" accept="application/json,.json" hidden>`)
+    + '<nav class="actions" aria-label="Project tools" style="margin-bottom:16px">'+
+      '<a class="btn" href="#library/exchange">Import or export citations</a>'+
+      '<a class="btn" href="#library/monitor">Check saved searches</a>'+
+      '<a class="btn" href="#library/notebook">Research notebook</a>'+
+      '<a class="btn" href="#protocols">Protocol versions</a>'+
+      '<a class="btn" href="#library/runs">Run history</a></nav>'
     + notice(store.recovery ? 'This session is not saving. Export the current tab before closing.' : `Saved in this browser (${esc(store.backend)}). Export a backup to move between devices — the file also restores AXON v0.1 exports.`,store.recovery ? 'warn' : '')
     + `<div class="section-head"><h2>Saved records <span class="muted">(${p.papers.length})</span></h2><div class="inline"><input id="lib-q" placeholder="Filter saved records…" aria-label="Filter saved records" style="width:220px"><button class="btn small" id="exp-refs">${icon('download', 14)} Export references</button></div></div>
       <section class="card" id="lib-list"></section>` + runsSection();

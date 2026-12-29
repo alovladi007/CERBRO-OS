@@ -33,7 +33,7 @@ export async function render(main, { params: [outcome] = [] } = {}) {
   }
   if (!screen.isConnected) return;
   const head = pageHead('Workspace', 'Account & project sync.', 'Optional sync for research projects. Your browser remains the working copy.');
-  const scope = notice('<strong>You choose what to publish.</strong> A project copy includes saved publications, searches, screening decisions, protocols and notes. Analysis runs, uploaded datasets, model files and API keys stay on this device. Free text is included; do not enter patient or confidential participant information.');
+  const scope = notice('<strong>You choose what to publish.</strong> A project copy includes saved publications, searches, screening decisions, protocols and notes. Only the current protocol is published. Earlier versions, change notes, the research notebook, saved-search notifications, analysis runs, uploaded datasets, model files and API keys stay on this device. Free text is included; do not enter patient or confidential participant information.');
   if (!state.available) {
     screen.innerHTML = head + notice('Sync is not enabled on this server. Local projects and backups work as usual. To enable the pilot, follow docs/SYNC.md in the repository.') + '<a class="btn" href="#library">Open local backups</a>'; return;
   }
