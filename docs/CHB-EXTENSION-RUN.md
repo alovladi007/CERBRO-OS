@@ -45,3 +45,18 @@ python -B scripts/chb_extension_export.py "$PRIVATE/chb-text" "$PRIVATE/chb-sign
 The default prints only coverage until completion and then the full group aggregate. A private preview with `--private-interim` includes verified counts and identification bounds. Missing positive files block estimated sensitivity and delay. Missing negative files block the background rate. Any missing file blocks the overall false-alarm rate. All incomplete previews return 2. Keep them private because subtracting successive snapshots can reveal information about a single recording. No participant identifiers, event lists or source paths belong in a public aggregate.
 
 Compare two final exports byte for byte. Review discrepancies, original inclusion, exposure and signed delays before releasing one aggregate. Receipts are bound to the release and the method, including the acquisition script. The operator can reproduce the result offline from receipts or make an independent clean replay in a separate directory with the same inputs and pinned software. A replay with the same participants adds no evidence of transport to a new site.
+
+## Technical exclusions
+
+The [separate coverage audit](CHB-COVERAGE-PLAN.md) can confirm an unsupported montage after the main writer has finished and transient transfers have been retried. Do not use this step instead of regular signal acquisition. In default offline mode it reads only the private receipts, text and verified source index. Explicit acquisition retrieves unscored objects again for a header-only review. It neither evaluates the detector nor supplies missing alarms. The coverage directory must be private, empty on first run and separate from the other three.
+
+```sh
+umask 077
+mkdir -m 700 -p "$PRIVATE/chb-headers"
+python -B scripts/chb_coverage.py "$PRIVATE/chb-text" "$PRIVATE/chb-signal" "$PRIVATE/chb-extension" "$PRIVATE/chb-headers" --fetch
+python -B scripts/chb_coverage.py "$PRIVATE/chb-text" "$PRIVATE/chb-signal" "$PRIVATE/chb-extension" "$PRIVATE/chb-headers" --private-report > "$PRIVATE/chb-coverage.json"
+```
+
+A status of 2 still indicates incomplete signal evaluation, even with zero unresolved headers. A confirmed montage exclusion is a verified technical limitation. An unresolved file can reflect transport failure, clock or marker problems, an unexpected parse error or a file still eligible for regular processing. Investigate unresolved inputs separately. Never move a header receipt into the scored directory. If scoring later succeeds, preserve the original audit separately and start a fresh coverage directory. A private report can contain bounds even when its point estimates are unavailable.
+
+The primary study requires recordings with enough distinct derivations. Its numerical criteria remain unchanged. The arithmetic bounds cover only the possible count range given measured duration and alarm spacing. They are not clinical rates, imputations, confidence intervals or evidence of operation on a different montage.
