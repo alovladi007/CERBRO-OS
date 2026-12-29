@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.117.0-exclusions';
+const VERSION = CACHE_PREFIX + '1.118.0-readers';
 const SHELL = [
+  '/app/js/views/neonatal-review.mjs', '/lib/neonatal-review.mjs', '/lib/neonatal-review-evidence.mjs',
   '/app/js/views/sleep-coverage.mjs', '/lib/sleep-coverage.mjs', '/lib/sleep-coverage-evidence.mjs',
   '/app/js/views/connectome-calibration.mjs', '/lib/connectome-calibration.mjs', '/lib/connectome-calibration-evidence.mjs',
   '/app/js/views/replay-drills.mjs', '/lib/replay-drill-review.mjs', '/lib/replay-drill-receipts.mjs', '/lib/replay-drill-evidence.mjs',
@@ -165,7 +166,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '3eea79286836f20f795a565d21089af34728082b43c0aa8d597f68d6e3d9388b';
+const SHELL_DIGEST = '64507e8fbfc8079d5766ea2f3827270155eff7028ee3f00b4aadc6cc0eeb871c';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -177,7 +178,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [21720,"b2f50729f6ee0f04154412363a35dec410e31520b020821560aef6a8ba937e4b"],
+  "/app/js/preload.mjs": [21830,"e986f68ea27011488873f362d0c14c3c47396489738c46c98fa21221a8a014d3"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -254,7 +255,8 @@ const SHELL_CONTENT = {
   "/app/js/views/motor-imagery.mjs": [10219,"7257c6651b768567320b086874b67d4598ee15d0f962ffc555b23573c9aabb9a"],
   "/app/js/views/mouse-forecast.mjs": [7716,"7d0f61704942568740a019198a927b626d67a228a8633c0eafbec187517ae21c"],
   "/app/js/views/mri-review.mjs": [6520,"5cee8c8caa05a85817c49bca616872ce31026b3bd8c4dd548f9cfd3b9af0e62d"],
-  "/app/js/views/neonatal-agreement.mjs": [19969,"b9a8862b22493361b15e8f793a72bfcd26f0dcac127aa093d2e86b3c0b405946"],
+  "/app/js/views/neonatal-agreement.mjs": [20529,"329946db3e717d667aaba8825ae1fec58e22645640498e1455c0461f3abaa679"],
+  "/app/js/views/neonatal-review.mjs": [8127,"5a5e0b5b91accd0ed9e8853e9c38d788f7f88c2b4944f38a870f1dfdea895bae"],
   "/app/js/views/oncology-review.mjs": [10938,"3316e86eae8275f45df42c13417339ef58c49b1d569ee3a8f05913efc6435349"],
   "/app/js/views/overview.mjs": [10418,"c626e942659892f059923c7c7bf86595dc360c2a60428bd4c783a13242df9ec9"],
   "/app/js/views/paired-followup.mjs": [15902,"064af2e7209604afcca08ab666044e3d0439228a285b202ac0ddb60f7b551554"],
@@ -465,6 +467,8 @@ const SHELL_CONTENT = {
   "/lib/neonatal-agreement.mjs": [7020,"4b16d88a0f5c260df1dab1bee7520d517a4a80af6b21aa9fae8f731c8ffdfa23"],
   "/lib/neonatal-intervals-evidence.mjs": [7176,"f8bb67a87e240cbabb87961f3a6ae087b64df04bba22bb936379133b792ac117"],
   "/lib/neonatal-intervals.mjs": [7357,"24fa08f5b8e7b2bf4338597999c6fec02e7c60228704a15d9dc4f74ee987b01f"],
+  "/lib/neonatal-review-evidence.mjs": [10157,"ed25494fa66ebb2c50d59ba5f1dc1df736ee84cb723ee7272d0647dc19ddccb0"],
+  "/lib/neonatal-review.mjs": [8564,"2100266b5367fbed21139f3b08168c623cdc80583c9a198cba2cb462522b3a63"],
   "/lib/oncology-review.mjs": [11860,"1814be483b61ca1cb52362506c9b9111cf80909633a151c786121a480a7ce123"],
   "/lib/oncology.mjs": [23274,"d3294c164aeb1116a041d06aa7e1f55c00672a4cf2c1994f6aef42c510a40438"],
   "/lib/paired-errors.mjs": [4894,"121acfbb5458cb59469d4cb9d387487dadf6a7f6c8b726a58f1a9c83daaa643d"],

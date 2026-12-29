@@ -1,3 +1,4 @@
+import {renderThirdReader} from './neonatal-review.mjs';
 import {$,esc,notice,metric,pageHead,download} from '../ui.mjs';
 import {agreementWindow,neonatalAgreementDigest,verifiedNeonatalAgreement} from '../../../lib/neonatal-agreement.mjs';
 import {intervalRules,intervalSelection,neonatalIntervalDigest,neonatalIntervalLinks,neonatalIntervalsText,
@@ -213,7 +214,8 @@ export async function renderNeonatalAgreement(main) {
   const followup=await verifiedNeonatalIntervals(r).catch(()=>null);
   main.innerHTML=pageHead('Pediatric neuroscience · Helsinki','Neonatal EEG observer agreement',
     'Three experts independently marked the same 79 recordings. How often were differing marks close in time?',
-    '<a class="btn" href="#research-labs">Research labs</a>')+
+    '<div class="actions"><button type="button" class="btn small" id="nr-jump" disabled>Compare review budgets</button>'+
+    '<a class="btn" href="#research-labs">Research labs</a></div>')+
     '<div class="stack" id="na-review"><section class="card"><h2>Where observers differed</h2>'+
     '<p>On average, <strong>'+pct(primary.value)+'</strong> of disagreements were within five seconds of a positive mark '+
     'from the other expert (95% interval '+interval(primary)+'). Each of the '+primary.defined+' recordings with disagreements counts equally.</p>'+
@@ -238,7 +240,7 @@ export async function renderNeonatalAgreement(main) {
     '<label class="field">Window on each side<select id="na-radius" aria-controls="na-counts">'+
     '<option value="5">5 seconds · primary</option><option value="1">1 second</option><option value="10">10 seconds</option>'+
     '</select></label></div><div id="na-counts"></div><p id="na-status" role="status" class="small muted"></p></section>'+
-    sensitivity(r)+intervalPanel(followup)+source(r)+'</div>';
+    sensitivity(r)+intervalPanel(followup)+source(r)+'</div><div id="nr-panel" style="margin-top:1rem;min-width:0"></div>';
   const root=$('#na-review',main), pair=$('#na-pair',root), radius=$('#na-radius',root);
   if(followup) wireIntervalPanel(root,followup);
   function refresh() {
@@ -250,4 +252,11 @@ export async function renderNeonatalAgreement(main) {
   pair.onchange=radius.onchange=refresh;
   $('#na-export',root).onclick=()=>download('Cerebro-Neonatal-Agreement.json',JSON.stringify(r));
   refresh();
+  const host=$('#nr-panel',main),jump=$('#nr-jump',main);
+  await renderThirdReader(host);
+  if(!host.isConnected)return;
+  const title=$('#nr-title',host);
+  if(!title){jump.hidden=true;return;}
+  jump.disabled=false;
+  jump.onclick=()=>{title.focus({preventScroll:true});title.scrollIntoView({block:'start'});};
 }

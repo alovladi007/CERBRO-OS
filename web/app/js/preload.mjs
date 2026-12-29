@@ -321,8 +321,11 @@ const ROUTES = {
  ],
  "research-labs/neonatal-agreement": [
   "views/neonatal-agreement.mjs",
-  "../../lib/neonatal-agreement.mjs",
+  "views/neonatal-review.mjs",
+  "../../lib/neonatal-review.mjs",
   "../../lib/neonatal-agreement-evidence.mjs",
+  "../../lib/neonatal-agreement.mjs",
+  "../../lib/neonatal-review-evidence.mjs",
   "../../lib/neonatal-intervals.mjs",
   "../../lib/neonatal-intervals-evidence.mjs"
  ],
