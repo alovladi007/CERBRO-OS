@@ -18,7 +18,7 @@ import physionet_fetch as source
 import physionet_ranges as ranges
 from physionet_fetch import ensure
 
-PROTOCOL = "afa1a5e5c2b490a16b1defb81d7abf547bc14f80"
+PROTOCOL = "cdc3da6a38cccd5ef232b1c7391f41603b5a4868"
 GROUPS = {
     "baseline": (1, 2),
     "unilateralExecution": (3, 7, 11),

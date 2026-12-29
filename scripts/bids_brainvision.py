@@ -15,7 +15,8 @@ from scipy.stats import binomtest
 
 from bids_brainvision_inventory import COMMIT, SESSIONS, SUFFIXES, git_entries, inspect, pointer
 from bids_release_gate import (HEX, check_validator, digest_bytes, git_blob_digest,
-                               validate_review, verify_snapshot)
+                               validate_review)
+from brainvision_snapshot import verify_snapshot
 from bids_subject_split import PARTITIONS, SPLIT_METHOD, build_subject_splits
 
 CHANNELS = ["O1", "Oz", "O2", "Pz"]
@@ -207,6 +208,7 @@ def run(root, review, protocol, manifest, validator, sha, split_key):
             and all(isinstance(h, str) and HEX.fullmatch(h) for h in hashes.values()),
             "Expected exact reviewed SHA-256 file set")
     check_validator(root, validator, sha)
+    require(verify_snapshot(root, review) == (root, entries), "Snapshot changed during validation")
     rows, seen, kept = {}, set(), 0
     for k, r in chosen.items():
         signal, header, markers = [payload(root, rel, entries[rel], hashes[rel])
@@ -217,6 +219,7 @@ def run(root, review, protocol, manifest, validator, sha, split_key):
         seen.add(fingerprint)
         rows[k], n = features(uv)
         kept += n
+    require(verify_snapshot(root, review) == (root, entries), "Snapshot changed during measurement")
     return dict(schema="cerbro-brainvision-result-v1", plan=plan, counts={g: len(v) for g,v in groups.items()},
                 sourceCommit=COMMIT, assignmentHmacSha256=split["assignmentHmacSha256"],
                 manifestSha256=digest_bytes(manifest), protocolSha256=digest_bytes(protocol),

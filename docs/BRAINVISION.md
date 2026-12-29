@@ -272,3 +272,50 @@ In **Check recording order and participant selection**, export the selected
 comparison separately from the saved study specification. Source digests
 refer to the public participant table and dictionary. The metadata review
 cannot authorize a waveform read or substitute for full BIDS validation.
+
+## Full checkout size and presence gate · December 29, 2026
+
+The 7.25 GB candidate subset is insufficient for full-snapshot validation.
+The pinned tree contains 6,497 tracked paths. Its 3,609 locked annex pointers
+refer to 100,119,400,044 bytes. These are expected logical sizes from the
+Git objects. This audit did not fetch or validate any annex content.
+
+| Group | Files | Logical bytes |
+|---|---:|---:|
+| Git metadata | 2,888 | 2,122,494 |
+| EEG signals | 900 | 32,933,230,453 |
+| Headers | 900 | 1,005,840 |
+| Markers | 900 | 454,735 |
+| Published derivatives and supporting files | 909 | 67,184,709,016 |
+| Total | 6,497 | 100,121,522,538 |
+
+The Git count includes the derivative tree and support files. The validator
+reported 5,585 entries in its own scope. The two counts serve different
+purposes. Disk planning must also account for Git storage, directory entries
+and any separate analysis outputs.
+
+```sh
+python scripts/brainvision_snapshot.py "$METADATA"
+DS004148_METADATA="$METADATA" python -m unittest discover -s tests -p 'test_brainvision_snapshot.py'
+```
+
+The offline benchmark now checks that every tracked metadata file matches
+its Git blob and that every locked annex link resolves to the expected
+regular object of the declared size. It repeats those checks after the
+validator and after feature extraction. The presence check reads no annex
+payload bytes and cannot detect same-size corruption. The independent SHA-256
+manifest and content verification for every selected file are still required.
+Keep the approved checkout read-only. Complete presence alone never grants
+authorization or BIDS clearance.
+
+### Local report consistency
+
+For a selected comparison, the viewer now checks the number of held-out
+people against the pre-exclusion test capacity of 12. It also recomputes
+the two-sided paired probability. For $n$ people, let $a,b$ be the two
+diagonal confusion counts and $i$ the reported number with both answers
+correct or both wrong. Then $(i+a+b-n)/2$ people must have both answers
+correct. The remainder of the $i$ people must have both wrong. The viewer
+rejects impossible integer allocations, incompatible accuracy, intervals
+outside the possible participant scores and inconsistent binomial tails.
+Consistency cannot authenticate a local result or establish exchangeability.

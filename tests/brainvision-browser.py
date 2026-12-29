@@ -80,6 +80,23 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         counts = json.loads(diagnostic.value.path().read_bytes())
         assert counts["findings"]["error"]["total"] == 541
         assert counts["decision"] == "hold" and not counts["payloadValidated"]
+        with page.expect_download() as protocol:
+            page.click("#bv-download")
+        plan = json.loads(protocol.value.path().read_bytes())
+        # One generated consistency fixture, never persisted or treated as study evidence.
+        report = dict(schema="cerbro-brainvision-result-v1", plan=plan, counts={"test":5},
+            primary=dict(informativePairs=2,accuracy=0.7,bootstrap95=[0.5,0.9],pairedTwoSidedP=0.5),
+            confusion={f"session{i}":[[4,1],[2,3]] for i in range(1,4)})
+        def upload():
+            page.locator("#bv-file").set_input_files(dict(name="aggregate.json", mimeType="application/json",
+                buffer=json.dumps(report).encode()))
+        upload()
+        page.locator("#bv-report table").wait_for()
+        assert "2 people had both tasks correct" in page.locator("#bv-report").inner_text()
+        report["primary"]["pairedTwoSidedP"] = 0.001
+        upload()
+        page.get_by_text("Invalid report or comparison mismatch.").wait_for()
+        assert page.locator("#bv-report table").count() == 0
         page.locator("#bv-save").click()
         saved = page.locator("#bv-list button").first
         saved.wait_for()

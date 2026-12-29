@@ -35,9 +35,12 @@ def git_entries(root):
     return records
 
 
-def blobs(root, entries):
+def blobs(root, entries, *, pointers_only=False):
     # Read only the exact blob IDs from the pinned tree. Batch to avoid 4,500 subprocesses.
-    ids = sorted({oid for name, (_, oid) in entries.items() if name.endswith(SUFFIXES)})
+    if pointers_only:
+        ids = sorted({oid for mode, oid in entries.values() if mode == "120000"})
+    else:
+        ids = sorted({oid for name, (_, oid) in entries.items() if name.endswith(SUFFIXES)})
     check(len(ids) <= 4500)
     process = subprocess.run(["git", "-c", "protocol.allow=never", "-C", str(root),
                               "cat-file", "--batch"], input="".join(i+"\n" for i in ids).encode(),

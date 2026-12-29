@@ -130,3 +130,31 @@ export function orderReview(row, source = orderAudit) {
     method: 'Leave one person out. Other participants vote by position in session 1 or 3. Score both session 3 labels. Ties earn half credit. No EEG used.',
   };
 }
+
+// With one recording per label, the two diagonal counts and the number of
+// informative pairs determine how many people had both answers right or wrong.
+export function pairedEvidence(matrix, n, primary) {
+  const fail = () => { throw Error('Inconsistent paired result'); };
+  if (!Number.isInteger(n) || n < 3 || n > Math.floor(inventory.people / 5) ||
+      !Array.isArray(matrix) || matrix.length !== 2 || !matrix.every(row => Array.isArray(row) &&
+        row.length === 2 && row.every(v => Number.isInteger(v) && v >= 0) && row[0]+row[1] === n)) fail();
+  const { informativePairs: informative, accuracy, pairedTwoSidedP, bootstrap95 } = primary;
+  const a = matrix[0][0], b = matrix[1][1];
+  const both = (informative + a + b - n) / 2, neither = informative - both;
+  if (!Number.isInteger(informative) || informative < 0 || informative > n ||
+      !Number.isInteger(both) || both < 0 || neither < 0 || both > Math.min(a,b)) fail();
+  // Exact two-sided binomial tail for the 0.5 label-swap null.
+  const tail = Math.min(both, neither);
+  let term = 1, total = 1;
+  for (let j=1; j<=tail; j++) {
+    term = term * (informative-j+1) / j;
+    total += term;
+  }
+  const p = Math.min(1, 2*total/2**informative);
+  const support = [neither ? 0 : null, n > informative ? 0.5 : null, both ? 1 : null].filter(x => x != null);
+  if (!Array.isArray(bootstrap95) || bootstrap95.length !== 2 ||
+      ![...bootstrap95,accuracy,pairedTwoSidedP].every(x => Number.isFinite(x) && x >= 0 && x <= 1) ||
+      bootstrap95[0] > bootstrap95[1] || bootstrap95[0] < support[0] || bootstrap95[1] > support.at(-1) ||
+      Math.abs(accuracy-(a+b)/(2*n)) > 1e-10 || Math.abs(pairedTwoSidedP-p) > 1e-10) fail();
+  return { bothCorrect:both, bothWrong:neither, oneCorrect:n-informative, pairedTwoSidedP:p };
+}

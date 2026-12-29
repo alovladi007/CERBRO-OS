@@ -17,3 +17,25 @@ Use all 153 Sleep Cassette nights for the same fixed linear fits and all 44 Slee
 ## Attribution
 
 Kemp B (2013), [Sleep-EDF Database Expanded 1.0.0](https://physionet.org/content/sleep-edfx/1.0.0/), PhysioNet, DOI 10.13026/C2X676, ODC Attribution 1.0. The follow-up uses the same participants as the external study. It adds no new people.
+
+## Reproduction
+
+Use the frozen [transfer environment](../scripts/requirements-transfer.txt) with two private directories outside the repository. The preparation commands verify the pinned index and recording digests. Repeating one of these commands checks existing files and requests missing ones. Omit `--nights` for an offline inventory. A partial cache is never sufficient for scoring.
+
+```sh
+umask 077
+mkdir -p "$P/cassette" "$P/telemetry"
+python scripts/sleep_acquire.py cassette "$P/cassette" --nights 153
+python scripts/sleep_acquire.py telemetry "$P/telemetry" --nights 44
+python scripts/sleep_transitions.py "$P/cassette" "$P/telemetry" > "$P/transitions.json"
+```
+
+The first cache contains features extracted by the unchanged Cassette pipeline. The feature digest covers every row in the original order. The second contains the original hospital files named by checksum. The final step requires a separate MNE check on the calibrated signals and annotations and a matching replay of the pooled results for all four models. It only exports group counts, estimates and methodological context. Keep both caches private.
+
+## Review published results in the workspace
+
+Open **Overview → Review sleep results** or use `/app/#research-labs/sleep-review`. Choose one of the two studies, the recording window, the model and a reference stage. The chart shows how the model distributed its predictions for that reference stage. The two tables expose every count and denominator. Accuracy weights epochs equally. Macro F1 weights the five stages equally. At no point does the review infer a participant-level confidence interval from the pooled matrix.
+
+**Queue for review** adds a local run to the active project. **Export review** writes a reproducible file with the selection, matrix, recomputed scores, exclusions, attribution and release identifiers. The file omits project fields, recording identifiers and waveforms. To check it on another computer, load the same release and open the review file there. The reader recreates the result from the installed evidence and checks all fields, including the SHA-256 digest. Editing a value and hashing the edited file again will fail that comparison.
+
+An imported result can receive an assessment in its receiving project. The latest recorded assessment for a file determines the local open count. Review files carry no authenticated reviewer identity, and recording a decision in a second browser does not change the first browser's project. Local decisions do not establish an independent scientific replication.

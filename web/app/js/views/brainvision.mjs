@@ -1,6 +1,6 @@
 import { diagnostic } from '../../../lib/brainvision-validator.mjs';
 import { $, esc, metric, notice, pageHead, table, download } from '../ui.mjs';
-import { inventory as data, buildPlan, visitScreen, discrepancyReview, orderReview } from '../../../lib/brainvision.mjs';
+import { inventory as data, buildPlan, visitScreen, discrepancyReview, orderReview, pairedEvidence } from '../../../lib/brainvision.mjs';
 import { syncClient } from '../sync.mjs';
 
 const names = { eyesclosed: 'Eyes closed', eyesopen: 'Eyes open', mathematic: 'Arithmetic', memory: 'Memory', music: 'Music' };
@@ -214,17 +214,17 @@ export function renderBrainvision(main) {
       });
       const primary = result.primary, bounds = primary?.bootstrap95;
       const m = result.confusion.session3;
-      if (!Array.isArray(bounds) || bounds.length !== 2 ||
-          ![...bounds,primary.pairedTwoSidedP,primary.accuracy].every(x => Number.isFinite(x) && x >= 0 && x <= 1) ||
-          bounds[0] > bounds[1] || Math.abs(primary.accuracy-(m[0][0]+m[1][1])/(2*n)) > 1e-10) throw Error();
+      const pairs = pairedEvidence(m, n, primary);
       const informative = primary.informativePairs;
-      if (!Number.isInteger(informative) || informative < 0 || informative > n) throw Error();
       const interval = bounds.map(x => (100*x).toFixed(1)+'%').join(' – ');
       report.innerHTML = `<p>Local file · ${n} held-out people across all sessions. Each row shows predictions in task order. Constant baseline 50%.</p>`
         + notice(positionWarning(orderReview(row())), 'warn')
         + '<div class="grid3">' + metric('Session 3 accuracy',rows[2][3],'Primary comparison')
         + metric('95% interval',interval,'Participant bootstrap')
-        + metric('Paired p-value',primary.pairedTwoSidedP.toPrecision(3),'Two-sided, unadjusted') + '</div>'
+        + metric('Paired p-value',pairs.pairedTwoSidedP.toPrecision(3),'Two-sided, unadjusted') + '</div>'
+        + `<p>In session 3, ${pairs.bothCorrect} people had both tasks correct,
+          ${pairs.oneCorrect} had one correct and ${pairs.bothWrong} had both wrong.
+          Only participants with both correct or both wrong contribute to the paired test.</p>`
         + (informative < 6 ? notice('With fewer than six informative pairs, even unanimous results cannot reach p < 0.05 in this two-sided test. Treat this as exploratory.', 'warn') : '')
         + table(['Session', ...expected.tasks.map(t => names[t]), 'Balanced accuracy'], rows);
     } catch { if (current === revision) report.textContent = 'Invalid report or comparison mismatch.'; }

@@ -71,7 +71,7 @@ export function validateReliability(report) {
     'totals', 'groups', 'crossCheck', 'replay', 'limitations']);
   keys(report.source, ['title', 'doi', 'license', 'indexSha256']);
   check(report.schema === 'eeg-reliability-v1' && ['all', 'imagery'].includes(report.scope)
-    && report.protocol === 'afa1a5e5c2b490a16b1defb81d7abf547bc14f80'
+    && report.protocol === 'cdc3da6a38cccd5ef232b1c7391f41603b5a4868'
     && /^[a-f0-9]{64}$/.test(report.scriptSha256) && report.source.indexSha256 === PIN
     && report.source.doi === 'https://doi.org/10.13026/C28G6P' && report.source.license === 'ODC-By 1.0'
     && typeof report.source.title === 'string' && typeof report.numpyVersion === 'string'
