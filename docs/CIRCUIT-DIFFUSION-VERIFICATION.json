@@ -1,0 +1,71 @@
+{
+  "attribution": "Wirsich et al. (2020), simultaneous EEG and fMRI connectomes, Zenodo v1. New analyses and group averages. NeuroImage 2021, doi:10.1016/j.neuroimage.2021.117864.",
+  "doi": "10.5281/zenodo.3905103",
+  "inputsSha256": {
+    "docs/ATLAS-ALIGNMENT-PROTOCOL.md": "ed3e03979830e78deb056a2b930654356f128606b364094ae171f874c25f90c2",
+    "docs/CIRCUIT-DIFFUSION-PLAN.md": "0d5c20b6b01011ecd685d1d41e002a2db7630ab9b49ea491d5e493272085ac91",
+    "web/lib/connectome-evidence.mjs": "2d22157ebd99ebcbb1da90e31b112f97929d7e2b56fddb5778b28b631be6466c"
+  },
+  "license": "CC BY 4.0",
+  "maxAbsoluteError": 2.4424906541753444e-15,
+  "maxPoissonTailBound": 8.814474913044633e-43,
+  "method": "Symmetric normalized adjacency eigensolution and paired xorshift32 shuffles",
+  "nodeOutputSha256": "149ac368e614efa9675878659f2695abcf7e54cf7c815fb11c1ae6ffc09f22b0",
+  "protocol": "11e57790d7db917c3b0b80608a7c07319777afd9",
+  "runtime": {
+    "numpy": "2.2.6",
+    "python": "3.12.16"
+  },
+  "schema": "cerbro-circuit-diffusion-verification-v1",
+  "studies": {
+    "desikan": {
+      "distancesChecked": 999,
+      "maxAbsoluteErrors": {
+        "mass": 1.3322676295501878e-15,
+        "meanTV": 1.887379141862766e-15,
+        "probability": 1.1102230246251565e-15,
+        "quantile": 1.6653345369377348e-15,
+        "self": 4.440892098500626e-16,
+        "semigroup": 1.0547118733938987e-15,
+        "shuffle": 1.887379141862766e-15
+      },
+      "n": 68,
+      "pin": "ed282f3c45ea8ccf43de8b9a5ad1ea9dcc6b7990788e45938dc95726755eee03",
+      "positive": {
+        "alpha": 2278,
+        "fmri": 1073
+      },
+      "probabilitiesChecked": 46240,
+      "seed": 76091
+    },
+    "destrieux": {
+      "distancesChecked": 999,
+      "maxAbsoluteErrors": {
+        "mass": 8.881784197001252e-16,
+        "meanTV": 2.4424906541753444e-15,
+        "probability": 1.3322676295501878e-15,
+        "quantile": 6.661338147750939e-16,
+        "self": 3.3306690738754696e-16,
+        "semigroup": 1.7763568394002505e-15,
+        "shuffle": 1.0547118733938987e-15
+      },
+      "n": 148,
+      "pin": "9a06383b333e70f1328a38a96fa71d3c9d6b229b649e48cc8a08bd5f1a2f578c",
+      "positive": {
+        "alpha": 10878,
+        "fmri": 5015
+      },
+      "probabilitiesChecked": 219040,
+      "seed": 76093
+    }
+  },
+  "times": [
+    0,
+    0.25,
+    1,
+    4,
+    16
+  ],
+  "tolerance": 1e-10,
+  "verifierSha256": "da3068a4a9a29d04c1b859355477db3da0d24034b4fdb4fef54249a45fa22032"
+}
