@@ -19,12 +19,18 @@ const credentials = () => randomBytes(32).toString('hex');
 const member = username => ({ id:randomUUID(), username });
 const rowQuery = 'SELECT id, pin, spec, project_hash, state, result, attempts, failure, verdict, reviewer, lease, deadline FROM cerebro_replays';
 
+// The disposable Unix URL has an empty authority host and a socket in its query.
+// pg accepts that spelling. WHATWG URL rejects it before a user can be set.
+export function fixtureWorkerUrl(url, password) {
+  const login = /^postgresql:\/\/cerebro(?::[0-9a-f]{64})?@/;
+  if (!login.test(url) || !/^[0-9a-f]{64}$/.test(password)) throw Error('Invalid disposable login.');
+  return url.replace(login, 'postgresql://drill_worker:' + password + '@');
+}
+
 // Use a separate database login, including on the loopback transport.
 // Reviewers, project data and the queue method definition are outside its grants.
 async function connectWorker(store, url, password, provision=false) {
-  const target = new URL(url);
-  target.username = 'drill_worker';
-  target.password = password;
+  const target = fixtureWorkerUrl(url, password);
   if(provision) {
     await store.pool.query("CREATE ROLE drill_worker LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD '"+password+"'");
     await store.pool.query('GRANT USAGE ON SCHEMA public TO drill_worker');
@@ -32,7 +38,7 @@ async function connectWorker(store, url, password, provision=false) {
       'UPDATE(state,attempts,updated,deadline,lease,result,failure) ON cerebro_replays TO drill_worker');
   }
   const pg = (await import('pg')).default;
-  const worker = new pg.Client({connectionString:target.href,connectionTimeoutMillis:15000});
+  const worker = new pg.Client({connectionString:target,connectionTimeoutMillis:15000});
   await worker.connect();
   try {
     const {rows:[row]} = await worker.query('SELECT current_user AS login, session_user AS session');

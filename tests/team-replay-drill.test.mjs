@@ -4,10 +4,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { unavailable } from './postgres-fixture.mjs';
-import { drill } from '../scripts/team-replay-drill.mjs';
+import { drill, fixtureWorkerUrl } from '../scripts/team-replay-drill.mjs';
 import { checkSource, exactReport, fingerprint, getMethods } from '../server/replay-methods.mjs';
 import { runMethod, workerConfig } from '../scripts/replay-worker.mjs';
 import { neonatalAgreement } from '../web/lib/neonatal-agreement-evidence.mjs';
+
+test('restricted worker keeps the exact socket or loopback address and drops the fixture login', () => {
+  const password = 'b'.repeat(64);
+  const socket = '/t1?host=%2Ftmp%2Fa%20path%40%2Fcpg-test&port=5432';
+  const loopback = '127.0.0.1:4703/t2';
+  const login = 'postgresql://drill_worker:' + password + '@';
+  assert.equal(fixtureWorkerUrl('postgresql://cerebro@' + socket, password), login + socket);
+  assert.equal(fixtureWorkerUrl('postgresql://cerebro:' + 'a'.repeat(64) + '@' + loopback, password), login + loopback);
+  assert.throws(() => fixtureWorkerUrl('postgresql://unexpected@' + socket, password), /disposable login/);
+  assert.throws(() => fixtureWorkerUrl('postgresql://cerebro@' + socket, 'x@host'), /disposable login/);
+});
 
 test('replay rehearsal accepts only one selected method', async ()=>{
   for (const kind of [undefined, {}, true, [], '', 'eeg-integrity,chb-annotations','neonatal-agreement,'])

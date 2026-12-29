@@ -95,4 +95,6 @@ jobs:
           run_suite restore-inventory 'disposable PostgreSQL restores detect stale identities'
           run_suite replay-accounting 'monitor reaps cancellation'
           run_suite replay-accounting-postgres 'PostgreSQL replay costs reconcile'
+          run_suite replay-readiness 'queue comparison binds exact local pins'
+          run_suite replay-readiness-postgres 'PostgreSQL queue check with five column grants'
           run_suite team-replay-drill 'disposable PG with a restricted worker'

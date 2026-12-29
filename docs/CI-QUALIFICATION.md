@@ -54,7 +54,7 @@ Node for independent comparisons. Run on pull requests and pushes to
 | Job | Setup | Command |
 | --- | --- | --- |
 | Node matrix | Node 20 and 22 with `npm ci --ignore-scripts` | Retain `npm run check`, `npm run check:hosts` and `npm test` |
-| Disposable PostgreSQL fixtures | Ubuntu 24.04, Node 22, PostgreSQL 16, Python 3.12 with NumPy 2.3.5 and SciPy 1.17.0 | Run the [five serial suites](#disposable-postgresql-fixtures) in the existing CI workflow |
+| Disposable PostgreSQL fixtures | Ubuntu 24.04, Node 22, PostgreSQL 16, Python 3.12 with NumPy 2.3.5 and SciPy 1.17.0 | Run the [seven serial suites](#disposable-postgresql-fixtures) in the existing CI workflow |
 | Browser bench | Node 22, Python 3.12, Playwright 1.56.0 with Chromium and NumPy 2.2.6 | Run `python scripts/qualification.py --check` and `npm run check:hosts` before `python scripts/qualification.py --run browser` |
 | Synthetic and public aggregate regression | Python 3.12, NumPy 2.2.6 and SciPy 1.15.3 | `python scripts/qualification.py --run python` then `python -m compileall -q scripts` |
 | CPU encoder recovery | Python 3.12, NumPy 2.3.5, SciPy 1.17.0 and PyTorch 2.8.0 from the CPU wheel index | `python scripts/qualification.py --run encoder` |
@@ -93,6 +93,8 @@ The job runs these suites one at a time with Node's TAP reporter.
 | `restore-inventory.test.mjs` | Stale and fresh restored states against a generated inventory |
 | `replay-accounting.test.mjs` | Worker cancellation and resource accounting controls |
 | `replay-accounting-postgres.test.mjs` | Retry, cancellation and lost-worker accounting against the queue |
+| `replay-readiness.test.mjs` | Method and version checks, lease status, incomplete counts and reader failures |
+| `replay-readiness-postgres.test.mjs` | A reader with five column grants, unchanged queue rows, expired attempts, unknown methods and hidden work |
 | `team-replay-drill.test.mjs` | A restricted worker, an empty input directory and restoration of the failed job |
 
 Each report must have a positive test count, a passing named case or suite,
