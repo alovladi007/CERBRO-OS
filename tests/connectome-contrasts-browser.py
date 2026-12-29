@@ -1,13 +1,14 @@
 """Local-only route, controls, accessible tables and aggregate exports at phone and desktop widths."""
 import csv
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 from threading import Thread
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -18,6 +19,51 @@ class Quiet(SimpleHTTPRequestHandler):
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth+1")
+
+
+def check_distance(page):
+    raw = (Path(__file__).resolve().parents[1]/"docs/SESSION-DISTANCE-RESULTS.json").read_bytes()
+    panel = page.locator("#sd-review")
+    panel.locator("#sd-gain").wait_for()
+    page.locator("#cc-distance").press("Enter")
+    assert page.locator("#sd-review:focus").count() == 1
+    expect(panel).to_have_accessible_name("Predicting relative scan distances")
+    measure, baseline = panel.locator("#sd-measure"), panel.locator("#sd-baseline")
+    expect(measure).to_have_accessible_name("Distance measure")
+    expect(baseline).to_have_accessible_name("Compare position plus EEG with")
+    assert "−2.484%" == panel.locator("#sd-gain").inner_text()
+    assert "−14.729% to +2.884%" in panel.locator("#sd-summary").inner_text()
+    assert "7,938 of 19,999" in panel.inner_text()
+    assert "0.39695" in panel.locator("#sd-screen").inner_text()
+    assert panel.locator("#sd-screen").inner_text().count("Did not pass") == 2
+    panel.locator("#sd-ranking summary").press("Enter")
+    assert "8 of 23" in panel.locator("#sd-pairs").inner_text()
+    assert "7.67 / 23" in panel.locator("#sd-pairs").inner_text()
+    baseline.press("End")
+    assert page.locator("#sd-baseline:focus").count() == 1
+    assert panel.locator("#sd-gain").inner_text() == "+1.196%"
+    assert "Point estimate only" in panel.locator("#sd-summary").inner_text()
+    assert "0.021435309" in panel.locator("#sd-errors").inner_text()
+    assert panel.locator("#sd-errors svg").count() == 3
+    fits(page)
+    measure.press("End")
+    assert page.locator("#sd-measure:focus").count() == 1
+    assert panel.locator("#sd-gain").inner_text() == "+10.653%"
+    assert "7 of 23" in panel.locator("#sd-pairs").inner_text()
+    baseline.press("Home")
+    assert panel.locator("#sd-gain").inner_text() == "−1.801%"
+    assert "−16.135% to +4.612%" in panel.locator("#sd-summary").inner_text()
+    assert "0.016320064" in panel.locator("#sd-errors").inner_text()
+    assert "0.39695" in panel.locator("#sd-screen").inner_text()
+    assert page.locator("#cc-atlas").input_value() == "destrieux"
+    panel.locator("#sd-methods summary").press("Enter")
+    assert sha256(raw).hexdigest() in panel.locator("#sd-methods").inner_text()
+    assert panel.locator('a[href$="SESSION-DISTANCE-RESULTS.md"]').count() == 1
+    fits(page)
+    with page.expect_download() as output:
+        panel.locator("#sd-export").press("Enter")
+    assert output.value.suggested_filename == "Cerebro-Session-Distance.json"
+    assert output.value.path().read_bytes() == raw
 
 
 def check(page, origin):
@@ -81,11 +127,13 @@ def check(page, origin):
     assert float(rows[-1]["gain_vs_mismatch"]) == report["report"]["results"]["destrieux"][
         "firstSession"]["pooled"]["gainVsMismatch"]
 
+    check_distance(page)
     page.locator("#cc-reset").press("Enter")
     assert page.locator("#cc-atlas:focus").count() == 1
     assert page.locator("#cc-gain").inner_text() == "−0.003273%"
     assert "Kernel MSE" in page.locator("#cc-table").inner_text()
     assert page.locator("#cc-center").input_value() == "64Ch3T"
+    assert page.locator("#sd-gain").inner_text() == "−1.801%"
     fits(page)
     page.locator('main a[href="#research-labs/connectome"]').click()
     page.locator("#fc-contrasts").wait_for()

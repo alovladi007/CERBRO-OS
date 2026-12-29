@@ -503,8 +503,11 @@ const ROUTES = {
  ],
  "research-labs/connectome-contrasts": [
   "views/connectome-contrasts.mjs",
+  "views/session-distance.mjs",
+  "../../lib/session-distance.mjs",
   "../../lib/connectome-contrasts.mjs",
-  "../../lib/connectome-contrasts-evidence.mjs"
+  "../../lib/connectome-contrasts-evidence.mjs",
+  "../../lib/session-distance-evidence.mjs"
  ],
  "research-labs/connectome": [
   "views/connectome.mjs",

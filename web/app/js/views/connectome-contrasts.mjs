@@ -1,4 +1,5 @@
 import { $, pageHead, icon, metric, download, table, esc } from '../ui.mjs';
+import { enableSessionDistance } from './session-distance.mjs';
 import {
   atlases, centers, comparators, scenarios, contrastLinks, makeContrastReview, contrastCsv, contrastExport
 } from '../../../lib/connectome-contrasts.mjs';
@@ -108,7 +109,8 @@ function within({study,selection:{atlas},report:{coverage}}) {
       <div class="fc-key muted"><span>Control MSE</span><span>${fixed(error)}</span></div>
     </div>`).join('')}</div>
     <p class="method-note">Matched MSE ${fixed(data.mse)}. ${spansZero?'Both gain intervals include zero. ':''}These are same-session comparisons.
-      For forecasts based on past observations see the <a href="#research-labs/state-replay">withheld session study</a>.</p>`;
+      For forecasts based on past observations see the <a href="#research-labs/state-replay">withheld session study</a>.</p>
+    <button class="btn small" type="button" id="cc-distance" aria-controls="sd-review">Compare repeat-scan distances</button>`;
 }
 
 function identity({report,primaryPass}) {
@@ -184,7 +186,8 @@ export function renderContrasts(main) {
         ${link('article','Source paper')} · ${link('plan','Frozen plan')} · ${link('results','Results and replay instructions')}</p>
       <div class="actions"><a class="btn small" href="#research-labs/atlas-alignment">Group map alignment</a>
         <a class="btn small" href="#research-labs/study-inventory">Study inventory</a></div>
-    </section></div>`;
+    </section>
+    <section class="card" id="sd-review" tabindex="-1" aria-label="Predicting relative scan distances"></section></div>`;
 
   const get=key=>$('#cc-'+key,main);
   const selectors=['atlas','scenario','comparator','center'];
@@ -197,6 +200,11 @@ export function renderContrasts(main) {
       const review=makeContrastReview(Object.fromEntries(selectors.map(key=>[key,get(key).value])));
       const html=contrastPanels(review);
       for(const id of sections) get(id).innerHTML=html[id];
+      get('distance').onclick=()=>{
+        const panel=$('#sd-review',main);
+        panel.focus({preventScroll:true});
+        panel.scrollIntoView({block:'start'});
+      };
       const wrap=$('.table-wrap',get('table'));
       wrap.tabIndex=0;
       wrap.setAttribute('role','region');
@@ -224,4 +232,5 @@ export function renderContrasts(main) {
       contrastCsv(selected),'text/csv;charset=utf-8');
   };
   update();
+  return enableSessionDistance($('#sd-review',main));
 }
