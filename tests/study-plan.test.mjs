@@ -9,7 +9,8 @@ import {protocolOf} from '../web/lib/review-project.mjs';
 import {reviewDigest} from '../web/lib/signed-review.mjs';
 import {makeReview,REVIEW_VERSION} from '../web/lib/sleep-review.mjs';
 import {inventory} from '../web/lib/study-inventory.mjs';
-import {studySources,inspectStudyPlans,prepareStudyEdit,applyStudyEdit} from '../web/lib/study-plan.mjs';
+import {homePlanReview} from '../web/app/js/views/study-plan.mjs';
+import {studySources,inspectStudyPlans,prepareStudyEdit,applyStudyEdit,overviewGroups} from '../web/lib/study-plan.mjs';
 
 const view=p=>inspectStudyPlans(p,fieldsFor);
 const draft=()=>({id:'protocol-a',version:2,template:'review',title:'EEG evidence',
@@ -258,4 +259,48 @@ test('the shipped Sleep Telemetry replay links its saved summary and records the
   assert.equal(frozen.counts['retained epochs'],result.epochs);
   assert.equal(row.link.fullResultSha256,createHash('sha256').update(JSON.stringify(review)).digest('hex'));
   assert.doesNotMatch(JSON.stringify(p.studyPlans),/"matrix"|"accuracy"|"recipe"/);
+});
+
+
+test('the project home reports verified queue stages without history or run details',async()=>{
+  const p=await project();
+  assert.deepEqual(overviewGroups(await view(p)),[]);
+  p.protocols[0].title='<img src=x> test';
+  const a=await plan(p);
+  await link(p,a);
+  await update(p,{action:'follow-up',planId:a,note:'private text'});
+  const b=await plan(p);
+  await plan(p);
+  const board=await view(p);
+  const groups=overviewGroups(board);
+  assert.deepEqual(groups.map(s=>[s.status,s.count]),[['follow-up',1],['analysis',2]]);
+  assert.equal(groups[0].first.version,2);
+  assert.equal(groups[0].first.release,'1.0.0');
+  const content=await homePlanReview(p);
+  assert.match(content,/Study queue · 3 open/);
+  assert.match(content,/href="#overview\/plan\/follow-up"/);
+  assert.match(content,/Protocol v2/);
+  assert.match(content,/&lt;img/);
+  assert.doesNotMatch(content,/<img|private text|input-private|protocol-a|full-output-private/);
+  for(const id of [p.id,a,b,p.runs[0].id]) assert.ok(!content.includes(id));
+  assert.throws(()=>overviewGroups(structuredClone(board)));
+  await update(p,{action:'check',planId:a,note:'private check'});
+  assert.throws(()=>overviewGroups(board),/changed/);
+  const closed=overviewGroups(await view(p)).find(g=>g.status==='checked');
+  assert.deepEqual(closed,{status:'checked',count:1});
+});
+test('a damaged history gives no title and a changed protocol returns to the top of the queue',async()=>{
+  const p=await project();
+  await plan(p);
+  await plan(p);
+  p.protocols[0].version++;
+  p.studyPlans[0].snapshot.protocol.title='unverified title';
+  const groups=overviewGroups(await view(p));
+  assert.deepEqual(groups.map(g=>g.status),['invalid','blocked']);
+  assert.deepEqual(groups[0],{status:'invalid',count:1});
+  assert.equal(groups[1].first.version,2);
+  const content=await homePlanReview(p);
+  assert.doesNotMatch(content,/unverified title/);
+  assert.match(content,/History problem/);
+  assert.match(content,/Records changed/);
 });

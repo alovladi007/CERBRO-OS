@@ -231,6 +231,34 @@ export async function inspectStudyPlans(project,fieldsFor) {
   return board;
 }
 
+// The home page uses the same verified board as the queue. Keep notes, private
+// commitments, file paths, project and run IDs out of the compact summary.
+export function overviewGroups(board) {
+  const context=contexts.get(board);
+  check(context && context.version===stamp(context.project),changed);
+  const order=['invalid','blocked','follow-up','review','analysis','checked','withdrawn'];
+  const groups=[];
+  for (const status of order) {
+    const matches=board.plans.filter(item=>item.status===status);
+    if (!matches.length) continue;
+    const sample=matches[0].entry?.snapshot;
+    const summary={status,count:matches.length};
+    if (sample && !['checked','withdrawn'].includes(status)) {
+      const privateSource=sample.source.inventorySchema===MRI_SOURCE;
+      summary.first={
+        title:privateSource ? 'Private MRI study' : sample.protocol.title,
+        version:sample.protocol.version,
+        source:privateSource ? 'Private acquisition' : sample.source.title,
+        release:privateSource ? null : sample.source.version,
+        privateSource,metadata:!privateSource && sample.source.metadata===true
+      };
+    }
+    groups.push(summary);
+  }
+  check(groups.reduce((n,x)=>n+x.count,0)===board.plans.length);
+  return freeze(groups);
+}
+
 function dependencyState(project,sourceId,protocolId,runId) {
   let source;
   try { source=studySources().find(x=>x.id===sourceId); } catch { source=null; }

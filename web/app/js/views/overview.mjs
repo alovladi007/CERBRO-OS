@@ -54,6 +54,7 @@ function projectReview(project, hasSleep) {
         <a class="btn primary" href="#research-labs/sleep-review">Review sleep results</a>
       </section>
       <section class="card"><div class="eyebrow">Local assignments</div>
+        ${count?'<div id="overview-study-queue" style="overflow-wrap:anywhere" role="status">Checking study plans…</div><hr class="divider">':''}
         <div id="overview-sleep" role="status">${hasSleep ? '<p>Checking saved sleep reviews…</p>'
           : sleepAssignments({ open:[], checked:0, unverified:0 })}</div>
         <div class="actions"><a class="btn small" href="#lab/recipes">Replay a table</a>
@@ -102,6 +103,19 @@ export async function render(main) {
           <li><div><strong>Reproduce</strong><span>Every run carries its method version and input fingerprint.</span></div></li>
         </ol></section>
       </div>`;
+  const planTarget=main.querySelector('#overview-study-queue');
+  if (planTarget) {
+    const stamp=p.updatedAt;
+    try {
+      const {homePlanReview}=await import('./study-plan.mjs');
+      const content=await homePlanReview(p);
+      if (store.project!==p || stamp!==p.updatedAt) throw Error();
+      if (planTarget.isConnected) planTarget.innerHTML=content;
+    } catch {
+      if (planTarget.isConnected) planTarget.textContent='Unable to check this queue. Open the saved study plans to check the records.';
+    }
+    if (!planTarget.isConnected || store.project!==p) return;
+  }
   if (hasSleep) {
     const target = main.querySelector('#overview-sleep'), stamp = p.updatedAt;
     try {

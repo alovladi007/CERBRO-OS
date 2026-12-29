@@ -2,7 +2,7 @@ import {store} from '../store.mjs';
 import {$,esc,metric,notice,pageHead} from '../ui.mjs';
 import {MRI_SOURCE, MRI_TOOL,readMriReceipt} from '../../../lib/mri-quality.mjs';
 import {fieldsFor} from './protocols.mjs';
-import {applyStudyEdit,inspectStudyPlans,prepareStudyEdit} from '../../../lib/study-plan.mjs';
+import {applyStudyEdit,inspectStudyPlans,overviewGroups,prepareStudyEdit} from '../../../lib/study-plan.mjs';
 
 const labels={analysis:'Pending analysis',review:'Pending review','follow-up':'Follow-up needed',
   blocked:'Records changed',invalid:'History problem',checked:'Checked locally',withdrawn:'Withdrawn'};
@@ -153,7 +153,33 @@ function queueCard() {
     '<p class="small muted" id="sp-count" role="status"></p><div id="sp-detail"></div></section>';
 }
 
-export async function render(main) {
+export async function homePlanReview(project) {
+  const groups=overviewGroups(await inspectStudyPlans(project,fieldsFor));
+  const active=groups.filter(g=>open(g.status)).reduce((n,g)=>n+g.count,0);
+  const rows=groups.map(({status,count,first})=>{
+    const reason=status==='invalid' ? 'Compare the saved history with a trusted backup.' :
+      status==='blocked' ? 'Check the source, protocol and linked run.' : '';
+    let line='';
+    if (first) {
+      const release=first.privateSource ? '' : first.release ? ' · Release '+esc(first.release) : ' · Release unspecified';
+      line='<p>'+short(first.title)+' · Protocol v'+esc(first.version)+'<br>'+short(first.source)+
+        release+(first.metadata ? ' · Metadata only' : '')+(count>1?' · and '+(count-1)+' more':'')+'</p>';
+    }
+    return '<a class="list-row" data-plan-stage="'+status+'" href="#overview/plan/'+status+'">'+
+      '<div><h3>'+labels[status]+' · '+count+'</h3>'+line+(reason?'<p>'+reason+'</p>':'')+'</div>'+
+      '<span aria-hidden="true">→</span></a>';
+  });
+  return '<h3>Study queue · '+active+' open</h3>'+rows.join('')+
+    '<p class="small muted">Each link opens a filtered list in this project. Checks are local. Plan status is separate from the sleep review below.</p>';
+}
+
+export async function render(main,{params=[]}={}) {
+  let stage=params.length===2 && params[0]==='plan' && Object.hasOwn(labels,params[1]) ? params[1] : null;
+  function clearDeepLink() {
+    if (!stage) return;
+    stage=null;
+    if (location.hash.startsWith('#overview/plan/')) history.replaceState(history.state,'','#overview/plan');
+  }
   const project=store.project;
   main.innerHTML=pageHead('Project / '+esc(project.name),'Study plans',
     'Freeze a source and protocol, link a saved analysis, then track review in this project.',
@@ -187,6 +213,7 @@ export async function render(main) {
         if (!live()) return;
         const saved=await store.update(p=>applyStudyEdit(p,ticket));
         if (!live()) return;
+        clearDeepLink();
         await load(ticket.id,saved ? 'Study plan saved locally.' :
           'Change kept in memory only. Export a full workspace backup before leaving.');
       } catch (error) {
@@ -269,12 +296,14 @@ export async function render(main) {
       display();
     };
     el('current').onchange=display;
-    el('filter').onchange=filter;
+    el('filter').onchange=()=>{clearDeepLink();filter();};
+    if (stage && !focusId) el('filter').value=stage;
     filter();
+    if (stage && !focusId) el('filter').focus();
     if (message) tell(message);
     else el('status').textContent=store.recovery ? 'Workspace in recovery. Export a backup to preserve changes.' : '';
   }
-  el('refresh').onclick=()=>{ if (!busy && live()) void render(main); };
+  el('refresh').onclick=()=>{ if (!busy && live()) void render(main,{params:stage?['plan',stage]:[]}); };
   try { await load(); }
   catch (err) { if (live()) tell(err.message || 'Unable to inspect this project.'); }
 }

@@ -4,6 +4,12 @@ The [version history](PROTOCOL-HISTORY.md) in Study protocols uses the same text
 
 Use **Project home → Study plans** (`#overview/plan`) to keep an analysis question, a public source or blinded MRI record and a saved result together. Every plan belongs to the active project. Local checks document your work and confer no independent review, signature or approval.
 
+## Return to unfinished work
+
+When a project has saved plans, **Project review → Study queue** checks their histories, linked runs and dependencies. It groups plans by current status. History problems and changed records appear first. Choose a group to open its filtered queue with keyboard focus on the filter. A saved action returns the view to the updated item in the full queue, so a status change cannot hide it after reload.
+
+Each group shows the number of plans. For an open public study, the first plan supplies the protocol version, source and release when available. A private MRI item gets generic labels in this summary. An invalid history contributes only its status. No note, protocol ID, source commitment or run ID enters a navigation link. Links carry a status alone, so they select that group in whichever project is active. The full project backup still contains local plans and notes. Sleep review assignments and study plans have separate counts.
+
 ## Start a plan
 
 1. Save a protocol in the project. Give it a title, a research question and a numbered version.

@@ -1,3 +1,4 @@
+import {homePlanReview} from '../web/app/js/views/study-plan.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -96,4 +97,16 @@ test('a fresh fingerprint alone cannot attach another scan or a different tool',
   await assert.rejects(edit(p,{...freeze,sourceId:'chb'}));
   await assert.rejects(edit(p,{...freeze,privateSource:{...source,reviewer:'private'}}));
   assert.equal(p.studyPlans.length,2);
+});
+
+
+test('the home queue replaces private acquisition, protocol and commitment details with generic labels',async()=>{
+  const p=planned();
+  p.protocols[0].title='Do not repeat this title';
+  const id=await edit(p,freeze);
+  const markup=await homePlanReview(p);
+  assert.match(markup,/Private MRI study/);
+  assert.match(markup,/Private acquisition/);
+  assert.doesNotMatch(markup,/Do not repeat|mri-protocol|Check QC|adjacent target|Release unspecified/);
+  assert.ok(!markup.includes(input.commitment) && !markup.includes(id));
 });
