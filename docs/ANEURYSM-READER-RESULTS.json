@@ -1,0 +1,40 @@
+{
+  "checks": {
+    "checkedHeaders": 198,
+    "eligible": 151,
+    "excludedNoUnits": 47,
+    "framedBlocks": 151,
+    "matchingFullGrids": 151,
+    "matchingOrderedForegrounds": 151
+  },
+  "codeLock": "df5aeb6fa679ae7b69eb50610ab15f4fcdc1802183aba525508dc62dd1a7cd09",
+  "codeSha256": {
+    "scripts/aneurysm_reader_check.mjs": "f74d9ad0d02ad77cbf8c76309abd30ed66bda6d02c5dac7c98bfada0734ebe28",
+    "scripts/aneurysm_reader_check.py": "c3e5584370b1dd4558cf7be9f38ba0aaf102b8957344ab2e5c9729c9acbd3279",
+    "tests/extension-masks-browser.py": "15650ce3db433c1f693bc5327b1950acf80c7fd8a9f8446737f1ab8efa76c741",
+    "tests/extension-masks.test.mjs": "682be862fc04ad126520d6464a80e0c7370be3609497fe4cc4de8e6405ee3be2",
+    "tests/lesion-masks-fixture.mjs": "fcca6629f022d4467e47ec3b0e51922bb4d12fa21b610ba986c2736c25542b63",
+    "tests/test_aneurysm_reader.py": "5ffb06825186a54aaa79714153d078f2eed617cc4e3edd0a4fc250f0ec0a5c11",
+    "web/lib/extension-masks.mjs": "50ba4d5c899db98252019fa37f033a3e545c5a6e5260b2e29bd3be8e954d8e6c"
+  },
+  "credit": "Di Noto et al., Lausanne University Hospital, 10.1007/s12021-022-09597-0",
+  "dataset": "ds003949",
+  "followupReportSha256": "4a2ca35a7b68e1147aad6fbfe96fa340d0dd90d42ec033609e701367d6e62eed",
+  "inputsSha256": "45335e503fbbe8cae43323eada3b3989999fb069cea9975c2b53cda87271dc15",
+  "license": "CC0",
+  "originalReportSha256": "00980df817baf79083787d548ee6f85ef3d12e3ce34f60384e805e6d004e1172",
+  "plan": "3ea4143f49b39854a60223f38077ad7066cba09f",
+  "planSha256": "691ded0a71a98933846568dfb770238de0db9c25ed10b614a02adb1bf0ae197e",
+  "release": "1.0.1",
+  "schema": "cerebro-aneurysm-reader-v1",
+  "scope": "reader-interoperability",
+  "status": "passed",
+  "verifiedInputs": 242,
+  "versions": {
+    "chromiumGeneratedOnly": "143.0.7499.0",
+    "nibabel": "5.3.2",
+    "node": "v24.24.0",
+    "numpy": "2.2.6",
+    "python": "3.12.16"
+  }
+}
