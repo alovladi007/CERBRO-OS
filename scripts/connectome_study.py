@@ -38,6 +38,16 @@ def vector(x, edges):
     return x.astype(float)
 
 
+def validate_sessions(sessions):
+    names = [s["sess_name"] for s in sessions]
+    # The pinned release uses empty MATLAB arrays for the single acquisition at three sites.
+    # These records contribute to coverage only. Never infer identities for repeated sessions.
+    if len(names) == 1 and isinstance(names[0], np.ndarray) and names[0].size == 0:
+        return
+    ensure(len(names) > 0 and all(isinstance(v, str) and v.strip() for v in names)
+           and len({v.strip() for v in names}) == len(names), "Unexpected session labels")
+
+
 def cohort(root, atlas, duration, *, keep_sessions=False):
     suffix = release.DURATIONS[duration]
     n = release.ATLASES[atlas]
@@ -58,9 +68,7 @@ def cohort(root, atlas, duration, *, keep_sessions=False):
                 participants.add(key)
                 sessions = many(person["sess"])
                 if keep_sessions:
-                    names = [s["sess_name"] for s in sessions]
-                    ensure(len(names) > 0 and all(isinstance(v, str) and v.strip() for v in names)
-                           and len(set(names)) == len(names), "Unexpected session labels")
+                    validate_sessions(sessions)
                 fmri = []
                 eeg = {method: [] for method in methods}
                 for session in sessions:

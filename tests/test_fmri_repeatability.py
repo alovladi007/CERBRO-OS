@@ -11,10 +11,20 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 import connectome_fetch as release
+from connectome_study import validate_sessions
 import fmri_repeatability as repeat
 
 
 class SessionComparison(unittest.TestCase):
+    def test_blank_singleton_never_qualifies_as_a_repeat_label(self):
+        empty = {"sess_name": np.array([])}
+        named = {"sess_name": "first"}
+        validate_sessions([empty])
+        validate_sessions([named, {"sess_name": "second"}])
+        for rows in ([], [empty, named], [named, named], [named, {"sess_name": " first "}]):
+            with self.assertRaisesRegex(ValueError, "session labels"):
+                validate_sessions(rows)
+
     def test_unequal_sessions_against_explicit_pairs(self):
         rng = np.random.default_rng(38)
         people = [rng.normal(size=(size, 5, 13)) for size in (3, 2, 7, 6, 2, 4)]

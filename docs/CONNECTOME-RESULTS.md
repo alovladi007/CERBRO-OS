@@ -34,6 +34,10 @@ duration restriction, amplitude envelopes, individual bands and reverse
 prediction are descriptive. The cohorts overlap between analyses. The
 alternate atlases and durations do not add participants.
 
+The [repeat-session analysis](FMRI-REPEATABILITY.md) examines variation
+before within-person averaging. Only the 64-channel 3 T group has multiple
+sessions per person.
+
 ## Use the workspace
 
 Open **Research laboratories → Explore connectivity** at

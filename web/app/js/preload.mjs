@@ -200,6 +200,13 @@ const ROUTES = {
   "../../lib/sleep-linear-evidence.mjs",
   "../../lib/sleep-linear-stages-evidence.mjs"
  ],
+ "research-labs/signal-audit": [
+  "views/signal-audit.mjs",
+  "../../lib/eeg-reliability.mjs",
+  "../../lib/eeg-reliability-evidence.mjs",
+  "../../lib/routing-recording.mjs",
+  "../../lib/eeg-routing.mjs"
+ ],
  "research-labs/sleep-review": [
   "views/sleep-review.mjs",
   "../../lib/sleep-review.mjs",
