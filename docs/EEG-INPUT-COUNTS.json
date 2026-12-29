@@ -1,0 +1,71 @@
+{
+  "schema": "cerebro-eeg-input-counts-v1",
+  "asOf": "2026-12-29",
+  "unit": "channel values before quality exclusions",
+  "selected": [
+    "physionet",
+    "cork",
+    "benchmark",
+    "extension"
+  ],
+  "rows": [
+    {
+      "id": "physionet",
+      "doi": "10.13026/C28G6P",
+      "records": 1526,
+      "people": 109,
+      "values": 1780056064,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 1526,
+      "includedValues": 1780056064
+    },
+    {
+      "id": "cork",
+      "doi": "10.5281/zenodo.7477575",
+      "records": 169,
+      "people": 53,
+      "values": 1091174400,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 169,
+      "includedValues": 1091174400
+    },
+    {
+      "id": "benchmark",
+      "doi": "10.13026/C2K01R",
+      "records": 44,
+      "people": 22,
+      "values": 491288576,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 44,
+      "includedValues": 491288576
+    },
+    {
+      "id": "extension",
+      "doi": "10.13026/C2K01R",
+      "records": 213,
+      "people": 15,
+      "values": 2121078784,
+      "repeatedRecords": 30,
+      "repeatedValues": 316774400,
+      "includedRecords": 183,
+      "includedValues": 1804304384
+    }
+  ],
+  "totalPeople": null,
+  "valuesBeforeDeduplication": 5483597824,
+  "repeatedValues": 316774400,
+  "includedValues": 5166823424,
+  "chb": {
+    "includedFiles": 227,
+    "includedValues": 2295592960,
+    "sourceBytes": 14770591744,
+    "remainingExtensionFiles": 260,
+    "extensionComplete": false,
+    "extensionEndpoint": null,
+    "priorReportSha256": "f35bc44c74a97342012e424d76b512989073bfc636d9fa87503b68c7d54ca976",
+    "coverageSha256": "7d0ffef9f4e5db3bd43d990cc8662321b34f311a4ab550aa02c415ae211e1863"
+  }
+}

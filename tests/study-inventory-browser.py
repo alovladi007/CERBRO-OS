@@ -94,6 +94,22 @@ def check(page, origin):
     assert stats.locator('a[href="#research-labs/event-review"]').count() == 1
     assert "withheld" in stats.inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator("#input-accounting summary").press("Enter")
+    assert "5,166,823,424" in page.locator("#input-totals").inner_text()
+    assert page.locator("#input-contributions progress").count()==4
+    for scope in ("physionet","cork"):
+        page.locator(f'[data-input-scope][value="{scope}"]').press("Space")
+    with page.expect_download() as selected:
+        page.locator("#input-json").press("Enter")
+    counts=json.loads(selected.value.path().read_text())
+    assert counts["includedValues"]==2295592960 and counts["chb"]["includedFiles"]==227
+    assert counts["totalPeople"] is None and counts["repeatedValues"]==316774400
+    for scope in ("benchmark","extension"):
+        page.locator(f'[data-input-scope][value="{scope}"]').press("Space")
+    assert page.locator("#input-json").is_disabled()
+    page.locator("#input-all").press("Enter")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator("#input-accounting summary").press("Enter")
     signal.select_option("physionet")
     for kind, n in (("mouse",4), ("phantom",1), ("human",19), ("metadata",3), ("checked",5)):
         page.select_option("#inventory-filter",kind)
@@ -138,6 +154,7 @@ def check(page, origin):
         page.click("#inventory-export")
     data = json.loads(file.value.path().read_text())
     assert "query" not in data and "filter" not in data
+    assert data["inputCounts"]["includedValues"]==5166823424
     assert len(data["analyses"]) == 19 and len(data["workflows"]) == 22
     assert all("counts" not in row for row in data["workflows"])
     page.locator("#inventory-query").fill("")

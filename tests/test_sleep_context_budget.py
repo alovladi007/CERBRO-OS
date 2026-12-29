@@ -1,8 +1,9 @@
-"""Generated queues, known answers and public source commitments only."""
+"""Generated controls and one explicit private, offline replay gate."""
 from copy import deepcopy
 from hashlib import sha256
 import inspect
 import json
+import os
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -13,6 +14,9 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import sleep_context_budget as study
+
+RECEIPT = study.mix.ROOT/"docs/SLEEP-CONTEXT-BUDGET-RESULTS.json"
+SHA = "46b84f64b3c403e8c46eab61c4a268af85acbf06adacd7f7ecab5be692e38442"
 
 
 def scores(n, order=()):
@@ -34,6 +38,61 @@ def cluster():
 
 
 class ContextTests(unittest.TestCase):
+    def test_published_aggregate_links_to_the_original_queues(self):
+        source, _, parent, method = study.references()
+        raw = RECEIPT.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), SHA)
+        r = json.loads(raw)
+        self.assertEqual(study.encode(r), raw)
+        text = (study.mix.ROOT/"web/lib/sleep-context-budget-evidence.mjs").read_bytes()
+        self.assertEqual(text.split(b"export const contextBudgetText = `", 1)[1], raw + b"`;\n")
+        self.assertEqual((r["protocol"], r["codeSha256"], r["planSha256"]),
+                         (study.PROTOCOL, method, study.PINS[study.PLAN]))
+        self.assertEqual((r["parentProtocol"], r["parentAggregateSha256"]),
+                         (parent["protocol"], study.PARENT_SHA))
+        for field in ("index", "features", "license", "doi", "attribution", "people",
+                      "nights", "trailingSeconds", "audit"):
+            self.assertEqual(r[field], parent[field])
+        self.assertEqual(r["features"], source["sourceFeatures"])
+        self.assertEqual(r["bootstrap"], dict(draws=10000, seed=822, unit="participant"))
+        self.assertEqual(r["enumeratedCases"], 8192)
+        counts, policies = r["counts"], r["policies"]
+        self.assertEqual(set(policies), set(study.POLICIES))
+        self.assertEqual(counts["budget"], parent["total"]["margin"]["selected"])
+        self.assertEqual(counts["epochs"], parent["total"]["epochs"])
+        self.assertEqual(counts["errors"], parent["total"]["errors"])
+        self.assertEqual(counts["errors"], counts["supportedErrors"]+counts["unsupportedErrors"])
+        self.assertEqual(counts["priorUnsupported"]+policies["expanded"]["selected"], counts["budget"])
+        self.assertEqual(counts["priorUnsupportedErrors"]+policies["expanded"]["found"],
+                         parent["total"]["margin"]["found"])
+        self.assertEqual(policies["packed"]["selected"], policies["matched"]["selected"])
+        for name, cell in policies.items():
+            self.assertEqual(cell["displayed"], cell["selected"]+cell["context"])
+            self.assertEqual(cell["displaySeconds"], 30*cell["displayed"])
+            self.assertEqual(counts["budget"], cell["displayed"]+cell["unused"]-cell["excess"])
+            self.assertEqual(cell["found"]+cell["missedSupported"], counts["supportedErrors"])
+            self.assertEqual(cell["missedUnsupported"], counts["unsupportedErrors"])
+            self.assertEqual(cell["coverage"], cell["found"]/counts["errors"])
+            self.assertEqual(cell["yield"], cell["found"]/cell["selected"])
+            self.assertEqual(r["means"][name]["yieldDefined"]+r["means"][name]["yieldUndefined"], r["people"])
+            if name in ("rank", "packed"):
+                self.assertEqual(cell["nightsOver"], 0)
+        self.assertAlmostEqual(sum(r["decomposition"].values()), r["primary"]["differencePoints"])
+        self.assertAlmostEqual(100*(r["means"]["packed"]["coverage"]-r["means"]["rank"]["coverage"]),
+                               r["primary"]["differencePoints"])
+        self.assertNotRegex(raw.decode(), r"ST7[0-9]{2}[12]J|SC4[0-9]{2}[12][A-Z]|\.edf|\.npz|/home/|/tmp/")
+
+    @unittest.skipUnless(os.environ.get("CEREBRO_SLEEP_CACHE"), "optional private Sleep-EDF replay")
+    def test_private_replay(self):
+        root = Path(os.environ["CEREBRO_SLEEP_CACHE"])
+        self.assertTrue(root.is_absolute() and root.is_dir() and root.resolve(strict=True) == root
+                        and not root.is_relative_to(study.mix.ROOT))
+        self.assertTrue(all(not (root/name).is_symlink() for name in ("cassette", "telemetry")))
+        actual = study.encode(study.run(root/"cassette", root/"telemetry"))
+        study.budget_check()
+        self.assertEqual(sha256(actual).hexdigest(), SHA)
+        self.assertEqual(actual, RECEIPT.read_bytes())
+
     def test_pinned_parent_and_loader(self):
         source, prior, parent, method = study.references()
         self.assertEqual(method, sha256(Path(study.__file__).read_bytes()).hexdigest())

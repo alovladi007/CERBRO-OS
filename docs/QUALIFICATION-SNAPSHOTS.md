@@ -110,3 +110,25 @@ newline. File hashes cover raw bytes. The scanner digest covers the
 three current tooling scripts. Hashes permit comparison without proving
 operator identity, authorization, dependency installation, transitive
 imports, hosted CI status, measured outcomes or scientific validity.
+
+## Verifying the joint run of 25
+
+The [additional manifest](QUALIFICATION-SOURCES-25.json) has SHA-256
+`27d9134698cfeffe5bdb2297954751c2271b892188eeb28b7cdaa0abda1a4d75`.
+The separate file preserves all prior manifest and selection hashes.
+Run these commands from a clone containing the indicated branch history.
+
+```sh
+python -I -B scripts/qualification_snapshot.py \
+  --commit 561772360bfacf2a9807d8a9be2663c77e2d522f \
+  --sources docs/QUALIFICATION-SOURCES-25.json \
+  --selection docs/PRIVATE-SELECTION-25.json
+node scripts/pilot-release.mjs --check
+node --test tests/pilot-review.test.mjs
+```
+
+The first command checks 27 files against the recorded revision.
+The second checks the generated browser release against its inputs.
+The last compares the ordered rows of the [two runs](PRIVATE-QUALIFICATION.md#combined-replay-of-25-methods),
+recomputes the selection commitment and verifies the mapping to the
+individual file hashes. None of these commands reads the underlying data.

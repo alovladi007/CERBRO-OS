@@ -4,7 +4,7 @@ import { evidence } from './eeg-reliability-evidence.mjs';
 import { validateReliability } from './eeg-reliability.mjs';
 import { corkContinuity } from './cork-continuity-evidence.mjs';
 import { reconcileCorkContinuity } from './cork-continuity.mjs';
-import { chbSignalSummary } from './chb-signal-evidence.mjs';
+import { chbSignalSummary, chbInputPartitions, CHB_SIGNAL_SHA256 } from './chb-signal-evidence.mjs';
 
 export const coverageSha256 = '7d0ffef9f4e5db3bd43d990cc8662321b34f311a4ab550aa02c415ae211e1863';
 export const extension = {
@@ -48,4 +48,48 @@ export function reviewedCoverage(chb=extension, motor=evidence, newborn=corkCont
   check(studies[0].measurements===1780056064 && studies[1].measurements===1091174400 &&
     studies[2].spans[0].seconds===v.summarySeconds);
   return studies;
+}
+
+// Four selectable scopes across three datasets. Only measurements from repeated
+// uses of a recording are deducted. We cannot infer overlap in people's identities.
+const scopes=['physionet','cork','benchmark','extension'];
+export function countInputs(selection=scopes) {
+  check(Array.isArray(selection) && selection.length>0 && selection.length<=scopes.length &&
+    selection.every(k=>scopes.includes(k)) && selection.length===new Set(selection).size);
+  const selected=scopes.filter(k=>selection.includes(k));
+  check(selected.length===selection.length);
+  const [motor,cork,extensionRow]=reviewedCoverage();
+  const [dev,test]=chbInputPartitions();
+  check(dev.files===14 && test.files===30 && dev.people===7 && test.people===15 &&
+    dev.samples===dev.seconds*8*256 && test.samples===test.seconds*8*256);
+  const observed=2121078784, extensionBytes=13704372992;
+  check(extensionRow.measurements===observed && test.samples<observed && test.files<extensionRow.count);
+  const raw=[
+    {id:'physionet',doi:'10.13026/C28G6P',records:motor.count,people:motor.people,values:motor.measurements},
+    {id:'cork',doi:'10.5281/zenodo.7477575',records:cork.count,people:cork.people,values:cork.measurements},
+    {id:'benchmark',doi:'10.13026/C2K01R',records:dev.files+test.files,people:dev.people+test.people,values:dev.samples+test.samples},
+    {id:'extension',doi:'10.13026/C2K01R',records:extensionRow.count,people:extensionRow.people,values:observed}
+  ];
+  const overlap=selected.includes('benchmark') && selected.includes('extension');
+  const rows=raw.filter(r=>selected.includes(r.id)).map(r=>{
+    const shared=r.id==='extension' && overlap;
+    return {...r,repeatedRecords:shared?test.files:0,repeatedValues:shared?test.samples:0,
+      includedRecords:r.records-(shared?test.files:0),includedValues:r.values-(shared?test.samples:0)};
+  });
+  const sum=field=>rows.reduce((n,r)=>n+r[field],0);
+  const chb=rows.filter(r=>r.doi==='10.13026/C2K01R');
+  return {
+    schema:'cerebro-eeg-input-counts-v1',asOf:'2026-12-29',unit:'channel values before quality exclusions',
+    selected,rows,totalPeople:null,valuesBeforeDeduplication:sum('values'),
+    repeatedValues:sum('repeatedValues'),includedValues:sum('includedValues'),
+    chb:chb.length?{
+      includedFiles:chb.reduce((n,r)=>n+r.includedRecords,0),
+      includedValues:chb.reduce((n,r)=>n+r.includedValues,0),
+      sourceBytes:(selected.includes('extension')?extensionBytes:0)+
+        (selected.includes('benchmark')?dev.bytes+(overlap?0:test.bytes):0),
+      remainingExtensionFiles:selected.includes('extension')?extensionRow.coverage.missing.files:null,
+      extensionComplete:false,extensionEndpoint:null,
+      priorReportSha256:CHB_SIGNAL_SHA256,coverageSha256
+    }:null
+  };
 }

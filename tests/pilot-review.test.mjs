@@ -30,12 +30,31 @@ test('the static release matches original documents, executable locks and all me
   assert.equal(moduleSource(),readFileSync(new URL('../web/lib/pilot-release.mjs',import.meta.url),'utf8'));
   const data=await reviewRelease();
   assert.equal(data.replay.usage.interruptedCpuMicros,7044647);
-  assert.equal(data.checks.methods.length,17);
+  const read=name=>JSON.parse(readFileSync(new URL('../docs/'+name+'.json',import.meta.url)));
+  const {selection,selectionSha256}=read('PRIVATE-SELECTION-25');
+  const sorted=o=>Array.isArray(o)?o.map(sorted):o!==null && typeof o==='object'
+    ? Object.fromEntries(Object.keys(o).sort().map(k=>[k,sorted(o[k])])) : o;
+  assert.equal(hash(JSON.stringify(sorted(selection))),selectionSha256);
+  assert.deepEqual(data.firstChecks,read('PRIVATE-QUALIFICATION-25-FIRST'));
+  assert.deepEqual(data.checks,read('PRIVATE-QUALIFICATION-25'));
+  const sources=read('QUALIFICATION-SOURCES-25').comparisons[0];
+  assert.equal(sources.selectionSha256,selectionSha256);
+  assert.equal(sources.files['scripts/private_qualification.py'].sha256,selection.runnerSha256);
+  assert.equal(sources.files['scripts/qualification.py'].sha256,selection.discoverySha256);
+  for(const item of selection.methods)assert.equal(sources.files['tests/'+item.suite+'.py'].sha256,item.testSha256);
+  for(const run of [data.firstChecks,data.checks]){
+    assert.equal(run.methods.length,25);
+    assert.equal(run.selectionSha256,selectionSha256);
+    const names=rows=>rows.map(({suite,runtime})=>[suite,runtime]);
+    assert.deepEqual(names(run.methods),names(selection.methods));
+  }
+  assert.equal(data.firstChecks.passed,24);
+  assert.equal(data.checks.passed,25);
   assert.deepEqual(data.methods.map(m=>m.kind),['chb-annotations','eeg-integrity','eeg-archive',
     'neonatal-agreement','epi-motion','state-donors','neonatal-intervals']);
   assert.equal(data.restored.filesCompared,10);
   assert.equal(data.replay.method,'eeg-integrity');
-  for(const change of [r=>r.methods.pop(),r=>r.checks.passed--,r=>r.restored.independentOperator=true,r=>r.replay.humanReview=true]) {
+  for(const change of [r=>r.methods.pop(),r=>r.checks.passed--,r=>r.firstChecks.methods.reverse(),r=>r.firstChecks.failed--,r=>r.restored.independentOperator=true,r=>r.replay.humanReview=true]) {
     const altered=structuredClone(pilotRelease);
     change(altered);
     await assert.rejects(reviewRelease(altered));

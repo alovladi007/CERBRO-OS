@@ -1,0 +1,263 @@
+{
+  "selection": {
+    "schema": "cerebro-private-selection-v1",
+    "runnerSha256": "2a69a555f737021439d60bf69f9555c10dc53b96d10142fdb4029046f47fd864",
+    "discoverySha256": "a3d7f2a5a23e709615ee5d67c0eb038488e1d81d955fad5004c0dc2ac694ebe7",
+    "methods": [
+      {
+        "suite": "test_aneurysm_index",
+        "method": "test_aneurysm_index.Aggregates.test_exact_replay",
+        "inputs": [
+          "CEREBRO_ANEURYSM_CACHE"
+        ],
+        "runtime": "regression",
+        "node": true,
+        "testSha256": "f6e454c17c6abb43447adf2b1bfbef7aa312f59ca10676b7f6eab43ea16ccf6f"
+      },
+      {
+        "suite": "test_aneurysm_extensions",
+        "method": "test_aneurysm_extensions.Coverage.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_ANEURYSM_CACHE"
+        ],
+        "runtime": "regression",
+        "node": true,
+        "testSha256": "24c28d646615f9898499991203b848de07cf5081bf6aba7397cc155de8b33f12"
+      },
+      {
+        "suite": "test_brainvision_audit",
+        "method": "test_brainvision_audit.BrainVisionAudit.test_published_aggregate",
+        "inputs": [
+          "DS004148_METADATA"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "74b8e276a4a4c9e85bd209d28ed007248eea450665a503bc2726b917b0007ecd"
+      },
+      {
+        "suite": "test_brainvision_order",
+        "method": "test_brainvision_order.RecordingOrderTests.test_real_metadata_reproduces_module",
+        "inputs": [
+          "DS004148_ORDER_METADATA"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "b1a6950a690bec2cac7eaed9a3398b501a7d8b6c136cd584c77d786e8ec3f35b"
+      },
+      {
+        "suite": "test_brainvision_snapshot",
+        "method": "test_brainvision_snapshot.Snapshot.test_real_annex_footprint",
+        "inputs": [
+          "DS004148_METADATA"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "9261bfae3a1cd12711de5ea845f3b7639241f013103a757b5ec6babcb84be6f6"
+      },
+      {
+        "suite": "test_chb_annotations",
+        "method": "test_chb_annotations.AnnotationAudit.test_real_release_matches_published_aggregate",
+        "inputs": [
+          "CHB_ANNOTATIONS_DIR"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "d33c6e802ab0dc0f1138ad73104aca1db8cd6e35e7f762cba812b73610230c76"
+      },
+      {
+        "suite": "test_chb_enrichment",
+        "method": "test_chb_enrichment.Sampling.test_replay_and_independent_sampling_calculations",
+        "inputs": [
+          "CHB_ANNOTATIONS_DIR"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "584f9ed1bf8253943cd9b3c4c7810f634524c6130a24000ebaefc0497552ab88"
+      },
+      {
+        "suite": "test_chb_extension",
+        "method": "test_chb_extension.Extension.test_original_pairs_replay_without_any_new_download",
+        "inputs": [
+          "CHB_ANNOTATIONS_DIR",
+          "CHB_SIGNAL_DIR"
+        ],
+        "runtime": "encoder",
+        "node": true,
+        "testSha256": "5ba7b7a13fa111be627a121dc21c5137f4488839fd495014a8956a40c164b161"
+      },
+      {
+        "suite": "test_chb_signal",
+        "method": "test_chb_signal.Markers.test_pinned_selection_and_person_independence",
+        "inputs": [
+          "CHB_ANNOTATIONS_DIR"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "97c9b936b46fa45f5ea912d724a86928be7b15563e1478bfde2601c2268cad2c"
+      },
+      {
+        "suite": "test_chb_signal_release",
+        "method": "test_chb_signal_release.PublicChecks.test_private_receipts_reproduce_paired_draws",
+        "inputs": [
+          "CHB_ANNOTATIONS_DIR",
+          "CHB_SIGNAL_DIR"
+        ],
+        "runtime": "encoder",
+        "node": true,
+        "testSha256": "508c892d52e867337092ff7188a0d6307d296ca560effdf70c7089aa0775f49e"
+      },
+      {
+        "suite": "test_connectome_contrasts",
+        "method": "test_connectome_contrasts.Published.test_exact_release_replay",
+        "inputs": [
+          "CEREBRO_CONTRAST_CACHE"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "6139079091ec60e6a28690e078b17e7f0aa179e27230f25282366688775b8b59"
+      },
+      {
+        "suite": "test_epi_water_phantom",
+        "method": "test_epi_water_phantom.Published.test_pinned_phantom_replay",
+        "inputs": [
+          "CEREBRO_EPI_WATER_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "a83918120dec3dbf9cd196bc53246e7b84f84fd2796d6156850aa163cc530259"
+      },
+      {
+        "suite": "test_neonatal_agreement",
+        "method": "test_neonatal_agreement.AgreementTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_NEONATAL_CACHE"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "d73f851463cec96aef8fb0f9aca19d8167c09cbcace4bf2966ad9b7ce396910f"
+      },
+      {
+        "suite": "test_pediatric_coverage",
+        "method": "test_pediatric_coverage.PediatricCoverage.test_real_release_with_person_grouping",
+        "inputs": [
+          "CHB_ANNOTATIONS_DIR"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "329a9161d2519e8279154258b0dc0513c8e2c5b0c62edad05b0bc167af37eab3"
+      },
+      {
+        "suite": "test_phantom_shift",
+        "method": "test_phantom_shift.PhantomShift.test_verified_real_kit_replay_and_scalar_rmse",
+        "inputs": [
+          "PHANTOM_SHIFT_KIT"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "a961c2a9e561cbc2c829a953f19afc44c7b4100b66d8fb1f63b72a6a92e03adb"
+      },
+      {
+        "suite": "test_second_candidate",
+        "method": "test_second_candidate.CandidateDiagnostic.test_versioned_public_metadata",
+        "inputs": [
+          "DS007558_METADATA"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "020536e18d021ffb4570faf28144546a04db0c5ce5ffa79ebac181dd62c5c0b9"
+      },
+      {
+        "suite": "test_state_replay",
+        "method": "test_state_replay.Replay.test_primary_from_pinned_archive_via_scalar_reference",
+        "inputs": [
+          "STATE_REPLAY_DIR"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "8c0c52f9cc71d9eade2dedbc554c3a1e2ef4b4825373380deaf66b3ada1f8940"
+      },
+      {
+        "suite": "test_ivygap_agreement",
+        "method": "test_ivygap_agreement.AgreementTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_IVYGAP_ZIP"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "3da12a10f22b19a0caca3c88d8152ab37423fd384bd53170dc8c6d16576a8e84"
+      },
+      {
+        "suite": "test_dallas_forecast",
+        "method": "test_dallas_forecast.Frozen.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_DALLAS_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "e3e43d7fa22802b08cc59f1cde3a36fb5fe2ee65e01f44202413efb2319708d6"
+      },
+      {
+        "suite": "test_camri_validation",
+        "method": "test_camri_validation.Camri.test_private_replay",
+        "inputs": [
+          "CEREBRO_CAMRI_DENO",
+          "CEREBRO_CAMRI_DIR"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "5b487c1c815f83d3e6cd728db6b39e3145a825336a61fe8e27eafa9f23938b86"
+      },
+      {
+        "suite": "test_fmri_stability",
+        "method": "test_fmri_stability.Frozen.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_EPI_WATER_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "995d6c6d6494a312a3f8c7ed18075fc86234b8d2009a68240e744c87de209b3f"
+      },
+      {
+        "suite": "test_cork_continuity",
+        "method": "test_cork_continuity.ContinuityTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_CORK_SUMMARIES"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "ebb5ac42593c9dd396084b778228dca9600b7e0730c7e36b0aca61a135106304"
+      },
+      {
+        "suite": "test_dallas_complete_case",
+        "method": "test_dallas_complete_case.Replay.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_DALLAS_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "d8889435a9b6bc4857dc6695671137dfce8bc5feac1509e6935d8ae01b20794d"
+      },
+      {
+        "suite": "test_neonatal_intervals_replay",
+        "method": "test_neonatal_intervals_replay.ReplayTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_NEONATAL_CACHE"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "8c3af5722c931e70f2de3cb50bfcd87765634a0e7e2c505209c45012bf106aa8"
+      },
+      {
+        "suite": "test_epi_motion_recovery",
+        "method": "test_epi_motion_recovery.RecoveryTests.test_private_motion_replay",
+        "inputs": [
+          "CEREBRO_EPI_WATER_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "d18e33e207eca4f3506adfcac0723e872cd41856c763bea083c493f98e627054"
+      }
+    ]
+  },
+  "selectionSha256": "bbbc7047aedec5c426afec2376dcb23420eb5a17c778025906786e0a5ff7fe19"
+}

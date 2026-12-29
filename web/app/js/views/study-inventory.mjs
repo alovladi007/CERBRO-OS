@@ -1,3 +1,4 @@
+import { countInputs } from '../../../lib/signal-coverage.mjs';
 import { rebuild } from '../../../lib/encoder-rebuild-evidence.mjs';
 import { coverage } from '../../../lib/encoder-coverage.mjs';
 import { encoderPanel, wireEncoder } from './encoder-report.mjs';
@@ -7,6 +8,60 @@ import { checkEncoderFolds, inventory, compareAudit, checkInventory, replaySumma
 const fmt = n => n.toLocaleString('en-US');
 const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduced arrays',
   sleep:'Ordered features', connect:'Archive bytes'};
+
+const scopeNames={physionet:'EEGMMIDB · all runs',cork:'Cork · selected inputs',
+  benchmark:'CHB-MIT · original study',extension:'CHB-MIT · verified extension'};
+
+function inputExplorer(data) {
+  return `<details id="input-accounting"><summary>Count recordings once · ${fmt(data.inputCounts.includedValues)} channel values</summary>
+    <p>Choose the source scopes to combine. Shared CHB-MIT recordings contribute once. One value is a single sample from one channel, before quality exclusions.</p>
+    <fieldset><legend>Include in this count</legend>${data.inputCounts.rows.map(row=>
+      '<label><input type="checkbox" data-input-scope value="'+row.id+'" checked> '+esc(scopeNames[row.id])+'</label>').join('')}</fieldset>
+    <div id="input-totals" aria-live="polite"></div>
+    <div id="input-contributions"></div>
+    <p id="input-deduction"></p>
+    <p class="small muted">The studies used different montages and sampling rates. This count describes processing volume. The number of independent observations is unknown. No people are summed. Signal duration, recording availability and alarm performance require separate checks.</p>
+    <button type="button" class="btn" id="input-json">Export selected counts</button>
+    <button type="button" class="btn" id="input-all">Select all</button>
+  </details>`;
+}
+
+function wireInputs(main) {
+  const boxes=Array.from(main.querySelectorAll('[data-input-scope]'));
+  const totals=$('#input-totals',main),chart=$('#input-contributions',main),deduction=$('#input-deduction',main);
+  const save=$('#input-json',main);
+  const current=()=>boxes.filter(box=>box.checked).map(box=>box.value);
+  function draw() {
+    const ids=current();
+    save.disabled=true;chart.replaceChildren();deduction.textContent='';
+    if (!ids.length) { totals.textContent='Select at least one source scope.';return; }
+    const result=countInputs(ids);
+    totals.innerHTML='<div class="metrics">'+metric('Before overlap check',fmt(result.valuesBeforeDeduplication))+
+      metric('Repeated values',fmt(result.repeatedValues))+metric('Counted once',fmt(result.includedValues))+'</div>';
+    chart.innerHTML=result.rows.map(row=>{
+      const fraction=row.includedValues/result.includedValues;
+      const percent=(100*fraction).toFixed(1)+'%';
+      const unit=row.id==='cork'?'one-hour excerpts':'files';
+      const detail=fmt(row.includedRecords)+' '+unit+' · '+fmt(row.people)+' people in source scope';
+      return '<div class="input-line"><div><strong>'+esc(scopeNames[row.id])+'</strong>'+
+        '<span>'+fmt(row.includedValues)+' · '+percent+'</span></div>'+
+        '<progress aria-label="'+esc(scopeNames[row.id])+' share" value="'+row.includedValues+'" max="'+result.includedValues+'">'+percent+'</progress>'+
+        '<small>'+detail+'</small></div>';
+    }).join('');
+    const notes=[];
+    if (result.repeatedValues) notes.push('The extension includes 30 of the original 44 recordings. Their '+
+      fmt(result.repeatedValues)+' values are counted with the original study. The extension adds 183 recordings.');
+    if (ids.includes('extension')) notes.push('260 of 473 planned monitoring files remain unverified. Extension endpoints are withheld.');
+    if (ids.includes('cork')) notes.push('Cork counts eight recorded inputs. The six derived leads add no new measurements.');
+    if (ids.includes('physionet')) notes.push('The movement and imagery analyses reuse EEGMMIDB source files.');
+    deduction.textContent=notes.join(' ');
+    save.disabled=false;
+  }
+  for(const box of boxes)box.onchange=draw;
+  $('#input-all',main).onclick=()=>{for(const box of boxes)box.checked=true;draw();};
+  save.onclick=()=>{if(current().length)download('eeg-input-counts.json',JSON.stringify(countInputs(current()),null,2)+'\n');};
+  draw();
+}
 
 export function renderInventory(main) {
   if (!checkInventory() || !checkEncoderFolds(rebuild.folds,rebuild.numpy,rebuild.cpu)) {
@@ -31,6 +86,7 @@ export function renderInventory(main) {
         </select>
       </label>
       <div id="inventory-signal-stats" aria-live="polite"></div>
+      ${inputExplorer(data)}
     </section>
     <section class="card">
       <div class="eyebrow">Three mouse voltage studies · published results</div>
@@ -92,6 +148,7 @@ export function renderInventory(main) {
       '<p class="small muted">For each row, multiply samples per second by seconds and channels. '+esc(selected.note)+'</p>'+
       pending+'<a class="btn" href="#research-labs/'+selected.route+'">'+(c?'Open earlier study':'Open study')+'</a>';
   }
+  wireInputs(main);
   source.onchange=showCoverage;
   showCoverage();
   function describe(report, title) {
@@ -224,7 +281,9 @@ function wireCatalog(main,data) {
     return [
       `${studyLink(s)}${s.metadata?'<br><small>Metadata or labels only</small>':''}${button}`,
       measurements(s,'<br>'), scope[s.check] || 'Report only',
-      `${esc(s.note)}<p class="small muted">${credit} · ${license}</p>`
+      `${s.id==='chb'?'<strong>Original benchmark</strong><br>':''}${esc(s.note)}${s.id==='chb'?
+        '<p>The subsequent extension adds '+fmt(data.inputCounts.chb.includedFiles-s.counts['waveform files checked'])+
+        ' recordings. Its endpoints remain withheld. See the separate recording count above.</p>':''}<p class="small muted">${credit} · ${license}</p>`
     ];
   }
   function analysisCard(a) {

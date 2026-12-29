@@ -12,6 +12,35 @@ revisions below to combined GitHub releases. Follow the
 [offline comparison](QUALIFICATION-SNAPSHOTS.md) to verify each
 selection without any study data.
 
+## Combined replay of 25 methods
+
+On December 29 the same [ordered selection](PRIVATE-SELECTION-25.json)
+ran twice at [5617723](https://github.com/alovladi007/CERBRO-OS/commit/561772360bfacf2a9807d8a9be2663c77e2d522f).
+All 1,253 tracked files were checked against tree
+`69cb33f2c910531eef0021c4678ce65232727a1e` before and after the
+successful retry. The [separate manifest](QUALIFICATION-SOURCES-25.json)
+covers the runner, discovery code and 25 selected suites.
+
+| Attempt | Passed | Failed | Skipped | Elapsed seconds | Peak KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [First](PRIVATE-QUALIFICATION-25-FIRST.json) | 24 | 1 | 0 | 291.726 | 235,068 |
+| [Full retry](PRIVATE-QUALIFICATION-25.json) | 25 | 0 | 0 | 376.520 | 256,588 |
+
+The first CAMRI validation failed. An isolated replay with the same
+validator and source matched the recorded scientific fields, including
+644 warnings and zero errors. The repeat of the entire selection also
+passed. The failure remains unexplained. CAMRI processing remains on
+hold. Treat both attempts as observations from one machine. Several
+tests share source data. The number of checks counts neither
+independent studies nor participants. No rates combine these attempts
+with the earlier smaller selections or subsequent additions.
+
+Both reports commit to selection
+`bbbc7047aedec5c426afec2376dcb23420eb5a17c778025906786e0a5ff7fe19`.
+The [pilot review](PILOT-MEASURES.md) reproduces both attempts and
+includes the first failed row. Its build pins the exact public reports.
+No raw logs, participant records, input paths or credentials are bundled.
+
 ## First selection of 17 methods
 
 On December 29, 2026 **17 of 17 selected methods passed**, with zero
@@ -194,6 +223,7 @@ acquire missing data, infer eligibility or replace the study's checks.
 | `CHB_ANNOTATIONS_DIR` | `test_chb_annotations`, `test_chb_enrichment`, `test_chb_signal`, `test_pediatric_coverage` | Encoder |
 | `CHB_ANNOTATIONS_DIR` and `CHB_SIGNAL_DIR` | `test_chb_extension`, `test_chb_signal_release` | Encoder and Node |
 | `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement`, `test_neonatal_intervals_replay` | Encoder, interval input directory outside every Git tree |
+| `CEREBRO_SLEEP_CACHE` | `test_sleep_context_budget` | Encoder, private parent of both `cassette/` and `telemetry/`. Added after the combined replay. |
 | `CEREBRO_CORK_SUMMARIES` | `test_cork_continuity` | Encoder, one private hourly summaries JSON file |
 | `CEREBRO_IVYGAP_ZIP` | `test_ivygap_agreement` | Encoder, one private SRI ZIP file |
 | `CEREBRO_DALLAS_CACHE` | `test_dallas_forecast`, `test_dallas_complete_case` | Regression, private directory |

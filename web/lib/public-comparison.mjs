@@ -78,7 +78,21 @@ export const COMPARISONS = freeze({
       observedMinusShuffled:'Observed minus shuffled',level:'Amplitude',
       paired:'Infants in both groups',first:'First hour',complete:'Complete hours',
       hz200:'200 Hz recordings',hz256:'256 Hz recordings'},
-    limits:'Groups share infants. Each person receives equal weight within a grade group. The consensus grade covers an hour. Relative quietness within a minute does not identify clinical suppression. Check paired intervals and missing seconds in the full study.'}
+    limits:'Groups share infants. Each person receives equal weight within a grade group. The consensus grade covers an hour. Relative quietness within a minute does not identify clinical suppression. Check paired intervals and missing seconds in the full study.'},
+  donorPanels:{title:'Reference panels in withheld fMRI sessions',route:'state-replay',
+    source:['Paired EEG and fMRI','1','Wirsich et al. · Zenodo','CC BY 4.0','https://doi.org/10.5281/zenodo.3905103'],
+    variants:{primary:'Release order',reverse:'Reversed order','64Ch1_5T':'Omit 64 channels at 1.5 T',
+      '64Ch7T':'Omit 64 channels at 7 T','256Ch3T':'Omit 256 channels at 3 T'},
+    limits:'Both forecasts combine a person’s history and 12 donors. Only one group had repeat visits. The primary interval for the local advantage includes zero. Acquisition, population and processing differences may coincide.'},
+  intervalReview:{title:'When do three neonatal observers mark the same interval?',route:'neonatal-agreement',
+    source:['Neonatal EEG observer labels','v4','Stevenson, Tapani, Lauronen and Vanhatalo · Zenodo','CC BY 4.0','https://doi.org/10.5281/zenodo.4940267'],
+    variants:{reversal:'One third versus reversal',any:'Any shared time versus one third',half:'Half versus one third'},
+    limits:'Each of 57 active recordings has the same weight. Agreement is undefined for the other 22. Observers can disagree on boundaries. Reversing a single reader preserves the other pair and is a timing control only. There is no clinical reference truth.'},
+  motionResidual:{title:'Residual displacement after digital phantom motion',route:'epi-phantom',
+    source:['Water phantom MRI','1.0.1','Hsu et al. · OpenNeuro ds000172','PDDL 1.0','https://openneuro.org/datasets/ds000172/versions/1.0.1'],
+    variants:{translationLow:'Small translations',translationHigh:'Large translations',
+      rotationLow:'Small rotations',rotationHigh:'Large rotations'},
+    limits:'Six controlled digital transformations use one acquired frame, two signs per axis. Errors are RMS distances on the measurement mask. No physical movement, independent scanner replication or participant was studied.'}
 });
 
 function selection(input) {
@@ -94,6 +108,7 @@ export function primarySource(input) {
   const {study,variant}=selection(input);
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',budget:'telemetry',alarms:'chb',
+    donorPanels:'paired',intervalReview:'neonatal',motionResidual:'water-phantom',
     selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas',cork:'cork'})[study];
 }
 
@@ -113,6 +128,7 @@ const formulas = {
   H:['Second minus first','parts per thousand of baseline intracranial volume'],
   pairs:['Second minus first','pairs/min'],
   amplitude:['Second minus first','µV'],
+  displacement:['Second minus first','mm'],
   dvars:['Second minus first','DVARS units']
 };
 function contrast(digest,scope,metric,type,first,second,expected) {
@@ -248,6 +264,44 @@ async function compute({study,variant}) {
       variant==='level'?'Mean of individual amplitude summaries':'Mean adjacent-pair contrast',
       variant==='level'?'amplitude':'pairs',row('Grade 1',v.grade1.value),
       row('Grades 2–3',v.grades23.value),v.difference.value);
+  }
+  if (study==='donorPanels') {
+    const {verifiedDonors,donorDigest}=await import('./state-donors.mjs');
+    const d=await verifiedDonors(),x=d.review(variant).row;
+    const gain=mse=>100*(1-mse/x.mse.history);
+    const outside=gain(x.mse.externalCombined),local=gain(x.mse.localCombined);
+    near(local,100*x.estimates.localGain);
+    near(outside,100*x.estimates.externalGain);
+    return contrast(donorDigest,d.report.coverage.targets+' held-out sessions · '+x.localDraw+' donors per panel',
+      'Mean squared error reduction over history (%)','difference',
+      row('External reference panel',outside),row('Local reference panel',local),100*x.estimates.penalty);
+  }
+  if (study==='intervalReview') {
+    const {verifiedNeonatalIntervals,neonatalIntervalDigest}=await import('./neonatal-intervals.mjs');
+    const r=await verifiedNeonatalIntervals(),third=r.rules.third.recordingMean;
+    const reversal=variant==='reversal';
+    const a=reversal?r.control.recordingMean:third,b=reversal?third:r.rules[variant].recordingMean;
+    check(a.defined===b.defined && a.undefined===b.undefined);
+    return contrast(neonatalIntervalDigest,a.defined+' active recordings · '+a.undefined+' undefined',
+      'Mean fraction of marked intervals assigned to trios (%)','difference',
+      row(reversal?'Reversal control':'At least one third',a.value,null,100),
+      row(reversal?'At least one third':variant==='half'?'At least half':'Any common time',b.value,null,100),
+      reversal?r.control.differencePoints.value:undefined);
+  }
+  if (study==='motionResidual') {
+    const {verifiedEpi}=await import('./epi-phantom.mjs');
+    const {verifiedMotion,motionDigest}=await import('./epi-motion.mjs');
+    const motion=await verifiedMotion((await verifiedEpi()).report);
+    const kind=variant.startsWith('rotation')?'rotation':'translation';
+    const level=variant.endsWith('Low')?'low':'high';
+    const {group}=motion.review(kind,'X',level);
+    check(group.length===6 && group.every(c=>c.fit && c.status==='improved'));
+    const sum=fn=>group.reduce((acc,item)=>acc+fn(item),0);
+    return contrast(motionDigest,'One water phantom frame · six digital movements',
+      'Mean RMS displacement (mm)','displacement',
+      row('After realignment',sum(c=>c.fit.rmsMm),group.length),
+      row('Before realignment',sum(c=>c.baselineRmsMm),group.length),
+      sum(c=>c.fit.improvementMm)/group.length);
   }
   check(study==='phantom');
   const {verifiedEpi,epiDigest}=await import('./epi-phantom.mjs');

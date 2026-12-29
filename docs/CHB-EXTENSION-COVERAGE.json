@@ -1,0 +1,28 @@
+{
+  "complete": false,
+  "frame": {
+    "events": 128,
+    "files": 473,
+    "negativeFiles": 381,
+    "people": 15,
+    "positiveFiles": 92,
+    "summarySeconds": 2083599
+  },
+  "missing": {
+    "events": 14,
+    "files": 260,
+    "negativeFiles": 256,
+    "people": 15,
+    "positiveFiles": 4,
+    "summarySeconds": 1047916
+  },
+  "status": "Unverified records remain. Retain private evidence.",
+  "verified": {
+    "events": 114,
+    "files": 213,
+    "negativeFiles": 125,
+    "people": 15,
+    "positiveFiles": 88,
+    "summarySeconds": 1035683
+  }
+}

@@ -19,12 +19,12 @@ GROUPS = ("browser", "python", "encoder", "node", "external")
 RUNNABLE = ("browser", "python", "encoder")
 # sleep_continue.pinned() checks the original published NumPy/SciPy versions
 # before acquisition, even along code paths that never import a training stack.
-PINNED_NUMERICS = {"tests/test_sleep_continue.py"}
+PINNED_NUMERICS = {"tests/test_sleep_continue.py", "tests/test_sleep_context_budget.py"}
 HELPERS = {"browser_wait.py", "verify_fmri_capacity.py", "lesion-masks-fixture.mjs",
            "oncology-review-fixture.mjs", "postgres-fixture.mjs", "vascular-fixture.mjs"}
 # The only *whole* script requiring a private file. Optional methods stay in routine suites.
 EXTERNAL = {"tests/phantom-review-browser.py": "PHANTOM_NPZ"}
-REPLAY = {"CEREBRO_NEONATAL_CACHE", "CEREBRO_ANEURYSM_CACHE", "CEREBRO_EPI_WATER_CACHE", "CEREBRO_CONTRAST_CACHE",
+REPLAY = {"CEREBRO_SLEEP_CACHE", "CEREBRO_NEONATAL_CACHE", "CEREBRO_ANEURYSM_CACHE", "CEREBRO_EPI_WATER_CACHE", "CEREBRO_CONTRAST_CACHE",
           "CEREBRO_IVYGAP_ZIP", "CEREBRO_DALLAS_CACHE", "CEREBRO_CAMRI_DIR", "CEREBRO_CAMRI_DENO",
           "CEREBRO_CORK_SUMMARIES", "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "DS004148_METADATA",
           "DS004148_ORDER_METADATA", "DS007558_METADATA", "PHANTOM_SHIFT_KIT", "STATE_REPLAY_DIR"}

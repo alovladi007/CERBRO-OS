@@ -26,6 +26,7 @@ function sourceInfo(s) {
     '<p class="small">'+esc(s.credit)+' · '+esc(s.license)+'</p>'+
     field(s.doi ? 'DOI' : 'Source URL',s.doi || s.url)+
     '<p class="small">'+Object.entries(s.counts).map(([k,v])=>v.toLocaleString('en-US')+' '+esc(k)).join(' · ')+'</p>'+
+    (s.id==='chb'?'<p class="small">This version covers the original benchmark. The monitoring extension is separate.</p>':'')+
     (s.note ? '<p class="small muted">'+esc(s.note)+'</p>' : '');
 }
 

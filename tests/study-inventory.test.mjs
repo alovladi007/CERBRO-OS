@@ -186,6 +186,8 @@ test('one set of source counts per recording scope, with reused measurements out
   assert.equal(studies.chb['listed recordings'],686);
   assert.equal(studies.chb['waveform files checked'],44);
   assert.equal(studies.chb['selected channel samples'],491288576);
+  assert.equal(report.inputCounts.chb.includedFiles,227);
+  assert.equal(report.inputCounts.chb.includedValues,2295592960);
   assert.deepEqual(analyses['event-detector'].sources,['chb']);
   assert.equal(analyses['event-detector'].counts['held-out events'],17);
   assert.equal(analyses['center-contrasts'].counts['dependent pairs'],691);

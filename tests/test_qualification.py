@@ -75,10 +75,11 @@ class Encoder(unittest.TestCase):
     def test_original_sleep_numerics_take_precedence_over_import_detection(self):
         source = "class Blocks(unittest.TestCase):\n    def test_acquire(self): runner.run()"
         self.assertFalse(q.needs_encoder(ast.parse(source)))
-        for name in ("test_sleep_continue.py", "test_sleep_channels.py"):
+        for name in ("test_sleep_continue.py", "test_sleep_context_budget.py", "test_sleep_channels.py"):
             (self.tests / name).write_text(source)
         groups = q.discover(self.root)["groups"]
         self.assertIn("tests/test_sleep_continue.py", groups["encoder"])
+        self.assertIn("tests/test_sleep_context_budget.py", groups["encoder"])
         self.assertNotIn("tests/test_sleep_continue.py", groups["python"])
         self.assertIn("tests/test_sleep_channels.py", groups["python"])
 

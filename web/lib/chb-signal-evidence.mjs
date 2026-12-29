@@ -257,3 +257,14 @@ export async function readCHBSignalEvidence(raw=text) {
   return Object.freeze({text:raw,sha256,report,compare:(minimumPercent,maximumRate)=>
     compare(report.evaluation,minimumPercent,maximumRate)});
 }
+
+// The earlier benchmark and extension share only the evaluation partition.
+// The positive-only calibration subset is nested inside the development exposure.
+export function chbInputPartitions() {
+  const report=JSON.parse(text);
+  reconcileCHBSignal(report);
+  return ['development','evaluation'].map(part=>{
+    const {people,exposure:{files,samples,bytes,seconds}}=report[part];
+    return Object.freeze({part,people,files,samples,bytes,seconds});
+  });
+}

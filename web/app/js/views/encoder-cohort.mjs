@@ -1,5 +1,6 @@
 import { $, table, download, esc } from '../ui.mjs';
 import { inspectCohorts, replayNames } from '../../../lib/encoder-cohort.mjs';
+import { progressPanel, wireProgress } from './encoder-progress.mjs';
 
 const number=x=>x.toLocaleString('en-US');
 const points=x=>(x>0?'+':'')+x.toFixed(3);
@@ -7,7 +8,7 @@ const time=ms=>(ms/60000).toFixed(2)+' min';
 const memory=kib=>(kib/1024).toFixed(1)+' MiB';
 
 export function cohortPanel() {
-  return '<section class="card" id="ec-panel" style="overflow-wrap:anywhere">'+
+  return progressPanel()+'<section class="card" id="ec-panel" style="overflow-wrap:anywhere">'+
     '<div class="eyebrow">Rebuild verification · local files</div><h2>Link training to its evaluation</h2>'+
     '<p>Select the original development JSON from <code>eeg_development_join.py</code>. Optionally add the separate '+
     'reports from <code>eeg_cohort_score.py</code>. Each report must match the original development file byte for byte by its recorded SHA-256.</p>'+
@@ -50,6 +51,7 @@ export function renderLinked(report,renderMetrics) {
 }
 
 export function wireCohort(main,renderMetrics) {
+  wireProgress(main);
   const get=id=>$('#ec-'+id,main);
   const dev=get('dev'), files=get('cohorts'), out=get('out'), status=get('status'), save=get('export'), check=get('check');
   let current=null, seq=0;

@@ -1,0 +1,191 @@
+{
+  "schema": "cerebro-private-qualification-v1",
+  "ok": true,
+  "selectedMethods": 25,
+  "passed": 25,
+  "skipped": 0,
+  "failed": 0,
+  "outcomes": {
+    "passed": 25
+  },
+  "wallMillis": 376520,
+  "peakKiB": 256588,
+  "methods": [
+    {
+      "suite": "test_aneurysm_index",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 5218,
+      "peakKiB": 45336
+    },
+    {
+      "suite": "test_aneurysm_extensions",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 75426,
+      "peakKiB": 53880
+    },
+    {
+      "suite": "test_brainvision_audit",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 1827,
+      "peakKiB": 27416
+    },
+    {
+      "suite": "test_brainvision_order",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 1740,
+      "peakKiB": 31708
+    },
+    {
+      "suite": "test_brainvision_snapshot",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 2412,
+      "peakKiB": 33012
+    },
+    {
+      "suite": "test_chb_annotations",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 1684,
+      "peakKiB": 25892
+    },
+    {
+      "suite": "test_chb_enrichment",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 4115,
+      "peakKiB": 46812
+    },
+    {
+      "suite": "test_chb_extension",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 6179,
+      "peakKiB": 44916
+    },
+    {
+      "suite": "test_chb_signal",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 1861,
+      "peakKiB": 34248
+    },
+    {
+      "suite": "test_chb_signal_release",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 1128,
+      "peakKiB": 36052
+    },
+    {
+      "suite": "test_connectome_contrasts",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 27547,
+      "peakKiB": 177768
+    },
+    {
+      "suite": "test_epi_water_phantom",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 155172,
+      "peakKiB": 256588
+    },
+    {
+      "suite": "test_neonatal_agreement",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 8155,
+      "peakKiB": 67724
+    },
+    {
+      "suite": "test_pediatric_coverage",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 1159,
+      "peakKiB": 23660
+    },
+    {
+      "suite": "test_phantom_shift",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 2491,
+      "peakKiB": 60580
+    },
+    {
+      "suite": "test_second_candidate",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 969,
+      "peakKiB": 27840
+    },
+    {
+      "suite": "test_state_replay",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 5077,
+      "peakKiB": 78328
+    },
+    {
+      "suite": "test_ivygap_agreement",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 917,
+      "peakKiB": 46044
+    },
+    {
+      "suite": "test_dallas_forecast",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 7037,
+      "peakKiB": 53428
+    },
+    {
+      "suite": "test_camri_validation",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 19932,
+      "peakKiB": 242312
+    },
+    {
+      "suite": "test_fmri_stability",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 13471,
+      "peakKiB": 169228
+    },
+    {
+      "suite": "test_cork_continuity",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 2467,
+      "peakKiB": 50868
+    },
+    {
+      "suite": "test_dallas_complete_case",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 7668,
+      "peakKiB": 60060
+    },
+    {
+      "suite": "test_neonatal_intervals_replay",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 4413,
+      "peakKiB": 64636
+    },
+    {
+      "suite": "test_epi_motion_recovery",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 18456,
+      "peakKiB": 105180
+    }
+  ],
+  "selectionSha256": "bbbc7047aedec5c426afec2376dcb23420eb5a17c778025906786e0a5ff7fe19"
+}

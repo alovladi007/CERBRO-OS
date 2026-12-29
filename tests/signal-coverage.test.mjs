@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { extension, coverageSha256, reviewedCoverage } from '../web/lib/signal-coverage.mjs';
+import { extension, coverageSha256, reviewedCoverage, countInputs } from '../web/lib/signal-coverage.mjs';
 import { evidence } from '../web/lib/eeg-reliability-evidence.mjs';
 import { corkContinuity } from '../web/lib/cork-continuity-evidence.mjs';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 
 test('three restricted recording scopes resolve to the audited channel-value counts', () => {
   const rows=reviewedCoverage();
@@ -38,4 +40,57 @@ test('missing coverage cannot be counted as verified or used for an interim resu
   const c=structuredClone(corkContinuity);
   c.coverage.inputMeasurements++;
   assert.throws(()=>reviewedCoverage(extension,evidence,c));
+});
+
+
+test('recordings shared by the detector and extension are counted only once',()=>{
+  const r=countInputs();
+  assert.equal(r.includedValues,5166823424);
+  assert.equal(r.repeatedValues,316774400);
+  assert.equal(r.valuesBeforeDeduplication-r.repeatedValues,r.includedValues);
+  assert.equal(r.totalPeople,null);
+  assert.equal(r.chb.includedFiles,227);
+  assert.equal(r.chb.includedValues,2295592960);
+  assert.equal(r.chb.remainingExtensionFiles,260);
+  assert.equal(r.chb.extensionComplete,false);
+  assert.equal(r.chb.extensionEndpoint,null);
+  assert.equal(r.chb.sourceBytes,14770591744);
+  assert.equal(r.rows[3].includedRecords,183);
+  assert.equal(r.rows[3].includedValues,1804304384);
+  const a=countInputs(['benchmark']),b=countInputs(['extension']);
+  assert.equal(a.includedValues,491288576);
+  assert.equal(b.includedValues,2121078784);
+  assert.equal(b.chb.includedFiles,213);
+  assert.equal(a.chb.includedFiles,44);
+  assert.equal(a.repeatedValues+b.repeatedValues,0);
+  assert.equal(countInputs(['cork','physionet']).chb,null);
+  assert.deepEqual(countInputs([...r.selected].reverse()),r);
+  for (const bad of [[],['extension','extension'],null,['chb'],['__proto__'],['cork',,],['all']])
+    assert.throws(()=>countInputs(bad));
+});
+
+test('every nonempty scope selection agrees byte for byte with an independent public-source calculation',()=>{
+  const keys=['physionet','cork','benchmark','extension'];
+  const exports=Array.from({length:15},(_,i)=>countInputs(keys.filter((_,j)=>(i+1)&(1<<j))));
+  const source=fileURLToPath(new URL('../scripts/eeg_input_counts.py',import.meta.url));
+  const run=(args,input)=>spawnSync(process.env.PYTHON || 'python3',['-I','-B',...args],{encoding:'utf8',input});
+  const computed=run(['-c',[
+    'from runpy import run_path',
+    'import sys,json',
+    'm=run_path(sys.argv[1])',
+    'print(json.dumps([m["encode"](m["counts"](v)).decode() for v in json.load(sys.stdin)]))'
+  ].join(';'),source],JSON.stringify(exports.map(x=>x.selected)));
+  assert.equal(computed.status,0,computed.stderr);
+  const texts=exports.map(r=>JSON.stringify(r,null,2)+'\n');
+  assert.deepEqual(JSON.parse(computed.stdout),texts);
+  const verify=input=>run([source,'--verify'],input);
+  const all=texts.at(-1);
+  assert.equal(verify(all).status,0);
+  for (const bad of [all.replace('5166823424','5483597824'),all.replace('"totalPeople": null','"totalPeople": 199'),
+      all.replace('"extensionComplete": false','"extensionComplete": true'),all.trimEnd(),'x'.repeat(8193)]) {
+    const res=verify(bad);
+    assert.notEqual(res.status,0);
+    assert.equal(res.stdout,'');
+    assert.match(res.stderr,/Input check failed/);
+  }
 });

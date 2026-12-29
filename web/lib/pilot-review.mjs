@@ -13,10 +13,17 @@ export async function reviewRelease(source=pilotRelease) {
   const snapshot=JSON.stringify(source);
   check(await sha256(snapshot)===pilotDigest);
   const result=JSON.parse(snapshot);
-  const {schema,methods,checks,restored,replay}=result;
-  check(schema==='cerebro-pilot-release-v1' && new Set(methods.map(m=>m.kind)).size===methods.length);
-  check(checks.methods.length===checks.selectedMethods && checks.methods.filter(v=>v.status==='passed').length===checks.passed &&
-    checks.failed+checks.skipped+checks.passed===checks.selectedMethods);
+  const {schema,methods,firstChecks,checks,restored,replay}=result;
+  check(schema==='cerebro-pilot-release-v2' && new Set(methods.map(m=>m.kind)).size===methods.length);
+  check(firstChecks.selectionSha256===checks.selectionSha256 && firstChecks.ok===false && checks.ok===true);
+  for(const run of [firstChecks,checks]) {
+    check(run.schema==='cerebro-private-qualification-v1' && run.methods.length===run.selectedMethods &&
+      run.methods.length===checks.methods.length && run.skipped===0 && run.passed+run.failed===run.selectedMethods);
+    check(run.methods.every(({suite,runtime},i)=>suite===checks.methods[i].suite && runtime===checks.methods[i].runtime));
+    for(const status of ['passed','failed']) check(run.methods.filter(v=>v.status===status).length===run[status]);
+  }
+  check(checks.failed===0 && firstChecks.failed===1 &&
+    firstChecks.methods.find(m=>m.status==='failed')?.suite==='test_camri_validation');
   check(restored.originalFilesStable && restored.restoredFilesStable && restored.additionalTrainingEpochs===0 &&
     restored.publishedSummaryReproduced && restored.encryptedReadback && !restored.crossHost && !restored.independentOperator);
   check(replay.methodPin===methods.find(m=>m.kind===replay.method)?.pin && replay.restoredReceiptMatches &&

@@ -43,7 +43,7 @@ import { reconcileIvygapAgreement } from './ivygap-agreement.mjs';
 import { dallasReportText } from './dallas-forecast-evidence.mjs';
 import { reconcileDallas } from './dallas-forecast.mjs';
 import { camriValidationText } from './camri-validation-evidence.mjs';
-import { reviewedCoverage } from './signal-coverage.mjs';
+import { reviewedCoverage, countInputs } from './signal-coverage.mjs';
 import { corkContinuity as cork } from './cork-continuity-evidence.mjs';
 import { reconcileCorkContinuity } from './cork-continuity.mjs';
 import { LABS } from './research-labs.mjs';
@@ -163,7 +163,7 @@ const sleepSource = { version:'1.0.0', license:sleepResults.license, credit:'Kem
 const bnciSource = { license:'CC BY-ND 4.0', url:calibration.source };
 
 export function inventory() {
-  const waveform=chbSignalSummary();
+  const waveform=chbSignalSummary(),inputCounts=countInputs();
   const camri = JSON.parse(camriValidationText);
   const dallas = JSON.parse(dallasReportText);
   const studies = mouse.map((r, i) => ({
@@ -220,6 +220,8 @@ export function inventory() {
       counts:{ 'candidate IDs':cues.identifiers, 'retained runs':cues.scopes.all.runs, 'retained cues':cues.scopes.all.events },
       note:'Run and cue position alone gave '+percent(cues.scopes.all.rules.position.balanced)+
         ' balanced accuracy. The NEMAR conversion and original Zenodo directory overlap. This comparison used no EEG features.' },
+    // The source identity is frozen in existing study plans. The larger union
+    // is reported separately in inputCounts, never substituted for this benchmark.
     { id:'chb', version:'1.0.0', title:'CHB-MIT scalp EEG', kind:'human', route:'event-review',
       doi:chb.doi, credit:'Guttag · PhysioNet', license:'ODC-By 1.0',
       counts:{ 'listed recordings':chb.listedRecordings, 'with summaries':chb.summarizedRecordings,
@@ -296,7 +298,7 @@ export function inventory() {
     row.url ??= doiUrl(row.doi);
   }
   return { schema:'cerbro-study-inventory-v1', studies, analyses:followups(), workflows:workflows(),
-    waveformCoverage:reviewedCoverage(), audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
+    waveformCoverage:reviewedCoverage(), inputCounts, audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
     mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
     limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses overlap. Follow-up scopes reuse source rows. No cross-study total of unique people is available.' };
 }
@@ -336,7 +338,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { reviewedCoverage(); checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); reconcileCorkContinuity(); } catch { return false; }
+  try { countInputs(); checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); reconcileCorkContinuity(); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&

@@ -402,6 +402,17 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 #night-chart .chart { min-width: 560px; }
 
 /* Give longer interpretations a readable measure, including on phones. */
+#input-accounting { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+#input-accounting fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 10px; margin: 16px 0; padding: 10px 14px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); }
+#input-accounting legend { font-size: 13px; padding: 0 6px; }
+#input-accounting label { display:flex; gap:8px; align-items:center; cursor:pointer; padding:7px 0; }
+#input-accounting input { width:17px; height:17px; flex:none; margin:0; accent-color:var(--accent); }
+#input-accounting button { margin:4px 8px 4px 0; }
+#input-accounting .input-line { margin:18px 0; }
+#input-accounting .input-line div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
+#input-accounting .input-line span { font:500 13px/1.5 var(--font-mono); }
+#input-accounting progress { width:100%; height:8px; accent-color:var(--accent); display:block; margin:5px 0; }
+#input-accounting small { color:var(--muted); }
 #inventory-rows td:last-child { white-space: normal; min-width: 24ch; max-width: 48ch; line-height: 1.55; }
 #inventory-rows td { vertical-align: top; }
 #inventory-file, #encoder-file, #replay-file { max-width: 100%; min-width: 0; }
