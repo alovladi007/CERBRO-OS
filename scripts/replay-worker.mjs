@@ -4,7 +4,7 @@ import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { checkSource, exactReport, getMethods } from '../server/replay-methods.mjs';
+import { checkSource, exactReport, getMethods, sourceMethod } from '../server/replay-methods.mjs';
 import { claimReplay, finishReplay, renewReplay } from '../server/replay-queue.mjs';
 
 const runner = fileURLToPath(new URL('./replay_cpu.py', import.meta.url));
@@ -18,7 +18,7 @@ export function workerConfig(env = process.env) {
   const roots = {};
   for (const { kind } of methods) {
     checkSource(kind);
-    const dir = env[cacheVars[kind]];
+    const dir = env[cacheVars[sourceMethod(kind)]];
     if (!dir || !isAbsolute(dir) || realpathSync(dir) !== dir || !statSync(dir).isDirectory() || (statSync(dir).mode & 0o077))
       throw Error('Each cache must be an operator-private directory at its canonical path.');
     roots[kind] = dir;
@@ -30,7 +30,7 @@ export async function runMethod(config, method, signal) {
   checkSource(method.kind);
   if (signal?.aborted) return { failure:'interrupted' };
   const started = performance.now();
-  const child = spawn(config.python, ['-I','-B',runner,method.kind,config.roots[method.kind],method.scope], {
+  const child = spawn(config.python, ['-I','-B',runner,sourceMethod(method.kind),config.roots[method.kind],method.scope], {
     shell:false, stdio:['ignore','pipe','ignore'], cwd:'/',
     env: { LANG:'C.UTF-8', PATH:'/usr/bin:/bin', OPENBLAS_NUM_THREADS:'1', OMP_NUM_THREADS:'1', MKL_NUM_THREADS:'1', NUMEXPR_NUM_THREADS:'1' }
   });

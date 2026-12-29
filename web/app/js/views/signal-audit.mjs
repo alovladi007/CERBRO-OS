@@ -104,12 +104,21 @@ export function renderSignalAudit(main) {
     '<a href="#research-labs" class="btn">All laboratories</a><button class="btn primary" id="signal-audit-export">Export study</button>')
     + `<section class="card"><div class="eyebrow">EEGMMIDB 1.0.0 · ${report.scope === 'all' ? 'Full archive' : 'Unilateral imagery runs only'}</div>
       <h2>Recording quality</h2>
+      <p>Each of the 109 participants contributed 14 recordings. Compare rest, movement and imagery using the same amplitude screen. Each second counts once even if several channels are flagged.</p>
+      <details id="signal-coverage"><summary>Compare all five recording groups</summary>
+        ${table(['Group','Files','Seconds','Flagged seconds','Time flagged','Channel-seconds above 300 µV'],
+          Object.entries(groupNames).map(([key,label])=>{const g=report.groups[key];
+            return [label,num(g.files),num(g.seconds),num(g.flaggedSeconds),rate(g.flaggedSeconds,g.seconds),rate(g.largeChannelSeconds,g.channelSeconds)];
+          }),{numeric:[1,2,3,4,5]})}
+        <p class="small">Percentages pool measured time. Recording lengths differ and the same participants contribute to every group. The original 327 imagery recordings are already included.</p>
+      </details>
       <label class="field">Recording group<select id="signal-audit-group">
         <option value="all">All audited recordings</option>${Object.keys(report.groups).map(k =>
           `<option value="${k}">${groupNames[k]}</option>`).join('')}</select></label>
       <div id="signal-audit-summary" aria-live="polite"></div></section>`
     + bench(report)
     + `<section class="card"><div class="eyebrow">Local analysis</div><h2>Check a paired recording</h2>
+      <p><a href="#device-qualification">Check an equipment registration and later sessions</a> if you have calibration and timing records.</p>
       <p>Choose a synchronized CSV with 128 to 8,192 consecutive samples and 1 to 16 channels in microvolts.
         Use a common clock. Number samples from zero. Files stay in this tab.</p>
       <p class="small">Example header <code>sample,ref_C3,ref_C4,dev_C3,dev_C4</code>.

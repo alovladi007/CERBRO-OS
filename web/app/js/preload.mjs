@@ -106,6 +106,13 @@ const ROUTES = {
   "../../lib/twin-revision.mjs",
   "../../lib/device-twin.mjs"
  ],
+ "device-qualification": [
+  "views/device-qualification.mjs",
+  "../../lib/device-qualification.mjs",
+  "../../lib/device-twin.mjs",
+  "../../lib/twin-revision.mjs",
+  "../../lib/device-timing.mjs"
+ ],
  "device-twin": [
   "views/device-twin.mjs",
   "../../lib/device-twin.mjs"
@@ -238,6 +245,11 @@ const ROUTES = {
  "research-labs/pediatric-review": [
   "views/pediatric-review.mjs",
   "../../lib/pediatric-review.mjs"
+ ],
+ "research-labs/chb-enrichment": [
+  "views/chb-enrichment.mjs",
+  "../../lib/chb-enrichment.mjs",
+  "../../lib/chb-signal-evidence.mjs"
  ],
  "research-labs/event-review": [
   "views/event-review.mjs",

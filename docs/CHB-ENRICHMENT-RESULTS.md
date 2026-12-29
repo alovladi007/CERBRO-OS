@@ -49,6 +49,12 @@ The detector matched four of 17 events and issued 29 false alarms in the selecte
 
 The 13 known misses put sensitivity below 90% even if every additional event were matched. The frozen warm-up, integer-second triggering and merge rule cap the number of additional distinct alarms at 317,056. The false-alarm upper endpoint reflects only that structural limit. It has no claim to plausibility. These extrema need not occur jointly, have no confidence level and cannot support a corrected performance estimate or a clinical claim. More waveform evaluation under a design independent of event presence would be needed.
 
+## Review the sampling choices in the app
+
+Open `/app/#research-labs/chb-enrichment`. Switch among the registered comparisons to inspect the two rates and their paired difference. The random-pair selector shows how requiring a positive recording changes the event-count distribution. Open the sensitivity check to enter a whole percentage. It calculates the minimum number of additional matches mathematically required, without assigning outcomes to any file. For example, 90% would require at least 116 total matches, or another 112 when only 111 events remain.
+
+**Export sampling study** saves the original aggregate bytes. Your comparison choices and sensitivity target are omitted. The [browser reader](../web/lib/chb-enrichment.mjs) verifies the sampling and signal aggregates, reconciles the measured denominators and recomputes the outer bounds. The [Python analysis](../scripts/chb_enrichment.py) is required to reproduce the per-person calculations from source summaries.
+
 ## Verification and attribution
 
 The [offline reader](../scripts/chb_enrichment.py) validates the original reader and selector, the manifest, recording lists, 24 summaries, the published signal aggregate and the new protocol. It repeats the canonical mapping for the returning case and checks every first pair against the original split. No participant paths or event coordinates enter the output.

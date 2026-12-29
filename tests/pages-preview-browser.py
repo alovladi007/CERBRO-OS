@@ -95,6 +95,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                                     ("sleep-transitions", "#st-review"),
                                     ("connectome-contrasts", "#cc-export"),
                                     ("masked-residual", "#mr-export"),
+                                    ("chb-enrichment", "#ce-export"),
                                     ("sleep-validation", "#sleep-method")):
                 print(prefix or "/", "offline study", study, flush=True)
                 page.goto(origin+prefix+"/app/#research-labs/"+study)

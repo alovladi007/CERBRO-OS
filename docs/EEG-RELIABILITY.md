@@ -4,12 +4,28 @@
 
 ## Verified coverage
 
-The [study plan](EEG-RELIABILITY-PLAN.md) sets out two scopes. This report covers the complete unilateral imagery subset, runs 04, 08 and 12 for each of 109 people. The larger 14-run acquisition was incomplete when the report was prepared. Earlier work counts the [whole release](CROSS-TASK-RESULTS.md) and includes these same recordings. Never add the two counts together.
+The [study plan](EEG-RELIABILITY-PLAN.md) defined a full release and a nested unilateral imagery subset. We completed the primary analysis on December 29, 2026. It includes all 14 recordings per person in 109 participants. The subset and the earlier [motor study](CROSS-TASK-RESULTS.md) reuse the same sources. Never add their counts together.
 
-* The 327 unique EDFs contained 833,940,288 bytes. The release manifest matched its pinned SHA-256 and each file matched its own digest. Interrupted HTTP responses were retried, with exact range checks on resumed transfers.
-* The custom reader decoded 410,996,736 scalar EEG samples from 64 channels. MNE 1.10.2 independently matched every calibrated sample within 1e−8 µV, all channel labels and the native rates. Annotation bytes, repeated reads, injected faults and control copies contributed zero to the sample count.
-* There were 39,246 seconds in 318 files at 160 Hz and 1,113 seconds in nine files at 128 Hz. No record-clock discontinuities were observed. A continuous declared clock cannot verify absolute timing against an external instrument.
-* Across 2,582,976 one-second channel segments, 388,758 exceeded a raw peak-to-peak range of 300 µV. Of 40,359 recording seconds, 21,830 had at least one such excursion. No constant channel seconds, endpoint hits or out-of-range samples were found. Raw excursions alone do not establish clipping, artifacts or physiology. No recordings were excluded based on these flags.
+The pinned manifest and all 1,526 unique EDF digests matched. The input comprised 3,613,708,800 bytes and **1,780,056,064 scalar EEG samples**. Two parsers agreed on the channel labels, native rates and every calibrated measurement within 10⁻⁸ µV. We counted none of the annotation bytes, control copies, replay windows or repeated reads as extra observations.
+
+| Recording group | Files | Seconds | EEG measurements | Channel-seconds above 300 µV | Seconds flagged | Time flagged |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Resting baseline | 218 | 13,293 | 136,120,320 | 104,798 | 7,189 | 54.081% |
+| Left or right movement | 327 | 40,423 | 411,652,096 | 426,689 | 22,823 | 56.460% |
+| Left or right imagery | 327 | 40,359 | 410,996,736 | 388,758 | 21,830 | 54.090% |
+| Both fists or feet movement | 327 | 40,277 | 410,157,056 | 492,902 | 23,436 | 58.187% |
+| Both fists or feet imagery | 327 | 40,372 | 411,129,856 | 397,973 | 22,014 | 54.528% |
+| **All runs** | **1,526** | **174,724** | **1,780,056,064** | **1,811,120** | **97,292** | **55.683%** |
+
+Of the 174,724 recording seconds, 170,272 came from 1,490 files at 160 Hz and 4,452 from 36 files at 128 Hz. The one-second peak-to-peak amplitude screen covers 11,182,336 channel-seconds. A flagged recording second counts once even when multiple channels cross the threshold. The percentages pool seconds, so participants with longer recordings contribute more time. This descriptive screen does not establish an artifact, clipping or a physiological difference between tasks. We excluded no data on the basis of these flags.
+
+No clock discontinuities, flat channel-seconds, digital endpoint hits or out-of-range samples were found. Internal clocks do not establish agreement with an external instrument. The [original subset](../web/lib/eeg-reliability-imagery.mjs) reproduced byte for byte, including 833,940,288 EDF bytes and the entire routing comparison. The additional 1,199 files expand signal coverage only. The fault experiment still uses just the two prespecified runs.
+
+### Verification record
+
+The [streaming procedure](EEG-STREAM.md) reused 860 local EDFs and analyzed 666 verified transfers from memory. A separate process authenticated the saved counters, rechecked retained inputs and rebuilt both reports. The [aggregate audit](EEG-RELIABILITY-AUDIT.json) matched the initial report and verification output. This checks recovery of the computation. A new signal-level replication must retrieve missing source files again.
+
+The [full evidence module](../web/lib/eeg-reliability-evidence.mjs) has SHA-256 `89dfb4a8bf64ee291c64ec5f689ceefb8ab7f86b7dbddd68f253b4f477070d21`. The smaller evidence module retains SHA-256 `6c128b89a7e377498169936e8c23447d420be7af119ed6bb548d257e4f55670a`. Team workers offer separate methods for the full release and the imagery subset. Both require complete local input for the selected scope.
 
 ## What the detector recovered
 

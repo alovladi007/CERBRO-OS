@@ -7,6 +7,7 @@ import { checkSource, exactReport, fingerprint, getMethods } from '../server/rep
 import { finishReplay } from '../server/replay-queue.mjs';
 import { runMethod, workerConfig } from '../scripts/replay-worker.mjs';
 import { CHB_ANNOTATIONS } from '../web/lib/event-review.mjs';
+import { evidence as subset } from '../web/lib/eeg-reliability-imagery.mjs';
 import { evidence } from '../web/lib/eeg-reliability-evidence.mjs';
 import { createSyncAPI, syncConfig } from '../server/sync-api.mjs';
 
@@ -14,9 +15,15 @@ test('method locks tie each worker to versioned source and the complete public r
   assert.deepEqual(getMethods(''),[]);
   for (const list of ['unrecognized','chb-annotations,chb-annotations','__proto__','constructor','eeg-integrity,'])
     assert.throws(() => getMethods(list));
-  const methods = getMethods('chb-annotations,eeg-integrity');
-  assert.equal(methods.length,2);
-  for (const [index, value] of [CHB_ANNOTATIONS,evidence].entries()) {
+  const methods = getMethods('chb-annotations,eeg-integrity,eeg-archive');
+  assert.equal(methods.length,3);
+  assert.equal(methods[1].scope,'imagery');
+  assert.equal(methods[2].scope,'all');
+  assert.equal(methods[1].code,methods[2].code);
+  assert.notEqual(methods[1].pin,methods[2].pin);
+  assert.equal(exactReport(methods[1].kind,evidence),false);
+  assert.equal(exactReport(methods[2].kind,subset),false);
+  for (const [index, value] of [CHB_ANNOTATIONS,subset,evidence].entries()) {
     const method = methods[index];
     checkSource(method.kind);
     assert.equal(method.expected, fingerprint(value));
@@ -54,4 +61,18 @@ test('worker never publishes file paths on missing source or interruption', asyn
     assert.ok(['source','worker'].includes(error.failure));
     assert.deepEqual(Object.keys(error),['failure']);
   }
+});
+
+test('the full-archive worker shares the read-only source root without changing a previous imagery receipt',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'eeg-release-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const cfg=workerConfig({REPLAY_METHODS:'eeg-integrity,eeg-archive',
+    REPLAY_EEG_DIR:dir,REPLAY_PYTHON:process.execPath});
+  const [light,complete]=cfg.methods;
+  assert.equal(light.pin,'e3b7a2dae3f07f19446a057fbe26c6d3a15899eb1b5bbae385d7b2cc8c494b3a');
+  assert.equal(complete.pin,'d3f4b5e8ce3f85e9f8fad96e2becbb81d386cc4a37b30f13a6a20af5aa47aebd');
+  assert.equal(cfg.roots[light.kind],cfg.roots[complete.kind]);
+  assert.equal(cfg.roots[complete.kind],dir);
+  assert.equal(light.manifest,complete.manifest);
+  assert.notEqual(light.expected,complete.expected);
 });

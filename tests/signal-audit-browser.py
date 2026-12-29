@@ -29,6 +29,18 @@ def check(page, origin):
         page.locator("#signal-audit-export").press("Enter")
     data = json.loads(exported.value.path().read_text())
     assert data["totals"]["samples"] == data["crossCheck"]["samples"]
+    assert data["scope"] == "all" and data["totals"]["samples"] == 1780056064
+    assert data["totals"]["files"] == data["crossCheck"]["files"] == 1526
+    assert "1,780,056,064" in page.locator("#signal-audit-summary").inner_text()
+    assert page.locator("#signal-audit-group option").count() == 6
+    page.locator("#signal-coverage summary").press("Enter")
+    assert page.locator("#signal-coverage tbody tr").count() == 5
+    assert "58.187%" in page.locator("#signal-coverage").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    for key, row in data["groups"].items():
+        page.select_option("#signal-audit-group", key)
+        text = page.locator("#signal-audit-summary").inner_text()
+        assert f'{row["samples"]:,}' in text and f'{row["flaggedSeconds"]:,}' in text
     group = "unilateralImagery"
     page.select_option("#signal-audit-group", group)
     assert "410,996,736" in page.locator("#signal-audit-summary").inner_text()

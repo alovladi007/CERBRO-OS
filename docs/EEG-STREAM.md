@@ -49,6 +49,6 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   python -B -m unittest discover -s tests -p 'test_eeg_stream.py' -v
 ```
 
-The tests construct a miniature EDF+C release with both native rates. They compare both scopes against the original full-cache MNE audit, then exercise transfer interruption, corruption, leases, atomic restart, replay accounting, read-only verification and failure cleanup. Generated tests contribute no human observations. This document describes the procedure and expected denominators. A full-release result requires an actual completed run.
+The tests construct a miniature EDF+C release with both native rates. They compare both scopes against the original full-cache MNE audit, then exercise transfer interruption, corruption, leases, atomic restart, replay accounting, read-only verification and failure cleanup. Generated tests contribute no human observations. The [completed release](EEG-RELIABILITY.md#verified-coverage) used 860 retained EDFs and 666 verified transfers. The [aggregate provenance](EEG-RELIABILITY-AUDIT.json) records both counts and the complete evidence digest.
 
 Source credit goes to Gerwin Schalk (2009), [EEG Motor Movement/Imagery Dataset v1.0.0](https://doi.org/10.13026/C28G6P), PhysioNet, [ODC-By 1.0](https://physionet.org/content/eegmmidb/view-license/1.0.0/). See the [original attribution and study limitations](EEG-RELIABILITY.md#source-credit).

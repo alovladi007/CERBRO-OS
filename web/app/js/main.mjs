@@ -23,6 +23,7 @@ export const ROUTES = [
   { id: 'phantom-replay', label: 'Head-phantom replay', icon: 'wave', group: 'Engineering', load: () => import('./views/phantom-replay.mjs') },
   { id: 'phantom-shift', label: 'Phantom transfer', icon: 'chart', group: 'Engineering', load: () => import('./views/phantom-shift.mjs') },
   { id: 'twin-registry', label: 'Twin registry', icon: 'wave', group: 'Engineering', load: () => import('./views/twin-registry.mjs') },
+  { id: 'device-qualification', label: 'Device qualification', icon: 'wave', group: 'Engineering', load: () => import('./views/device-qualification.mjs') },
   { id: 'device-twin', label: 'Device twin', icon: 'wave', group: 'Engineering', load: () => import('./views/device-twin.mjs') },
   { id: 'protocols', label: 'Study protocols', icon: 'doc', group: 'Write', count: p => p.protocols.length || '', load: () => import('./views/protocols.mjs') },
   { id: 'library', label: 'Library & provenance', icon: 'library', group: 'Write', count: p => p.papers.length || '', load: () => import('./views/library.mjs') },

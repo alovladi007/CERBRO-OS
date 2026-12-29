@@ -194,7 +194,7 @@ async function publicSignalPanel(panel) {
 export function renderEventReview(main) {
   main.innerHTML = pageHead('Research / Epilepsy','Review seizure events',
     'Compare a frozen list of alarms with independently marked event intervals on held-out people.',
-    '<a class="btn" href="#research-labs/epilepsy">Epilepsy exercise</a>') +
+    '<a class="btn" href="#research-labs/chb-enrichment">Check sampling bias</a><a class="btn" href="#research-labs/epilepsy">Epilepsy exercise</a>') +
     '<div class="stack" id="ev-review"><section class="card"><h2>Assess local event times</h2>' +
     '<p>Research only. This tool scores existing alarms. It cannot detect seizures or guide care. ' +
     'Use authorized, pseudonymized files. Data stay in this tab and are never added to your project.</p>' +
