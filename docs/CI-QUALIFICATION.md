@@ -54,6 +54,7 @@ Node for independent comparisons. Run on pull requests and pushes to
 | Job | Setup | Command |
 | --- | --- | --- |
 | Node matrix | Node 20 and 22 with `npm ci --ignore-scripts` | Retain `npm run check`, `npm run check:hosts` and `npm test` |
+| Disposable PostgreSQL fixtures | Ubuntu 24.04, Node 22, PostgreSQL 16, Python 3.12 with NumPy 2.3.5 and SciPy 1.17.0 | Run the [five serial suites](#disposable-postgresql-fixtures) in the existing CI workflow |
 | Browser bench | Node 22, Python 3.12, Playwright 1.56.0 with Chromium and NumPy 2.2.6 | Run `python scripts/qualification.py --check` and `npm run check:hosts` before `python scripts/qualification.py --run browser` |
 | Synthetic and public aggregate regression | Python 3.12, NumPy 2.2.6 and SciPy 1.15.3 | `python scripts/qualification.py --run python` then `python -m compileall -q scripts` |
 | CPU encoder recovery | Python 3.12, NumPy 2.3.5, SciPy 1.17.0 and PyTorch 2.8.0 from the CPU wheel index | `python scripts/qualification.py --run encoder` |
@@ -73,6 +74,40 @@ accepts `CHROMIUM_BIN` or `CHROMIUM_EXECUTABLE`. A clean checkout
 uses Playwright's installed Chromium by default. The
 [upgrade check](../tests/shell-upgrade-browser.py) restarts Chromium
 with its own disposable profile.
+
+## Disposable PostgreSQL fixtures
+
+The ordinary Node tests can skip database coverage if the local driver or
+server tools are missing. Check the separate `postgres-fixtures` job in
+[CI](../.github/workflows/ci.yml) for a result on generated records.
+It requires the optional `pg` driver installed from the lockfile and a
+matching set of `postgres`, `initdb`, `pg_ctl`, `pg_dump` and `pg_restore`
+under the runner's root-owned `/usr/lib/postgresql/16/bin`. Changes to the
+runner image that remove this installation require a toolchain review.
+
+The job runs these suites one at a time with Node's TAP reporter.
+
+| Suite | Required coverage |
+| --- | --- |
+| `accounts.test.mjs` | PostgreSQL accounts, team permissions, pilot migration and recovery |
+| `restore-inventory.test.mjs` | Stale and fresh restored states against a generated inventory |
+| `replay-accounting.test.mjs` | Worker cancellation and resource accounting controls |
+| `replay-accounting-postgres.test.mjs` | Retry, cancellation and lost-worker accounting against the queue |
+| `team-replay-drill.test.mjs` | A restricted worker, an empty input directory and restoration of the failed job |
+
+Each report must have a positive test count, a passing named case or suite,
+zero failures, cancellations, skips and pending tests. The job also checks
+for explicit TAP skip and TODO directives, including on parent suites.
+Keep the corresponding name check in sync with intentional test renames.
+
+Tests receive a minimal environment without service URLs, user credentials
+or private study inputs. The [fixture](../tests/postgres-fixture.mjs) creates
+temporary clusters bound to IPv4 loopback on port 4703, each with a fresh
+SCRAM password. Local TAP reports go into private temporary storage and
+are removed at exit. The fixture disables fsync. A pass provides evidence
+about application behavior on generated data. Production backup durability,
+the contents of any deployed database and successful replays on real
+recordings require separate verification.
 
 ## Comparing test identities
 
@@ -124,9 +159,7 @@ measure assertion quality or inspect arbitrary imports.
   exist, `model-installation-browser.py` also tests inference. Record
   full-model qualification separately and use `CEREBRO_REQUIRE_NER=1`
   on the direct test when inference is required.
-- Node's PostgreSQL cases can skip when the driver or local server
-  binaries are missing. Check both before claiming database coverage.
-  Account replay, private aggregate checks, the real Walking recording
+- Account replay with an actual study cache, private aggregate checks, the real Walking recording
   and the [historical rollback](STATIC-ROLLBACK.md) have separate inputs.
   Inspect their results separately from routine CI. The standalone
   `tests/verify_fmri_capacity.py` capacity exercise is outside discovery.

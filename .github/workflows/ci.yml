@@ -1,5 +1,5 @@
 name: CI
-on:
+"on":
   push:
   pull_request:
 permissions:
@@ -12,6 +12,8 @@ jobs:
         node: [20, 22]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -19,3 +21,78 @@ jobs:
       - run: npm run check
       - run: npm run check:hosts
       - run: npm test
+
+  postgres-fixtures:
+    name: Disposable PostgreSQL fixtures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the locked driver and the empty-input worker runtime
+        run: |
+          npm ci --ignore-scripts --include=optional --no-audit --no-fund
+          python -m pip install --only-binary=:all: numpy==2.3.5 scipy==1.17.0
+      - name: Require the runner's matching PostgreSQL server and client tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/usr/lib/postgresql/16/bin
+          banner=
+          for item in "$bin" "$bin"/{postgres,initdb,pg_ctl,pg_dump,pg_restore}; do
+            [[ "$(realpath -e "$item")" == "$item" && "$(stat -c %u "$item")" == 0 && ! -w "$item" ]]
+            if [[ "$item" == "$bin" ]]; then continue; fi
+            [[ -f "$item" && -x "$item" ]]
+            version=$("$item" --version)
+            version=${version#* }
+            [[ "$version" == "(PostgreSQL) 16."* ]]
+            if [[ -z "$banner" ]]; then banner=$version; fi
+            [[ "$version" == "$banner" ]]
+          done
+          echo "$banner"
+          echo "POSTGRES_TEST_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Run generated account, recovery and replay cases without skips
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch=$(mktemp -d /tmp/cerebro-pg.XXXXXXXX)
+          trap 'rm -rf -- "$scratch"' EXIT
+          # No service credentials, ambient PG defaults, private caches or account replay inputs.
+          clean=(env -i HOME="$scratch" TMPDIR="$scratch" LANG=C.UTF-8
+            PATH="$(dirname "$(command -v node)"):/usr/bin:/bin"
+            REPLAY_PYTHON="$(command -v python)" POSTGRES_TEST_TCP=1 POSTGRES_TEST_BIN="$POSTGRES_TEST_BIN")
+          "${clean[@]}" "$(command -v python)" -I -B -c 'import numpy, scipy'
+          "${clean[@]}" node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { createRequire } from 'node:module';
+          import { unavailable } from './tests/postgres-fixture.mjs';
+          const require = createRequire(import.meta.url);
+          assert.equal(unavailable, false);
+          assert.equal(require('./node_modules/pg/package.json').version,
+            require('./package-lock.json').packages['node_modules/pg'].version);
+          NODE
+          # The fixture binds only loopback, with a fresh SCRAM password per cluster.
+          # Retain reports only in private scratch. Verify the fixture itself ran in each suite.
+          run_suite() {
+            local suite=$1 marker=$2 report="$scratch/tap"
+            echo "Checking $suite"
+            "${clean[@]}" node --test --test-concurrency=1 --test-reporter=tap "tests/$suite.test.mjs" > "$report"
+            grep -Eq '^# tests [1-9][0-9]*$' "$report"
+            for count in fail cancelled skipped todo; do grep -Fxq "# $count 0" "$report"; done
+            if grep -Eiq '^[[:space:]]*(not )?ok .* # (skip|todo)( |$)' "$report"; then exit 1; fi
+            grep -Eq "^ok [0-9]+ - $marker" "$report"
+            grep -E '^# (tests|pass|skipped) [0-9]+$' "$report"
+          }
+          run_suite accounts 'PostgreSQL storage'
+          run_suite restore-inventory 'disposable PostgreSQL restores detect stale identities'
+          run_suite replay-accounting 'monitor reaps cancellation'
+          run_suite replay-accounting-postgres 'PostgreSQL replay costs reconcile'
+          run_suite team-replay-drill 'disposable PG with a restricted worker'
