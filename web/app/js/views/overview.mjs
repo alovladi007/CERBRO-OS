@@ -28,6 +28,8 @@ function projectReview(project) {
         ${protocol ? `<h3><a href="#protocols/${encodeURIComponent(protocol.id)}">${esc(protocol.title)}</a></h3>
           <p>Draft version ${esc(protocol.version || 1)}</p>` :
           '<h3>Define your question and outcomes</h3><p><a href="#protocols/new">Start a study protocol</a></p>'}
+        <div class="actions"><a class="btn small" href="#paired-review/assignments">Assign reviewers</a>
+          <a class="btn small" href="#library/bundle">Review bundle</a></div>
         <hr class="divider">
         <div class="eyebrow">Sleep-EDF Expanded · 1.0.0</div>
         <h3>Compare sleep-stage errors</h3>
@@ -39,6 +41,8 @@ function projectReview(project) {
         ${queue.length ? queue.map(([digest, r]) => `<a class="list-row" href="#research-labs/sleep-review/${digest}">
            <div><strong>${esc(r.study)} · ${states[r.state]}</strong><p class="mono">${digest.slice(0, 12)}</p></div>${icon('external', 15)}</a>`).join('') :
           '<p class="muted">Use Queue for review on a sleep result to keep a copy of its settings in this project.</p>'}
+        <div class="actions"><a class="btn small" href="#lab/recipes">Replay a table</a>
+          <a class="btn small" href="#account">Team jobs</a></div>
         <p class="small muted">Review records stay in this browser and are excluded from project sync.</p>
       </section>
     </div>`;

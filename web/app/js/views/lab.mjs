@@ -1,6 +1,7 @@
 import { $, $$, esc, icon, pageHead, notice, toast, compute } from '../ui.mjs';
 
 export const TABS = [
+  ['recipes', 'Saved analyses', 'doc'],
   ['cohort', 'Cohort explorer', 'database'], ['stats', 'Hypothesis tests', 'chart'], ['regression', 'Regression', 'chart'], ['survival', 'Survival', 'chart'],
   ['oncology', 'Oncology', 'chart'], ['ml', 'Machine learning', 'sparkle'], ['signal', 'Signal studio', 'wave'], ['meta', 'Meta-analysis', 'sparkle'], ['power', 'Power & sample size', 'flask'],
 ];
@@ -92,7 +93,7 @@ export function wireDataBar(root) {
 let unsub = null;
 export async function render(main, { params }) {
   const tab = TABS.some(t => t[0] === params[0]) ? params[0] : 'cohort';
-  main.innerHTML = pageHead('Analysis lab', 'Make the method visible.', 'Verified statistical engines that run entirely in your browser. Every run records its inputs, method version and a SHA-256 fingerprint.')
+  main.innerHTML = pageHead('Analysis lab', 'Make the method visible.', 'Verified statistical engines that run entirely in your browser. Saved runs record the method version and a SHA-256 fingerprint.')
     + `<div class="tabs" role="tablist" aria-label="Lab tools">${TABS.map(([id, l, ic]) => `<a class="tab" role="tab" href="#lab/${id}" aria-selected="${id === tab}">${icon(ic, 15)} ${l}</a>`).join('')}</div><div id="lab-body"></div>`;
   $$('.tab', main).forEach(a => a.style.textDecoration = 'none');
   const body = $('#lab-body');
