@@ -1,0 +1,526 @@
+{
+  "anteriorOne": {
+    "cueTables": {
+      "left": {
+        "cells": {
+          "bothRight": 96,
+          "bothWrong": 66,
+          "followDonorRight": 21,
+          "followDonorWrong": 40,
+          "followPersonalRight": 52,
+          "followPersonalWrong": 25
+        },
+        "conflictAccuracy": {
+          "blend": 0.5289855072463768,
+          "donor": 0.3333333333333333,
+          "personal": 0.6666666666666666
+        },
+        "conflictHits": {
+          "blend": 73,
+          "donor": 46,
+          "personal": 92
+        },
+        "conflicts": 138,
+        "cues": 300,
+        "missedByBlend": 65,
+        "netVsDonor": 27,
+        "netVsPersonal": -19,
+        "oracleCorrect": 234
+      },
+      "pooled": {
+        "cells": {
+          "bothRight": 189,
+          "bothWrong": 136,
+          "followDonorRight": 52,
+          "followDonorWrong": 64,
+          "followPersonalRight": 80,
+          "followPersonalWrong": 79
+        },
+        "conflictAccuracy": {
+          "blend": 0.48,
+          "donor": 0.4763636363636364,
+          "personal": 0.5236363636363637
+        },
+        "conflictHits": {
+          "blend": 132,
+          "donor": 131,
+          "personal": 144
+        },
+        "conflicts": 275,
+        "cues": 600,
+        "missedByBlend": 143,
+        "netVsDonor": 1,
+        "netVsPersonal": -12,
+        "oracleCorrect": 464
+      },
+      "right": {
+        "cells": {
+          "bothRight": 93,
+          "bothWrong": 70,
+          "followDonorRight": 31,
+          "followDonorWrong": 24,
+          "followPersonalRight": 28,
+          "followPersonalWrong": 54
+        },
+        "conflictAccuracy": {
+          "blend": 0.4306569343065693,
+          "donor": 0.6204379562043796,
+          "personal": 0.3795620437956204
+        },
+        "conflictHits": {
+          "blend": 59,
+          "donor": 85,
+          "personal": 52
+        },
+        "conflicts": 137,
+        "cues": 300,
+        "missedByBlend": 78,
+        "netVsDonor": -26,
+        "netVsPersonal": 7,
+        "oracleCorrect": 230
+      }
+    },
+    "participantBounds": {
+      "atLeastBoth": [
+        4,
+        20
+      ],
+      "strictlyAboveBoth": [
+        0,
+        12
+      ],
+      "strictlyBelowBoth": [
+        3,
+        19
+      ]
+    },
+    "signMargins": {
+      "blendDonor": {
+        "fairSignReference": {
+          "atLeastObserved": 25777365784,
+          "fraction": 0.7502200833987445,
+          "sequences": 34359738368
+        },
+        "losses": 19,
+        "ties": 5,
+        "wins": 16,
+        "winsAmongAll": 0.4,
+        "winsAmongNonTies": 0.45714285714285713
+      },
+      "blendPersonal": {
+        "fairSignReference": {
+          "atLeastObserved": 4058348603,
+          "fraction": 0.9449079174082726,
+          "sequences": 4294967296
+        },
+        "losses": 20,
+        "ties": 8,
+        "wins": 12,
+        "winsAmongAll": 0.3,
+        "winsAmongNonTies": 0.375
+      },
+      "personalDonor": {
+        "losses": 16,
+        "ties": 2,
+        "wins": 22
+      }
+    }
+  },
+  "calibrationProtocol": "157767f0ba8fe38268f08cc6ac0e2bd8564a753d",
+  "commonCues": 600,
+  "doi": "10.13026/C28G6P",
+  "donors": 20,
+  "inputs": {
+    "docs/IMAGERY-BLEND-PLAN.md": "efb7c010aff02de001509bebb0c33b938a8554e6bafe1a3801ef887678e89d94",
+    "docs/IMAGERY-CALIBRATION-PLAN.md": "a91b7b43215073a20ea0f84897bf99ed4b6c7cbada1290351a9968841d7177b3",
+    "scripts/imagery_calibration.py": "efc35e1629bb1729f2893aae7853a564c8403340dbe2778919a41a52fdd624e7",
+    "web/lib/imagery-calibration-evidence.mjs": "2cf556fe76629b90f372d41298fd519cedd9e1e07967f83ddf48200e571d6e0c"
+  },
+  "license": "ODC-By 1.0",
+  "limits": "Exploratory secondary audit. Reused people and cues. Shared donor fit. Fair-sign fractions are descriptive only. Rank bounds use only three sign margins. Oracle requires true labels. No individualized, physiological or device claims.",
+  "postOne": {
+    "cueTables": {
+      "left": {
+        "cells": {
+          "bothRight": 101,
+          "bothWrong": 67,
+          "followDonorRight": 32,
+          "followDonorWrong": 17,
+          "followPersonalRight": 40,
+          "followPersonalWrong": 43
+        },
+        "conflictAccuracy": {
+          "blend": 0.5454545454545454,
+          "donor": 0.5681818181818182,
+          "personal": 0.4318181818181818
+        },
+        "conflictHits": {
+          "blend": 72,
+          "donor": 75,
+          "personal": 57
+        },
+        "conflicts": 132,
+        "cues": 300,
+        "missedByBlend": 60,
+        "netVsDonor": -3,
+        "netVsPersonal": 15,
+        "oracleCorrect": 233
+      },
+      "pooled": {
+        "cells": {
+          "bothRight": 221,
+          "bothWrong": 114,
+          "followDonorRight": 66,
+          "followDonorWrong": 38,
+          "followPersonalRight": 79,
+          "followPersonalWrong": 82
+        },
+        "conflictAccuracy": {
+          "blend": 0.5471698113207547,
+          "donor": 0.5584905660377358,
+          "personal": 0.44150943396226416
+        },
+        "conflictHits": {
+          "blend": 145,
+          "donor": 148,
+          "personal": 117
+        },
+        "conflicts": 265,
+        "cues": 600,
+        "missedByBlend": 120,
+        "netVsDonor": -3,
+        "netVsPersonal": 28,
+        "oracleCorrect": 486
+      },
+      "right": {
+        "cells": {
+          "bothRight": 120,
+          "bothWrong": 47,
+          "followDonorRight": 34,
+          "followDonorWrong": 21,
+          "followPersonalRight": 39,
+          "followPersonalWrong": 39
+        },
+        "conflictAccuracy": {
+          "blend": 0.5488721804511278,
+          "donor": 0.5488721804511278,
+          "personal": 0.45112781954887216
+        },
+        "conflictHits": {
+          "blend": 73,
+          "donor": 73,
+          "personal": 60
+        },
+        "conflicts": 133,
+        "cues": 300,
+        "missedByBlend": 60,
+        "netVsDonor": 0,
+        "netVsPersonal": 13,
+        "oracleCorrect": 253
+      }
+    },
+    "participantBounds": {
+      "atLeastBoth": [
+        11,
+        22
+      ],
+      "strictlyAboveBoth": [
+        5,
+        17
+      ],
+      "strictlyBelowBoth": [
+        0,
+        11
+      ]
+    },
+    "signMargins": {
+      "blendDonor": {
+        "fairSignReference": {
+          "atLeastObserved": 21717436834,
+          "fraction": 0.6320605995715596,
+          "sequences": 34359738368
+        },
+        "losses": 18,
+        "ties": 5,
+        "wins": 17,
+        "winsAmongAll": 0.425,
+        "winsAmongNonTies": 0.4857142857142857
+      },
+      "blendPersonal": {
+        "fairSignReference": {
+          "atLeastObserved": 236618693,
+          "fraction": 0.055092082591727376,
+          "sequences": 4294967296
+        },
+        "losses": 11,
+        "ties": 8,
+        "wins": 21,
+        "winsAmongAll": 0.525,
+        "winsAmongNonTies": 0.65625
+      },
+      "personalDonor": {
+        "losses": 26,
+        "ties": 2,
+        "wins": 12
+      }
+    }
+  },
+  "postTwo": {
+    "cueTables": {
+      "left": {
+        "cells": {
+          "bothRight": 100,
+          "bothWrong": 65,
+          "followDonorRight": 26,
+          "followDonorWrong": 18,
+          "followPersonalRight": 41,
+          "followPersonalWrong": 50
+        },
+        "conflictAccuracy": {
+          "blend": 0.4962962962962963,
+          "donor": 0.562962962962963,
+          "personal": 0.43703703703703706
+        },
+        "conflictHits": {
+          "blend": 67,
+          "donor": 76,
+          "personal": 59
+        },
+        "conflicts": 135,
+        "cues": 300,
+        "missedByBlend": 68,
+        "netVsDonor": -9,
+        "netVsPersonal": 8,
+        "oracleCorrect": 235
+      },
+      "pooled": {
+        "cells": {
+          "bothRight": 230,
+          "bothWrong": 113,
+          "followDonorRight": 49,
+          "followDonorWrong": 29,
+          "followPersonalRight": 89,
+          "followPersonalWrong": 90
+        },
+        "conflictAccuracy": {
+          "blend": 0.5369649805447471,
+          "donor": 0.5408560311284046,
+          "personal": 0.4591439688715953
+        },
+        "conflictHits": {
+          "blend": 138,
+          "donor": 139,
+          "personal": 118
+        },
+        "conflicts": 257,
+        "cues": 600,
+        "missedByBlend": 119,
+        "netVsDonor": -1,
+        "netVsPersonal": 20,
+        "oracleCorrect": 487
+      },
+      "right": {
+        "cells": {
+          "bothRight": 130,
+          "bothWrong": 48,
+          "followDonorRight": 23,
+          "followDonorWrong": 11,
+          "followPersonalRight": 48,
+          "followPersonalWrong": 40
+        },
+        "conflictAccuracy": {
+          "blend": 0.5819672131147541,
+          "donor": 0.5163934426229508,
+          "personal": 0.48360655737704916
+        },
+        "conflictHits": {
+          "blend": 71,
+          "donor": 63,
+          "personal": 59
+        },
+        "conflicts": 122,
+        "cues": 300,
+        "missedByBlend": 51,
+        "netVsDonor": 8,
+        "netVsPersonal": 12,
+        "oracleCorrect": 252
+      }
+    },
+    "participantBounds": {
+      "atLeastBoth": [
+        11,
+        24
+      ],
+      "strictlyAboveBoth": [
+        3,
+        19
+      ],
+      "strictlyBelowBoth": [
+        0,
+        13
+      ]
+    },
+    "signMargins": {
+      "blendDonor": {
+        "fairSignReference": {
+          "atLeastObserved": 12642301534,
+          "fraction": 0.3679394004284404,
+          "sequences": 34359738368
+        },
+        "losses": 16,
+        "ties": 5,
+        "wins": 19,
+        "winsAmongAll": 0.475,
+        "winsAmongNonTies": 0.5428571428571428
+      },
+      "blendPersonal": {
+        "fairSignReference": {
+          "atLeastObserved": 1272196666,
+          "fraction": 0.1481031842995435,
+          "sequences": 8589934592
+        },
+        "losses": 13,
+        "ties": 7,
+        "wins": 20,
+        "winsAmongAll": 0.5,
+        "winsAmongNonTies": 0.6060606060606061
+      },
+      "personalDonor": {
+        "losses": 23,
+        "ties": 1,
+        "wins": 16
+      }
+    }
+  },
+  "preOne": {
+    "cueTables": {
+      "left": {
+        "cells": {
+          "bothRight": 70,
+          "bothWrong": 80,
+          "followDonorRight": 19,
+          "followDonorWrong": 25,
+          "followPersonalRight": 54,
+          "followPersonalWrong": 52
+        },
+        "conflictAccuracy": {
+          "blend": 0.4866666666666667,
+          "donor": 0.47333333333333333,
+          "personal": 0.5266666666666666
+        },
+        "conflictHits": {
+          "blend": 73,
+          "donor": 71,
+          "personal": 79
+        },
+        "conflicts": 150,
+        "cues": 300,
+        "missedByBlend": 77,
+        "netVsDonor": 2,
+        "netVsPersonal": -6,
+        "oracleCorrect": 220
+      },
+      "pooled": {
+        "cells": {
+          "bothRight": 161,
+          "bothWrong": 146,
+          "followDonorRight": 55,
+          "followDonorWrong": 42,
+          "followPersonalRight": 94,
+          "followPersonalWrong": 102
+        },
+        "conflictAccuracy": {
+          "blend": 0.5085324232081911,
+          "donor": 0.5358361774744027,
+          "personal": 0.4641638225255973
+        },
+        "conflictHits": {
+          "blend": 149,
+          "donor": 157,
+          "personal": 136
+        },
+        "conflicts": 293,
+        "cues": 600,
+        "missedByBlend": 144,
+        "netVsDonor": -8,
+        "netVsPersonal": 13,
+        "oracleCorrect": 454
+      },
+      "right": {
+        "cells": {
+          "bothRight": 91,
+          "bothWrong": 66,
+          "followDonorRight": 36,
+          "followDonorWrong": 17,
+          "followPersonalRight": 40,
+          "followPersonalWrong": 50
+        },
+        "conflictAccuracy": {
+          "blend": 0.5314685314685315,
+          "donor": 0.6013986013986014,
+          "personal": 0.3986013986013986
+        },
+        "conflictHits": {
+          "blend": 76,
+          "donor": 86,
+          "personal": 57
+        },
+        "conflicts": 143,
+        "cues": 300,
+        "missedByBlend": 67,
+        "netVsDonor": -10,
+        "netVsPersonal": 19,
+        "oracleCorrect": 234
+      }
+    },
+    "participantBounds": {
+      "atLeastBoth": [
+        10,
+        21
+      ],
+      "strictlyAboveBoth": [
+        1,
+        18
+      ],
+      "strictlyBelowBoth": [
+        0,
+        11
+      ]
+    },
+    "signMargins": {
+      "blendDonor": {
+        "fairSignReference": {
+          "atLeastObserved": 86392108636,
+          "fraction": 0.6285853206354659,
+          "sequences": 137438953472
+        },
+        "losses": 19,
+        "ties": 3,
+        "wins": 18,
+        "winsAmongAll": 0.45,
+        "winsAmongNonTies": 0.4864864864864865
+      },
+      "blendPersonal": {
+        "fairSignReference": {
+          "atLeastObserved": 236618693,
+          "fraction": 0.055092082591727376,
+          "sequences": 4294967296
+        },
+        "losses": 11,
+        "ties": 8,
+        "wins": 21,
+        "winsAmongAll": 0.525,
+        "winsAmongNonTies": 0.65625
+      },
+      "personalDonor": {
+        "losses": 21,
+        "ties": 2,
+        "wins": 17
+      }
+    }
+  },
+  "schema": "cerebro-imagery-blend-v1",
+  "scriptSha256": "b2d3424f2ffe5f2c4b3dbf351be744a7b7635391e0618b1c26dec7344402483c",
+  "source": "Schalk G (2009), EEG Motor Movement/Imagery Dataset 1.0.0, PhysioNet.",
+  "targets": 40
+}

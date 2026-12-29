@@ -11,12 +11,32 @@ The following are individual measurements on a shared Linux host on December 29,
 | CHB-MIT text summaries | 1 | 965 ms | 819 ms | 309 ms | 16,640 KiB | 648 ms |
 | EEGMMIDB imagery, 327 EEG recordings | 2 | 115,964 ms | 114,435 ms | 74,894 ms | 182,524 KiB | 2,032 ms |
 | Neonatal labels, 1,208,475 ratings | 2 | 8,470 ms | 7,640 ms | 5,002 ms | 67,444 KiB | 353 ms |
+| Matched fMRI donor budgets, 121 sessions | 2 | 7,943 ms | 7,604 ms | 6,333 ms | 73,528 KiB | 255 ms |
+| Neonatal observer intervals, 79 recordings | 2 | 17,313 ms | 15,350 ms | 8,960 ms | 62,672 KiB | 3,458 ms |
 
 Each final invocation reproduced the complete published aggregate for its method, including its exact fingerprint. The restored job matched its previous method, project fingerprint, attempts, result, flag and reviewer key. No money or price was inferred. These were three jobs on different inputs. They do not establish production throughput, availability or recovery objectives.
 
 For the two interrupted runs the supervisor requested cancellation 250 milliseconds after starting the first invocation. The recorded CPU before cancellation was 337 microseconds for imagery and 156,045 microseconds for neonatal labels. A signal during startup does not demonstrate interruption midway through an analysis. The database worker login reconnected and passed its checks in 307 and 338 milliseconds respectively. These times exclude retry computation. A retry starts the public method from its beginning. For epoch-boundary training recovery use the [separate model drill](EEG-RUN-RESTORE.md).
 
-A fourth job repeated the imagery replay with the abort requested after ten seconds. The interrupted child consumed 7,044,647 microseconds of CPU. The replacement worker reconnected and repeated the login checks in 512 ms. It reproduced the complete 327-recording report. Submission to verified result took 174,168 ms, of which the successful invocation used 163,143 ms wall time, 95,872 ms CPU and 183,440 KiB peak process RSS. Restoring the receipt took 1,254 ms. [The recorded aggregate](TEAM-REPLAY-INTERRUPTION.json) contains no project, account or job identifier. These are the same source recordings as in the earlier imagery exercise.
+Another job repeated the imagery replay with the abort requested after ten seconds. The interrupted child consumed 7,044,647 microseconds of CPU. The replacement worker reconnected and repeated the login checks in 512 ms. It reproduced the complete 327-recording report. Submission to verified result took 174,168 ms, of which the successful invocation used 163,143 ms wall time, 95,872 ms CPU and 183,440 KiB peak process RSS. Restoring the receipt took 1,254 ms. [The recorded aggregate](TEAM-REPLAY-INTERRUPTION.json) contains no project, account or job identifier. These are the same source recordings as in the earlier imagery exercise.
+
+The [donor and interval runs](https://github.com/alovladi007/CERBRO-OS/commit/35af265053447d6111ddd4ce38cea0f58562ed0d) used the two-pass methods. The first attempt stopped after a cancellation request scheduled for 250 ms. Reconnecting the restricted database worker took 32 and 158 ms respectively. Each retry had to match the second computation and the installed reference before review. The recorded interruptions consumed 201,937 and 16,625 microseconds of CPU. No uncertainty estimate or time guarantee follows from a single run.
+
+## Check the detached receipts
+
+The [six reports](TEAM-REPLAY-RECEIPTS.json) account for eleven attempts and cover five of the seven methods. The imagery study appears twice. The full archive and water phantom queue methods have no success receipt in this set. The CHB-MIT check covers text summaries alone and completed without a retry. Reproducing an analysis outside the worker is a separate check.
+
+```sh
+node scripts/replay-drill-audit.mjs --published
+node scripts/replay-drill-audit.mjs --expect-set fe0f1f0790f66042bf7382671da010d7bdffea646f983e80571b7e6013e693e4 < docs/TEAM-REPLAY-RECEIPTS.json
+node --test tests/replay-drill-audit.test.mjs
+```
+
+For a separate set, obtain its SHA-256 from a trusted independent record. Preserve all receipts in run order, including failed jobs. Wrap each as `{"sha256":"…","receipt":{…}}` in the `runs` array of the same schema. Compute an individual digest over the original two-space-indented JSON plus one trailing newline. The set uses the same UTF-8 format. Preserve key order. Supply the expected set digest and pipe those exact bytes to `--expect-set`. The operator accepts up to 128 receipts and 256 KiB in total.
+
+The [checker](../scripts/replay-drill-audit.mjs) recomputes method pins and checks installed sources, timer fields, login checks, retry counts, generated team decisions, accounting and restore flags. Only the three exact earlier reports can omit the delay field. Matching records do not reconstruct a lost log or prove that an operator included every attempt. The elapsed time and CPU measurements have different boundaries. Avoid subtracting one from the other to infer a queue wait. The generated editor decision exercises a permission boundary. It conveys no human approval.
+
+An invalid set returns exit status 1 without a report. A valid set containing a worker failure prints the failure and returns 2. A valid set with zero recorded failures returns 0. Always check `methodsWithoutVerifiedReport` and `missingRetryEvidence` separately. No exit status verifies production identity, backups at another site, fresh execution or a provider bill.
 
 ## Reproduce
 
