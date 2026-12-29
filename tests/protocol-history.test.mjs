@@ -147,3 +147,18 @@ test('bad drafts stop before mutation and deletion removes exactly the selected 
   assert.deepEqual(p.protocolHistory.map(p=>p.id),['other']);
   assert.equal((await inspectHistory(p,id)).rows.length,0);
 });
+
+test('only typed protocol text and selected citation fields cross the publication boundary',()=>{
+  const p=newProject();
+  const draft={id:'a',title:'Present',question:'Q',evidence:[
+    {title:'Legacy title',privateNote:'local'},
+    {title:'Paper',url:'https://example.org',doi:'10.00/a',sourceData:{notes:'local'}}]};
+  p.protocols.push(draft);
+  assert.deepEqual(projectForSync(p).protocols[0].evidence,[
+    {title:'Legacy title'},{title:'Paper',url:'https://example.org',doi:'10.00/a'}]);
+  for(const bad of [{version:'2'},{version:-1},{template:'__proto__'},{template:['rct']},
+    {question:{hidden:true}},{linkedRuns:[{run:'secret'}]},{createdAt:['date']},
+    {evidence:[{title:'Valid',url:{notes:'secret'}}]}]) {
+    assert.throws(()=>projectForSync({...p,protocols:[{...draft,...bad}]}),/Invalid protocol/);
+  }
+});

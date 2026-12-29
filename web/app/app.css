@@ -326,6 +326,7 @@ details summary { cursor: pointer; }
   .page-head { margin-bottom: 20px; padding-bottom: 16px; }
 }
 @media print {
+  #pf .local-only, #pf .chip:has(input[name="run"]:not(:checked)) { display: none !important; }
   .sidebar, .topbar, .app-foot, .page-actions, .actions, .tabs { display: none !important; }
   .shell { margin: 0; }
   .card { break-inside: avoid; border: 0; padding: 0; }

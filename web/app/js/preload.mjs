@@ -142,7 +142,8 @@ const ROUTES = {
   "views/account.mjs",
   "views/team-replays.mjs",
   "sync.mjs",
-  "sync-project.mjs"
+  "sync-project.mjs",
+  "../../lib/protocol-fields.mjs"
  ],
  "overview/operations": [
   "views/pilot-review.mjs",
@@ -580,7 +581,8 @@ const ROUTES = {
   "../../lib/brainvision-selection.mjs",
   "../../lib/brainvision-inventory.mjs",
   "sync.mjs",
-  "sync-project.mjs"
+  "sync-project.mjs",
+  "../../lib/protocol-fields.mjs"
  ],
  "research-labs/human-eeg": [
   "views/human-eeg.mjs",

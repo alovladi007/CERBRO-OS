@@ -367,7 +367,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
         if (req.method === 'GET') {
           const record = await db.read(state => findProject(state, session(state, req).user, id), { ...scope, projects: true });
           if (!record) throw fail(404, 'Project not found.');
-          reply(200, { ...projectMeta(record), project: record.project }); return true;
+          reply(200, { ...projectMeta(record), project: projectForSync(record.project) }); return true;
         }
         if (req.method === 'PUT' || req.method === 'DELETE') {
           const data = await body(req);
@@ -398,7 +398,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
         }
       }
       if (urlPath === '/api/sync/account/export' && req.method === 'GET') {
-        reply(200, await db.read(state => { const { user } = session(state, req); return { schema: 'cerebro-account-export-v1', exportedAt: new Date(now()).toISOString(), user: safeUser(user), brainvision: plans(state, user), projects: state.projects.filter(p => p.userId === user.id).map(p => ({ ...projectMeta(p), project: p.project })), teams: teamsOf(state, user).map(t => ({ id: t.id, name: t.name, role: roleIn(t, user) })), audit: state.audit.filter(a => a.userId === user.id) }; }, { ...scope, projects: true, plans: true, audit: true }), { 'Content-Disposition': 'attachment; filename="cerebro-account.json"' }); return true;
+        reply(200, await db.read(state => { const { user } = session(state, req); return { schema: 'cerebro-account-export-v1', exportedAt: new Date(now()).toISOString(), user: safeUser(user), brainvision: plans(state, user), projects: state.projects.filter(p => p.userId === user.id).map(p => ({ ...projectMeta(p), project: projectForSync(p.project) })), teams: teamsOf(state, user).map(t => ({ id: t.id, name: t.name, role: roleIn(t, user) })), audit: state.audit.filter(a => a.userId === user.id) }; }, { ...scope, projects: true, plans: true, audit: true }), { 'Content-Disposition': 'attachment; filename="cerebro-account.json"' }); return true;
       }
       if (urlPath === '/api/sync/account' && req.method === 'DELETE') {
         const data = await body(req);

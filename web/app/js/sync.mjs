@@ -69,6 +69,7 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
     },
     async publish(project, { asNew = false, teamId } = {}) {
       const user = requireUser();
+      const payload = projectForSync(project);
       let c = asNew || teamId ? null : link(project);
       if (!c) {
         c = { origin: base.origin, userId: user.id, id: crypto.randomUUID(), revision: 0, fingerprint: null, ...(teamId ? { teamId } : {}) };
@@ -77,7 +78,7 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
         // Persist the identity before sending, so a lost response cannot silently create duplicates on retry.
         if (!await workspace.save()) { project.sync = previous; throw Error('Local storage is unavailable. Export a backup before syncing.'); }
       }
-      const payload = projectForSync(project), fingerprint = await projectFingerprint(payload);
+      const fingerprint = await projectFingerprint(payload);
       const result = await request('projects/' + encodeURIComponent(c.id), 'PUT', { project: payload, baseRevision: c.revision, ...(c.teamId ? { teamId: c.teamId } : {}) });
       // Only mark the snapshot actually uploaded as synced. Edits made during the request remain dirty.
       if (project.sync === c) {

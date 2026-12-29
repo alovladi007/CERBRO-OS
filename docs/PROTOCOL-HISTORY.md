@@ -15,6 +15,10 @@ A restored protocol can read identically to an older one but have a different fi
 
 The complete browser workspace backup includes version history. Manual project publication includes only the current protocol and its usual attachments. A new profile that downloads a published project starts from that version. It cannot infer earlier drafts or see private revision notes. Keep a protected backup before changing profiles or clearing browser storage.
 
+Publication captures the form as it exists when publication begins. A later edit stays local until the next upload. Only active template sections, identifiers, version, timestamps, citation titles, URLs, DOIs and selected run IDs accompany a protocol. A copy downloaded on a different device can keep or remove unresolved run links. Markdown uses the boxes currently checked and lists how many links could not be resolved. Print hides the local revision note and unchecked runs.
+
+Earlier versions could retain inactive template fields in published projects. Current project reads and account exports filter them. This does not erase earlier database rows, previously downloaded copies or backups. Review any earlier publication before sharing it again.
+
 Each saved entry links to the preceding digest and the project and draft IDs. The viewer checks the chain, verifies that the current draft matches its last version and rejects impossible restore targets. An already open editor cannot apply an update after the project or draft changes in memory. The workspace's storage transaction checks for writes from other tabs. A persistence failure leaves changes in memory and shows a recovery message. Export the workspace before closing that tab.
 
 These checks help detect unintended changes within an existing copy. Someone with control of local storage can replace or remove an entire history. The application cannot authenticate an editor, prove the clock is correct or recover a missing history. Retain a separately witnessed, signed version when independent proof is required.

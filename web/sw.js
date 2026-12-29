@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.85.0-library';
+const VERSION = CACHE_PREFIX + '1.86.0-protocol-sync';
 const SHELL = [
   '/app/js/views/research-notebook.mjs', '/lib/research-notebook.mjs',
   '/app/js/views/search-monitor.mjs', '/lib/search-monitor.mjs',
@@ -130,10 +130,10 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'ea67be8e2a9787559af1818d5d9a2ed52f68525a3214e5210829e44cd7f5f455';
+const SHELL_DIGEST = '4112393119df13d22bc7926ea836108c9b58df070022b9b552205b26ec108ca0';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
-  "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
+  "/app/app.css": [40404,"27caf6557d917a58ae1c3004c357514da6b75f045a84c767930ee66d63b69b6d"],
   "/app/index.html": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/js/boot.mjs": [443,"591a3f62be447d69b43ff986b9c6d0d0c1c8e16b9609a507b110e66158cb57a5"],
   "/app/js/cancer-sources.mjs": [13097,"99471fbaa98907f9d020694819c93626c16578ab48fb296e633590032769368e"],
@@ -142,13 +142,13 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13181,"944002de3636b13ca1085e1064591c10827d1c56913c9464e57df9814a28837c"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [18761,"5b57ddacc96a786445af0eb234017fb6f70af77b64eccd4f7ed28c718083b099"],
+  "/app/js/preload.mjs": [18831,"65911f5786d27b5698b8aac325338fb3e4175bf6457f941a53e856bc867acf0a"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
   "/app/js/store.mjs": [12782,"04c340de8473e93b66c9bdcdb89d9111e380b47d97be9646b382eaf80ebfc772"],
-  "/app/js/sync-project.mjs": [2812,"38a8fbd3aa522335b541aeee8364d658ac0fb921532b83ca02d0f4ce38dcbd1f"],
-  "/app/js/sync.mjs": [7168,"3cdfbd504ad63ed415cea59cbc58312f39f7d2a082baff2a6ed60a327eb73769"],
+  "/app/js/sync-project.mjs": [4356,"2f754c70d2d92e49926f13e44c3040b6c1e750258c12d29caabdf66e9fca9c7b"],
+  "/app/js/sync.mjs": [7180,"582c37f7715c0f0be1dcfcbde31d620c2743d094740f88ba05f3fa77acd45f97"],
   "/app/js/ui.mjs": [9082,"5ef44e0f2cd88da8126e3c7a298af7e68fec95e5e8998cb895369a6cb677603f"],
   "/app/js/views/account.mjs": [18251,"3e27341cb29e652b8f791ea200e325bc6faa04981d447b4bf9c49c4480ff5652"],
   "/app/js/views/alteration-survival.mjs": [4468,"04137570a8e8579ffe0e8d8b09eebad9fd52b16c4ca65d31328de2fe7039d247"],
@@ -216,7 +216,7 @@ const SHELL_CONTENT = {
   "/app/js/views/pilot-review.mjs": [11310,"cc91bf399f3f15934516e3ed188d8db04e659a7ed80bf58b010895de8cb1791d"],
   "/app/js/views/project-bundle.mjs": [12922,"a426eea3e494d19ace52a855e9981762fca84422864153d8980b7a6215e6249b"],
   "/app/js/views/protocol-history.mjs": [5977,"2681b342f3d79ef5ff3f2187ee3ede4a8ed0f6f32acfcd64b10e88f8f5af5dcd"],
-  "/app/js/views/protocols.mjs": [9581,"30944d91df70045c91b07b89994740e8d6608c1603b453b3cd39707380c01670"],
+  "/app/js/views/protocols.mjs": [10235,"c513bf32bee855c66bd197732a2def7e10593346082512521ac9768153a392c3"],
   "/app/js/views/public-comparison.mjs": [6832,"98dc35b87d6292c3b9e2b544d58ff4d121d5daec2b08b93e7988c279bdb5ea47"],
   "/app/js/views/recording-replay.mjs": [4147,"222eb2bd12af5b2d3317b15aaf1a3d6131be53ea6174d065aafe907b3850d240"],
   "/app/js/views/reference-exchange.mjs": [11392,"f5af2f27a9061f09e5c4683de52e678f0ab6e32f01266d3bbe5a60fe13f26519"],

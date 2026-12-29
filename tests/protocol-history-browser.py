@@ -73,6 +73,32 @@ def study_flow(page,origin):
     expect(form.locator('[name="selection"]')).to_have_value("First selection <script>abc</script>")
     assert await_state(page)
     page.get_by_role("link",name="All protocols").press("Enter")
+    page.locator("[data-del]").wait_for()
+    page.evaluate("""async()=>{const {store}=await import('./js/store.mjs');
+        await store.update(p=>{
+          p.protocols[0].linkedRuns=['remote-private-link','local-1'];
+          p.runs=['One','Two'].map((tool,i)=>({id:'local-'+(i+1),tool,at:'2026-01-01T00:00:00.000Z',
+            methodVersion:'1.0',inputSha256:(i?'a':'b').repeat(64)}))
+        })}""")
+    page.get_by_role("link",name="Continue editing").press("Enter")
+    expect(form.locator('[value="remote-private-link"]')).to_be_checked()
+    form.locator('[value="local-1"]').uncheck()
+    form.locator('[value="local-2"]').check()
+    page.locator("#protocol-reason").fill("Private attachment note")
+    page.emulate_media(media="print")
+    expect(page.locator("#protocol-reason")).to_be_hidden()
+    expect(form.locator('[value="local-1"]')).to_be_hidden()
+    expect(form.locator('[value="local-2"]')).to_be_visible()
+    page.emulate_media(media="screen")
+    with page.expect_download() as md:
+        page.locator("#md").press("Enter")
+    exported=md.value.path().read_text()
+    assert "Two —" in exported and "One —" not in exported and "1 linked" in exported
+    assert "remote-private-link" not in exported and "Private attachment note" not in exported
+    form.locator("button.primary").press("Enter")
+    page.locator("[data-del]").wait_for()
+    assert page.evaluate("""async()=>{const {store}=await import('./js/store.mjs');
+        return store.project.protocols[0].linkedRuns}""")==["remote-private-link","local-2"]
     page.locator("[data-del]").press("Enter")
     page.locator("[data-ok]").press("Enter")
     expect(page.locator("#main [data-history]")).to_have_count(0)
