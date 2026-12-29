@@ -21,6 +21,7 @@ export const ROUTES = [
   { id: 'models', label: 'Pretrained models', icon: 'cube', group: 'Analyze', load: () => import('./views/models.mjs') },
   { id: 'recording-replay', label: 'Multichannel replay', icon: 'wave', group: 'Engineering', load: () => import('./views/recording-replay.mjs') },
   { id: 'phantom-replay', label: 'Head-phantom replay', icon: 'wave', group: 'Engineering', load: () => import('./views/phantom-replay.mjs') },
+  { id: 'phantom-shift', label: 'Phantom transfer', icon: 'chart', group: 'Engineering', load: () => import('./views/phantom-shift.mjs') },
   { id: 'twin-registry', label: 'Twin registry', icon: 'wave', group: 'Engineering', load: () => import('./views/twin-registry.mjs') },
   { id: 'device-twin', label: 'Device twin', icon: 'wave', group: 'Engineering', load: () => import('./views/device-twin.mjs') },
   { id: 'protocols', label: 'Study protocols', icon: 'doc', group: 'Write', count: p => p.protocols.length || '', load: () => import('./views/protocols.mjs') },

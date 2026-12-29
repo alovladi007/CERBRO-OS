@@ -22,6 +22,7 @@ import { STATE_REPLAY as state, makeStateReview } from './state-replay.mjs';
 import { transitions } from './sleep-transitions-evidence.mjs';
 import { reconcileTransitions } from './sleep-transitions.mjs';
 import { telemetry } from './sleep-telemetry-evidence.mjs';
+import { reconcileResidual } from './masked-residual.mjs';
 import { evidence as masked } from './masked-eeg-evidence.mjs';
 import { evidence as archive } from './dreyer-inventory-evidence.mjs';
 import { evidence as cues } from './dreyer-cues-evidence.mjs';
@@ -355,6 +356,7 @@ export function checkEncoderFolds(report, numpy, cpu) {
 // These denominators describe analyses of earlier source rows, never additional observations.
 // Derive each result from the published aggregate. No model, parser or worker runs on import.
 function followups() {
+  const learned=reconcileResidual();
   const event=chbSignalSummary();
   verifyContrasts();
   const pairs=contrasts.coverage.totals, contrast=contrasts.results.desikan.adjusted.pooled;
@@ -412,6 +414,10 @@ function followups() {
       finding:'Using other sensors reduced post-cue mean squared error by '+percent(masked.windows.post.sensors.reduction)+
         ' against the training mean for the hidden sensor statistic.',
       limit:'This predicts log standard deviation in half-second windows. It gives no cue classification or pretrained model accuracy.' },
+    { id:'masked-residual', title:'Neural correction of missing electrodes', route:'masked-residual', sources:['imagery'], scope:'Same 60 development participants',
+      counts:{people:learned.people,trials:learned.trials,'verified fits':learned.fits},
+      finding:'Bipolar error fell '+percent(learned.results.post.bipolar.reduction)+' after the cue. The interval includes zero. Error rose on the original montage.',
+      limit:'These fits reuse the training cohort. This tests log amplitude recovery. It cannot establish performance on a new device.' },
     { id:'cue-mix', title:'Hand-cue sensitivity', route:'cue-sensitivity', sources:['imagery','graz-a','cho'], scope:'Existing test trials',
       counts:{'EEGMMIDB trials':trials[0].trials,'Graz trials':trials[1].trials,'Cho trials':trials[2].trials},
       finding:'The spatial model made '+differences[0]+', '+differences[1]+' and '+differences[2]+

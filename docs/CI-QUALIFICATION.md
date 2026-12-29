@@ -1,0 +1,107 @@
+# CI test discovery and qualification
+
+The [discovery script](../scripts/qualification.py) inventories tests in the
+current checkout. It uses the Python standard library. Listing and checking
+do not import suites, run model code, contact a host, open a browser or
+read any research inputs.
+
+```sh
+python3 -B scripts/qualification.py --check
+python3 -B scripts/qualification.py --json
+python3 -B scripts/qualification.py --list browser
+python3 -B scripts/qualification.py --list external
+```
+
+## What the review found
+
+On December 29, 2026 the local working tree had 96 Node suites, 25
+routine browser scripts, one recording-dependent browser script and 85
+Python unittest files. Python contained 447 declared test methods with
+11 explicit data-dependent skips. Static discovery took 15,876 KiB peak
+resident memory in one Linux run. Counts can change as files are added.
+The inventory counts declarations. Execution and skip results come from
+the individual jobs.
+
+At review time the browser workflow listed 15 scripts. It missed cohort,
+connectome contrasts, event review, model installation, phantom shift,
+shell upgrade, signal audit, signed review, sleep review and table replay.
+The phantom review script requires a local recording. It stays separate.
+The Python workflow's text search assigned a negative assertion about
+unloaded modules in `test_sleep_continue.py` to the encoder environment.
+The discovery script looks for imports and explicit module probes using
+the Python syntax tree. It places 78 files in the primary environment and
+seven in the CPU encoder environment in this snapshot.
+
+## Integration
+
+Use separate jobs on Ubuntu 24.04. Keep Node 22 available in the Python
+jobs as well. BrainVision, EEG report collection and imagery tests invoke
+Node for independent comparisons. Run on pull requests and pushes to
+`main`. Include report-only changes. Some tests hash the protocol in
+`docs/` or verify published article tables. A filter restricted to
+`scripts/`, Python tests and `web/lib/` can miss these changes.
+
+| Job | Setup | Command |
+| --- | --- | --- |
+| Node matrix | Node 20 and 22 with `npm ci --ignore-scripts` | Retain `npm run check`, `npm run check:hosts` and `npm test` |
+| Browser bench | Node 22, Python 3.12, Playwright 1.56.0 with Chromium and NumPy 2.2.6 | Run `python scripts/qualification.py --check` and `npm run check:hosts` before `python scripts/qualification.py --run browser` |
+| Synthetic and public aggregate regression | Python 3.12, NumPy 2.2.6 and SciPy 1.15.3 | `python scripts/qualification.py --run python` then `python -m compileall -q scripts` |
+| CPU encoder recovery | Python 3.12, NumPy 2.3.5, SciPy 1.17.0 and PyTorch 2.8.0 from the CPU wheel index | `python scripts/qualification.py --run encoder` |
+
+Both scientific environments also use MNE 1.10.2, nibabel 5.3.2,
+cryptography 46.0.3, h5py 3.15.1 and scikit-learn 1.8.0. Use the
+existing separate environments. Keep a single owner for each job when
+replacing the browser list and the two Python shell loops. A job-name
+change may require checking the repository's existing required checks.
+
+The runner launches one subprocess per file from the repository root.
+It limits common numerical thread pools to one, applies a 20-minute
+timeout per file, continues after test failures and reports any failed
+file at the end. Several browser scripts share port 4701. Run the bench
+serially on a worker where that loopback port is available. The runner
+accepts `CHROMIUM_BIN` or `CHROMIUM_EXECUTABLE`. A clean checkout
+uses Playwright's installed Chromium by default. The
+[upgrade check](../tests/shell-upgrade-browser.py) restarts Chromium
+with its own disposable profile.
+
+## What can fail
+
+- A missing group, unexpected test or helper path, test symlink, changed
+  input convention, or missing or duplicated Node suite stops discovery.
+  The Node check compares the package script's current test patterns with
+  the actual top-level and integration files.
+- The Python runner uses fresh unittest discovery for each file. Zero
+  routine tests, failures and unexpected skips fail the job. Expected
+  skips come from individual reviewed `skipUnless` conditions on named
+  external inputs. A missing encoder dependency or a platform skip fails
+  qualification. Use Linux with the CPU runtime, POSIX locking and shared
+  memory available.
+- Test conventions still require review. Syntax-tree inspection cannot
+  follow arbitrary dynamic imports or environment aliases. The runner
+  forwards a small set of process and browser settings. It does not
+  provide network or filesystem isolation. Use disposable test runners
+  with no patient data, production credentials or mounted data stores.
+
+## Separate evidence
+
+- The JSON inventory names optional Python input gates and optional
+  browser branches. Run a specific original test directly in an approved
+  environment for those branches. The group runner strips these settings.
+  `PHANTOM_NPZ` is required by `phantom-review-browser.py` and optional
+  for `phantom-shift-browser.py`. New browser scripts with mandatory
+  files should be classified explicitly.
+- A clean checkout tests the model catalog. If pinned weights already
+  exist, `model-installation-browser.py` also tests inference. Record
+  full-model qualification separately and use `CEREBRO_REQUIRE_NER=1`
+  on the direct test when inference is required.
+- Node's PostgreSQL cases can skip when the driver or local server
+  binaries are missing. Check both before claiming database coverage.
+  Account replay, private aggregate checks, the real Walking recording
+  and the [historical rollback](STATIC-ROLLBACK.md) have separate inputs.
+  Inspect their results separately from routine CI. The standalone
+  `tests/verify_fmri_capacity.py` capacity exercise is outside discovery.
+- No workflow-permission rejection was observed in this review. Local
+  discovery cannot establish remote job status, branch protection or a
+  requirement for a particular approval. Check hosted results for the
+  exact submitted revision. Routine tests need no release attestation,
+  research-data credentials or production deployment.

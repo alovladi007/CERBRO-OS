@@ -7,6 +7,7 @@ import { lineChart } from '../charts.mjs';
 const STUDIES = {
   'graz-b': async () => (await import('./graz-b.mjs')).renderCalibration,
   'cross-task': async () => (await import('./cross-task.mjs')).renderCrossTask,
+  'masked-residual': async () => (await import('./masked-residual.mjs')).renderMaskedResidual,
   'foundation-validation': async () => (await import('./foundation-validation.mjs')).renderFoundation,
   'cue-sensitivity': async () => (await import('./eeg-sensitivity.mjs')).renderSensitivity,
   'sleep-sensitivity': async () => { const { renderSensitivity } = await import('./eeg-sensitivity.mjs'); return main => renderSensitivity(main, true); },
@@ -47,7 +48,7 @@ const catalog = [
     [['signal-audit','Inspect signal quality'],['physionet','Open EEG benchmark'],['mouse-forecast','View mouse benchmark']]],
   ['foundation','Brain foundation models','Public study','2,692 trials · development study',
     'Examine missing-sensor reconstruction and training exposure. Compare methods against explicit baselines.',
-    [['foundation-validation','Explore foundation model validation'],['eeg-transfer','Transfer controls']]],
+    [['foundation-validation','Explore foundation model validation'],['masked-residual','Neural correction study'],['eeg-transfer','Transfer controls']]],
   ['bci','Brain–computer interfaces','Public study','Hand imagery · five-session calibration',
     'Separate cue timing and eye movement from the intended task. Compare frozen and individually calibrated decoders.',
     [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['#research-labs/cue-sensitivity','Hand-cue sensitivity']]],

@@ -3,7 +3,8 @@ import {store} from '../store.mjs';
 import { reference, walkingHash, replayWalking, evidenceFor, compareEvidence } from '../../../lib/phantom-replay.mjs';
 
 export function render(main) {
-  main.innerHTML = pageHead('Engineering','Head-phantom replay','Evaluate the frozen Brain-condition fit on the Walking recording, using limits derived from the Eyes condition.') +
+  main.innerHTML = pageHead('Engineering','Head-phantom replay','Evaluate the frozen Brain-condition fit on the Walking recording, using limits derived from the Eyes condition.',
+    '<a class="btn" href="#phantom-shift">Compare offsets and controlled faults</a>') +
     '<p>Open Walking.npz from the extracted Cerebro-Phantom-Replay package. The file is processed on this device.</p><input aria-label="Walking recording" type="file" accept=".npz"><button data-export disabled>Export replay report</button><label>Check a reviewer report against this recording <input data-report type="file" accept=".json" disabled></label><p data-review role="status"></p><p data-run role="status"></p><section></section>';
   const picker = main.querySelector('input'), status = main.querySelector('[data-run]'), results = main.querySelector('section:last-child');
   const save = main.querySelector('[data-export]'), report = main.querySelector('[data-report]'), review = main.querySelector('[data-review]');

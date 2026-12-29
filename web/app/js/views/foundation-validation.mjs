@@ -59,7 +59,7 @@ function showGrid(device,count) {
 export function renderFoundation(main) {
   main.innerHTML=pageHead('Research · Human EEG','Foundation model validation',
     'Test how much a simple model can recover from other electrodes, then check whether an external benchmark measures the same task.',
-    '<a class="btn" href="#research-labs">Research laboratories</a>')+
+    '<a class="btn" href="#research-labs/masked-residual">Neural correction study</a> <a class="btn" href="#research-labs">Research laboratories</a>')+
     '<section class="card"><div class="eyebrow">PhysioNet · Development data · 60 people · 2,692 trials</div>'+
     '<h2>Can nearby electrodes stand in for a missing sensor?</h2>'+
     '<p>Predict the log standard deviation of a half-second EEG segment at C3 or C4. Lower error is better. The percentages show error reduction from the training mean, separate from cue accuracy.</p>'+

@@ -45,6 +45,18 @@ The unmodified Walking windows already triggered the DC test on two or three cha
 
 The injected waveforms reuse the same short recording and use the same digital transformations as the candidate library. These are controlled checks at known magnitudes. They establish neither detection rates on unseen faults nor physical causes. The channels, samples and windows are dependent. There are no independent device replicates from which to estimate uncertainty. Serial number, firmware, reference instrument, acquisition settings and external acceptance limits remain unverified. Physical qualification would require a registered device and independently acquired synchronized sessions.
 
+## Check a Walking recording locally
+
+Open **Engineering → Phantom transfer checks**. Switch the measured condition or digital change to inspect the denominators, five-second windows and control outcomes. **Export published aggregate** saves the exact JSON shown here. The verification section can check a saved copy against the original bytes. Reformatting JSON changes its digest.
+
+Selecting the original `Walking.npz` runs a separate [JavaScript calculation](../web/lib/phantom-shift-audit.mjs) locally. It verifies the recording digest through the original reader, reproduces the original results and checks the matched comparison at the channel and window level. It independently recomputes template scores using a running central moment of each residual and reruns all 22 perturbations, four persistent offsets and the sham. This process uses the published Brain coefficients and Eyes limits. Only the Python analysis below independently refits the model and calculates new limits. The app never saves waveform arrays, filenames or replay state to a project.
+
+The optional JavaScript test uses Node.js 24 with support for raw DEFLATE decompression.
+
+```sh
+PHANTOM_NPZ="/private/path/Walking.npz" node --test tests/phantom-shift.test.mjs
+```
+
 ## Reproduce and verify
 
 Use the exact private `Cerebro-Phantom-Replay.zip` outside the checkout. The [reader](../scripts/phantom_shift.py) checks the archive and member digests, decodes numeric arrays without pickle and executes no kit code. No network access is needed. The released run used Python 3.12.16 and NumPy 2.3.5 with a single numerical thread.

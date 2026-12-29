@@ -95,6 +95,12 @@ const ROUTES = {
   "views/phantom-replay.mjs",
   "../../lib/phantom-replay.mjs"
  ],
+ "phantom-shift": [
+  "views/phantom-shift.mjs",
+  "../../lib/phantom-shift-evidence.mjs",
+  "../../lib/phantom-replay.mjs",
+  "../../lib/phantom-shift-audit.mjs"
+ ],
  "twin-registry": [
   "views/twin-registry.mjs",
   "../../lib/twin-revision.mjs",
@@ -139,6 +145,12 @@ const ROUTES = {
   "../../lib/history-balance.mjs",
   "../../lib/cross-task-evidence.mjs",
   "../../lib/cross-task.mjs"
+ ],
+ "research-labs/masked-residual": [
+  "views/masked-residual.mjs",
+  "../../lib/masked-residual.mjs",
+  "../../lib/masked-residual-evidence.mjs",
+  "../../lib/masked-controls-evidence.mjs"
  ],
  "research-labs/foundation-validation": [
   "views/foundation-validation.mjs",
@@ -319,6 +331,9 @@ const ROUTES = {
   "../../lib/sleep-transitions-evidence.mjs",
   "../../lib/sleep-transitions.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
+  "../../lib/masked-residual.mjs",
+  "../../lib/masked-residual-evidence.mjs",
+  "../../lib/masked-controls-evidence.mjs",
   "../../lib/masked-eeg-evidence.mjs",
   "../../lib/dreyer-inventory-evidence.mjs",
   "../../lib/dreyer-cues-evidence.mjs",
