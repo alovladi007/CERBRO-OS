@@ -132,6 +132,31 @@ def review_flow(browser, origin):
     expect(fresh.locator("#pb-verify-status")).to_contain_text("selected calculations reproduced")
     assert fresh.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert fresh.evaluate("async()=>(await import('./js/store.mjs')).store.project.runs.length") == 0
+    def ledger():
+        return manager.evaluate("""async()=>{
+          const {project}= (await import('./js/store.mjs')).store;
+          const {screening,signedReviews,pairedReview}=project;
+          return {screening,signedReviews,pairedReview};
+        }""")
+
+    before=ledger()
+    manager.goto(origin+"app/#paired-review")
+    manager.locator("[data-paper]").select_option("private-source-1")
+    expect(manager.locator("[data-decision-boundary]")).to_be_visible()
+    for key in ("first", "second", "resolution", "reason"):
+        expect(manager.locator(f"#main [name={key}]")).to_be_disabled()
+    manager.locator("#main [name=extraction]").fill("Generated comparison notes")
+    manager.get_by_text("Save extraction notes").click()
+    expect(manager.locator("#main [role=status]")).to_contain_text("Saved locally")
+    manager.reload()
+    manager.locator("[data-paper]").select_option("private-source-1")
+    expect(manager.locator("#main [name=extraction]")).to_have_value("Generated comparison notes")
+    after=ledger()
+    entry=next(row for row in before["pairedReview"] if row["key"]=="private-source-1")
+    entry.update(extraction="Generated comparison notes",bias="",certainty="")
+    assert before==after
+    report=json.loads(export(manager, "#main [data-save]"))
+    assert report["agreement"]["paired"]==2 and report["byStage"][0]["stage"]=="abstract"
     assert not errors,errors
     print("Recomputed portable calculation in a new browser without a project import",flush=True)
 

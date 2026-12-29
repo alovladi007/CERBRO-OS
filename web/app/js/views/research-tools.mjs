@@ -1,8 +1,9 @@
+import {applyBallot,fixedDecision,ledgerSummary,reviewStage,saveLedger,selectLedger,stageAgreement,stillCurrent} from '../../../lib/paired-ledger.mjs';
 import { store } from '../store.mjs';
 import { pageHead, download, logRun } from '../ui.mjs';
 import { searchTrials } from '../sources.mjs';
 import { parseCSV } from '../../../lib/csv.mjs';
-import { pairedScreen, eventEffects, benefitIntervals, mutationLandscape, includedAppraisals, poolAppraisals } from '../../../lib/research-tools.mjs';
+import { eventEffects, benefitIntervals, mutationLandscape, includedAppraisals, poolAppraisals } from '../../../lib/research-tools.mjs';
 
 function exportJSON(name,data) { download(name,JSON.stringify(data,null,2)); }
 function output(main) { return main.querySelector('[role=status]'); }
@@ -44,62 +45,107 @@ export function oncology(main) {
 export function review(main) {
   const project=store.project;
   main.innerHTML=pageHead('Evidence','Paired screening and extraction','Enter two independently collected decisions for a saved publication. Resolve disagreements and document extraction and bias judgments.', '<a class="btn primary" href="#paired-review/assignments">Independent assignments</a>')+
-    '<a href="#journal-club">Appraise included studies and prepare synthesis</a><label>Saved publication<select data-paper></select></label><form></form><p role="status"></p><button data-save>Export review ledger</button><label>Reviewer slot<select data-slot><option value="first">Reviewer 1</option><option value="second">Reviewer 2</option></select></label><button data-ballot>Export decisions for this slot</button><label>Import independent ballot into selected slot<input type="file" data-import accept=".json"></label>';
-  const picker=main.querySelector('[data-paper]'), form=main.querySelector('form');
+    '<a href="#journal-club">Appraise included studies and prepare synthesis</a><label>Saved publication<select data-paper></select></label><form></form><p role="status"></p><button data-save>Export review ledger</button><label>Reviewer slot<select data-slot><option value="first">Reviewer 1</option><option value="second">Reviewer 2</option></select></label><button data-ballot>Export unstaged votes for this slot</button><label>Import independent ballot into selected slot<input type="file" data-import accept=".json"></label>';
+  const picker=main.querySelector('[data-paper]'), form=main.querySelector('form'), slot=main.querySelector('[data-slot]');
+  const importer=main.querySelector('[data-import]'), feedback=output(main);
+  const live=()=>main.contains(picker) && store.project===project;
+  const records=()=>project.pairedReview||[];
   project.papers.forEach(p=>picker.add(new Option(p.title,p.key)));
-  const records=()=>store.project.pairedReview || [];
   const choices='<option value="">Pending</option><option>include</option><option>exclude</option>';
+  const stages={'unversioned':'Unstaged',abstract:'Abstract','full-text':'Full text',unresolved:'Check source stage'};
+  let selected=null,traffic=0;
   function redraw() {
-    if(!picker.value) { form.replaceChildren(); output(main).textContent='Save publications from Evidence search first.'; return; }
-    const item=records().find(r=>r.key===picker.value)||{};
-    form.innerHTML=['first','second','resolution'].map((k,i)=>'<label>'+['Reviewer 1 decision','Reviewer 2 decision','Adjudicated decision'][i]+'<select name="'+k+'">'+choices+'</select></label>').join('')+
-      ['reason','extraction','bias','certainty'].map((k,i)=>'<label>'+['Adjudication rationale','Outcome and extracted result','Risk-of-bias judgment and rationale','Certainty judgment and rationale'][i]+'<textarea name="'+k+'"></textarea></label>').join('')+'<button>Save record</button>';
-    for(const [key,value] of Object.entries(item)) if(form.elements.namedItem(key)) form.elements.namedItem(key).value=value;
-    const s=pairedScreen(records());
-    output(main).textContent=s.paired+' paired · '+s.conflicts+' initial disagreements · Cohen’s κ '+(s.kappa===null?'undefined':s.kappa.toFixed(3));
-  }
-  picker.onchange=redraw; redraw();
-  form.onsubmit=async e=>{
-    e.preventDefault(); const row={key:picker.value,...Object.fromEntries(new FormData(form))};
-    if(row.resolution && (!row.first || !row.second || row.first===row.second || !row.reason.trim())) {
-      output(main).textContent='Adjudication requires two conflicting decisions and a rationale.'; return;
-    }
-    output(main).textContent='Saving…';
-    const saved=await store.update(p=>{p.pairedReview=[...(p.pairedReview||[]).filter(x=>x.key!==row.key),row];}); redraw();
-    if(saved) { const snapshot=records(); await logRun('paired-screening-agreement',snapshot,pairedScreen(snapshot),{fingerprintOnly:true,methodVersion:'cohen-kappa-v1',projectId:project.id}); }
-    output(main).textContent += saved ? ' · Saved locally' : ' · Local save failed; export the ledger.';
-  };
-  const slot=main.querySelector('[data-slot]');
-  main.querySelector('[data-ballot]').onclick=()=>exportJSON('screening-ballot.json',{
-    schema:'screening-ballot-v1', votes:records().filter(r=>r[slot.value]).map(r=>({key:r.key,decision:r[slot.value]}))
-  });
-  main.querySelector('[data-import]').onchange=async event=>{
-    const file=event.target.files[0], target=slot.value; event.target.value='';
-    if(!file)return;
+    traffic++;
+    selected=null;
+    form.replaceChildren();
+    if (!live()) return;
+    if (!picker.value) {feedback.textContent='Save publications from Evidence search first.';return;}
     try {
-      if(file.size>2000000)throw Error('Ballot exceeds 2 MB.');
-      const ballot=JSON.parse(await file.text());
-      if(store.project.id!==project.id || !main.contains(picker))return;
-      if(ballot.schema!=='screening-ballot-v1'||!Array.isArray(ballot.votes)||!ballot.votes.length)throw Error('Expected an independent screening ballot.');
-      const known=new Set(project.papers.map(p=>p.key)), votes=new Map();
-      for(const {key,decision} of ballot.votes){
-        if(!known.has(key)||votes.has(key)||!['include','exclude'].includes(decision))throw Error('Unknown, duplicate, or invalid vote. Check that both reviewers used the same publications.');
-        votes.set(key,decision);
+      selected=selectLedger(project,picker.value);
+      const {fixed,entry:item}=selected;
+      const stage=fixed?reviewStage(project,item):'unversioned';
+      const lock=fixed?' disabled':'';
+      form.innerHTML=(fixed?'<div class="notice" data-decision-boundary><strong>'+stages[stage]+
+        ' · Recorded decisions</strong><p>Only extraction notes are editable here. Verify the original signed files separately.</p><p data-reasons></p></div>':'')+
+        ['first','second','resolution'].map((k,i)=>'<label>'+['Reviewer 1 decision','Reviewer 2 decision','Adjudicated decision'][i]+
+          '<select name="'+k+'"'+lock+'>'+choices+'</select></label>').join('')+
+        ['reason','extraction','bias','certainty'].map((k,i)=>'<label>'+['Adjudication rationale','Outcome and extracted result',
+          'Risk-of-bias judgment and rationale','Certainty judgment and rationale'][i]+
+          '<textarea name="'+k+'"'+(i===0?lock:'')+'></textarea></label>').join('')+
+        '<button>'+(fixed?'Save extraction notes':'Save record')+'</button>';
+      if (fixed) form.querySelector('[data-reasons]').textContent=
+        ['firstReason','secondReason'].map((key,i)=>item[key]?'Reviewer '+(i+1)+' · '+item[key]:'').filter(Boolean).join('  ·  ');
+      for (const k of ['first','second','resolution','reason','extraction','bias','certainty']) {
+        const control=form.elements.namedItem(k);
+        control.value=item[k]??'';
+        control.oninput=()=>{traffic++;};
       }
-      if(records().some(r=>votes.has(r.key)&&r[target]&&r[target]!==votes.get(r.key)))throw Error('Imported votes conflict with existing entries in this slot.');
-      const saved=await store.update(p=>{
-        const rows=new Map((p.pairedReview||[]).map(r=>[r.key,r]));
-        for(const [key,decision] of votes)rows.set(key,{...rows.get(key),key,[target]:decision});
-        p.pairedReview=[...rows.values()];
-      });
-      redraw();
-      if(saved) { const snapshot=records(); await logRun('paired-screening-agreement',snapshot,pairedScreen(snapshot),{fingerprintOnly:true,methodVersion:'cohen-kappa-v1',projectId:project.id}); }
-      output(main).textContent+=saved?' · Ballot imported':' · Local save failed; export the ledger.';
-    }catch(error){output(main).textContent=error.message;}
+      const groups=stageAgreement(project);
+      feedback.textContent=groups.length ? groups.map(s=>s.stage==='unresolved'?s.records+' records with unclear stage · agreement withheld':stages[s.stage]+' · '+s.paired+' paired · '+
+        s.conflicts+' initial disagreements · Cohen’s κ '+(s.kappa===null?'undefined':s.kappa.toFixed(3))).join(' | ') :
+        'No paired decisions recorded.';
+    } catch (error) { feedback.textContent=error.message; }
+  }
+  picker.onchange=redraw;
+  slot.onchange=()=>{traffic++;};
+  redraw();
+  function fresh(snapshot) {
+    if (!live() || !snapshot || selected!==snapshot || picker.value!==snapshot.key || !stillCurrent(project,snapshot))
+      throw Error('The selection or project changed. Reopen paired review.');
+  }
+  async function commit(snapshot,change,label) {
+    fresh(snapshot);
+    const saving=store.update(active=>{
+      if (active!==project) throw Error('The active project changed.');
+      change(active);
+    });
+    const data=structuredClone(records()), summary=ledgerSummary(project);
+    redraw();
+    const captured=traffic;
+    feedback.textContent='Saving…';
+    const saved=await saving;
+    if (!live() || captured!==traffic) return;
+    if (saved) {
+      const split=summary.agreement===null;
+      await logRun('paired-screening-agreement',data,split?{byStage:summary.byStage}:summary.agreement,
+        {fingerprintOnly:true,methodVersion:split?'cohen-kappa-by-stage-v1':'cohen-kappa-v1',projectId:project.id});
+    }
+    if (!live() || captured!==traffic) return;
+    redraw();
+    feedback.textContent+=saved?' · '+label:' · Local save failed. Export the ledger.';
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const values=Object.fromEntries(new FormData(form)), captured=selected;
+    try { await commit(captured,p=>saveLedger(p,captured,values),'Saved locally'); }
+    catch (error) { if (live()) feedback.textContent=error.message; }
   };
-  main.querySelector('[data-save]').onclick=async()=>{
-    const rows=records(), agreement=pairedScreen(rows);
-    exportJSON('paired-review.json',{project:project.name,agreement,records:rows.map(r=>({...r,title:project.papers.find(p=>p.key===r.key)?.title}))});
+  main.querySelector('[data-ballot]').onclick=()=>{
+    if (!live()) return;
+    const votes=records().filter(r=>r[slot.value] && !fixedDecision(project,r.key,r))
+      .map(r=>({key:r.key,decision:r[slot.value]}));
+    if (!votes.length) { feedback.textContent='No unstaged votes in this slot. Use the original signed files for staged decisions.';return; }
+    exportJSON('screening-ballot.json',{schema:'screening-ballot-v1',votes});
+  };
+  importer.onchange=async event=>{
+    const file=event.target.files[0], target=slot.value, captured=selected, ticket=++traffic;
+    event.target.value='';
+    if (!file || !live()) return;
+    try {
+      fresh(captured);
+      if (file.size>2000000) throw Error('Ballot exceeds 2 MB.');
+      const ballot=JSON.parse(await file.text());
+      if (!live() || ticket!==traffic || target!==slot.value) return;
+      await commit(captured,p=>applyBallot(p,captured,target,ballot),'Ballot imported');
+    } catch (error) { if (live() && ticket===traffic) feedback.textContent=error.message; }
+  };
+  main.querySelector('[data-save]').onclick=()=>{
+    if (!live()) return;
+    try {
+      const rows=records();
+      exportJSON('paired-review.json',{project:project.name,...ledgerSummary(project),
+        records:rows.map(r=>({...r,title:project.papers.find(p=>p.key===r.key)?.title}))});
+    } catch (error) { feedback.textContent=error.message; }
   };
 }
 

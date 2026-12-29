@@ -24,6 +24,7 @@ const ROUTES = {
  ],
  "biomarker-trials": [
   "views/research-tools.mjs",
+  "../../lib/paired-ledger.mjs",
   "../../lib/research-tools.mjs",
   "../../lib/ml-eval.mjs",
   "../../lib/oncology.mjs",
@@ -35,6 +36,7 @@ const ROUTES = {
  ],
  "journal-club": [
   "views/research-tools.mjs",
+  "../../lib/paired-ledger.mjs",
   "../../lib/research-tools.mjs",
   "../../lib/ml-eval.mjs",
   "../../lib/oncology.mjs",
@@ -60,6 +62,7 @@ const ROUTES = {
  ],
  "mutation-landscape": [
   "views/research-tools.mjs",
+  "../../lib/paired-ledger.mjs",
   "../../lib/research-tools.mjs",
   "../../lib/ml-eval.mjs",
   "../../lib/oncology.mjs",
@@ -68,6 +71,7 @@ const ROUTES = {
  ],
  "benefit-intervals": [
   "views/research-tools.mjs",
+  "../../lib/paired-ledger.mjs",
   "../../lib/research-tools.mjs",
   "../../lib/ml-eval.mjs",
   "../../lib/oncology.mjs",

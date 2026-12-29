@@ -83,9 +83,10 @@ export const empty = (title, body = '', action = '') => `<div class="empty"><str
 /** Record an analysis run with provenance (method version + SHA-256 of inputs). */
 export async function logRun(tool, input, result, meta = {}) {
   const projectId = meta.projectId || store.project.id;
-  const run = await createRun(tool, input, result, meta);
   const target = store.state.projects.find(p => p.id === projectId);
-  if (!target) return { ...run, persistence: 'project-unavailable' };
+  const run = await createRun(tool, input, result, meta);
+  // Restoring another workspace can reuse a project ID during asynchronous hashing.
+  if (!target || target.id !== projectId || !store.state.projects.includes(target)) return { ...run, persistence: 'project-unavailable' };
   // Do not silently delete older runs when the history grows.
   target.runs.unshift(run); target.updatedAt = new Date().toISOString();
   store.notify();

@@ -23,3 +23,11 @@ Only confirmed application changes the active project. Individual votes and adju
 ## Verification
 
 Run `node --test tests/signed-review.test.mjs` for signature, assignment, disclosure, exclusion, conflict and ledger checks. Run `python tests/signed-review-browser.py` for a generated two-reviewer exchange, application after reload, a modified file and an independent [portable bundle](PROJECT-BUNDLE.md) replay. The tests use generated records only.
+
+## Extraction after application
+
+In **Paired screening**, select a saved publication to amend extraction, risk of bias or certainty notes. Applied votes, reviewer reasons and adjudication are read-only. Changing a note preserves the recorded stage, prior abstract decision and saved review history. These flags prevent accidental edits. To authenticate content, keep the original signed files and use **Verify**. A local workspace, even one with these flags, cannot establish who made a decision.
+
+The plain ballot exchange accepts only unstaged votes. A duplicate, unknown publication, unsupported vote, conflicting entry or staged record rejects the entire import. Choosing another paper or slot, editing fields or switching projects during file reading cancels the pending import. A ballot identifies papers by local key. Check the source publications and reviewer identity independently before sharing it.
+
+The ledger reports original decision agreement separately for abstracts, full text and unstaged votes. Each paper contributes its latest pair. The current export cannot recover an earlier abstract-stage denominator. Use the signed batch files to recheck earlier decisions. A mixed ledger has a null overall agreement. If a stage is damaged or conflicts with the screening record, the affected rows have no agreement statistic. Preserve the backup and compare the source files before interpreting the remaining groups.
