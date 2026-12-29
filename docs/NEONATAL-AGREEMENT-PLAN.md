@@ -1,0 +1,34 @@
+# Timing of disagreement between independent neonatal EEG observers
+
+## Scope and question
+
+How often does an expert’s positive second fall close in time to another expert’s positive label when those experts disagree at that second? Compare three retrospective expert annotations symmetrically. Each label describes the observer’s interpretation. No expert, majority vote, timing allowance or control defines truth. This study assesses annotation agreement only. It makes no inference about patients, diagnoses, treatment, detector accuracy or clinical decisions.
+
+Freeze this design before requesting annotation files. Only public release metadata, licensing and documentation were inspected for planning. Use Nathan Stevenson, Karoliina Tapani, Leena Lauronen and Sampsa Vanhatalo, [Zenodo v4, DOI 10.5281/zenodo.4940267](https://zenodo.org/records/4940267), open [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [Scientific Data descriptor](https://doi.org/10.1038/sdata.2019.39) and its [Data Records section](https://pmc.ncbi.nlm.nih.gov/articles/PMC6400100/) describe three independent observers, 79 neonatal recordings and one binary rating per second. This analysis transforms the ratings into aggregate agreement statistics. Do not infer any separate consent or authorization for individual use.
+
+## Source gates
+
+Use only these four anonymous annotation files from Zenodo record 4940267, via its official download or API links. Require the exact file sizes and published MD5 checksums below. Add independently calculated SHA-256 commitments for each received file. Keep all inputs in private storage outside the repository. Never retrieve EEG signals, clinical information or demographics. Never publish recording IDs, individual durations, rows, observer identities or event times.
+
+| File | Bytes | Zenodo MD5 |
+| --- | ---: | --- |
+| annotations_2017_A_fixed.csv | 1636334 | c70e06649d7ddff33913c14dd1691670 |
+| annotations_2017_B.csv | 1636334 | 91c586a7abe3a02b04731dccd2043866 |
+| annotations_2017_C.csv | 1636334 | 02e37e87a4c0c96cc8f812a4a0c88ea7 |
+| annotations_2017.mat | 12889 | f0009a921d9dacd135fff4fc2377d872 |
+
+The v4 correction removes out-of-duration entries from observer A. Reject earlier A files. Verify a complete 79-column triplet of CSVs and an independent read of the 79 variable-length 3 × seconds matrices in the MAT file whenever both formats are reachable. A single complete format suffices only when the other cannot be obtained, with the missing check explicitly reported. Never ignore a checksum, schema or rating discrepancy. Cross-check every accessible second and missing mask under a single consistent observer permutation. No partial cohort.
+
+- Accept only 0 and 1 as ratings. Preserve zeros including final runs of zeros. Treat blank, NA and NaN cells as absent. Require positive integer timeline lengths. Retain the original row positions. Never clip to the shortest track, join across a gap, interpolate, or pad absent ratings with zeros.
+- For CSVs use the documented column order and omit an initial header only when it unambiguously labels the 79 columns. With MAT, its column count is each recording’s original duration. Require all CSV cells beyond it to be absent. Without MAT require identical last finite positions for the three CSVs in each recording and explicit variable-length trailing padding across the release. Report CSV padding separately from missing data inside recording durations. If no MAT is available, the final observed second is only a proxy for the full duration.
+- Report all timeline seconds, unavailable ratings by observer, incomplete seconds and common three-observer seconds. Use only the common seconds for every pair. Missing seconds break adjacency. Stop if any recording has no common second. Independently verify pooled counts by vote identities and pair tables. No samples of unavailable data contribute to a rate.
+
+## Estimands
+
+For each recording and each of the three unordered pairs AB, AC, BC, count 00, 01, 10 and 11 at common seconds. Report pooled counts by pair, the pooled three-pair total and second counts with zero, one, two or three positive labels. A non-unanimous second contributes exactly two disagreements among three pairs. Report raw agreement (00 plus 11 divided by pair-seconds), positive-specific agreement (twice 11 divided by twice 11 plus 01 plus 10), and negative-specific agreement using 00 analogously. Show pooled fractions separately from recording means.
+
+**Primary measure.** At each observed 01 or 10 second, inspect the expert who assigned zero. Count the disagreement as close when that expert assigned a one within five seconds on either side, including the endpoints, within the same contiguous complete interval. Use the original 1 Hz clock. A nearby positive may explain multiple differences. This measure does not pair events, correct labels or prove that differences are caused by boundaries. Sum close and total disagreements across all three pairs within each recording. Report the mean of these within-recording fractions, weighting each recording with disagreement equally. Verify nearest-positive distances against a separate direct window check.
+
+**Sensitivity and control.** Repeat with radii one and ten seconds. Show the pooled count at each radius and the complement beyond ten seconds. Keep the original disagreements fixed for a timing control at five seconds. In each contiguous complete interval of length L at least 22 seconds, circularly shift the zero-rating expert’s whole binary track forward by floor(L / 2) positions. Look for any shifted one within the same clipped ±5-second window, including the center. Compare the observed and displaced proximity fractions on the identical eligible disagreement seconds, recording any exclusions. This artificial displacement preserves mark duration in aggregate, can create a seam and need not destroy all dependence. It is a diagnostic, without a chance-test interpretation.
+
+**Uncertainty.** Compute the recording-level mean and 95% percentile interval for the three agreement measures pooled across pairs within recording, each proximity radius, and the observed, displaced and paired observed-minus-displaced control fractions. For every measure give the number of contributing and undefined recordings. A zero denominator gives an undefined fraction, never a perfect score or zero. For each distinct eligible set in release order, use NumPy default_rng seed 79031 for 10,000 resamples of whole recordings with replacement. All observers and times stay together. Share indices for matched measures. Verify direct indexing against multiplicity weights. Report no interval for fewer than two contributors. No multiplicity adjustment or generalization to other observers, teams or populations.

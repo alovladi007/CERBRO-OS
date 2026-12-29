@@ -12,6 +12,11 @@ This optional PostgreSQL pilot attaches a reproducibility check to a particular 
 
 All methods use one numerical thread on Linux. The limits are ceilings. Run one worker per provisioned CPU slot and use a container or host memory limit and private scratch space. The worker uses no cloud API, GPU, remote download or external scheduler. Elapsed time, CPU time and peak process RSS in KiB cover the successful invocation. They exclude cache construction, failed attempts and queue time. There is no provider bill or price estimate in the receipt.
 
+For a bounded operator pilot, enable [private attempt accounting](REPLAY-ACCOUNTING.md)
+before claiming work. This optional worker ledger records failures and retries separately,
+checks receipt coverage offline and can apply an operator-supplied rate per CPU-hour.
+Team receipts and permissions stay unchanged.
+
 ## Operator setup
 
 1. Use the [PostgreSQL deployment instructions](SYNC.md) and run the server and worker from the same reviewed release. The default file pilot cannot run team replays. Set `REPLAY_METHODS=chb-annotations` on the PostgreSQL server to expose only the annotation check. A comma-separated list such as `chb-annotations,eeg-integrity,eeg-archive` exposes all three. Leave the setting unset to hide the API and controls.

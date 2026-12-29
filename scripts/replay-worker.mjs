@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { checkSource, exactReport, getMethods, sourceMethod } from '../server/replay-methods.mjs';
 import { claimReplay, finishReplay, renewReplay } from '../server/replay-queue.mjs';
+import { accountDirectory, capture, checkMonitor, endClaim, monitor, room, startClaim } from './replay-accounting.mjs';
 
 const runner = fileURLToPath(new URL('./replay_cpu.py', import.meta.url));
 const cacheVars = { 'chb-annotations':'REPLAY_CHB_DIR', 'eeg-integrity':'REPLAY_EEG_DIR' };
@@ -23,20 +24,37 @@ export function workerConfig(env = process.env) {
       throw Error('Each cache must be an operator-private directory at its canonical path.');
     roots[kind] = dir;
   }
-  return { methods, python, roots };
+  const config = { methods, python, roots };
+  if (env.REPLAY_ACCOUNTING_DIR !== undefined)
+    config.accounting = accountDirectory(env.REPLAY_ACCOUNTING_DIR, Object.values(roots));
+  return config;
 }
 
-export async function runMethod(config, method, signal) {
+export async function runMethod(config, method, signal, meter) {
   checkSource(method.kind);
   if (signal?.aborted) return { failure:'interrupted' };
+  if (meter) checkMonitor();
   const started = performance.now();
-  const child = spawn(config.python, ['-I','-B',runner,sourceMethod(method.kind),config.roots[method.kind],method.scope], {
-    shell:false, stdio:['ignore','pipe','ignore'], cwd:'/',
+  const child = spawn(config.python, ['-I','-B',meter ? monitor : runner,sourceMethod(method.kind),config.roots[method.kind],method.scope], {
+    shell:false, stdio:meter ? ['ignore','pipe','ignore','pipe'] : ['ignore','pipe','ignore'], cwd:'/',
+    detached:!!meter,
     env: { LANG:'C.UTF-8', PATH:'/usr/bin:/bin', OPENBLAS_NUM_THREADS:'1', OMP_NUM_THREADS:'1', MKL_NUM_THREADS:'1', NUMEXPR_NUM_THREADS:'1' }
   });
-  let reason, size = 0;
+  const usage = meter && capture(child.stdio[3], meter);
+  let reason, fallback, size = 0;
   const chunks = [];
-  const stop = failure => { reason ??= failure; child.kill('SIGKILL'); };
+  const stop = failure => {
+    if (reason) return;
+    reason = failure;
+    if (!meter) return void child.kill('SIGKILL');
+    // Let the monitor stop and reap its own child. Bound an unresponsive monitor as well.
+    child.stdio[3].write('x');
+    fallback = setTimeout(() => {
+      if (child.pid && child.exitCode === null && child.signalCode === null) {
+        try { process.kill(-child.pid, 'SIGKILL'); } catch { /* Group already exited. */ }
+      }
+    }, 1000);
+  };
   const interrupt = () => stop('interrupted');
   signal?.addEventListener('abort',interrupt,{once:true});
   const timer = setTimeout(() => stop('timeout'),method.wallSeconds * 1000);
@@ -51,7 +69,7 @@ export async function runMethod(config, method, signal) {
       child.once('close', (code, sig) => resolve({ code, sig }));
     });
     if (reason) return { failure:reason };
-    if (status.error || status.sig) return { failure:'worker' };
+    if (status.error || status.sig || (meter && ![0, 2, 3].includes(status.code))) return { failure:'worker' };
     if (status.code) return { failure:status.code === 3 ? 'memory' : 'source' };
     const { report, peakKiB, cpuMillis, python } = JSON.parse(Buffer.concat(chunks).toString());
     if (!exactReport(method.kind,report)) return { failure:'mismatch' };
@@ -60,6 +78,8 @@ export async function runMethod(config, method, signal) {
   } catch {
     return { failure:'worker' };
   } finally {
+    clearTimeout(fallback);
+    usage?.();
     clearTimeout(timer);
     signal?.removeEventListener('abort',interrupt);
   }
@@ -67,6 +87,7 @@ export async function runMethod(config, method, signal) {
 
 export async function pollOne(pool, config, { signal, runnerFn = runMethod, heartbeat = 15000 } = {}) {
   if (signal?.aborted) return null;
+  if (config.accounting) room(config.accounting);
   const job = await claimReplay(pool,config.methods);
   if (!job) return null;
   const method = config.methods.find(m => m.pin === job.pin && m.kind === job.method);
@@ -79,18 +100,34 @@ export async function pollOne(pool, config, { signal, runnerFn = runMethod, hear
     if (renewal) return;
     renewal = renewReplay(pool,job).then(alive => { if (!alive) stop(); },stop).finally(() => { renewal = null; });
   }, heartbeat);
-  let result;
+  let result, meter, incomplete = false;
+  if (config.accounting) {
+    try { meter = await startClaim(config.accounting, pool, job, stop); }
+    catch { incomplete = true; }
+  }
+  const started = performance.now();
   try {
-    result = await runnerFn(config,method,controller.signal);
+    result = meter ? await runnerFn(config,method,controller.signal,meter) : await runnerFn(config,method,controller.signal);
   } catch {
     result = { failure:'worker' };
   } finally {
+    if (meter) meter.wallMillis = Math.round(performance.now() - started);
     clearInterval(timer);
     signal?.removeEventListener('abort',stop);
     await renewal;
   }
-  const accepted = await finishReplay(pool,job,method,result);
-  return { method:method.kind, attempt:job.attempts, outcome:accepted ? (result.failure || 'verified') : 'superseded' };
+  let accepted = null;
+  try {
+    accepted = await finishReplay(pool,job,method,result);
+  } finally {
+    if (meter) {
+      try { endClaim(meter, result, accepted); }
+      catch { incomplete = true; }
+    }
+  }
+  const summary = { method:method.kind, attempt:job.attempts, outcome:accepted ? (result.failure || 'verified') : 'superseded' };
+  if (config.accounting) summary.accounting = incomplete ? 'incomplete' : meter.cpuMicros === null ? 'unmeasured' : 'recorded';
+  return summary;
 }
 
 async function main() {
@@ -106,6 +143,11 @@ async function main() {
     do {
       const next = await pollOne(pool,config,{signal:controller.signal});
       if (next) console.log(JSON.stringify(next));
+      if (next?.accounting === 'incomplete') {
+        console.error('Worker claim processed with incomplete accounting. Check the private ledger before restarting.');
+        process.exitCode = 1;
+        break;
+      }
       if (once) {
         if (next && next.outcome !== 'verified') process.exitCode = 1;
         break;
@@ -118,4 +160,9 @@ async function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))
-  main().catch(() => { console.error('Replay worker stopped. Check the deployed release, private cache and database connection.'); process.exitCode = 1; });
+  main().catch(() => {
+    console.error('Replay worker stopped. Check the deployed release, private cache and database connection.');
+    if (process.env.REPLAY_ACCOUNTING_DIR !== undefined)
+      console.error('Check the private accounting directory, capacity and integrity before restarting.');
+    process.exitCode = 1;
+  });
