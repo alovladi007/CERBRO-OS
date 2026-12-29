@@ -186,6 +186,7 @@ export function renderConnectome(main){
     <p>The five-band EEG model had higher error at every held-out center. Shuffling the EEG and fMRI pairings within each center produced an equal or better score in ${full.permutation.tail.toLocaleString('en-US')} of 99,999 draws (p = ${full.permutation.p}).</p>
     <p class="small muted">Each center was tested once after fitting on the other three. The interval resamples people within centers with predictions fixed. Four centers limit generalization.</p>
     <div class="actions"><a class="btn" id="fc-contrasts" href="#research-labs/connectome-contrasts">EEG and fMRI differences</a>
+      <a class="btn" href="#research-labs/epi-phantom">Inspect water phantom MRI</a>
     <span class="small muted">Follow-up study · 691 pairs from the same 72 people</span></div></section>
     <section class="card"><div class="eyebrow">Exploratory follow-up · same four centers</div>
     <h2>Did stronger regularization help?</h2>

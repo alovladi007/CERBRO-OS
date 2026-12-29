@@ -1,4 +1,5 @@
 import { compareRouting } from './eeg-routing.mjs';
+import { compareRepeat } from './routing-repeat.mjs';
 import { parseCSV } from './csv.mjs';
 
 export const MAX_BYTES = 4 * 1024 * 1024;
@@ -34,10 +35,28 @@ export function parseRouting(text) {
   return {labels, reference: data.slice(0, n), candidate: data.slice(n)};
 }
 
-export function analyzeRouting(text, hz) {
+// Retain the original error window and require a complete match for both errors.
+function experimental(reference, candidate) {
+  const n = reference[0].length;
+  check(n % 4 === 0, 'The relative rule needs a sample count divisible by four.');
+  const {mapping} = compareRepeat(reference, candidate);
+  if (mapping.includes(null)) return {mapping, rawRmse: null, correctedRmse: null};
+  let raw = 0, corrected = 0;
+  for (const [index, {channel, delay}] of mapping.entries()) {
+    for (let t = 8; t < n - 8; t++) {
+      raw += (candidate[index][t] - reference[index][t]) ** 2;
+      corrected += (candidate[index][t + delay] - reference[channel][t]) ** 2;
+    }
+  }
+  const count = reference.length * (n - 16);
+  return {mapping, rawRmse: Math.sqrt(raw / count), correctedRmse: Math.sqrt(corrected / count)};
+}
+
+export function analyzeRouting(text, hz, rule = 'absolute') {
+  check(rule === 'absolute' || rule === 'relative', 'Choose an available routing rule.');
   check(Number.isSafeInteger(hz) && hz >= 16 && hz <= 50000, 'Use a whole sampling rate from 16 to 50,000 Hz.');
   const {labels, reference, candidate} = parseRouting(text);
-  const result = compareRouting(reference, candidate);
+  const result = rule === 'relative' ? experimental(reference, candidate) : compareRouting(reference, candidate);
   const mapping = result.mapping.map((p, i) => ({
     device: i + 1, reference: p === null ? null : p.channel + 1,
     delaySamples: p?.delay ?? null, delayMs: p === null ? null : p.delay * 1000 / hz,
@@ -47,7 +66,9 @@ export function analyzeRouting(text, hz) {
     schema: 'cerebro-paired-routing-v1', samplesPerChannel: reference[0].length, hz, units: 'µV',
     window: {firstSample: 8, stopExclusive: reference[0].length - 8},
     unresolved, mapping, rawRmseUv: result.rawRmse, correctedRmseUv: result.correctedRmse,
-    method: 'First differences, lags −8 to +8 samples, correlation at least 0.80, lead at least 0.05. One-to-one assignment required.',
+    method: rule === 'relative' ?
+      'Experimental relative rule. First differences, lags −8 to +8 samples, correlation at least 0.80, residual reduction at least 20%, agreement in at least three of four quarters. One-to-one assignment required.' :
+      'First differences, lags −8 to +8 samples, correlation at least 0.80, lead at least 0.05. One-to-one assignment required.',
     limits: 'Engineering review of a synchronized pair. Channel numbers start at one. Positive delay means the device lags the reference. No hardware certification.',
   }};
 }

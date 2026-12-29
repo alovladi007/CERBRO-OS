@@ -305,12 +305,26 @@ const ROUTES = {
   "../../lib/chb-signal-evidence.mjs",
   "../../lib/event-review.mjs"
  ],
+ "research-labs/routing-native": [
+  "views/routing-native.mjs",
+  "../../lib/routing-native.mjs",
+  "../../lib/routing-native-evidence.mjs"
+ ],
  "research-labs/signal-audit": [
   "views/signal-audit.mjs",
   "../../lib/eeg-reliability.mjs",
   "../../lib/eeg-reliability-evidence.mjs",
   "../../lib/routing-recording.mjs",
-  "../../lib/eeg-routing.mjs"
+  "../../lib/eeg-routing.mjs",
+  "../../lib/routing-repeat.mjs"
+ ],
+ "research-labs/sleep-stage-mix": [
+  "views/sleep-stage-mix.mjs",
+  "../../lib/sleep-stage-mix.mjs",
+  "../../lib/sleep-stage-mix-evidence.mjs",
+  "../../lib/sleep-transitions-evidence.mjs",
+  "../../lib/sleep-transitions.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs"
  ],
  "research-labs/sleep-transitions": [
   "views/sleep-transitions.mjs",
@@ -338,6 +352,11 @@ const ROUTES = {
   "../../lib/atlas-robustness.mjs",
   "../../lib/atlas-alignment.mjs",
   "../../lib/atlas-alignment-evidence.mjs"
+ ],
+ "research-labs/epi-phantom": [
+  "views/epi-phantom.mjs",
+  "../../lib/epi-phantom.mjs",
+  "../../lib/epi-phantom-evidence.mjs"
  ],
  "research-labs/connectome-contrasts": [
   "views/connectome-contrasts.mjs",

@@ -64,7 +64,8 @@ function localPanel(main) {
     save.disabled = true;
     run.disabled = !file.files.length;
   }
-  file.onchange = hz.oninput = reset;
+  const method = $('#routing-method', main);
+  file.onchange = hz.oninput = method.onchange = reset;
   $('#routing-clear', main).onclick = () => { file.value = ''; reset(); };
   run.onclick = async () => {
     reset();
@@ -76,7 +77,7 @@ function localPanel(main) {
       if (source.size > MAX_BYTES) throw Error('Choose a CSV file up to 4 MiB.');
       const text = await source.text();
       if (generation !== id || !status.isConnected) return;
-      const {labels, report} = analyzeRouting(text, hz.valueAsNumber);
+      const {labels, report} = analyzeRouting(text, hz.valueAsNumber, method.value);
       result.innerHTML = table(['Device', 'Reference match', 'Delay in samples', 'Delay in ms'],
         report.mapping.map(row => [esc(labels[row.device - 1]), row.reference === null ? 'Unresolved' :
           esc(labels[row.reference - 1]), row.delaySamples ?? '—', row.delayMs?.toFixed(3) ?? '—']), {numeric:[2,3]})
@@ -125,6 +126,12 @@ export function renderSignalAudit(main) {
         List all reference columns first and device columns in matching order.</p>
       <div class="grid2"><label class="field">CSV or TSV up to 4 MiB<input type="file" style="max-width:100%" id="routing-file" accept=".csv,.tsv"></label>
       <label class="field">Shared sampling rate (Hz)<input id="routing-rate" type="number" min="16" max="50000" step="1" required></label></div>
+      <label class="field">Matching rule<select id="routing-method">
+        <option value="absolute">Absolute margin</option>
+        <option value="relative">Relative margin · experimental</option></select></label>
+      <p class="small">The experimental rule requires four equal quarters and agreement in at least three.
+        It recovered more swaps in a controlled test. Added noise often left channels unresolved.
+        <a href="#research-labs/routing-native">Compare both rules on 109 people</a>.</p>
       <div class="actions"><button class="btn primary" id="routing-run" disabled>Check routing</button>
         <button class="btn" id="routing-export" disabled>Export mapping</button><button class="btn" id="routing-clear">Clear file</button></div>
       <p id="routing-status" role="status"></p><div id="routing-result"></div>

@@ -36,3 +36,23 @@ test('paired input rejects gaps, wrong header order, malformed rows and sampling
     f.replace('\n2,','\n2,NaN'), f.slice(0, f.indexOf('\n100,'))]) assert.throws(() => parseRouting(value));
   for (const v of [null,0,1.5,250000,NaN,Infinity]) assert.throws(() => analyzeRouting(f,v));
 });
+
+test('the experimental method is opt-in and keeps the same RMSE interval and column privacy', () => {
+  const f = fixture();
+  const original = analyzeRouting(f,160);
+  assert.deepEqual(original,analyzeRouting(f,160,'absolute'));
+  const {report:r} = analyzeRouting(f,160,'relative');
+  assert.match(r.method,/Experimental relative/);
+  assert.doesNotMatch(JSON.stringify(r),/ref_A|dev_B/);
+  assert.equal(r.correctedRmseUv,0);
+  assert.equal(r.rawRmseUv,original.report.rawRmseUv);
+  assert.deepEqual(r.mapping,original.report.mapping);
+  const flat = analyzeRouting(fixture(true),128,'relative').report;
+  assert.equal(flat.unresolved,1);
+  assert.equal(flat.rawRmseUv,null);
+  assert.equal(flat.correctedRmseUv,null);
+  assert.throws(()=>analyzeRouting(f,160,'unknown'),/rule/);
+  const short=f.slice(0,f.lastIndexOf('\n'));
+  assert.doesNotThrow(()=>analyzeRouting(short,160));
+  assert.throws(()=>analyzeRouting(short,160,'relative'),/divisible/);
+});

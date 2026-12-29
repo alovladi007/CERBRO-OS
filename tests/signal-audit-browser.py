@@ -1,6 +1,7 @@
 """Local-only study view and routing checks at both widths. Test signals are generated."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import math
 import os
@@ -57,6 +58,18 @@ def check(page, origin):
     parsed = json.loads(text)
     assert [m["delaySamples"] for m in parsed["mapping"]] == [5, -2]
     assert parsed["correctedRmseUv"] < 1e-9
+    assert page.locator("#routing-method").input_value() == "absolute"
+    page.select_option("#routing-method", "relative")
+    assert page.locator("#routing-export").is_disabled()
+    assert not page.locator("#routing-result table").count()
+    page.locator("#routing-run").press("Enter")
+    page.get_by_text("0 unresolved.", exact=False).wait_for()
+    with page.expect_download() as result:
+        page.locator("#routing-export").press("Enter")
+    second = json.loads(result.value.path().read_text())
+    assert "Experimental relative" in second["method"]
+    assert second["mapping"] == parsed["mapping"]
+    assert second["correctedRmseUv"] == parsed["correctedRmseUv"]
     page.fill("#routing-rate", "128")
     assert page.locator("#routing-export").is_disabled()
     page.set_input_files("#routing-file", dict(name="bad.csv", mimeType="text/csv",
@@ -66,6 +79,22 @@ def check(page, origin):
     assert not page.locator("#routing-result table").count()
     page.click("#routing-clear")
     assert page.locator("#routing-run").is_disabled()
+    page.locator('a[href="#research-labs/routing-native"]').first.press("Enter")
+    page.locator("#rn-export").wait_for()
+    with page.expect_download() as result:
+        page.locator("#rn-export").press("Enter")
+    raw = result.value.path().read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == "f9251ee547c6211c72fc3fc5e85d3c30f482e3507c2a962db54a3e1354d26799"
+    assert "45.87 pp" in page.locator("#rn-summary").inner_text()
+    for run, rows in json.loads(raw)["results"].items():
+        page.select_option("#rn-run", run)
+        for mode, row in rows.items():
+            page.select_option("#rn-condition", mode)
+            key = "swap" if mode in ("noisy", "fault") else "fullyCorrect"
+            fields = page.locator("#rn-summary .metric strong").all_text_contents()
+            assert fields[:2] == [str(row[method][key])+" / 109" for method in ("absolute", "relative")]
+            page.locator("#rn-summary summary").press("Enter")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
 
 web = Path(__file__).resolve().parents[1] / "web"

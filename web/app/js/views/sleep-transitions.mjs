@@ -37,7 +37,7 @@ export async function renderSleepTransitions(main){
   const {report:r,totals}=checked;
   main.innerHTML=pageHead('Sleep Telemetry · Secondary analysis','Where sleep staging changes',
     'How often did a model agree with the technician immediately after a change in the rated stage?',
-    '<a class="btn" href="#research-labs/sleep-review">Review original study</a>')+
+    '<a class="btn" href="#research-labs/sleep-review">Review original study</a><a class="btn" href="#research-labs/sleep-stage-mix">Match stage and night</a>')+
     '<div class="stack" id="st-review"><section class="card"><div class="metrics">'+
     metric('Participants',n(r.people),r.nights+' nights, two per person')+
     metric('Retained epochs',n(r.epochs),'30 seconds each')+metric('Stage changes',n(totals.change.epochs),'Adjacent rated epochs only')+
