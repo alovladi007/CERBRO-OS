@@ -90,6 +90,35 @@ python3 -I -B scripts/private_qualification.py --preview \
   --input CEREBRO_CAMRI_DIR --input CEREBRO_CAMRI_DENO
 ```
 
+## Separate selection of two methods
+
+On December 29, 2026 a third [serial run](PRIVATE-QUALIFICATION-2.json)
+passed both selected methods with no failures or skips. The report
+SHA-256 is
+`9294e789f58b909dcaf769cf019b6d34f750ee8c27cfdbef97c4d4806732f551`.
+The [reviewed selection](PRIVATE-SELECTION-2.json) and report agree
+on SHA-256
+`c8519c5a8b11f26799fdc24f6b247fd399dcdf2e0f107ab41a94f13d0dd6d4a1`.
+The public runner, discovery and both test files match local commit
+`e60f83499935966baf59e0e03fee9103dc0d2c53`.
+
+| Local replay | What was checked | Seconds | Peak KiB |
+| --- | --- | ---: | ---: |
+| [Phantom stability](EPI-STABILITY-RESULTS.md) | Recomputed temporal stability from the original water phantom acquisition | 21.833 | 168,412 |
+| [Cork](CORK-CONTINUITY-RESULTS.md) | Replayed estimates and bootstrap from private hourly summaries | 2.644 | 50,680 |
+
+Total wall time was 24.477 seconds. The Cork check did not repeat
+waveform extraction. The three recorded runs used different revisions
+and selections. They cannot establish a single run of all 22 methods
+on a fixed checkout. To inspect the third selection in its reviewed
+checkout, use the following command.
+
+```sh
+python3 -I -B scripts/private_qualification.py --preview \
+  --suite test_fmri_stability --suite test_cork_continuity \
+  --input CEREBRO_EPI_WATER_CACHE --input CEREBRO_CORK_SUMMARIES
+```
+
 ## Choose the checks
 
 ```sh

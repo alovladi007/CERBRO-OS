@@ -1,0 +1,30 @@
+{
+  "schema": "cerebro-private-qualification-v1",
+  "ok": true,
+  "selectedMethods": 2,
+  "passed": 2,
+  "skipped": 0,
+  "failed": 0,
+  "outcomes": {
+    "passed": 2
+  },
+  "wallMillis": 24477,
+  "peakKiB": 168412,
+  "methods": [
+    {
+      "suite": "test_fmri_stability",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 21833,
+      "peakKiB": 168412
+    },
+    {
+      "suite": "test_cork_continuity",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 2644,
+      "peakKiB": 50680
+    }
+  ],
+  "selectionSha256": "c8519c5a8b11f26799fdc24f6b247fd399dcdf2e0f107ab41a94f13d0dd6d4a1"
+}

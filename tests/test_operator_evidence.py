@@ -1,4 +1,4 @@
-"""Verify two reviewed local reports without importing studies or opening research inputs."""
+"""Verify reviewed local reports without importing studies or opening research inputs."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -80,6 +80,27 @@ class PublicOperatorEvidence(unittest.TestCase):
         self.assertEqual(expected, result["selectionSha256"])
         self.assertEqual([result[k] for k in ("selectedMethods", "passed", "skipped", "failed")], [3, 3, 0, 0])
         self.assertEqual(result["outcomes"], {"passed": 3})
+        self.assertEqual([(m["suite"], m["runtime"]) for m in result["methods"]],
+                         [(m["suite"], m["runtime"]) for m in selected["methods"]])
+        self.assertTrue(all(m["status"] == "passed" for m in result["methods"]))
+        self.assertEqual(result["wallMillis"], sum(m["wallMillis"] for m in result["methods"]))
+        self.assertEqual(result["peakKiB"], max(m["peakKiB"] for m in result["methods"]))
+
+    def test_phantom_and_cork_match_their_separate_reviewed_selection(self):
+        preview = self.report("PRIVATE-SELECTION-2.json",
+                              "a9c30c0f53df44a9e952a65ef97af3f8a2b3be27abdb7901dc53d36741c035c2")
+        result = self.report("PRIVATE-QUALIFICATION-2.json",
+                             "9294e789f58b909dcaf769cf019b6d34f750ee8c27cfdbef97c4d4806732f551")
+        selected = preview["selection"]
+        expected = sha256(json.dumps(selected, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(expected, preview["selectionSha256"])
+        self.assertEqual(expected, result["selectionSha256"])
+        self.assertIs(result["ok"], True)
+        self.assertEqual([result[k] for k in ("selectedMethods", "passed", "skipped", "failed")], [2, 2, 0, 0])
+        self.assertEqual(result["outcomes"], {"passed": 2})
+        self.assertEqual([(m["method"], m["inputs"], m["runtime"]) for m in selected["methods"]], [
+            ("test_fmri_stability.Frozen.test_verified_release_replay", ["CEREBRO_EPI_WATER_CACHE"], "regression"),
+            ("test_cork_continuity.ContinuityTests.test_private_replay", ["CEREBRO_CORK_SUMMARIES"], "encoder")])
         self.assertEqual([(m["suite"], m["runtime"]) for m in result["methods"]],
                          [(m["suite"], m["runtime"]) for m in selected["methods"]])
         self.assertTrue(all(m["status"] == "passed" for m in result["methods"]))

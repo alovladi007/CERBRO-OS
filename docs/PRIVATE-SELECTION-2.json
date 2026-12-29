@@ -1,0 +1,30 @@
+{
+  "selection": {
+    "schema": "cerebro-private-selection-v1",
+    "runnerSha256": "2a69a555f737021439d60bf69f9555c10dc53b96d10142fdb4029046f47fd864",
+    "discoverySha256": "a3d7f2a5a23e709615ee5d67c0eb038488e1d81d955fad5004c0dc2ac694ebe7",
+    "methods": [
+      {
+        "suite": "test_fmri_stability",
+        "method": "test_fmri_stability.Frozen.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_EPI_WATER_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "995d6c6d6494a312a3f8c7ed18075fc86234b8d2009a68240e744c87de209b3f"
+      },
+      {
+        "suite": "test_cork_continuity",
+        "method": "test_cork_continuity.ContinuityTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_CORK_SUMMARIES"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "ebb5ac42593c9dd396084b778228dca9600b7e0730c7e36b0aca61a135106304"
+      }
+    ]
+  },
+  "selectionSha256": "c8519c5a8b11f26799fdc24f6b247fd399dcdf2e0f107ab41a94f13d0dd6d4a1"
+}
