@@ -1,4 +1,5 @@
 import { $, $$, pageHead, table, metric, notice, esc, download } from '../ui.mjs';
+import { attachBundleProtocol } from './bundle-protocol.mjs';
 import { attachAssessment } from './bundle-assessment.mjs';
 import { store } from '../store.mjs';
 import { makeProjectBundle, serializeBundle, verifyProjectBundle, supportedRunLabel,
@@ -201,6 +202,7 @@ export function renderProjectBundle(main) {
       if (id!==checking || !root.isConnected) return;
       el('comparison').innerHTML=inspection(verified);
       wireTables(el('comparison'));
+      attachBundleProtocol(el('comparison'),verified,expected);
       attachAssessment(el('comparison'),verified,expected,describeRun);
       el('verify-status').textContent='All selected calculations reproduced ('+verified.payload.runs.length+'). '+
         (expected ? 'The separate SHA-256 matches.' : 'No separate SHA-256 supplied. Authorship remains unverified.');

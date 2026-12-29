@@ -117,6 +117,62 @@ def check(browser, origin, width):
 
     fresh = profile()
     verify(fresh)
+    # Two independent in-memory signers use a projection of the public text.
+    # Only the envelope and public fingerprints cross the document boundary.
+    case = fresh.evaluate("""async draft => {
+      const {createReviewKey,reviewKeyId,issueProtocolRequest,decideProtocol}=await import('../lib/signed-review.mjs');
+      const {protocolOf}=await import('../lib/review-project.mjs');
+      const {fieldsFor}=await import('../lib/protocol-fields.mjs');
+      const a=await createReviewKey(), b=await createReviewKey();
+      const author=await reviewKeyId(a),reviewer=await reviewKeyId(b);
+      async function make(p) {
+        const request=await issueProtocolRequest(a,protocolOf(p,fieldsFor(p)),reviewer);
+        return await decideProtocol(b,request,{author,verdict:'revise',reason:'Review <strong>the wording</strong>.'});
+      }
+      return {author,reviewer,current:await make(draft),next:await make({...draft,version:draft.version+1})};
+    }""", parsed["payload"]["protocol"])
+    fresh.locator("#bp-panel summary").first.press("Enter")
+
+    def submit_decision(which):
+        data = json.dumps(case[which]).encode()
+        fresh.locator("#bp-file").set_input_files(dict(name="decision.json", mimeType="application/json", buffer=data))
+        fresh.locator("#bp-check").press("Enter")
+
+    fresh.locator("#bp-author").fill(case["author"])
+    fresh.locator("#bp-reviewer").fill(case["reviewer"])
+    submit_decision("current")
+    expect(fresh.locator("#bp-status")).to_contain_text("Exact protocol match", timeout=90000)
+    expect(fresh.locator("#bp-status")).to_contain_text("Request revisions")
+    fresh.locator("#bp-details summary").press("Enter")
+    assert fresh.locator("#bp-reason").inner_text() == "Review <strong>the wording</strong>."
+    assert fresh.locator("#bp-reason strong").count() == 0
+    assert fresh.locator("#ba-results").inner_text() == ""
+    fit(fresh)
+    submit_decision("next")
+    expect(fresh.locator("#bp-status")).to_contain_text("No decision applies", timeout=90000)
+    assert fresh.locator("#bp-reason").text_content() == ""
+    assert fresh.locator("#bp-details").is_hidden()
+    fresh.locator("#bp-reviewer").fill("1" * 64)
+    submit_decision("current")
+    expect(fresh.locator("#bp-status")).to_contain_text("could not be verified", timeout=90000)
+    fresh.locator("#bp-reviewer").fill(case["reviewer"])
+    assert fresh.locator("#bp-status").text_content() == ""
+    fresh.locator("#bp-clear").press("Enter")
+    assert fresh.locator("#bp-check").is_disabled()
+    assert not fresh.locator("#bp-file").input_value()
+    # Altering either key invalidates a read that is still awaiting the file.
+    fresh.locator("#bp-author").fill(case["author"])
+    fresh.locator("#bp-reviewer").fill(case["reviewer"])
+    fresh.evaluate("""() => {
+      const read=File.prototype.arrayBuffer;
+      File.prototype.arrayBuffer=function() {
+        return new Promise(resolve=>{window.finishDecision=()=>{File.prototype.arrayBuffer=read; resolve(read.call(this))}});
+      };
+    }""")
+    submit_decision("current")
+    fresh.wait_for_function("typeof window.finishDecision === 'function'")
+    fresh.locator("#bp-reviewer").fill("2" * 64)
+    fresh.evaluate("() => window.finishDecision()")
     fresh.locator("#ba-compare summary").press("Enter")
     for i, (data, pin) in enumerate(receipts, 1):
         fresh.locator(f"#ba-file-{i}").set_input_files(dict(name="reply.json", mimeType="application/json", buffer=data))
@@ -132,7 +188,10 @@ def check(browser, origin, width):
     assert fresh.locator("#ba-results").inner_text() == ""
     fresh.locator("#ba-check").press("Enter")
     expect(fresh.locator("#ba-check-status")).to_contain_text("different reviewer keys", timeout=90000)
+    assert fresh.locator("#bp-status").text_content() == ""
+    assert fresh.locator("#bp-details").is_hidden()
     fresh.locator("#pb-expected").clear()
+    assert fresh.locator("#bp-panel").count() == 0
     assert fresh.locator("#ba-panel").count() == 0
     fresh.close()
     assert not errors, errors

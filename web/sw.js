@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.92.0-circuit';
+const VERSION = CACHE_PREFIX + '1.93.0-protocol-match';
 const SHELL = [
   '/lib/neonatal-intervals.mjs', '/lib/neonatal-intervals-evidence.mjs',
   '/app/js/views/encoder-cohort.mjs', '/lib/encoder-cohort.mjs', '/lib/encoder-cohort-lock.mjs',
@@ -28,6 +28,7 @@ const SHELL = [
   '/app/js/views/ivygap-agreement.mjs', '/lib/ivygap-agreement.mjs', '/lib/ivygap-agreement-evidence.mjs',
   '/app/js/views/aneurysm-review.mjs', '/lib/aneurysm-review.mjs', '/lib/aneurysm-review-evidence.mjs',
   '/app/js/views/neonatal-agreement.mjs', '/lib/neonatal-agreement.mjs', '/lib/neonatal-agreement-evidence.mjs',
+  '/app/js/views/bundle-protocol.mjs', '/lib/bundle-protocol.mjs',
   '/app/js/views/bundle-assessment.mjs', '/lib/bundle-assessment.mjs',
   '/app/js/views/public-comparison.mjs', '/lib/public-comparison.mjs',
   '/lib/imagery-calibration-evidence.mjs', '/lib/imagery-calibration.mjs', '/app/js/views/imagery-calibration.mjs',
@@ -137,7 +138,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '1e2f8a1c8878a46ea961eada3db6f7e087d70dffe072a8ed077502a39d614db1';
+const SHELL_DIGEST = '9d0799d7f598e2cbb6538312ad22404e62450fdffedcca191f2ebaf6a379e55e';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40981,"07be1b1801ea08c921aec6d21f1812298c7ffefc815395766a00fe2a077b6326"],
@@ -165,6 +166,7 @@ const SHELL_CONTENT = {
   "/app/js/views/atlas-robustness.mjs": [4971,"58f31a591520662ffa25ecdfbd1df35d6682b61127b30c9036d6c594ae49051c"],
   "/app/js/views/brainvision.mjs": [16170,"dfc6e8df2ae4127e54b948d79f7e91bfe93ee73ba198f07c60546b7319194547"],
   "/app/js/views/bundle-assessment.mjs": [7580,"f5165535fd1eb2939d1064e16e75b0a2603a8b17e689f6ae84397e8398fdb72d"],
+  "/app/js/views/bundle-protocol.mjs": [4999,"b2175bd2ac57410c8a42bd9e871a8a09cf6975400bdadc9717c7850f814bca9c"],
   "/app/js/views/camri-validation.mjs": [8682,"ed24f145d6657e17d90d0e410c9a440c82f1c683de13bd468a58acaa368e77d6"],
   "/app/js/views/center-sensitivity.mjs": [4581,"67f3584d143fe1ad491c611a4ce426edf09f56a5814bd9f4d1c201d4308c770d"],
   "/app/js/views/chb-enrichment.mjs": [12409,"6b5522505ae59be88112458b6215d89449f2964c151ba12b840217807f2708f5"],
@@ -223,7 +225,7 @@ const SHELL_CONTENT = {
   "/app/js/views/phantom-shift.mjs": [13709,"54c80a024d07ee242687dad54b20c3e7875b32dc7b4802d3bd36f5d6fbfe275a"],
   "/app/js/views/physionet.mjs": [7365,"24a53e887fb1144e4b884a204662eaef27c2e308237671edb86339e8cae2ebe1"],
   "/app/js/views/pilot-review.mjs": [11310,"cc91bf399f3f15934516e3ed188d8db04e659a7ed80bf58b010895de8cb1791d"],
-  "/app/js/views/project-bundle.mjs": [12922,"a426eea3e494d19ace52a855e9981762fca84422864153d8980b7a6215e6249b"],
+  "/app/js/views/project-bundle.mjs": [13048,"7f737ad723831580b8c91dcfc5cc5526794b6775b976d87d33d59d2724b689eb"],
   "/app/js/views/protocol-history.mjs": [5977,"2681b342f3d79ef5ff3f2187ee3ede4a8ed0f6f32acfcd64b10e88f8f5af5dcd"],
   "/app/js/views/protocol-signoff.mjs": [10603,"c7b08cdf9628aae95cbeaf0c9e5c2aa4fba5068c60f56f379e08043a72d0e2ef"],
   "/app/js/views/protocols.mjs": [10573,"a03f702c68f527f22ec537bfcf6bcebb7d28d5dd08b3033f6dd21cee49d111ba"],
@@ -283,6 +285,7 @@ const SHELL_CONTENT = {
   "/lib/brainvision-validator.mjs": [1162,"e8350cace318b04d15539abafc7e7a63e388e5f220e641d1348e3e6b632615a7"],
   "/lib/brainvision.mjs": [10097,"bd2c2a6d3a201dd0cff86b9d03302f8188c7f7171401dd75f66487903f839349"],
   "/lib/bundle-assessment.mjs": [4309,"bf51979599432af980b91584883914b9b2659218aecd1016ba5a3f7bcfd43626"],
+  "/lib/bundle-protocol.mjs": [1950,"31f47c627165e5332ff087ae055b865d3f61530ccf145d653d56095e5d50f187"],
   "/lib/camri-validation-evidence.mjs": [4186,"422fb7be7979f6eaf72f1d7388d4e3ad8c861c8451e6b73828a1995b93e6d14a"],
   "/lib/camri-validation.mjs": [4571,"cbceb3d45e0bf32c74e1f651bd3c2dd5cca27e5fc61a13472f0c1bb19a0dc27d"],
   "/lib/center-sensitivity.mjs": [4857,"bbfdc6c41b65ab88e98f6c847ce1e117146e497ae39383c6c6fc283fa7148406"],

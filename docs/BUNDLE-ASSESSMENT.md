@@ -23,3 +23,15 @@ The signed payload contains the bundle and protocol digests, the ordered run dig
 A separately checked fingerprint links the signature to a key. The clock is untrusted. Distinct keys can belong to one person. No identity verification, professional qualification, human independence, authorization to disclose data or clinical approval is inferred. Reproduction of arithmetic alone cannot adjudicate study design.
 
 The automated exercise in `tests/public-comparison-browser.py` uses isolated browser profiles. It checks consent, export, re-verification, a conflicting pair of decisions, a repeated key and stale state at two widths. It cannot substitute for a pilot with independent researchers.
+
+## Check an existing decision on protocol wording
+
+After replaying a bundle in **Library → Reproducibility bundle**, open **Check a signed protocol against this bundle**. First confirm the bundle SHA-256 and the two public key fingerprints through a channel separate from the files. Use the same [signed decision](PROTOCOL-SIGNOFF.md) the reviewer sent back, with the original signed request inside it. Choose the file on this page and enter the author's and reviewer's distinct fingerprints. Do not upload either party's private key.
+
+An exact match requires both signatures, the request link, the assigned keys, the template, version, title, section labels, order and every value. The bundle stores a flat, public projection and omits empty optional fields. The checker restores those fields in template order and computes the signed text digest. The flat protocol digest in the bundle represents a different object. The exporter trims surrounding whitespace, normalizes Unicode and converts line endings. The checker never modifies the signed wording. If the texts differ even in these details, no decision is applied.
+
+Endorsement, a request for revisions and declined endorsement are distinct results. Read the reason on demand and keep it private. A protocol endorsement covers the text only. For example, changing one run while keeping the same numbered protocol leaves the text match intact but invalidates an earlier calculation assessment. Different people can share identical numbered text. Check provenance, research approval, authorship and reviewer independence separately.
+
+The page discards the comparison when a fingerprint, file or bundle digest changes. **Clear decision** also clears the selected file and fingerprints. The check adds nothing to the project, does not attach the decision to an export and never changes the results of the separate calculation assessments.
+
+The [automated comparison tests](../tests/bundle-protocol.test.mjs) exercise all templates, normalization, changed runs, version changes and stale inputs. The [browser scenario](../tests/public-comparison-browser.py) uses local keys and tests both phone and desktop layouts.
