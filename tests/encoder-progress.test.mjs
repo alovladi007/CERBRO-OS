@@ -145,3 +145,16 @@ test('Recovery rejects invented outcomes, loose encodings, invalid accounting an
     ' '.repeat(4096),JSON.stringify(row)+'\n',new Uint8Array([255])])
     await assert.rejects(inspectRecovery(input,new Blob([data]),input));
 });
+
+test('The observed December 29 same-host receipt agrees with the single archived inventory',async()=>{
+  const read=name=>new Blob([readFileSync(new URL('../docs/EEG-REBUILD-RESTORE-'+name+'.json',import.meta.url))]);
+  const progress=read('PROGRESS'),drill=read('RESULTS');
+  const checked=await inspectRecovery(progress,drill,progress);
+  assert.equal(checked.receiptSha256,'78c1b124b3e099df7af2aca57b16affb75db0d47cda7aa6657829ca49e809dda');
+  assert.equal(checked.progress.fileSha256,'27b5fce09ecbda923eac467ec07cc138d0b2311b3901d98be9d5e2848a8e54b9');
+  assert.deepEqual(checked.progress.folds.map(r=>[r.fits,r.pairs,r.checkpointEpochs,r.timing.epochsWithoutTiming]),
+    [[20,10,0,402],[20,10,0,0],[16,8,18,588],[3,1,17,42],[20,10,0,220]]);
+  assert.equal(checked.progress.totals.candidateForJoin,false);
+  assert.equal(checked.receipt.filesCompared,97);
+  assert.equal(checked.receipt.elapsedMicros.total,4745895);
+});

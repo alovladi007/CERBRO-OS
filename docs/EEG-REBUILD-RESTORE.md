@@ -94,3 +94,47 @@ Matching aggregates cannot establish who operated the host, when a file
 was written, or whether two independent observations were made. Someone
 could select the same progress file twice. Keep the two original runs,
 execution logs and separate host evidence under the applicable controls.
+
+## Observed recovery on December 29, 2026
+
+At a pause in the [development rebuild](EEG-DEVELOPMENT-REBUILD.md), a
+single CPU host produced two identical [progress files](EEG-REBUILD-RESTORE-PROGRESS.json)
+and one [recovery receipt](EEG-REBUILD-RESTORE-RESULTS.json). The first
+scheduled exercise had insufficient memory headroom to start. It
+produced no observation. The next exercise used the [version 2
+operator](https://github.com/alovladi007/CERBRO-OS/commit/fae053919f1e03f9c4a65b03e8b3d04dfb69ef12)
+under exclusive locks. Both progress processes exited 2, as expected
+for unfinished training. The recovery process exited 0. The scratch
+directory was empty afterward.
+
+The restored inventory contained **97 files**. There were 79 selected
+fits, two active checkpoints, 11 timing records and five fold bindings.
+The 39 paired starts leave 11 pairs incomplete. The two checkpoints
+retain a total of 35 epochs. The original and recovered inventories
+both accounted for 3,195 epochs with 805 still to run at that point.
+These numbers describe the instant of recovery only.
+
+| Fold | Finalized fits | Pairs | Saved on next fit | Epochs without timing |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 20 | 10 | 0 | 402 |
+| 2 | 20 | 10 | 0 | 0 |
+| 3 | 16 | 8 | 18 | 588 |
+| 4 | 3 | 1 | 17 | 42 |
+| 5 | 20 | 10 | 0 | 220 |
+
+The drill's internal clock recorded 4.745895 seconds and a peak
+resident set of 145,400 KiB. An external timer recorded 5.325 seconds
+including startup, shutdown and exit polling. Neither duration includes
+the two separate progress invocations or the wait for available memory.
+Of the 3,195 retained epochs, 1,252 lack completed timing receipts. The
+drill leaves those durations unknown.
+
+Both original progress files have SHA-256
+`27b5fce09ecbda923eac467ec07cc138d0b2311b3901d98be9d5e2848a8e54b9`.
+One public copy is retained because the bytes match. Checking that
+copy against the receipt reproduces the file comparison only. The
+receipt SHA-256 is
+`78c1b124b3e099df7af2aca57b16affb75db0d47cda7aa6657829ca49e809dda`.
+The [browser check](../tests/encoder-progress.test.mjs) reconstructs
+the aggregate fields from the installed training design. Model and
+epoch files remain with the operator.
