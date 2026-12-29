@@ -65,6 +65,14 @@ Run `node --test --test-name-pattern='^in-memory' tests/restore-inventory.test.m
 
 Run `node --test --test-concurrency=1 tests/restore-inventory.test.mjs` with the [PostgreSQL fixture prerequisites](SYNC.md#postgresql-recovery-rehearsal). Confirm that the database test ran. The test uses disposable local databases with generated records. It checks an earlier restore after deletions, edits to credentials and roles, a revised project, a changed review and lost writes. The stale copy should have two unchanged comments, an outdated resolution, a missing newer comment and an extra comment from a deleted account. The fresh restore should match all four expected comments, including a reply whose parent was deleted. The test also checks project deletion, session and invitation exclusion, queued jobs and refusal of inconsistent inputs. The fixture disables filesystem synchronization for speed, so its elapsed times cannot establish a service recovery objective.
 
+## Version 2 rehearsal on 29 December 2026
+
+All five inventory tests passed without skips, including a real dump and restore of generated data in a disposable PostgreSQL 17.9 cluster. The database test took 8.29 seconds on this host. The separately run replay-accounting test also passed. The server and inventory changes were published together in [f8c3c60c](https://github.com/alovladi007/CERBRO-OS/commit/f8c3c60c777a5a4331f828c26ce08cfe2153adc9).
+
+The restored older copy had the **ten differences** in the six original groups described below plus **three comment differences**. Two comments matched, one had outdated resolution state, one was missing and one was extra after its author was deleted. A separate replacement with the same byte length changed one comment commitment. Changing a byte of encrypted content failed verification. A separate account test also refused a swap between two posts. A fresh restore matched all seven groups including all four expected comments and preserved a reply whose root was deleted.
+
+These figures measure the local fixture. They give no evidence of off-site access controls, production recovery time or institutional retention compliance.
+
 ## Earlier version 1 rehearsal on 29 December 2026
 
 This historical result covers the original six groups. It predates the comments table.
