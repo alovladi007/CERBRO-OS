@@ -3,6 +3,8 @@ import {sleepCoverageText} from '../../../lib/sleep-coverage-evidence.mjs';
 import {coverageScenario,coverageStages,sleepCoverageDigest,verifiedSleepCoverage} from '../../../lib/sleep-coverage.mjs';
 
 const labels=['All rated stages','Wake','Stage 1','Stage 2','Stages 3 and 4','REM'];
+const comparisons={all:'all',W:'wake','1':'stage1','2':'stage2','3+4':'deep',R:'rem'};
+const reproduce='#research-labs/reproduce/telemetry/sleepCoverage/';
 const n=x=>x.toLocaleString('en-US');
 const pct=x=>(100*x).toFixed(2)+'%';
 const signed=x=>(x>0?'+':x<0?'−':'')+n(Math.abs(x));
@@ -48,7 +50,8 @@ function details(r){
     <p>Same minus different was ${points(c.difference.value)} percentage points (${span(c.difference.interval,points)}).
     This describes recurring loss of coverage. It cannot identify events at the same time or their cause.
     All pairs reuse these ${r.nights} recordings. Each of 10,000 resamples kept people’s recordings together and
-    excluded duplicate copies of the same person from the different-person comparison.</p></details>
+    excluded duplicate copies of the same person from the different-person comparison.</p>
+    <p><a id="coverage-reproduce-recurrence" href="${reproduce}recurrence">Recalculate the difference in recurring loss</a></p></details>
     <details id="coverage-method"><summary>Equal weight per person and limits of the audit</summary>
     <p>The original analysis averaged each person’s gain across all retained stages, giving
     ${points(p.retainedGain)} percentage points. The mean excluded share was ${pct(p.meanExcludedShare)}.
@@ -85,10 +88,13 @@ function layout(r){
     <div class="actions"><button type="button" id="coverage-export" class="btn">Export coverage results JSON</button></div>`;
 }
 
-function stageResults(group){
+function stageResults(group,stage){
   const {gain,eeg,combined}=group.agreement;
+  const comparison=stage==='all'?'Compare eye-only and EEG-only losses among rated exclusions':
+    'Compare the exclusion rate for '+labels[coverageStages.indexOf(stage)]+' with the other four stages';
   return `<p><strong>${n(group.excluded)} of ${n(group.rated)} excluded</strong> · ${pct(group.lossRate.value)}
     (95% participant bootstrap interval ${span(group.lossRate.interval)}). ${n(group.retained)} retained.</p>
+    <p><a id="coverage-reproduce" href="${reproduce}${comparisons[stage]}">${comparison}</a></p>
     ${table('Observed agreement and hypothetical outer bounds',['Measure','Retained','All rated bounds'],[
       ['EEG',pct(eeg.retainedRate),span(eeg.allRatedBounds)],
       ['EEG plus EOG',pct(combined.retainedRate),span(combined.allRatedBounds)],
@@ -115,7 +121,7 @@ export async function mountSleepCoverage(panel){
   function change(){
     try {
       const s=coverageScenario(report,stage.value);
-      get('results').innerHTML=stageResults(s);
+      get('results').innerHTML=stageResults(s,stage.value);
       net.min=String(-s.excluded);net.max=String(s.excluded);net.value='0';
       cancel.disabled=s.breakEven===null;
       cancel.onclick=()=>{if(s.breakEven!==null){net.value=String(s.breakEven);scenario();}};

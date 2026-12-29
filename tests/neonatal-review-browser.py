@@ -13,6 +13,7 @@ BYTES=(ROOT/"docs/NEONATAL-REVIEW-RESULTS.json").read_bytes()
 REPORT=json.loads(BYTES)
 EVIDENCE="/lib/neonatal-review-evidence.mjs"
 URL="app/#research-labs/neonatal-agreement"
+REPRODUCE="#research-labs/reproduce/neonatal/readerBudget/"
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -35,7 +36,7 @@ def local(route, origin, tamper):
 
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-    for selector in ("#nr-review","#nr-comparison","#nr-budget","#nr-method"):
+    for selector in ("#nr-review","#nr-comparison","#nr-budget","#nr-method","#nr-reproduce"):
         assert page.locator(selector).evaluate("x=>x.getBoundingClientRect().right<=innerWidth+1")
 
 
@@ -48,6 +49,8 @@ def check(page):
     expect(body).to_have_accessible_name("When two readers agree, where would a third differ?")
     method=page.locator("#nr-method")
     budget=page.locator("#nr-budget")
+    reproduce=body.locator("#nr-reproduce")
+    expect(reproduce).to_have_attribute("href",REPRODUCE+"matched10")
     expect(method).to_have_value("matched")
     expect(budget).to_have_value("10")
     expect(page.locator("#nr-gain")).to_have_text("+4.24 pp")
@@ -58,6 +61,7 @@ def check(page):
         for key,delta in (("matched","gainOverMatched"),("reverse","gainOverReverse"),("uniform","gainOverUniform")):
             method.select_option(key)
             panel=page.locator("#nr-comparison")
+            expect(reproduce).to_have_attribute("href",REPRODUCE+key+str(row["percent"]))
             expected=row["recording"][delta]
             expect(page.locator("#nr-gain")).to_have_text(f"{expected['mean']*100:+.2f} pp")
             for k in (key,"proximity"):
@@ -81,6 +85,14 @@ def check(page):
     expect(page.locator("#nr-gain")).to_have_text("+4.24 pp")
     page.locator("#na-pair").select_option("AC")
     expect(page.locator("#nr-gain")).to_have_text("+4.24 pp")
+    expect(reproduce).to_have_attribute("href",REPRODUCE+"matched10")
+    budget.select_option("20")
+    method.select_option("reverse")
+    reproduce.press("Enter")
+    expect(page.locator("#pc-method")).to_have_value("readerBudget")
+    expect(page.locator("#pc-condition")).to_have_value("reverse20")
+    expect(page.locator("#pc-results")).to_contain_text("2.884179")
+    expect(page.locator("#pc-save")).to_be_enabled()
 
 
 with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=ROOT/"web")) as server:
@@ -101,6 +113,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=ROOT/"web")) as
                 if tamper:
                     expect(page.locator("#nr-panel")).to_contain_text("failed verification")
                     expect(page.locator("#nr-export")).to_have_count(0)
+                    expect(page.locator("#nr-reproduce")).to_have_count(0)
                     expect(page.locator("#nr-jump")).to_be_hidden()
                     expect(page.locator("#na-export")).to_be_enabled()
                     expect(page.locator("#na-interval-export")).to_be_enabled()

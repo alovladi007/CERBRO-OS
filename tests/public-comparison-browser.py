@@ -43,7 +43,8 @@ def check(browser, origin, width):
     main.locator('.page-head a[href="#research-labs/reproduce"]').press("Enter")
     main.locator("#pc-save").wait_for()
     methods = main.locator("#pc-method")
-    assert methods.locator("option").count() >= 8
+    assert methods.locator("option").count() >= 24
+    expect(main.locator("#pc-count")).to_contain_text("100 conditions in 24 comparison groups")
     viewed = 0
     for key in methods.locator("option").evaluate_all("items=>items.map(x=>x.value)"):
         methods.select_option(key)
@@ -56,7 +57,31 @@ def check(browser, origin, width):
             assert len(main.locator("#pc-results code").inner_text()) == 64
             fit(main)
             viewed += 1
-    assert viewed >= 66
+    assert viewed >= 100
+    query = main.locator("#pc-search")
+    query.fill("NEONATAL matched 10%")
+    expect(main.locator("#pc-count")).to_contain_text("1 condition in 1 comparison group")
+    expect(main.locator("#pc-link")).to_have_attribute("href", "#research-labs/reproduce/neonatal/readerBudget/matched10")
+    query.fill("UnlistedConditionXYZ")
+    expect(main.locator("#pc-count")).to_contain_text("No matching")
+    assert methods.is_disabled() and main.locator("#pc-save").count() == 0
+    main.locator("#pc-reset").press("Enter")
+    expect(query).to_be_focused()
+    expect(methods).to_be_enabled()
+    query.fill("training mean equal people")
+    main.locator("#pc-link").press("Enter")
+    expect(query).to_have_value("")
+    expect(methods).to_have_value("centerCalibration")
+    expect(main.locator("#pc-condition")).to_have_value("peopleMean")
+    expect(main.locator("#pc-results")).to_contain_text("-5.539947")
+    fit(main)
+    for suffix in ["paired/readerBudget/matched10", "imagery/routing/movement",
+                   "telemetry/sleepCoverage", "neonatal/readerBudget/matched10/extra"]:
+        main.goto(base+"#research-labs/reproduce/"+suffix)
+        expect(main.locator("#pc-context")).to_contain_text("does not match")
+        expect(main.locator("#pc-controls")).to_be_hidden()
+        assert main.locator("#pc-save").count() == 0
+    assert main.evaluate("async()=>(await import('./js/store.mjs')).store.project.runs.length") == 0
     main.goto(base + "#research-labs/reproduce/brainvision")
     main.get_by_text("This source has no supported calculation", exact=False).wait_for()
     assert main.locator("#pc-save").count() == 0

@@ -72,9 +72,9 @@ export async function renderThirdReader(host) {
     'by that same pair, in either time direction. Only then check the third reader’s mark. All three readers take turns in the third position.</p>'+
     '<p>The study counts differences between existing annotations. None of the readers supplies a reference standard.</p>'+
     '<div class="grid2"><label class="field" style="min-width:0">Share of agreed decisions to review'+
-    '<select id="nr-budget" style="width:100%;min-width:0" aria-controls="nr-comparison nr-labels">'+
+    '<select id="nr-budget" style="width:100%;min-width:0" aria-controls="nr-comparison nr-labels nr-reproduce">'+
     '<option value="5">5%</option><option value="10" selected>10% · primary</option><option value="20">20%</option></select></label>'+
-    '<label class="field" style="min-width:0">Compare proximity with<select id="nr-method" style="width:100%;min-width:0" aria-controls="nr-comparison nr-labels">'+
+    '<label class="field" style="min-width:0">Compare proximity with<select id="nr-method" style="width:100%;min-width:0" aria-controls="nr-comparison nr-labels nr-reproduce">'+
     Object.entries(comparisons).map(([key,[name]])=>'<option value="'+key+'">'+esc(name)+'</option>').join('')+
     '</select></label></div>'+
     '<p class="small muted" id="nr-message" role="status"></p><div id="nr-comparison"></div>'+
@@ -91,7 +91,8 @@ export async function renderThirdReader(host) {
     '<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.</p>'+
     '<p>'+link('plan','Analysis plan')+' · '+link('paper','Results and limitations')+' · '+link('aggregate','Verified aggregate')+'</p>'+
     '<p class="small muted">Aggregate SHA-256 <code class="review-digest">'+neonatalReviewDigest+'</code></p></details>'+
-    '<div class="actions"><button id="nr-export" class="btn" type="button">Export all three budgets</button>'+
+    '<div class="actions"><a id="nr-reproduce" class="btn" aria-describedby="nr-message">Reproduce yield difference</a>'+
+    '<button id="nr-export" class="btn" type="button">Export all three budgets</button>'+
     '<button id="nr-reset" class="btn small" type="button">Restore primary comparison</button></div></section>';
   const budget=$('#nr-budget',host), method=$('#nr-method',host);
   function update() {
@@ -99,6 +100,7 @@ export async function renderThirdReader(host) {
     const key=method.value;
     $('#nr-comparison',host).innerHTML=comparison(row,key);
     $('#nr-labels',host).innerHTML=breakdown(row,key);
+    $('#nr-reproduce',host).href='#research-labs/reproduce/neonatal/readerBudget/'+key+row.percent;
     $('#nr-message',host).textContent=row.percent+'% budget · '+comparisons[key][0]+
       ' · '+points(row.recording[comparisons[key][1]].mean)+' in mean yield. Both charts use a 0–100% scale.';
   }

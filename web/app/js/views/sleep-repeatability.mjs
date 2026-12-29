@@ -96,7 +96,8 @@ export async function mountSleepRepeatability(panel){
   function update(){
     try {
       const basis=select.value,group=repeatabilityComparison(r,basis);
-      results.innerHTML=chart(r,basis,group)+interpretation(r,basis);
+      results.innerHTML=chart(r,basis,group)+interpretation(r,basis)+
+        `<p><a id="repeat-reproduce" href="#research-labs/reproduce/telemetry/sleepRepeat/${basis}">Recalculate the difference in gaps · ${options[basis]}</a></p>`;
       $('#repeat-status',panel).textContent=options[basis]+'. Difference '+number(group.contrast.estimate,true)+
         ' points. 95% interval '+interval(group.contrast)+' points.';
     } catch {

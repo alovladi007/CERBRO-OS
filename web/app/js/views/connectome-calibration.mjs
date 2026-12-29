@@ -43,6 +43,9 @@ function chart({rows,scope,referenceLabel}) {
 
 function summary({scope,selected:r,primary,comparator,referenceLabel,lowerErrors}) {
   const t=r.terms,c=r.count;
+  const variant=scope==='equalPerson'
+    ?{trainingMean:'peopleMean',original:'peopleOriginal',calibratedMismatch:'peopleMismatch'}[comparator]
+    :{trainingMean:'mean',original:'original',calibratedMismatch:'mismatch'}[comparator];
   const conclusion=r.gain95?(r.gain95[1]<0?'The interval favors the training mean.':
     r.gain95[0]>0?'The interval favors calibration over the original model.':
     'The interval includes both lower and higher error with a correctly paired EEG.'):'';
@@ -61,7 +64,10 @@ function summary({scope,selected:r,primary,comparator,referenceLabel,lowerErrors
     <p class="small">${explanation[comparator]} Calibration had lower error in ${lowerErrors} of 4 groups.</p>
     <p id="ccal-counts"><strong>${c.people} people · ${c.sessions} sessions</strong><br>
       <span class="small">${weighting} The ${count(c.targetPanels)} target and panel combinations give
-      ${count(c.orderedComparisons)} ordered comparisons. They share participants.</span></p>`;
+      ${count(c.orderedComparisons)} ordered comparisons. They share participants.</span></p>
+    <div class="actions"><a class="btn small" id="ccal-reproduce"
+      href="#research-labs/reproduce/paired/centerCalibration/${variant}">${r.pooled?'Reproduce this gain':'Reproduce equal-center gain'}</a>
+      ${r.pooled?'':'<span class="small muted">Reproduction uses the same comparator across all four groups.</span>'}</div>`;
 }
 
 function breakdown({selected:{terms:t,label}}) {

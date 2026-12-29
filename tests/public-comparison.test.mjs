@@ -5,7 +5,7 @@ import {createRun} from '../web/app/js/provenance.mjs';
 import {newProject} from '../web/app/js/store.mjs';
 import {fieldsFor} from '../web/app/js/views/protocols.mjs';
 import {inspectStudyPlans,prepareStudyEdit,applyStudyEdit,studySources} from '../web/lib/study-plan.mjs';
-import {publicComparison,COMPARISONS,primarySource,verifyComparisonRun} from '../web/lib/public-comparison.mjs';
+import {publicComparison,COMPARISONS,primarySource,verifyComparisonRun,comparisonPath,comparisonCatalog} from '../web/lib/public-comparison.mjs';
 import {makeProjectBundle,serializeBundle,verifyProjectBundle,supportedRunLabel} from '../web/lib/project-bundle.mjs';
 
 const hash=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
@@ -35,10 +35,19 @@ test('every public comparison uses a known primary source and finite reproducibl
     .002051,.001457,-.130326,-.074644,-.132377,-.076101,-.082115,-.055948,1.215106,.131591,
     1.092707,.023128,1.069578,-5.988593,1.029342,1.206376,1.130287,1.137464,1.001115,
     2.272366,1.876535,2.436989,1.899839,3.716138,
-    35.976904,4.952018,-4.540459,.213982,.886351,.177742,.714974];
+    35.976904,4.952018,-4.540459,.213982,.886351,.177742,.714974,
+    58.928571428571,24.064643182755,.647125088462,-10.112761703412,-7.157514653182,7.272821650070,
+    1.119570220949,1.032847471913,.474955245391,2.241920519112,
+    -4.423840151287,8.709793654514,.370016696345,-5.539946533511,11.012579114882,.584667031764,
+    -.002582,.003077,.000495,-.020156,.097533,.077377,
+    5.569838286418,7.610126198152,5.577777664823,4.238893486442,5.733533436262,4.391134452499,
+    2.657590916493,3.690697673574,2.884179314999,-.295486111111,1.070572916667,.339930555556];
+  const legacy=createHash('sha256');
+  assert.equal(Object.keys(COMPARISONS).length,24);
   assert.equal(choices.length,reference.length);
   for (const [i,input] of choices.entries()) {
     const data=await publicComparison(input);
+    if(i<66) legacy.update(JSON.stringify(data)+'\n');
     const {source,result:r}=data;
     assert.equal(source.inventoryId,primarySource(input));
     const entry=sources.find(x=>x.id===source.inventoryId);
@@ -49,13 +58,35 @@ test('every public comparison uses a known primary source and finite reproducibl
       assert.equal(row.value,row.numerator*row.scale/(row.denominator??1));
       assert.ok(Number.isFinite(row.value));
     }
-    assert.ok(Math.abs(r.effect-reference[i])<.00000051,input.study+' '+input.variant);
+    assert.ok(Math.abs(r.effect-reference[i])<(i<66?.00000051:1e-11),input.study+' '+input.variant);
     assert.throws(()=>{r.first.value=99},TypeError);
     const run=await saved(input);
     assert.ok(supportedRunLabel(run).includes(source.condition));
     assert.equal(run.fullResultSha256,hash(data));
     assert.deepEqual(await verifyComparisonRun(run,source.inventoryId),data);
   }
+  // Exact newline-delimited JSON of all 66 pre-extension results from 1b8f8aa.
+  assert.equal(legacy.digest('hex'),'3ba74e1ed9d4632390a19f80b5c488d348cc516526d48085a393230a80ebc2ca');
+});
+
+test('links and terms restrict conditions to the selected primary source',()=>{
+  for(const input of choices){
+    const path=comparisonPath(input);
+    const [source,...keys]=path.slice('#research-labs/reproduce/'.length).split('/');
+    assert.equal(source,primarySource(input));
+    assert.deepEqual(keys,[input.study,input.variant]);
+    const group=comparisonCatalog(source,keys).find(x=>x.id===input.study);
+    assert.ok(group.options.some(([id])=>id===input.variant));
+    assert.equal(comparisonCatalog('wrong',keys),null);
+  }
+  for(const path of [['constructor','test'],['routing','movement'],['routing'],['routing','imagery','extra'],['__proto__','toString']])
+    assert.equal(comparisonCatalog('imagery',path),null);
+  assert.equal(comparisonCatalog('',['routing','imagery']),null);
+  assert.deepEqual(comparisonCatalog('brainvision'),[]);
+  assert.deepEqual(comparisonCatalog('imagery',[],'Neonatal'),[]);
+  assert.deepEqual(comparisonCatalog('',[],'  matched   NEONATAL 10% ').map(g=>g.options.map(([k])=>k)),[['matched10']]);
+  assert.equal(comparisonCatalog('imagery').find(x=>x.id==='routing').options.length,2);
+  assert.throws(()=>comparisonPath({...choices[0],project:'private'}));
 });
 
 test('an independent profile can replay each group from a bounded bundle',async()=>{

@@ -62,12 +62,12 @@ export async function mountHourChoice(root,parent) {
       then weight all infants equally.</p>
     <div class="form-grid">
       <label class="field" style="grid-template-columns:minmax(0,1fr)">What varies?
-        <select id="cork-choice-view" aria-controls="cork-choice-chart">
+        <select id="cork-choice-view" aria-controls="cork-choice-chart cork-choice-reproduce">
           <option value="choices">Hours within infants</option>
           <option value="infants">Infants in the sample</option>
         </select></label>
       <label class="field" style="grid-template-columns:minmax(0,1fr)">Selection rule
-        <select id="cork-choice-rule" aria-controls="cork-choice-chart">
+        <select id="cork-choice-rule" aria-controls="cork-choice-chart cork-choice-reproduce">
           <option value="all">All hour choices</option>
           ${Object.entries(labels).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}
         </select></label></div>
@@ -95,7 +95,8 @@ export async function mountHourChoice(root,parent) {
         · <a href="${source}1f4a7b33324d1e2ad452b7fb941be5cc3093e12e/scripts/cork_hour_choice.py" target="_blank" rel="noopener noreferrer">Offline calculation</a></p>
       <p>Export SHA-256 <code class="review-digest">${corkHourChoiceDigest}</code></p>
     </details>
-    <div class="actions"><button class="btn" type="button" id="cork-choice-export">Export hour-choice JSON</button></div>`;
+    <div class="actions"><a class="btn" id="cork-choice-reproduce"></a>
+      <button class="btn" type="button" id="cork-choice-export">Export hour-choice JSON</button></div>`;
   const el=id=>$('#cork-choice-'+id,root);
   const view=el('view'),rule=el('rule');
   function refresh() {
@@ -105,6 +106,11 @@ export async function mountHourChoice(root,parent) {
     if(choices) rule.value='all';
     else if(rule.value==='all' || !rule.value) rule.value='lower';
     const data=corkHourComparison(r,view.value,choices?'lower':rule.value);
+    // The all-choices chart marks the two uniform means. The extremes can use
+    // different hours across conditions, so compare them to the recorded mean.
+    const variant=choices||rule.value==='uniform'?'uniform':rule.value==='lower'?'minimum':'maximum';
+    el('reproduce').href='#research-labs/reproduce/cork/corkChoices/'+variant;
+    el('reproduce').textContent=variant==='uniform'?'Reproduce mean vs shuffle':'Reproduce '+variant+' vs mean';
     el('status').textContent=choices?'All choices in the same 16 infants · Mean '+number(data.observed.value):
       labels[rule.value]+' · Recorded difference '+number(data.observed.value)+' · 95% infant interval '+interval(data.observed.bootstrap95);
     el('chart').innerHTML=chart(r,data,choices,rule.value);

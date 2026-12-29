@@ -1,6 +1,9 @@
 // A bounded projection of distributed, digest-verified aggregate evidence.
 // Never import a path, model, URL, metric or expression supplied by a project.
 import {sha256} from './science.mjs';
+import {sleepComparisons,computeSleepComparison} from './public-sleep-comparisons.mjs';
+import {imagingComparisons,computeImagingComparison} from './public-imaging-comparisons.mjs';
+import {readerComparisons,computeReaderComparison} from './public-reader-comparisons.mjs';
 
 export const COMPARISON_VERSION = 'public-counts-1';
 const check = (ok,reason='The selected calculation cannot be reproduced from this release.') => {
@@ -92,7 +95,8 @@ export const COMPARISONS = freeze({
     source:['Water phantom MRI','1.0.1','Hsu et al. · OpenNeuro ds000172','PDDL 1.0','https://openneuro.org/datasets/ds000172/versions/1.0.1'],
     variants:{translationLow:'Small translations',translationHigh:'Large translations',
       rotationLow:'Small rotations',rotationHigh:'Large rotations'},
-    limits:'Six controlled digital transformations use one acquired frame, two signs per axis. Errors are RMS distances on the measurement mask. No physical movement, independent scanner replication or participant was studied.'}
+    limits:'Six controlled digital transformations use one acquired frame, two signs per axis. Errors are RMS distances on the measurement mask. No physical movement, independent scanner replication or participant was studied.'},
+  ...sleepComparisons,...imagingComparisons,...readerComparisons
 });
 
 function selection(input) {
@@ -109,7 +113,39 @@ export function primarySource(input) {
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',budget:'telemetry',alarms:'chb',
     donorPanels:'paired',intervalReview:'neonatal',motionResidual:'water-phantom',
+    sleepCoverage:'telemetry',sleepRepeat:'telemetry',centerCalibration:'paired',
+    visitTiming:'dallas',readerBudget:'neonatal',corkChoices:'cork',
     selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas',cork:'cork'})[study];
+}
+
+// A link names a public entry only. Never carry a search, project, file or run in it.
+export function comparisonPath(input) {
+  const {study,variant}=selection(input);
+  return '#research-labs/reproduce/'+primarySource(input)+'/'+study+'/'+variant;
+}
+
+export function comparisonCatalog(sourceId='', path=[], query='') {
+  if (typeof sourceId!=='string' || !Array.isArray(path) || typeof query!=='string') return null;
+  const [study,variant]=path;
+  if (path.length) {
+    if (path.length!==2 || !sourceId) return null;
+    try {
+      if (primarySource({study,variant})!==sourceId) return null;
+    } catch { return null; }
+  }
+  const terms=[...new Set(query.trim().toLowerCase().split(/\s+/))];
+  const groups=[];
+  for (const [id,{title,source,variants}] of Object.entries(COMPARISONS)) {
+    const options=[];
+    for (const [key,label] of Object.entries(variants)) {
+      const primary=primarySource({study:id,variant:key});
+      if (sourceId && primary!==sourceId) continue;
+      const text=[title,source[0],primary,label].join(' ').toLowerCase();
+      if (terms.every(term=>text.includes(term))) options.push([key,label]);
+    }
+    if (options.length) groups.push({id,title,options});
+  }
+  return groups;
 }
 
 // A row preserves the original numerator and denominator. Directly reported
@@ -140,7 +176,11 @@ function contrast(digest,scope,metric,type,first,second,expected) {
   return {digest,scope,metric,first,second,formula,effect,unit};
 }
 
+const operators={row,contrast,near,check};
 async function compute({study,variant}) {
+  if (Object.hasOwn(sleepComparisons,study)) return computeSleepComparison({study,variant},operators);
+  if (Object.hasOwn(imagingComparisons,study)) return computeImagingComparison({study,variant},operators);
+  if (Object.hasOwn(readerComparisons,study)) return computeReaderComparison({study,variant},operators);
   if (study==='routing') {
     const {readNative,nativeDigest}=await import('./routing-native.mjs');
     const {report:r}=await readNative();

@@ -32,6 +32,10 @@ def check_calibration(page):
     scope, comparator = panel.locator("#ccal-scope"), panel.locator("#ccal-comparator")
     expect(scope).to_have_accessible_name("Calibration population")
     expect(comparator).to_have_accessible_name("Compare calibration with")
+    reproduce = panel.locator("#ccal-reproduce")
+    prefix = "#research-labs/reproduce/paired/centerCalibration/"
+    expect(reproduce).to_have_attribute("href", prefix+"mean")
+    expect(reproduce).to_have_accessible_name("Reproduce this gain")
     expect(panel.locator("#ccal-gain")).to_have_text("−4.424%")
     expect(panel.locator("#ccal-ci")).to_contain_text("−5.811% to −3.037%")
     expect(panel.locator("#ccal-counts")).to_contain_text("8,777,580 ordered comparisons")
@@ -49,23 +53,33 @@ def check_calibration(page):
     comparator.press("ArrowDown")
     expect(comparator).to_be_focused()
     expect(comparator).to_have_value("original")
+    expect(reproduce).to_have_attribute("href", prefix+"original")
     expect(panel.locator("#ccal-gain")).to_have_text("+8.710%")
     expect(panel.locator("#ccal-ci")).to_contain_text("+5.316% to +12.103%")
     comparator.press("End")
+    expect(reproduce).to_have_attribute("href", prefix+"mismatch")
     expect(panel.locator("#ccal-ci")).to_contain_text("−0.805% to +1.545%")
     scope.press("ArrowDown")
     expect(scope).to_be_focused()
     expect(scope).to_have_value("equalPerson")
     expect(panel.locator("#ccal-gain")).to_have_text("+0.585%")
     expect(panel.locator("#ccal-ci")).to_contain_text("Point estimate only")
+    for key, option in (("calibratedMismatch", "peopleMismatch"), ("trainingMean", "peopleMean"),
+                        ("original", "peopleOriginal")):
+        comparator.select_option(key)
+        expect(reproduce).to_have_attribute("href", prefix+option)
+        expect(reproduce).to_have_accessible_name("Reproduce this gain")
     for name, record in report["centers"].items():
         scope.select_option(name)
         expect(panel.locator("#ccal-chart [aria-current=true]")).to_have_attribute("data-ccal-row", name)
         expect(panel.locator("#ccal-counts")).to_contain_text(f"{record['people']} people")
         expect(panel.locator("#ccal-counts")).to_contain_text(f"{record['orderedComparisons']:,} ordered comparisons")
         expect(panel.locator("#ccal-breakdown")).to_contain_text(f"{record['terms']['panelVariance']:.8f}")
-        for key in ("trainingMean", "original", "calibratedMismatch"):
+        for key, option in (("trainingMean", "mean"), ("original", "original"), ("calibratedMismatch", "mismatch")):
             comparator.select_option(key)
+            expect(reproduce).to_have_attribute("href", prefix+option)
+            expect(reproduce).to_have_accessible_name("Reproduce equal-center gain")
+            expect(panel.locator("#ccal-summary")).to_contain_text("across all four groups")
             text = f"{record['effects'][key+'Gain']:+.3%}".replace("-", "−")
             expect(panel.locator("#ccal-gain")).to_have_text(text)
             expect(panel.locator("#ccal-status")).to_contain_text(text)
@@ -86,6 +100,8 @@ def check_calibration(page):
     expect(scope).to_have_value("equalCenter")
     expect(comparator).to_have_value("trainingMean")
     expect(panel.locator("#ccal-gain")).to_have_text("−4.424%")
+    expect(reproduce).to_have_attribute("href", prefix+"mean")
+    expect(reproduce).to_have_accessible_name("Reproduce this gain")
 
 
 def check_distance(page):

@@ -55,7 +55,8 @@ const STUDIES = {
 export async function resolve([id, ...args] = []) {
   if (!Object.hasOwn(STUDIES, id)) return { render };
   const study = await STUDIES[id]();
-  return { render: main => ['sleep-review','reproduce'].includes(id) ? study(main, args[0]) : study(main) };
+  if (id==='reproduce') return { render: main => study(main, args[0], args.slice(1)) };
+  return { render: main => id==='sleep-review' ? study(main, args[0]) : study(main) };
 }
 
 // Keep just the catalogue here. Numeric arrays and parsers load only when selected.

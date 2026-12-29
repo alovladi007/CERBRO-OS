@@ -165,6 +165,9 @@ const ROUTES = {
   "../../lib/project-bundle.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/public-comparison.mjs",
+  "../../lib/public-sleep-comparisons.mjs",
+  "../../lib/public-imaging-comparisons.mjs",
+  "../../lib/public-reader-comparisons.mjs",
   "../../lib/sleep-review.mjs",
   "../../lib/sleep-evidence.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
@@ -253,6 +256,9 @@ const ROUTES = {
   "../../lib/cork-continuity.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/public-comparison.mjs",
+  "../../lib/public-sleep-comparisons.mjs",
+  "../../lib/public-imaging-comparisons.mjs",
+  "../../lib/public-reader-comparisons.mjs",
   "../../lib/sleep-plan-checks.mjs",
   "../../lib/sleep-review.mjs"
  ],
@@ -560,7 +566,10 @@ const ROUTES = {
  ],
  "research-labs/reproduce": [
   "views/public-comparison.mjs",
-  "../../lib/public-comparison.mjs"
+  "../../lib/public-comparison.mjs",
+  "../../lib/public-sleep-comparisons.mjs",
+  "../../lib/public-imaging-comparisons.mjs",
+  "../../lib/public-reader-comparisons.mjs"
  ],
  "research-labs/study-inventory": [
   "views/study-inventory.mjs",

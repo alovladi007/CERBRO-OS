@@ -40,6 +40,7 @@ function timingChart({key,choice,row}) {
 export function timingPanels(review) {
   const {key,choice,row,contrast,design,primary}=review;
   const label=timingChoices[choice],outcome=dallasOutcomes[key],loss=row.lossMinusPersistence;
+  const variant=key+({ownMinusMismatched:'match',mismatchedMinusIssued:'distribution',ownMinusIssued:'total'})[choice];
   const role=primary?'Primary timing question':'Descriptive timing comparison';
   const value=signed(contrast.difference),range=interval(contrast.ci95);
   const interpretation=contrast.ci95[0]>0?
@@ -59,6 +60,9 @@ export function timingPanels(review) {
     <p id="dt-support"><strong>${row.observedWithInterval} of ${design.issued} people</strong> had this outcome and a recorded interval.
       Median follow-up was ${row.publishedMedianYears} years. We excluded ${row.missing} missing outcomes.
       The control uses ${row.orderedAssignments.toLocaleString('en-US')} ordered pairs of distinct people. These pairs share participants.</p>
+    <div class="actions"><a class="btn small" id="dt-reproduce"
+      href="#research-labs/reproduce/dallas/visitTiming/${variant}">Reproduce this comparison</a>
+      <span class="small muted">Subtracting the published six-decimal errors can change the last digit.</span></div>
     <details id="dt-tables"><summary>Compare all three horizons in ${row.unit}</summary>
       <p>Each row subtracts the absolute error of carrying the last measurement forward. Negative values favor the fitted rate.</p>
       ${numbers('Mean error relative to persistence',['Horizon','Error minus persistence'],[

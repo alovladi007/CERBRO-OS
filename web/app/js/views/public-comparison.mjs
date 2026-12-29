@@ -1,13 +1,9 @@
 import { $, esc, pageHead, logRun, table, metric } from '../ui.mjs';
 import { store } from '../store.mjs';
-import { COMPARISONS, primarySource, publicComparison } from '../../../lib/public-comparison.mjs';
+import { comparisonCatalog, comparisonPath, publicComparison } from '../../../lib/public-comparison.mjs';
 
 const display=n=>Number.isInteger(n)?n.toLocaleString('en-US'):String(Number(n.toPrecision(7)));
 const option=(key,label)=>'<option value="'+esc(key)+'">'+esc(label)+'</option>';
-const catalog=Object.entries(COMPARISONS);
-const variants=(study,filter)=>Object.entries(COMPARISONS[study].variants)
-  .filter(([variant])=>!filter || primarySource({study,variant})===filter);
-
 function expression(r) {
   const value=display(r.numerator);
   const scaled=r.scale===1?'':' × '+display(r.scale);
@@ -32,6 +28,7 @@ function results(data) {
       Values are shown to seven significant digits.</p>
     <p>${esc(limits)}</p>
     <div class="actions"><button id="pc-save" class="btn primary">Save calculation</button>
+      <a class="btn" id="pc-link" href="${esc(comparisonPath(data.input))}">Link to this comparison</a>
       <a class="btn" id="pc-study" href="#research-labs/${esc(s.route)}">Methods and uncertainty</a></div>
     <details><summary>Evidence and method</summary>
       <p><a href="${esc(s.url)}" target="_blank" rel="noreferrer noopener">${esc(s.dataset)}</a> ·
@@ -42,16 +39,23 @@ function results(data) {
     </details>`;
 }
 
-export function renderPublicComparison(main,sourceId='') {
+export function renderPublicComparison(main,sourceId='',path=[]) {
   const projectId=store.project.id;
   main.innerHTML=pageHead('Research / Reproducibility','Reproduce a published result',
     'Use the aggregate evidence installed with this release. Compare two measurements, inspect the calculation and save it in this project.',
     '<a class="btn" href="#overview/plan">Study plans</a><a class="btn" href="#library/bundle">Review bundle</a>')+
     `<section class="card">
       <div id="pc-context"></div>
+      <div id="pc-controls">
+      <label class="field">Find comparisons
+        <input type="search" maxlength="100" id="pc-search" autocomplete="off" placeholder="Dataset, question or condition" aria-describedby="pc-count">
+      </label>
+      <div class="actions"><span class="small muted" id="pc-count" role="status"></span>
+        <button type="button" id="pc-reset" class="btn" disabled>Clear search</button></div>
       <div class="grid2">
         <label class="field">Comparison<select id="pc-method"></select></label>
         <label class="field">Condition<select id="pc-condition"></select></label>
+      </div>
       </div>
       <p class="small muted">Only the selected comparison and its release fingerprints enter your run history. No data upload or network analysis is required.</p>
     </section>
@@ -66,17 +70,19 @@ export function renderPublicComparison(main,sourceId='') {
     </section>`;
   const el=id=>$('#pc-'+id,main);
   const method=el('method'), condition=el('condition'), panel=el('results'), status=el('status'), next=el('next');
-  const choices=catalog.filter(([study])=>variants(study,sourceId).length);
-  if (sourceId) el('context').innerHTML='<p>'+(choices.length?
+  const find=el('search'), reset=el('reset'), count=el('count');
+  const initial=comparisonCatalog(sourceId,path);
+  if (sourceId || path.length) el('context').innerHTML='<p>'+(!initial?
+    'This link does not match a supported source and condition.':initial.length?
     'Showing comparisons that use the selected primary source.':
     'This source has no supported calculation in the current release.')+
     ' <a href="#research-labs/reproduce">Browse all comparisons</a></p>';
-  if (!choices.length) {
-    method.closest('.grid2').hidden=true;
-    method.disabled=condition.disabled=true;
+  if (!initial?.length) {
+    el('controls').hidden=true;
+    method.disabled=condition.disabled=find.disabled=true;
     return;
   }
-  method.innerHTML=choices.map(([id,s])=>option(id,s.title)).join('');
+  let groups=initial;
   let generation=0;
   async function update(){
     const current=++generation;
@@ -118,10 +124,41 @@ export function renderPublicComparison(main,sourceId='') {
       if (valid()) status.textContent='This release could not verify the calculation. No run is available to save.';
     }
   }
-  method.onchange=()=>{
-    condition.innerHTML=variants(method.value,sourceId).map(([id,label])=>option(id,label)).join('');
+  function showConditions(preferred) {
+    const options=groups.find(x=>x.id===method.value).options;
+    condition.innerHTML=options.map(([id,label])=>option(id,label)).join('');
+    if (options.some(([id])=>id===preferred)) condition.value=preferred;
     return update();
-  };
+  }
+  function filter(study,variant) {
+    groups=find.value ? comparisonCatalog(sourceId,path,find.value) : initial;
+    const total=groups.reduce((n,g)=>n+g.options.length,0);
+    reset.disabled=!find.value;
+    method.disabled=condition.disabled=!total;
+    count.textContent=total ? total+' condition'+(total===1?'':'s')+' in '+groups.length+
+      (groups.length===1?' comparison group':' comparison groups') : 'No matching conditions. Clear the search or use fewer words.';
+    method.innerHTML=groups.map(({id,title})=>option(id,title)).join('');
+    if (!total) {
+      generation++;
+      condition.replaceChildren();
+      panel.replaceChildren();
+      panel.hidden=next.hidden=true;
+      status.textContent='';
+      return;
+    }
+    if (groups.some(g=>g.id===study)) {
+      method.value=study;
+      return showConditions(variant);
+    }
+    return showConditions();
+  }
+  method.onchange=()=>showConditions();
   condition.onchange=update;
-  return method.onchange();
+  find.oninput=()=>filter(method.value,condition.value);
+  reset.onclick=()=>{
+    find.value='';
+    find.focus();
+    return filter(...path);
+  };
+  return filter(...path);
 }

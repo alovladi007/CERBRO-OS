@@ -45,6 +45,7 @@ def review(page):
     card = page.locator("#sleep-repeatability")
     result = card.locator("#repeat-results")
     basis = card.locator("#repeat-basis")
+    compare = card.locator("#repeat-reproduce")
     expect(basis).to_have_accessible_name("Comparison basis")
     expect(card).to_contain_text("30,185 of 39,835 epochs")
     expect(card).to_contain_text("462 different-person pairs")
@@ -61,6 +62,7 @@ def review(page):
             basis.press("ArrowDown")
             expect(basis).to_be_focused()
         expect(basis).to_have_value(key)
+        expect(compare).to_have_attribute("href", "#research-labs/reproduce/telemetry/sleepRepeat/"+key)
         row = REPORT["observed"]["contrast"] if not i else REPORT["standardized"]["contrast"+key.title()]
         expect(card.locator("#repeat-status")).to_contain_text(signed(row["estimate"])+" points.")
         expect(result).to_contain_text(" to ".join(map(signed, row["interval"])))
@@ -84,6 +86,12 @@ def review(page):
         card.locator("#repeat-export").press("Enter")
     assert saved.value.suggested_filename == "Cerebro-Sleep-Repeatability.json"
     assert saved.value.path().read_bytes() == RAW
+    key = "upper" if page.viewport_size["width"] == 390 else "lower"
+    basis.select_option(key)
+    compare.press("Enter")
+    expect(page.locator("#pc-method")).to_have_value("sleepRepeat")
+    expect(page.locator("#pc-condition")).to_have_value(key)
+    expect(page.locator("#pc-results code")).to_have_text(sha256(RAW).hexdigest())
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT/"web")) as server:
@@ -107,6 +115,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT/"web"))
                     expect(page.locator("#sleep-repeatability")).to_contain_text("could not be verified")
                     expect(page.locator("#repeat-export")).to_have_count(0)
                     expect(page.locator("#repeat-results")).to_have_count(0)
+                    expect(page.locator("#repeat-reproduce")).to_have_count(0)
                 else:
                     review(page)
                 assert not errors, errors

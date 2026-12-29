@@ -40,6 +40,9 @@ def fits(page):
 
 def review(page):
     stage = page.locator("#coverage-stage")
+    compare = page.locator("#coverage-reproduce")
+    prefix = "#research-labs/reproduce/telemetry/sleepCoverage/"
+    choices = {"W": "wake", "1": "stage1", "2": "stage2", "3+4": "deep", "R": "rem"}
     net = page.locator("#coverage-net")
     results = page.locator("#coverage-results")
     cancel = page.locator("#coverage-cancel")
@@ -49,6 +52,8 @@ def review(page):
     expect(results).to_contain_text("2,856 of 42,691 excluded")
     expect(results).to_contain_text("6.69%")
     expect(results).to_contain_text("−5.18 to +8.20")
+    expect(compare).to_have_attribute("href", prefix+"all")
+    expect(compare).to_contain_text("rated exclusions")
     cancel.press("Enter")
     expect(net).to_have_value("-644")
     expect(scenario).to_contain_text("0.00 percentage points.")
@@ -63,6 +68,8 @@ def review(page):
         stage.press("ArrowDown")
         expect(stage).to_be_focused()
         expect(stage).to_have_value(key)
+        expect(compare).to_have_attribute("href", prefix+choices[key])
+        expect(compare).to_contain_text("other four stages")
         expect(results).to_contain_text(f"{row['excluded']:,} of {row['rated']:,} excluded")
         expect(net).to_have_value("0")
         expect(net).to_have_attribute("max", str(row["excluded"]))
@@ -90,9 +97,13 @@ def review(page):
     expect(population).to_have_value("complete")
     expect(patterns).to_contain_text("5,286 of 45,446 epochs")
     expect(patterns).to_contain_text("2,430 of these")
+    expect(compare).to_have_attribute("href", prefix+"all")
+    expect(compare).to_contain_text("rated exclusions")
     expect(results).to_contain_text("2,856 of 42,691 excluded")
     page.locator("#coverage-repeat summary").press("Enter")
     expect(page.locator("#coverage-repeat")).to_contain_text("+1.12 percentage points")
+    recurrence = page.locator("#coverage-reproduce-recurrence")
+    expect(recurrence).to_have_attribute("href", prefix+"recurrence")
     page.locator("#coverage-method summary").press("Enter")
     method = page.locator("#coverage-method")
     expect(method).to_contain_text("−6.10 to +8.86 points")
@@ -102,6 +113,15 @@ def review(page):
         page.locator("#coverage-export").press("Enter")
     assert saved.value.suggested_filename == "Cerebro-Sleep-Coverage.json"
     assert saved.value.path().read_bytes() == RAW
+    narrow = page.viewport_size["width"] == 390
+    if narrow:
+        recurrence.press("Enter")
+    else:
+        stage.select_option("3+4")
+        compare.press("Enter")
+    expect(page.locator("#pc-method")).to_have_value("sleepCoverage")
+    expect(page.locator("#pc-condition")).to_have_value("recurrence" if narrow else "deep")
+    expect(page.locator("#pc-results code")).to_have_text(sha256(RAW).hexdigest())
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT/"web")) as server:
@@ -124,6 +144,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT/"web"))
                     expect(page.locator("#sleep-coverage")).to_contain_text("could not be verified")
                     expect(page.locator("#coverage-export")).to_have_count(0)
                     expect(page.locator("#coverage-stage")).to_have_count(0)
+                    expect(page.locator("#coverage-reproduce, #coverage-reproduce-recurrence")).to_have_count(0)
                 else:
                     review(page)
                 assert not errors, errors

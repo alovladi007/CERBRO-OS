@@ -68,6 +68,10 @@ def timing(page):
     comparison = page.locator("#dt-contrast")
     expect(target).to_have_accessible_name("Timing outcome")
     expect(comparison).to_have_accessible_name("Compare follow-up intervals")
+    reproduce = panel.locator("#dt-reproduce")
+    prefix = "#research-labs/reproduce/dallas/visitTiming/"
+    expect(reproduce).to_have_accessible_name("Reproduce this comparison")
+    expect(reproduce).to_have_attribute("href", prefix+"Hmatch")
     expect(panel).to_contain_text("Only the 4.5-year horizon was available at issue")
     expect(panel).to_contain_text("Both outcomes were available for 67 people")
     expect(comparison).to_have_value("ownMinusMismatched")
@@ -95,6 +99,8 @@ def timing(page):
                 comparison.press("ArrowDown")
                 expect(comparison).to_be_focused()
             expect(comparison).to_have_value(choice)
+            expect(reproduce).to_have_attribute("href", prefix+key+("match", "distribution", "total")[i])
+            expect(panel).to_contain_text("six-decimal errors can change the last digit")
             entry = row["contrasts"][choice]
             value = signed(entry["difference"], 6)
             limits = interval(entry["ci95"], 6)
@@ -125,6 +131,7 @@ def timing(page):
     expect(target).to_be_focused()
     expect(target).to_have_value("H")
     expect(comparison).to_have_value("ownMinusMismatched")
+    expect(reproduce).to_have_attribute("href", prefix+"Hmatch")
     expect(page.locator("#dt-results")).to_contain_text("Primary timing question")
 
 

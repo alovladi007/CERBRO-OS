@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = (ROOT/"docs/CORK-HOUR-CHOICE-RESULTS.json").read_bytes()
 RECEIPT = json.loads(RAW)
 MODULE = (ROOT/"web/lib/cork-hour-choice-evidence.mjs").read_text(encoding="utf-8")
+REPRODUCE = "#research-labs/reproduce/cork/corkChoices/"
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -38,6 +39,8 @@ def inspect(page):
     rule = panel.locator("#cork-choice-rule")
     status = panel.locator("#cork-choice-status")
     chart = panel.locator("#cork-choice-chart")
+    reproduce = panel.locator("#cork-choice-reproduce")
+    expect(reproduce).to_have_attribute("href", REPRODUCE+"uniform")
     expect(panel).to_contain_text("Same 16 paired infants")
     expect(panel).to_contain_text("1,920 minutes")
     expect(panel).to_contain_text("compatible with zero")
@@ -63,6 +66,9 @@ def inspect(page):
             rule.press("ArrowDown")
             expect(rule).to_be_focused()
         expect(rule).to_have_value(pick)
+        variant = ("minimum", "uniform", "maximum")[i]
+        expect(reproduce).to_have_attribute("href", REPRODUCE+variant)
+        expect(reproduce).to_contain_text("shuffle" if pick == "uniform" else variant+" vs mean")
         expect(chart).to_contain_text("10,000 draws")
         expect(chart).not_to_contain_text("Probability")
         expect(status).to_contain_text(score(RECEIPT["observed"][pick]["value"]))
@@ -74,6 +80,7 @@ def inspect(page):
     view.press("Home")
     expect(rule).to_be_disabled()
     expect(rule).to_have_value("all")
+    expect(reproduce).to_have_attribute("href", REPRODUCE+"uniform")
     expect(chart).to_contain_text("Central 95% of choices")
     expect(page.locator("#cork-scope")).to_have_value("primary")
     panel.locator("#cork-choice-details summary").press("Enter")
@@ -83,6 +90,13 @@ def inspect(page):
         panel.locator("#cork-choice-export").press("Enter")
     assert transfer.value.suggested_filename == "Cerebro-Cork-Hour-Choice.json"
     assert transfer.value.path().read_bytes() == RAW
+    view.select_option("infants")
+    rule.select_option("upper")
+    reproduce.press("Enter")
+    expect(page.locator("#pc-method")).to_have_value("corkChoices")
+    expect(page.locator("#pc-condition")).to_have_value("maximum")
+    expect(page.locator("#pc-results")).to_contain_text("0.3399306")
+    expect(page.locator("#pc-save")).to_be_enabled()
 
 
 def serve(route, origin, changed):
@@ -114,6 +128,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT/"web"))
                 if changed:
                     expect(page.locator("#cork-choice")).to_contain_text("could not be verified")
                     expect(page.locator("#cork-choice-export")).to_have_count(0)
+                    expect(page.locator("#cork-choice-reproduce")).to_have_count(0)
                     expect(page.locator("#cork-run")).to_be_enabled()
                     fits(page)
                 else:
