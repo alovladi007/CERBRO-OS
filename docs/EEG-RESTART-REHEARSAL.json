@@ -1,0 +1,57 @@
+{
+  "completedPaths": 2,
+  "designSlots": 1,
+  "firstObservedResumeEpoch": 21,
+  "numpyError": 8.703987530722657e-10,
+  "originalTimings": [
+    {
+      "cpuMillis": 281991,
+      "peakKiB": 473516,
+      "stage": "continuous",
+      "startedAt": "2026-12-29T09:49:04.764Z",
+      "stoppedAt": "2026-12-29T09:55:25.993Z",
+      "wallMillis": 381229.447
+    },
+    {
+      "cpuMillis": 134489,
+      "peakKiB": 544860,
+      "stage": "interrupt",
+      "startedAt": "2026-12-29T09:55:26.010Z",
+      "stoppedAt": "2026-12-29T09:58:20.145Z",
+      "wallMillis": 174134.308
+    },
+    {
+      "cpuMillis": 191894,
+      "peakKiB": 446716,
+      "stage": "resume",
+      "startedAt": "2026-12-29T09:58:20.158Z",
+      "stopToLaunchMillis": 13.335,
+      "stopToObservedCheckpointMillis": 66244.856,
+      "stoppedAt": "2026-12-29T10:04:44.426Z",
+      "wallMillis": 384267.475
+    },
+    {
+      "cpuMillis": 21902,
+      "peakKiB": 357628,
+      "stage": "verify",
+      "startedAt": "2026-12-29T10:04:44.474Z",
+      "stoppedAt": "2026-12-29T10:05:39.646Z",
+      "wallMillis": 55172.165
+    }
+  ],
+  "pauseAfter": 20,
+  "recheckTiming": {
+    "cpuMillis": 34848,
+    "peakKiB": 340716,
+    "stage": "verify",
+    "startedAt": "2026-12-29T10:05:41.784Z",
+    "stoppedAt": "2026-12-29T10:07:32.956Z",
+    "wallMillis": 111172.76
+  },
+  "schema": "cerebro-restart-result-v1",
+  "selectedEpochIdentical": true,
+  "stateDigestIdentical": true,
+  "tensorsIdentical": 21,
+  "torchError": 2.220446049250313e-16,
+  "validationBitsIdentical": true
+}

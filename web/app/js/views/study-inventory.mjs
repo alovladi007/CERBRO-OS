@@ -147,7 +147,7 @@ function catalog({studies,analyses,workflows}) {
       <label class="field">Search this section<input id="inventory-query" type="search" placeholder="Study, measurement or source"></label>
       <div class="field"><label id="inventory-filter-label" for="inventory-filter">Show studies</label>
         <select id="inventory-filter"><option value="all">All studies</option>
-        <option value="human">Human</option><option value="mouse">Mouse</option>
+        <option value="human">Human</option><option value="mouse">Mouse</option><option value="phantom">Physical phantom</option>
         <option value="checked">Inputs checked</option><option value="metadata">Metadata or labels only</option></select>
         <select id="inventory-source-filter" aria-label="Reused source" hidden><option value="all">All sources</option>
         ${choices.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select>

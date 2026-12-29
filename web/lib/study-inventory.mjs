@@ -218,6 +218,11 @@ export function inventory() {
         voice.report.outcomes.value.forecast.persistenceMae.toFixed(3)+' using the last value and '+
         voice.report.outcomes.value.forecast.pooledMae.toFixed(3)+
         ' using a group slope. The difference interval included zero. This study did not measure disease progression.' },
+    { id:'water-phantom', title:'Water phantom MRI', kind:'phantom', route:'epi-phantom', version:'1.0.1',
+      license:'PDDL 1.0', credit:'Hsu et al. · OpenNeuro ds000172', terms:'https://opendatacommons.org/licenses/pddl/1-0/',
+      url:'https://openneuro.org/datasets/ds000172/versions/1.0.1',
+      counts:{'scanner acquisitions':1, volumes:150,'slices per volume':24, sectors:8},
+      note:'This scan measures a physical water phantom. Reversing slice order gave a lower DVARS but perturbed sector correlations more. The direction field is missing and physical motion is unknown.' },
     { id:'brainvision', title:'BrainVision metadata', kind:'human', route:'brainvision', metadata:true,
       doi:'10.18112/openneuro.'+brainvision.accession+'.v'+brainvision.version,
       credit:'Wang et al. · OpenNeuro', license:'CC0 1.0',
@@ -380,6 +385,16 @@ function followups() {
       finding:'Two readers agreed on every calibrated sample. The detector found '+r04.swapsDetected+' of '+r04.recordings+
         ' injected swaps on run 04 and '+r12.swapsDetected+' of '+r12.recordings+' on run 12.',
       limit:'Both runs reuse the same people. Faults are simulated with a synchronized reference. This replay cannot establish hardware reliability.' },
+    { id:'native-routing', title:'Does the new rule recover more swaps?', route:'routing-native',
+      sources:['imagery','movement'], scope:'Different runs from the same 109 people',
+      counts:{people:109, recordings:327, 'constructed windows':1526, 'decisions checked':30520},
+      finding:'The relative rule recovered 106 swaps compared with 56 for the absolute rule in imagery and 55 in movement. Higher noise reduced complete recoveries.',
+      limit:'An initial clock mismatch stopped the first study. The amendment used a separate movement control. These are software perturbations.' },
+    { id:'sampling-bias', title:'How selection changes event frequency', route:'chb-enrichment', sources:['chb'],
+      scope:'Summary clocks from the held-out people',
+      counts:{people:15, 'selected files':30,'eligible files':473,'eligible events':128},
+      finding:'The selected 30 files contained 1.789 times the events per hour of the eligible recordings.',
+      limit:'This describes the sampling scheme. Counts from written summaries cannot estimate detector performance.' },
     { id:'event-detector', title:'CHB-MIT signal benchmark', route:'event-review', sources:['chb'], scope:'Enriched waveform subset',
       counts:{files:event.files,'held-out people':event.people,'held-out events':event.events},
       finding:'Matched '+event.matched+' of '+event.events+' events. Missed '+event.missed+'. Of '+event.alarms+' alarms, '+event.falseAlarms+' were false.',
@@ -438,6 +453,11 @@ function followups() {
       finding:'Models trained on Sleep Cassette scored '+percent(models.eeg.macroF1)+' macro F1 with EEG and '+
         percent(models.combined.macroF1)+' with EEG plus the eye channel.',
       limit:'Two nights per person. Technician ratings supply the reference. Any adjacent-stage comparison reuses these test nights.' },
+    { id:'matched-stages', title:'Errors within the same stage and night', route:'sleep-stage-mix',
+      sources:['cassette','telemetry'], scope:'Combined model on the same Telemetry recordings',
+      counts:{people:22,nights:44, 'stage changes':4364, 'matched changes':4361, 'also matched on quarter':4242},
+      finding:'The excess error at rated changes fell from 21.65 to 13.15 percentage points after matching stage and night.',
+      limit:'The matched analysis omits three changes without a comparator. This describes the same nights and cannot identify why errors occurred.' },
     { id:'transitions', title:'Stage changes and model disagreement', route:'sleep-transitions', sources:['cassette','telemetry'], scope:'Previously scored Telemetry nights',
       counts:{people:transitions.people, 'stage changes':joint.change.epochs,'stable epochs':joint.stable.epochs,'unpaired epochs':joint.unpaired.epochs},
       finding:'Adding EOG changed mean participant accuracy by '+(100*transitions.effects.change.value).toFixed(2)+

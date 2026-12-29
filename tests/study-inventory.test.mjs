@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,17);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,17);
+  assert.equal(report.studies.length,18);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,18);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -147,9 +147,10 @@ test('every source credits an actual release and every study points to a real la
     if (row.doi) {
       assert.equal(row.url,'https://doi.org/'+row.doi);
       assert.match(row.doi,/^10\.\d+\/\S+$/);
-    } else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
+    } else if (row.id==='water-phantom') assert.equal(row.url,'https://openneuro.org/datasets/ds000172/versions/1.0.1');
+    else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
   }
-  assert.equal(analyses.length,14);
+  assert.equal(analyses.length,17);
   assert.equal(new Set(analyses.map(a=>a.id)).size,analyses.length);
   for (const a of analyses) {
     assert.ok(routes.has(a.route),a.route);
@@ -243,4 +244,36 @@ test('reject incompatible source and analysis scopes before display or export',(
     assert.equal(checkLinkedStudies({[key]:bad}),false,key);
   }
   assert.ok(checkInventory());
+});
+
+test('scanner evidence and repeated comparisons reconcile with the four digest-verified study reports', async () => {
+  const {analyses,studies} = inventory();
+  const [{verifiedEpi},{verifiedStageMix},{readCHBEnrichment},{readNative}] = await Promise.all([
+    import('../web/lib/epi-phantom.mjs'),import('../web/lib/sleep-stage-mix.mjs'),
+    import('../web/lib/chb-enrichment.mjs'),import('../web/lib/routing-native.mjs')
+  ]);
+  const [{report:water},mix,{report:chb},{report:r}] = await Promise.all([
+    verifiedEpi(),verifiedStageMix(),readCHBEnrichment(),readNative()
+  ]);
+  const lookup = id => analyses.find(a=>a.id===id);
+  const scanner = studies.find(s=>s.id==='water-phantom');
+  assert.equal(scanner.kind,'phantom');
+  assert.equal(scanner.version,water.release);
+  assert.equal(scanner.license,water.license);
+  assert.deepEqual(scanner.counts,{'scanner acquisitions':1,volumes:water.geometry.shape[3],
+    'slices per volume':water.geometry.shape[2],sectors:water.mask.sectorVoxels.length});
+  const swap=lookup('native-routing');
+  assert.deepEqual(swap.counts,{people:r.people,recordings:r.recordings,'constructed windows':r.frames,
+    'decisions checked':r.decisionsChecked});
+  for(const run of ['08','03']) for(const method of ['absolute','relative'])
+    assert.ok(swap.finding.includes(String(r.results[run].fault[method].swap)));
+  const sampling=lookup('sampling-bias');
+  assert.deepEqual(sampling.counts,{people:chb.people,'selected files':chb.designs.observed.files,
+    'eligible files':chb.designs.eligible.files,'eligible events':chb.designs.eligible.events});
+  assert.ok(sampling.finding.includes(chb.contrast.rateRatio.estimate.toFixed(3)));
+  const matched=lookup('matched-stages');
+  assert.deepEqual(matched.counts,{people:mix.people,nights:mix.nights,'stage changes':mix.stage.total.changes,
+    'matched changes':mix.stage.total.supported,'also matched on quarter':mix.stageQuarter.total.supported});
+  for(const estimate of [mix.crude.crudeExcess,mix.stage.estimates.adjustedExcess])
+    assert.ok(matched.finding.includes((100*estimate.value).toFixed(2)));
 });

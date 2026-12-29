@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.69.0-comparisons';
+const VERSION = CACHE_PREFIX + '1.70.0-study-sources';
 const SHELL = [
   '/app/js/views/study-plan.mjs', '/lib/study-plan.mjs',
   '/app/js/preload.mjs', '/app/js/views/team-replays.mjs',
@@ -109,7 +109,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '6b02d12d08da4810ea01b1e4a0e72d0d1df7115e6c5aee89ccc8f196ac00689d';
+const SHELL_DIGEST = '37e12f9c2e04d1269250fd9eddfd26c2e8e1a02cee13a8de2bc8d70665d40804';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
@@ -201,7 +201,7 @@ const SHELL_CONTENT = {
   "/app/js/views/sleep-transitions.mjs": [8683,"58a0f08f11529952ee940fcbfc8b1689ebd8de5aa151a15d58dcacfe5306bcb9"],
   "/app/js/views/sleep-validation.mjs": [11287,"7e56655b02fade8f483c4249c43033f11481ff81e7a7dab7dbd5067c9cf82794"],
   "/app/js/views/state-replay.mjs": [8501,"3cea598f022e9136af68402c01e0e5a65fc8c44aebacaa1a961f730934c3c4c4"],
-  "/app/js/views/study-inventory.mjs": [17245,"60ad4fdef6118a7cd58bc2588b9c8b9184987822f8756afc63941cb7d5647196"],
+  "/app/js/views/study-inventory.mjs": [17294,"6b1e492cdcaffc29ce6e5ca5708b32616020774368ab4db53e1f872c960d12c5"],
   "/app/js/views/study-plan.mjs": [16320,"be76ac2eda04bf515a3cc6247007222cc051e716ebaac9659c5191873e19b487"],
   "/app/js/views/team-replays.mjs": [7298,"670ee7f83b219a885c3b74bdf478543aeecb7c9211cbf9a3080248ae8b9db377"],
   "/app/js/views/tmb.mjs": [2864,"97f3269eeb40a698b81ac2820616a7a0d739555a900e9204fbd9ad549a8abd85"],
@@ -356,7 +356,7 @@ const SHELL_CONTENT = {
   "/lib/sleep-worker.mjs": [549,"d93122546f5e4eabd8cb9bb6726564adfe0faa4fd4efd230fcd1c81c236e031c"],
   "/lib/state-replay.mjs": [23191,"4601855fdf5392581c2bb6f9b2f1265cfaf4b3805141182ae20dc472d46443ef"],
   "/lib/stats.mjs": [19691,"d0e8c4d222a07b5ad087225759c52d2e76d0630b3b777d8f554c86c200fe23d1"],
-  "/lib/study-inventory.mjs": [36845,"b1fc81ef82af719f609a9c7cd2d2d49556fa95e48ed67efe9d9c0f17344a4234"],
+  "/lib/study-inventory.mjs": [39116,"bddc6806a03977c0d475ea26fa8d7e7ce74de852104024235582c129e68c89fd"],
   "/lib/study-plan.mjs": [15252,"40f95a7b6313ee0909bbc5159fb19ce0ff352fa51be972bcb863bdb1065ee566"],
   "/lib/table-replay-worker.mjs": [1003,"b8e4f38b56c185b8bf72401c651e77aa72f352671a7e4e35c3b7fc7bdb939282"],
   "/lib/table-replay.mjs": [8198,"544e0fd93d7b75e2080ca9ce785a05407eda455824bfc0f0ece1a132bb1a9ff0"],
