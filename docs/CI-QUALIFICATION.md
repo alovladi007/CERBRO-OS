@@ -26,11 +26,17 @@ At review time the browser workflow listed 15 scripts. It missed cohort,
 connectome contrasts, event review, model installation, phantom shift,
 shell upgrade, signal audit, signed review, sleep review and table replay.
 The phantom review script requires a local recording. It stays separate.
-The Python workflow's text search assigned a negative assertion about
-unloaded modules in `test_sleep_continue.py` to the encoder environment.
-The discovery script looks for imports and explicit module probes using
-the Python syntax tree. It places 78 files in the primary environment and
-seven in the CPU encoder environment in this snapshot.
+
+The Python syntax tree identifies imports and runtime probes. An additional
+explicit assignment puts `test_sleep_continue.py` in the CPU encoder
+environment. The acquisition path checks the original sleep study's
+published NumPy 2.3.5, SciPy 1.17.0 and scikit-learn 1.8.0 versions even
+before loading a training module. The original text search happened to
+route that file correctly because a test asserted PyTorch stayed unloaded.
+Import-only detection placed it in the primary environment and broke two
+acquisition tests there. Both passed on the original numerical stack.
+With this rule the 85-file snapshot above splits into 77 primary and eight
+encoder-environment suites. Keep the study's version checks intact.
 
 ## Integration
 

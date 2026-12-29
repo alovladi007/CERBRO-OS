@@ -16,6 +16,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 GROUPS = ("browser", "python", "encoder", "node", "external")
 RUNNABLE = ("browser", "python", "encoder")
+# sleep_continue.pinned() checks the original published NumPy/SciPy versions
+# before acquisition, even along code paths that never import a training stack.
+PINNED_NUMERICS = {"tests/test_sleep_continue.py"}
 HELPERS = {"browser_wait.py", "verify_fmri_capacity.py", "lesion-masks-fixture.mjs",
            "oncology-review-fixture.mjs", "postgres-fixture.mjs", "vascular-fixture.mjs"}
 # The only *whole* script requiring a private file. Optional methods stay in routine suites.
@@ -159,7 +162,8 @@ def discover(root=ROOT):
                        f"Review Python input gates in {rel}")
                 optional.update(gated)
                 counts[rel] = count
-                groups["encoder" if needs_encoder(tree) else "python"].append(rel)
+                group = "encoder" if rel in PINNED_NUMERICS or needs_encoder(tree) else "python"
+                groups[group].append(rel)
     ensure(set(groups["external"]) == set(EXTERNAL), "Review stale external test entries")
     for key in RUNNABLE + ("node",):
         ensure(groups[key], f"Empty {key} group")
