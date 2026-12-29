@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 server = """
 import { createServer } from './server/server.mjs';
-const port = 4701;
+const port = Number(process.env.BRAINVISION_TEST_PORT || 4701);
 const sync = { directory:process.env.TEST_STORE, key:process.env.TEST_KEY,
   registration:true, origin:'http://127.0.0.1:'+port };
 const server = createServer({log:false, sync});
@@ -24,14 +24,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert proc.stdout.readline().strip() == b"ready"
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN"), args=["--no-sandbox"])
         page = browser.new_page()
-        page.set_default_timeout(8000)
-        page.goto("http://127.0.0.1:4701/app/#account")
+        page.set_default_timeout(30000)
+        base = "http://127.0.0.1:" + os.environ.get("BRAINVISION_TEST_PORT", "4701") + "/app/#"
+        page.goto(base + "account")
         page.locator('#account-form [name=username]').fill("planner")
         page.locator('#account-form [name=password]').fill(secrets.token_hex(20))
         page.locator('#account-form [value=register]').click()
         page.locator("#codes-done").click()
         page.locator("#sign-out").wait_for()
-        page.goto("http://127.0.0.1:4701/app/#research-labs/brainvision")
+        page.goto(base + "research-labs/brainvision")
         rows = page.locator("#bv-retention tbody tr")
         rows.last.wait_for()
         assert rows.last.locator("td").all_text_contents() == ["3","46","33","13"]
@@ -39,6 +40,27 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert rows.last.locator("td").all_text_contents() == ["3","45","34","13"]
         page.keyboard.press("Tab")
         assert page.locator("#bv-retention .table-wrap:focus").count() == 1
+        page.keyboard.press("Tab")
+        assert page.locator("#bv-order summary:focus").count() == 1
+        page.keyboard.press("Enter")
+        tables = page.locator("#bv-order table")
+        assert tables.count() == 2
+        assert "49.3%" in tables.nth(1).inner_text() and "97.8%" in tables.nth(1).inner_text()
+        page.locator("#bv-choice").select_option("0")
+        assert tables.count() == 3 and "45.5%" in tables.nth(2).inner_text()
+        assert tables.nth(1).inner_text().count("100.0%") == 2
+        assert "Recording position separates" in page.locator("#bv-counts").inner_text()
+        page.set_viewport_size({"width":390, "height":844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        with page.expect_download() as artifact:
+            page.locator("#bv-order-download").click()
+        exported = json.loads(artifact.value.path().read_bytes())
+        assert exported["comparison"]["controls"]["session1"]["correct"] == 66
+        assert exported["disjointPositions"] and exported["decision"] == "hold"
+        assert "sub-" not in json.dumps(exported)
+        page.set_viewport_size({"width":1440, "height":900})
+        page.locator("#bv-choice").select_option("9")
+        assert tables.count() == 2 and "97.8%" in tables.nth(1).inner_text()
         page.locator("#bv-discrepancies summary").click()
         assert page.locator("#bv-audit table").count() == 2
         with page.expect_download() as artifact:

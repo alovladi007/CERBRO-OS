@@ -1,11 +1,48 @@
 import { diagnostic } from '../../../lib/brainvision-validator.mjs';
 import { $, esc, metric, notice, pageHead, table, download } from '../ui.mjs';
-import { inventory as data, buildPlan, visitScreen, discrepancyReview } from '../../../lib/brainvision.mjs';
+import { inventory as data, buildPlan, visitScreen, discrepancyReview, orderReview } from '../../../lib/brainvision.mjs';
 import { syncClient } from '../sync.mjs';
 
 const names = { eyesclosed: 'Eyes closed', eyesopen: 'Eyes open', mathematic: 'Arithmetic', memory: 'Memory', music: 'Music' };
 const title = row => row.tasks.map(t => names[t]).join(' vs ');
 const gb = bytes => (bytes / 1e9).toFixed(2) + ' GB';
+
+function positionWarning(review) {
+  return review.disjointPositions
+    ? 'Recording position separates these conditions in every session. A score on new participants cannot isolate the effect of the condition from recording order.'
+    : 'These tasks change positions across sessions. A rule based only on position can perform very differently within one session and across sessions.';
+}
+
+function orderDetails(review) {
+  const { comparison: { tasks, controls, people, selection }, fullPositions } = review;
+  const controlRows = ['session1','session3'].map(key => {
+    const {correct, ties, trials} = controls[key];
+    return [key === 'session1' ? '1 → 3' : '3 → 3', correct, ties, trials-correct-ties,
+      ((correct + ties/2) * 100 / trials).toFixed(1) + '%'];
+  });
+  const counts = data.sessions.flatMap((_,s) => tasks.map(t => [s+1, names[t], ...fullPositions[t][s]]));
+  return `<h3>Which task came first?</h3>
+    <p>The source lists the position of each task for all ${review.people} participants.
+      Each row counts people by recording position within one session.</p>
+    ${table(['Session','Task','1st','2nd','3rd','4th','5th'],counts,{numeric:[0,2,3,4,5,6]})}
+    <h3>Could position alone identify the task?</h3>
+    <p>For each of the ${people} retained people, the other participants vote for the most common
+      task at each position. We check both tasks in session 3. The first row uses votes from session 1.
+      The second uses votes from session 3. A tie, including no votes, earns half credit.</p>
+    ${table(['Votes → test','Correct','Tied','Wrong','Expected accuracy'],controlRows,{numeric:[1,2,3,4]})}
+    <p>These checks use task order alone. They do not measure EEG performance.
+      A replication should vary the order within each session and apply the same preprocessing to both conditions.</p>
+    ${tasks.includes('eyesopen') ? '<p>The <a href="https://doi.org/10.1038/s41597-022-01607-9">study paper</a> describes eye movement removal for eyes-open recordings. Check whether any processing differences could also reveal the label.</p>' : ''}
+    ${selection ? `<h3>Who passed the metadata screen?</h3>
+      ${table(['Group','People','Female','Mean age (years)'],['retained','excluded'].map(k => {
+        const r = selection[k];
+        return [k === 'retained' ? 'Retained' : 'Excluded', r.people,
+          r.female + ' (' + (100*r.female/r.people).toFixed(1) + '%)', r.meanAgeYears.toFixed(2)];
+      }),{numeric:[1,2,3]})}
+      <p>Each person counts once. These differences describe selection and cannot establish its effect on EEG results.</p>` : ''}
+    <p class="small muted">Release 1.0.1 changed the release notes and dataset description only.
+      Its recording pointers and participant table are unchanged. Intake remains on hold.</p>`;
+}
 
 export function renderBrainvision(main) {
   const {error,warning} = diagnostic.findings;
@@ -15,22 +52,27 @@ export function renderBrainvision(main) {
     return;
   }
   main.innerHTML = pageHead('Research / Human EEG', 'BrainVision study planner',
-    'Compare two conditions across three visits. Each person stays in one partition throughout the study.')
+    'Compare two conditions across three recording sessions in two lab visits. Each person stays in one partition throughout the study.')
     + notice('Metadata only. A plan records a proposed experiment. Processing requires separate review and verified local recordings.', 'warn')
     + `<section class="card">
       <div class="eyebrow">OpenNeuro · ds004148 · 1.0.0</div>
       <label class="field">Study comparison<select id="bv-choice">${data.contrasts.map((r,i) => `<option value="${i}">${esc(title(r))}</option>`).join('')}</select></label>
       <div id="bv-counts" aria-live="polite"></div>
+      <details id="bv-order">
+        <summary>Check recording order and participant selection</summary>
+        <div id="bv-order-details"></div>
+        <button class="btn" id="bv-order-download">Export recording order review</button>
+      </details>
       <details id="bv-discrepancies">
         <summary>Review channel and file-size discrepancies</summary>
         <div id="bv-audit"></div>
         <button class="btn" id="bv-audit-download">Export metadata review</button>
       </details>
       <h3>How the proposed study works</h3>
-      ${table(['Group', 'Visit', 'Purpose'], [
+      ${table(['Group', 'Session', 'Purpose'], [
         ['Training','1','Estimate scaling and ridge weights from posterior EEG power.'],
         ['Validation','2','Choose one regularization strength.'],
-        ['Held out','3','Primary result on unseen people. Visits 1 and 2 are secondary checks.']])}
+        ['Held out','3','Primary result on unseen people. Sessions 1 and 2 are secondary checks.']])}
       <div class="actions"><button class="btn primary" id="bv-download">Export plan</button>
         <button class="btn" id="bv-save">Save to account</button><button class="btn" id="bv-load">Load saved plans</button>
         <a class="btn" href="#account">Account</a></div>
@@ -44,7 +86,7 @@ export function renderBrainvision(main) {
       <p>${data.declaredChannels[60]} descriptions list 60 channels, ${data.declaredChannels[61]} list 61 and ${data.declaredChannels[64]} lists 64. Flags can overlap. The header, calibration and signal quality checks are still pending.</p>
       <details id="bv-validator">
         <summary>BIDS metadata check failed · ${error.total} errors</summary>
-        <p>The pinned validator checked ${diagnostic.files.toLocaleString('en-US')} Git entries across three visits. It also reported ${warning.total.toLocaleString('en-US')} warnings. A single recording can produce several findings.</p>
+        <p>The pinned validator checked ${diagnostic.files.toLocaleString('en-US')} Git entries across three sessions. It also reported ${warning.total.toLocaleString('en-US')} warnings. A single recording can produce several findings.</p>
         ${table(['Error','Findings'], [
           ['Missing coordinate system',error.byCode.REQUIRED_COORDSYSTEM],
           ['Missing definitions for extra columns',error.byCode.TSV_ADDITIONAL_COLUMNS_MUST_DEFINE],
@@ -71,14 +113,22 @@ export function renderBrainvision(main) {
     file.value = '';
     report.replaceChildren();
     const r = row(), n = r.candidatePeople;
+    const order = orderReview(r);
     get('counts').innerHTML = `<div class="grid3">
       ${metric('Candidate participants', n+' / '+data.people, (data.people-n)+' excluded')}
-      ${metric('Candidate recordings', n*6, 'Two conditions × three visits each')}
+      ${metric('Candidate recordings', n*6, 'Two conditions × three sessions each')}
       ${metric('Candidate file size', gb(r.candidateBytes), 'Header, markers and EEG')}</div>
       <p>Among ${r.recordings} recordings, ${r.countMismatch} disagree on channel count and ${r.irregularBytes} fail the size check. A participant needs six complete, unflagged recordings.</p>
-      <h3>Who remains eligible across visits?</h3>
-      <div id="bv-retention">${table(['Visit','Pass this visit','Pass all visits so far','New exclusions'],visitScreen(r),{numeric:[0,1,2,3]})}</div>
-      <p>Each visit checks both conditions. Someone who passes one visit may fail another. The final group could differ systematically from the full cohort. A metadata flag requires review before interpreting the signal.</p>`;
+      <h3>Who remains eligible across sessions?</h3>
+      <div id="bv-retention">${table(['Session','Pass this session','Pass all sessions so far','New exclusions'],visitScreen(r),{numeric:[0,1,2,3]})}</div>
+      <p>Each session checks both conditions. The final group could differ systematically from the full cohort.</p>
+      ${notice(positionWarning(order),'warn')}`;
+    get('order-details').innerHTML = orderDetails(order);
+    for (const region of get('order-details').querySelectorAll('.table-wrap')) {
+      region.tabIndex = 0;
+      region.setAttribute('role','region');
+      region.setAttribute('aria-label',region.querySelector('th').textContent + ' details');
+    }
     const {comparison: c, expectedSignalBytes, sizes} = discrepancyReview(r);
     const people = c.people;
     get('audit').innerHTML = `
@@ -88,14 +138,14 @@ export function renderBrainvision(main) {
         ['60 EEG + 1 miscellaneous', c.typeOnlyDisagreement],
         ['64 EEG', c.totalDisagreement]
       ], {numeric:[1]})}
-      <p>Across all three visits, ${people.channelOnly} people had channel flags only,
+      <p>Across all three sessions, ${people.channelOnly} people had channel flags only,
         ${people.sizeOnly} had size flags only and ${people.both} had both kinds of flags.
         Each person counts once.</p>
       <p>The reader expects ${expectedSignalBytes.toLocaleString('en-US')} bytes per signal
         (300 seconds × 500 Hz × 61 channels × 4 bytes).
         The size check flagged ${c.sizeMismatch} of ${c.records} recordings.
         Of those, ${c.bothFlags} also failed the channel check.</p>
-      ${sizes.length ? table(['Task', 'Visit', 'Listed bytes'], sizes.map(e =>
+      ${sizes.length ? table(['Task', 'Session', 'Listed bytes'], sizes.map(e =>
         [names[e.task], data.sessions.indexOf(e.session)+1, e.bytes.toLocaleString('en-US')]), {numeric:[1,2]}) : ''}
       <p>Check the original headers and channel types with the data provider before analysis.
         Sizes alone cannot confirm the waveform format. The metadata review leaves the plan unchanged.</p>`;
@@ -107,9 +157,11 @@ export function renderBrainvision(main) {
     const box = get('retention').querySelector('.table-wrap');
     box.tabIndex = 0;
     box.setAttribute('role','region');
-    box.setAttribute('aria-label','Eligibility across visits');
+    box.setAttribute('aria-label','Eligibility across sessions');
   };
   choice.onchange();
+  get('order-download').onclick = () => download('ds004148-'+row().tasks.join('-')+'-order.json',
+    JSON.stringify(orderReview(row()), null, 2));
   get('audit-download').onclick = () => download('ds004148-'+row().tasks.join('-')+'-review.json',
     JSON.stringify(discrepancyReview(row()), null, 2));
   get('download').onclick = () => download('ds004148-'+row().tasks.join('-')+'.json', JSON.stringify(plan(), null, 2));
@@ -168,12 +220,13 @@ export function renderBrainvision(main) {
       const informative = primary.informativePairs;
       if (!Number.isInteger(informative) || informative < 0 || informative > n) throw Error();
       const interval = bounds.map(x => (100*x).toFixed(1)+'%').join(' – ');
-      report.innerHTML = `<p>Local file · ${n} held-out people across all visits. Each row shows predictions in task order. Constant baseline 50%.</p>`
-        + '<div class="grid3">' + metric('Visit 3 accuracy',rows[2][3],'Primary comparison')
+      report.innerHTML = `<p>Local file · ${n} held-out people across all sessions. Each row shows predictions in task order. Constant baseline 50%.</p>`
+        + notice(positionWarning(orderReview(row())), 'warn')
+        + '<div class="grid3">' + metric('Session 3 accuracy',rows[2][3],'Primary comparison')
         + metric('95% interval',interval,'Participant bootstrap')
         + metric('Paired p-value',primary.pairedTwoSidedP.toPrecision(3),'Two-sided, unadjusted') + '</div>'
         + (informative < 6 ? notice('With fewer than six informative pairs, even unanimous results cannot reach p < 0.05 in this two-sided test. Treat this as exploratory.', 'warn') : '')
-        + table(['Visit', ...expected.tasks.map(t => names[t]), 'Balanced accuracy'], rows);
+        + table(['Session', ...expected.tasks.map(t => names[t]), 'Balanced accuracy'], rows);
     } catch { if (current === revision) report.textContent = 'Invalid report or comparison mismatch.'; }
   };
 }

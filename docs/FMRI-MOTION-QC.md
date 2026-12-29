@@ -1,5 +1,9 @@
 # Motion censoring and regional MRI features
 
+For an unaligned BOLD series and reviewed T1 landmarks, use the separate
+[streaming realignment operator](FMRI-REALIGNMENT.md). It estimates motion
+and checks anatomical alignment before applying the censoring method below.
+
 Use [fmri_motion_qc.py](../scripts/fmri_motion_qc.py) on one aligned run within
 an authorized offline environment. The inputs are loaded NiBabel NIfTI-1
 or NIfTI-2 objects for T1, BOLD and a label atlas, plus motion estimates from

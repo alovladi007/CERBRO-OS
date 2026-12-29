@@ -277,7 +277,11 @@ describe('server', () => {
     assert.equal(r.headers['x-frame-options'], 'DENY');
   });
 
-  test('rate limiting returns 429 with Retry-After', async () => {
+  test('rate limiting returns 429 with Retry-After', async t => {
+    // The file bucket earns one new request each second. Keep the same
+    // logical instant across the burst, even on a heavily loaded runner.
+    let clock = Date.now();
+    t.mock.method(Date, 'now', () => clock);
     const limited = await start({ webRoot: root, rateLimit: 3 });
     try {
       for (let i = 0; i < 3; i++) assert.equal((await request(limited.port, '/api/policy')).status, 200);
@@ -288,6 +292,11 @@ describe('server', () => {
       // Files have a separate, larger allowance, so one visit cannot lock out colleagues on the same network.
       for (let i = 0; i < 60; i++) assert.equal((await request(limited.port, '/')).status, 200);
       assert.equal((await request(limited.port, '/')).status, 429);
+      clock += 1000;
+      assert.equal((await request(limited.port, '/')).status, 200, 'one file token refilled');
+      assert.equal((await request(limited.port, '/api/policy')).status, 429, 'API allowance is separate');
+      clock += 19000;
+      assert.equal((await request(limited.port, '/api/policy')).status, 200, 'one API token refilled');
     } finally {
       await limited.server.drain();
     }

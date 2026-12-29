@@ -12,10 +12,10 @@ def require(valid, reason):
         raise ValueError(reason)
 
 
-def geometry(image, dimensions):
+def geometry(image, dimensions, *, max_values=60_000_000):
     require(isinstance(image, (nib.Nifti1Image, nib.Nifti2Image)) and
             len(image.shape) == dimensions and all(v > 0 for v in image.shape) and
-            prod(image.shape) <= 60_000_000 and image.get_data_dtype().kind in "fiu",
+            prod(image.shape) <= max_values and image.get_data_dtype().kind in "fiu",
             "Expected bounded real NIfTI data")
     units = image.header.get_xyzt_units()
     require(units[0] == "mm", "Require coordinates in millimeters")
@@ -101,6 +101,14 @@ def analyze(t1, bold, atlas, motion, *, radius_mm, fd_limit_mm, dvars_limit=None
     t = t1.get_fdata(caching="unchanged")
     require(np.isfinite(t).all(), "Nonfinite T1")
     data, qc = _load_qc(bold, labels > 0)
+    ts = np.stack([data[labels == i].mean(axis=0) for i in ids], axis=1)
+    return _summarize(ids, [np.median(t[labels == i]) for i in ids], ts, qc, nuisance, fd,
+                      radius_mm, fd_limit_mm, dvars_limit, discard)
+
+
+def _summarize(ids, t1_medians, series, qc, nuisance, fd, radius_mm, fd_limit_mm, dvars_limit, discard):
+    """Shared validated inputs from either the aligned-volume or streaming realignment operator."""
+    n = len(series)
     bad = fd > fd_limit_mm
     if dvars_limit is not None:
         bad |= qc["dvars"] > dvars_limit
@@ -112,12 +120,12 @@ def analyze(t1, bold, atlas, motion, *, radius_mm, fd_limit_mm, dvars_limit=None
     require(len(design)-design.shape[1] >= 20 and np.linalg.matrix_rank(design) == design.shape[1],
             "Insufficient degrees of freedom or dependent confounds")
     basis = np.linalg.qr(design, mode="reduced")[0]
-    ts = np.stack([data[labels == i].mean(axis=0) for i in ids], axis=1)[keep]
+    ts = series[keep]
     residual = ts - basis @ (basis.T @ ts)
     require(np.all(residual.std(0) > 1e-10*np.maximum(1, ts.std(0))), "Degenerate regional residual")
     corr = np.corrcoef(residual.T)
     require(np.isfinite(corr).all(), "Nonfinite correlation")
-    values = np.r_[[np.median(t[labels == i]) for i in ids], corr[np.triu_indices(len(ids), 1)]]
+    values = np.r_[t1_medians, corr[np.triu_indices(len(ids), 1)]]
     return dict(method=METHOD, labels=ids, features=values, keep=keep, fdMm=fd, qc=qc,
                 policy=dict(radiusMm=radius_mm, fdLimitMm=fd_limit_mm, dvarsLimit=dvars_limit, discard=discard),
                 retained=int(keep.sum()), residualDf=len(design)-design.shape[1])

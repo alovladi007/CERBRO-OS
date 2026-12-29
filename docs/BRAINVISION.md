@@ -190,3 +190,85 @@ test "$status" = 2 && cmp "$PRIVATE/counts.mjs" web/lib/brainvision-validator.mj
 
 Exit 2 means the diagnostic reproduced a validation failure. Exit 1 means
 the diagnostic itself could not be verified. Neither outcome grants clearance.
+
+## Task order and selection · December 29, 2026
+
+**Keep intake on hold.** Even if the channel and BIDS discrepancies are
+resolved, the proposed eyes comparison cannot separate eye state from
+recording position. In the [pinned participant table](https://github.com/OpenNeuroDatasets/ds004148/tree/0c740d838a2c33feeec0b6e514aea323d0e65ca4),
+eyes open came first and eyes closed second in all 180 sessions. The same
+pattern holds in all 99 sessions of the 33 people retained by the screen.
+Testing on different people preserves that pattern.
+
+The [study paper, pp. 3–6](https://doi.org/10.1038/s41597-022-01607-9)
+describes **three sessions in two lab visits**. Older planner fields labelled
+“visit” refer to sessions. The authors also describe eye movement removal
+with ICA and ICLabel for the eyes-open recordings. A replication should vary
+position within sessions and document common preprocessing across conditions.
+Without this, interpret even a high score as a result for the recorded
+protocol. A label-swap calculation alone cannot resolve the confounding.
+
+### What the order fields show
+
+All 60 rows matched one and only one participant in the recording inventory.
+Each of the 180 session rows defined a permutation of positions 1 through 5.
+The three cognitive tasks occupy positions 3–5 nearly equally when sessions
+are pooled. Within a given session the most frequent position accounts for
+57 or 58 of the 60 recordings of each task.
+
+| Task | Most common position in session 1 | Session 2 | Session 3 |
+|---|---:|---:|---:|
+| Eyes open | 1 (60) | 1 (60) | 1 (60) |
+| Eyes closed | 2 (60) | 2 (60) | 2 (60) |
+| Arithmetic | 5 (58) | 4 (57) | 3 (58) |
+| Memory | 4 (58) | 3 (57) | 5 (58) |
+| Music | 3 (58) | 5 (57) | 4 (58) |
+
+The planner now shows the full position tables and two **metadata-only**
+controls for each of the ten comparisons. For each retained participant, use
+all *other* retained participants in one source session to count each task
+at each position. For both session 3 records of the omitted person, predict
+the task with more votes for its position. A tie or unseen position receives
+half credit, the expected score under a fair coin flip. Average over the two
+labels per person, with equal weight per person. Each participant appears once
+as the target. This control uses no EEG or private split assignment.
+
+| Comparison | People | Session 1 votes → session 3 | Session 3 votes → session 3 |
+|---|---:|---:|---:|
+| Eyes closed vs eyes open | 33 | 66 / 66 | 66 / 66 |
+| Eyes closed vs each cognitive task | 33 | 65.5 / 66 | 65.5 / 66 |
+| Eyes open vs each cognitive task | 34 | 67.5 / 68 | 67.5 / 68 |
+| Each pair of cognitive tasks | 34 | 33.5 / 68 | 66.5 / 68 |
+
+The last three rows each describe three comparisons with identical totals.
+Each comparison in those rows had one tied vote. The session 3 to session 3
+control diagnoses the design within a session, without claiming prospective
+performance. Cross-session scores show how a change in order can affect the
+same rule. These controls do not estimate the accuracy of an EEG model.
+
+For eyes closed versus eyes open, those retained had mean age 19.85 years
+and 15 of 33 (45.5%) were recorded as female. Those excluded had mean age
+20.22 years and 17 of 27 (63.0%) were recorded as female. The 17.5 percentage
+point difference describes this screen. It cannot establish an effect on
+prediction accuracy. The report contains no participant identifiers, linked
+records or questionnaire values.
+
+### Reproduce both version and design checks
+
+The [1.0.1 tag](https://github.com/OpenNeuroDatasets/ds004148/tree/f3ce98fa8e907b2498ebd359a1ea12f911a0964c)
+changed only the release notes and dataset description. All recording
+pointers and participant metadata are identical to 1.0.0. No reviewed
+protocol was migrated. Use a private metadata-only clone containing both
+tags. The following commands read committed Git objects offline, reject an
+unexpected release, and compare the generated aggregate byte for byte.
+
+```sh
+python scripts/brainvision_order.py "$METADATA" --module | cmp - web/lib/brainvision-order.mjs
+DS004148_ORDER_METADATA="$METADATA" python -m unittest discover -s tests -p 'test_brainvision_order.py'
+node --test tests/brainvision-order.test.mjs
+```
+
+In **Check recording order and participant selection**, export the selected
+comparison separately from the saved study specification. Source digests
+refer to the public participant table and dictionary. The metadata review
+cannot authorize a waveform read or substitute for full BIDS validation.

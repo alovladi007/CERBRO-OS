@@ -1,3 +1,4 @@
+import { orderAudit } from './brainvision-order.mjs';
 import { audit } from './brainvision-audit.mjs';
 import { selection } from './brainvision-selection.mjs';
 import { inventory } from './brainvision-inventory.mjs';
@@ -72,4 +73,60 @@ export function discrepancyReview(row, source = audit) {
   return { schema: source.schema, accession: source.accession, version: source.version, commit: source.commit,
     descriptionSha256: source.descriptionSha256, scope: source.scope, decision: source.decision,
     expectedSignalBytes: source.expectedSignalBytes, channelOrders: source.channelOrders, comparison: selected, sizes };
+}
+
+// A participant-level design check. Do not add this evidence to the study plan or sync record.
+export function orderReview(row, source = orderAudit) {
+  const index = inventory.contrasts.findIndex(p => p.tasks.join('|') === row.tasks.join('|'));
+  const pair = inventory.contrasts[index], item = source.contrasts[index];
+  const require = ok => { if (!ok) throw Error('Inconsistent recording order evidence'); };
+  const count = n => Number.isSafeInteger(n) && n >= 0;
+  const sum = values => values.reduce((a,b) => a+b, 0);
+  const n = inventory.people, sessions = inventory.sessions.length, ranks = inventory.tasks.length;
+  require(pair && source.schema === 'cerbro-brainvision-order-v1' && source.decision === 'hold' &&
+    source.accession === inventory.accession && source.version === inventory.version &&
+    source.commit === inventory.commit && source.scope === 'metadata-only' &&
+    source.people === n && source.sessions === sessions && source.contrasts.length === inventory.contrasts.length &&
+    source.comparisonRelease.version === '1.0.1' &&
+    source.comparisonRelease.commit === 'f3ce98fa8e907b2498ebd359a1ea12f911a0964c' &&
+    source.comparisonRelease.changedFiles.join('|') === 'CHANGES|dataset_description.json' &&
+    ['participants.tsv','participants.json'].every(k => /^[a-f0-9]{64}$/.test(source.sourceSha256[k])));
+  require(item.tasks.join('|') === pair.tasks.join('|') && item.people === pair.candidatePeople &&
+    row.candidatePeople === item.people && item.positions.length === 2);
+  const positions = source.fullPositions;
+  for (const task of inventory.tasks) {
+    const rows = positions[task];
+    require(rows.length === sessions && rows.every(r => r.length === ranks && r.every(count) && sum(r) === n));
+  }
+  // Every participant contributes exactly one task to each session × position.
+  for (let s = 0; s < sessions; s++) {
+    for (let k = 0; k < ranks; k++) require(sum(inventory.tasks.map(t => positions[t][s][k])) === n);
+  }
+  const subset = item.positions;
+  for (const [i, task] of item.tasks.entries()) {
+    require(subset[i].length === ranks && subset[i].every((v,k) => count(v) &&
+      v <= sum(positions[task].map(s => s[k])) && v + subset[1-i][k] <= item.people * sessions) &&
+      sum(subset[i]) === item.people * sessions);
+  }
+  const disjoint = subset[0].every((v,k) => !v || !subset[1][k]);
+  for (const key of ['session1','session3']) {
+    const { correct, ties, trials } = item.controls[key];
+    require([correct, ties, trials].every(count) && trials === item.people * 2 &&
+      correct + ties <= trials && (!disjoint || correct + ties === trials));
+  }
+  require(Boolean(item.selection) === (index === 0));
+  if (item.selection) {
+    for (const [side, size] of [['retained', item.people], ['excluded', n-item.people]]) {
+      const { people, female, meanAgeYears } = item.selection[side];
+      require(people === size && count(female) && Math.min(female, people-female) >= 5 &&
+        Number.isFinite(meanAgeYears) && meanAgeYears >= 18 && meanAgeYears <= 100);
+    }
+  }
+  return {
+    schema: source.schema, accession: source.accession, version: source.version, commit: source.commit,
+    sourceSha256: source.sourceSha256, comparisonRelease: source.comparisonRelease,
+    scope: source.scope, decision: source.decision, people: n, sessions, fullPositions: positions,
+    comparison: item, disjointPositions: disjoint,
+    method: 'Leave one person out. Other participants vote by position in session 1 or 3. Score both session 3 labels. Ties earn half credit. No EEG used.',
+  };
 }
