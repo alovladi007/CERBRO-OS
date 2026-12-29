@@ -104,7 +104,11 @@ def review_flow(browser, origin):
     print("Verified review after reload and rejected tampering",flush=True)
 
     manager.goto(origin+"app/#library")
-    manager.locator('a[href="#library/bundle"]').click()
+    link=manager.locator('a[href="#library/bundle"]')
+    manager.locator('#main a[href="#library/bundle"], #main .notice.warn').first.wait_for()
+    assert link.count(),manager.locator('#main').inner_text()[:300]
+    expect(manager.locator("#lib-list article")).to_have_count(2)
+    link.click()
     manager.locator("#pb-protocol").select_option("0")
     for kind in ["paper","run"]:
         manager.locator(f"[name=pb-{kind}]").first.check()

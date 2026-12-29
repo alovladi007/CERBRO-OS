@@ -12,6 +12,21 @@ import { evidence as cho } from './cho-evidence.mjs';
 import { evidence as meditation } from './emn2.mjs';
 import { evidence as sleepResults } from './sleep-evidence.mjs';
 import { evidence as paired } from './connectome-evidence.mjs';
+import { evidence as signal } from './eeg-reliability-evidence.mjs';
+import { validateReliability } from './eeg-reliability.mjs';
+import { CHB_ANNOTATIONS as chb } from './event-review.mjs';
+import { PEDIATRIC_INDEX as ages } from './pediatric-review.mjs';
+import { LONGITUDINAL_EVIDENCE as voice } from './longitudinal-review-evidence.mjs';
+import { repeatReport } from './session-repeatability.mjs';
+import { STATE_REPLAY as state, makeStateReview } from './state-replay.mjs';
+import { telemetry } from './sleep-telemetry-evidence.mjs';
+import { evidence as masked } from './masked-eeg-evidence.mjs';
+import { evidence as archive } from './dreyer-inventory-evidence.mjs';
+import { evidence as cues } from './dreyer-cues-evidence.mjs';
+import { evidence as directions } from './dreyer-transfer-evidence.mjs';
+import { evidence as maps } from './atlas-alignment-evidence.mjs';
+import { inventory as brainvision } from './brainvision-inventory.mjs';
+import { LABS } from './research-labs.mjs';
 
 // Training-only aggregate from eeg_numpy_replay.py, December 20, 2026.
 const encoderReplay = {
@@ -117,9 +132,17 @@ const mouse = [report.development, report.external, holdout];
 const totals = key => mouse.reduce((n, study) => n + study[key], 0);
 const { phys, bnci, cho: reduced, connect, sleep } = snapshot.studies;
 
+const format = n => n.toLocaleString('en-US');
+const percent = n => (100*n).toFixed(2)+'%';
+const doiUrl = doi => 'https://doi.org/'+doi;
+const eegSource = { cohort:'EEGMMIDB', license:'ODC-By 1.0', credit:'Schalk · PhysioNet', doi:baseline.doi };
+const sleepSource = { license:sleepResults.license, credit:'Kemp · PhysioNet', doi:telemetry.doi };
+const bnciSource = { license:'CC BY-ND 4.0', url:calibration.source };
+
 export function inventory() {
   const studies = mouse.map((r, i) => ({
     title: ['DANDI 001544', 'DANDI 000292', 'DANDI 001261'][i],
+    id:'dandi-'+['001544','000292','001261'][i], license:'CC0 1.0', credit:'DANDI',
     kind: 'mouse', route: 'mouse-forecast', doi: i === 2 ? r.doi : '10.48324/dandi.' + r.accession + '/' + r.version,
     counts: { files: r.files, samples: r.samples, sweeps: r.sweeps, windows: r.windows,
       [i === 1 ? 'recording dates' : 'mouse IDs']: i === 2 ? r.subjects : r.groups },
@@ -128,43 +151,81 @@ export function inventory() {
       'Held-out IDs with shared investigators. Fifteen duplicate sweeps were excluded.'][i]
   }));
   studies.push(
-    { title:'EMN-2', kind:'human', route:'human-eeg', doi:'10.5683/SP3/EM7LQJ',
+    { id:'emn2', license:meditation.license, credit:'Frewen et al. · Borealis V2', title:'EMN-2', kind:'human', route:'human-eeg', doi:'10.5683/SP3/EM7LQJ',
       counts:{ recordings:meditation.files, 'screened pairs':meditation.flow.screened, 'included pairs':meditation.flow.included },
       note:'The primary analysis pairs recordings before and after meditation within a participant.' },
-    { title:'PhysioNet baseline', kind:'human', route:'physionet', doi:baseline.doi,
+    { ...eegSource, id:'baseline', title:'PhysioNet baseline', kind:'human', route:'physionet',
       counts:{ recordings:baseline.files, windows:baseline.windows, 'training people':baseline.train, 'test people':baseline.test },
-      note:'Resting recordings come from the same source population as the imagery task. Do not sum the people.' },
-    { title:'PhysioNet imagery', kind:'human', route:'motor-imagery', doi:motor.doi, check:'phys',
+      note:'The amended screen retained 55 of the same 109 people who supplied the motor recordings. Preprocessing was exploratory.' },
+    { ...eegSource, id:'imagery', title:'PhysioNet imagery', kind:'human', route:'motor-imagery', check:'phys',
       counts:{ recordings:motor.files, cues:motor.audit.cues, 'training trials':motor.trainTrials, 'test trials':motor.testTrials,
         'training people':motor.train, 'test people':motor.test },
       note:'The transfer models reuse the training group. These recordings appear here once.' },
-    { title:'PhysioNet additional motor tasks', kind:'human', route:'cross-task', doi:motor.doi,
+    { ...eegSource, id:'movement', title:'PhysioNet additional motor tasks', kind:'human', route:'cross-task',
       counts:{ recordings:movement.totals.files-movement.baseline.files-motor.files,
         'channel samples':movement.totals.samples-movement.baseline.samples-movement.tasks.unilateral.audits.imagery.samples },
       note:'Only the additional movement and bilateral imagery runs are counted here. The study also reuses unilateral imagery. Baselines contribute to the release inventory only.' },
-    { title:'Graz 2b', kind:'human', route:'graz-b',
+    { ...bnciSource, id:'graz-b', credit:'Leeb et al. · BNCI 004-2014', title:'Graz 2b', kind:'human', route:'graz-b',
       counts:{ files:calibration.files, sessions:calibration.sessions, participants:calibration.participants,
         'EEG channel samples':calibration.totals.samples, 'retained trials':calibration.totals.retained },
       note:'Five sessions per participant. Only sessions 4 and 5 are used for testing. This study uses BNCI 004-2014.' },
-    { title:'Graz 2a', kind:'human', route:'eeg-transfer', check:'bnci',
+    { ...bnciSource, id:'graz-a', credit:'Brunner et al. · BNCI 001-2014', title:'Graz 2a', kind:'human', route:'eeg-transfer', check:'bnci',
       counts:{ recordings:bnci.recordings, participants:graz.external.participants, 'retained trials':graz.external.trials },
       note:'Both recording days belong to the same people. The transfer report also counts the PhysioNet source files.' },
-    { title:'Cho 2017', kind:'human', route:'eeg-transfer', check:'cho', doi:cho.doi,
+    { id:'cho', license:'CC0 (GigaDB default)', terms:'https://gigadb.org/term', credit:'Cho et al. · GigaDB', title:'Cho 2017', kind:'human', route:'eeg-transfer', check:'cho', doi:cho.doi,
       counts:{ 'reduced files':cho.files, 'channel values':reduced.channelValues, 'candidate trials':cho.audit.original,
         'retained trials':cho.external.trials, participants:cho.external.participants },
       note:'Fourteen retained channels per time point. The audit covers numeric reductions from the original files.' },
-    { title:'Sleep Cassette', kind:'human', route:'sleep-validation', check:'sleep', doi:'10.13026/C2X676',
+    { ...sleepSource, id:'cassette', title:'Sleep Cassette', kind:'human', route:'sleep-validation', check:'sleep',
       counts:{ nights:sleep.nights, participants:sleep.participants, 'candidate epochs':sleep.screening.total,
         'retained epochs':sleep.retained, 'feature values':sleep.retained * 36 },
       note:'Each 30-second epoch contributes 12 features per channel across three channels. Nights stay grouped by person.' },
-    { title:'Paired EEG and fMRI', kind:'human', route:'connectome', check:'connect', doi:paired.doi,
+    { id:'paired', license:paired.license, credit:'Wirsich et al. · Zenodo v1', title:'Paired EEG and fMRI', kind:'human', route:'connectome', check:'connect', doi:paired.doi,
       counts:{ archives:paired.files, centers:Object.keys(paired.sites).length,
         'full sessions':paired.studies['desikan-full'].sessions, participants:paired.participants },
-      note:'The two atlases and the shorter recordings reuse participants. Each outer test fold holds out a center.' }
+      note:'The two atlases and the shorter recordings reuse participants. Each outer test fold holds out a center.' },
+    { ...sleepSource, id:'telemetry', title:'Sleep Telemetry', kind:'human', route:'sleep-validation',
+      counts:{ nights:telemetry.nights, participants:telemetry.people, 'candidate epochs':telemetry.audit.epochs,
+        'retained epochs':telemetry.scopes.full.paired.windows },
+      note:'External test for models trained on Sleep Cassette. Each person supplies two nights. Any adjacent-stage analysis uses the same nights.' },
+    { id:'dreyer', title:'Dreyer cue schedules', kind:'human', route:'foundation-validation', metadata:true,
+      doi:cues.doi, credit:'Dreyer et al. · NEMAR', license:cues.license,
+      archiveUrl:doiUrl(archive.doi),
+      counts:{ 'candidate IDs':cues.identifiers, 'retained runs':cues.scopes.all.runs, 'retained cues':cues.scopes.all.events },
+      note:'Run and cue position alone gave '+percent(cues.scopes.all.rules.position.balanced)+
+        ' balanced accuracy. The NEMAR conversion and original Zenodo directory overlap. This comparison used no EEG features.' },
+    { id:'chb', title:'CHB-MIT annotations', kind:'human', route:'event-review', metadata:true,
+      doi:chb.doi, credit:'Guttag · PhysioNet', license:'ODC-By 1.0',
+      counts:{ 'listed recordings':chb.listedRecordings, 'with summaries':chb.summarizedRecordings,
+        'with clocks':chb.timedRecordings, 'annotated intervals':chb.events },
+      note:format(chb.unsummarized)+' files lack summaries and '+format(chb.untimed)+
+        ' summaries lack clocks. The annotation audit measures neither monitored time nor detector performance.' },
+    { id:'voice', title:'Longitudinal voice features', kind:'human', route:'longitudinal-review',
+      doi:voice.source.doi.replace('https://doi.org/',''), credit:voice.source.credit, license:voice.source.license,
+      counts:{ 'source rows':voice.coverage.sourceRows, 'retained rows':voice.coverage.retainedRows,
+        'person-days':voice.coverage.personDays, 'visit summaries':voice.coverage.visits,
+        'development people':voice.report.developmentPeople, 'test people':voice.report.evaluationPeople },
+      note:'Parkinsons Telemonitoring included '+(voice.report.developmentPeople+voice.report.evaluationPeople)+
+        ' people. Mean absolute error for the HNR voice feature was '+
+        voice.report.outcomes.value.forecast.persistenceMae.toFixed(3)+' using the last value and '+
+        voice.report.outcomes.value.forecast.pooledMae.toFixed(3)+
+        ' using a group slope. The difference interval included zero. This study did not measure disease progression.' },
+    { id:'brainvision', title:'BrainVision metadata', kind:'human', route:'brainvision', metadata:true,
+      doi:'10.18112/openneuro.'+brainvision.accession+'.v'+brainvision.version,
+      credit:'Wang et al. · OpenNeuro', license:'CC0 1.0',
+      counts:{participants:brainvision.people, 'sessions per person':brainvision.sessions.length,
+        'tasks per session':brainvision.tasks.length,'recording sets':brainvision.recordings,
+        'channel count flags':brainvision.countMismatch},
+      note:'Only descriptions, channel tables and file pointers were inspected. Task order can reveal labels. No EEG performance estimate.' }
   );
-  return { schema:'cerbro-study-inventory-v1', studies, audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
+  for (const row of studies) {
+    row.cohort ??= row.title;
+    row.url ??= doiUrl(row.doi);
+  }
+  return { schema:'cerbro-study-inventory-v1', studies, analyses:followups(), workflows:workflows(),
+    audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
     mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
-    limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses can overlap.' };
+    limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses overlap. Follow-up scopes reuse source rows. No cross-study total of unique people is available.' };
 }
 
 // Exact structural equality, independent of JSON key order. Never copy imported values into the DOM.
@@ -203,7 +264,7 @@ export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
   try { checkCalibration(calibration); } catch { return false; }
-  return movement.totals.files===1526 && movement.baseline.files===baseline.files &&
+  return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
     holdout.modelSha256 === reportSha256 && phys.recordings === motor.files &&
@@ -282,4 +343,153 @@ export function checkEncoderFolds(report, numpy, cpu) {
   } catch {
     return false;
   }
+}
+
+// These denominators describe analyses of earlier source rows, never additional observations.
+// Derive each result from the published aggregate. No model, parser or worker runs on import.
+function followups() {
+  const {r04,r12} = signal.replay;
+  const {repeated,results} = repeatReport();
+  const primary = state.results.desikan;
+  const gain = mode => primary[mode].forward.vs.history.gain;
+  const {AtoB,BtoA} = directions.directions;
+  const sumAges = field => ages.bands.reduce((n,b)=>n+b[field],0);
+  const {models,paired:comparison} = telemetry.scopes.full;
+  const net = (a,b) => a.confusion.reduce((n,row,i)=>n+row[i]-b.confusion[i][i],0);
+  const trials = [graz.sourceTest,graz.external,cho.external];
+  const differences = trials.map(t=>format(net(t.models.spatial,t.models.post)));
+  const full = signal.scope === 'all';
+  return [
+    { id:'routing', title:'EEG reliability and routing', route:'signal-audit',
+      sources:full ? ['baseline','imagery','movement'] : ['imagery'],
+      scope:full ? 'All EEGMMIDB runs' : 'Unilateral imagery runs',
+      counts:{people:signal.totals.participants, files:signal.crossCheck.files, 'EEG samples':signal.crossCheck.samples},
+      finding:'Two readers agreed on every calibrated sample. The detector found '+r04.swapsDetected+' of '+r04.recordings+
+        ' injected swaps on run 04 and '+r12.swapsDetected+' of '+r12.recordings+' on run 12.',
+      limit:'Both runs reuse the same people. Faults are simulated with a synchronized reference. This replay cannot establish hardware reliability.' },
+    { id:'age', title:'Pediatric age coverage', route:'pediatric-review', sources:['chb'], scope:'Metadata subset',
+      counts:{'people under 18 at entry':sumAges('people'),'listed files':sumAges('listed'),'files with clocks':sumAges('withClocks')},
+      finding:ages.bands.map(b=>b.people+' people aged '+b.band).join(' · ')+'. A returning person counts once.',
+      limit:'Ages come from the public roster. Adults and unknown ages are excluded. File clocks give no evidence of usable signal or family relationships.' },
+    { id:'repeatability', title:'Within-person repeatability', route:'connectome', sources:['paired'], scope:'One center · two atlases',
+      counts:{people:repeated.people, sessions:repeated.sessions, 'within-person pairs':repeated.withinPairs},
+      finding:'On Desikan, mean squared error was '+percent(results[0].fmri.contrast)+' lower for fMRI and '+
+        percent(results[0].eegImaginaryCoherency.contrast)+' lower for EEG within a person than between people.',
+      limit:'Both atlases describe the same sessions. Only one center supplied repeat scans. These comparisons do not test prediction across modalities.' },
+    { id:'forecast', title:'Withheld-session forecasts', route:'state-replay', sources:['paired'], scope:'Same repeat-session subset',
+      counts:{people:state.people, 'calibration scans':state.calibrationSessions, 'withheld scans':state.withheldSessions},
+      finding:'Adding peer information to personal history reduced Desikan fMRI mean squared error by '+percent(gain('fmri'))+
+        '. The EEG estimate was '+percent(gain('eeg'))+' with an interval spanning zero.',
+      limit:'One session per person was withheld. Release order is unverified as chronology. This retrospective test cannot establish prospective accuracy.' },
+    { id:'maps', title:'Group map alignment', route:'atlas-alignment', sources:['paired'], scope:'Shared group maps',
+      counts:{people:paired.participants, 'Desikan edges':paired.studies['desikan-full'].edges,
+        'Destrieux edges':paired.studies['destrieux-full'].edges},
+      finding:'Adjusted alpha EEG and fMRI correlations were '+maps.studies.desikan.observed.adjusted.toFixed(4)+
+        ' on Desikan and '+maps.studies.destrieux.observed.adjusted.toFixed(4)+' on Destrieux.',
+      limit:'Edges share regions. Correlation between group averages cannot establish individual prediction.' },
+    { id:'masked', title:'Missing electrode reconstruction', route:'foundation-validation', sources:['imagery'], scope:'Training cohort only',
+      counts:{people:masked.people, trials:masked.trials, folds:masked.folds},
+      finding:'Using other sensors reduced post-cue mean squared error by '+percent(masked.windows.post.sensors.reduction)+
+        ' against the training mean for the hidden sensor statistic.',
+      limit:'This predicts log standard deviation in half-second windows. It gives no cue classification or pretrained model accuracy.' },
+    { id:'cue-mix', title:'Hand-cue sensitivity', route:'cue-sensitivity', sources:['imagery','graz-a','cho'], scope:'Existing test trials',
+      counts:{'EEGMMIDB trials':trials[0].trials,'Graz trials':trials[1].trials,'Cho trials':trials[2].trials},
+      finding:'The spatial model made '+differences[0]+', '+differences[1]+' and '+differences[2]+
+        ' more correct decisions than the local model in EEGMMIDB, Graz and Cho respectively.',
+      limit:'These are pooled changes on matched trials. Changing the share of right-hand cues can change the comparison.' },
+    { id:'schedule-transfer', title:'Transfer of cue schedules', route:'foundation-validation', sources:['dreyer'], scope:'Two directions · cues only',
+      counts:{'A to B cues':AtoB.events,'B to A cues':BtoA.events},
+      finding:'Position alone achieved '+percent(AtoB.rules.position.balanced)+' balanced accuracy from A to B and '+
+        percent(BtoA.rules.position.balanced)+' from B to A.',
+      limit:'The same candidate IDs switch between training and testing. The rules predict instructions without reading EEG.' },
+    { id:'stages', title:'Sleep-stage sensitivity', route:'sleep-sensitivity', sources:['cassette'], scope:'Existing held-out ratings',
+      counts:{people:sleep.participants, nights:sleep.nights, epochs:sleep.retained},
+      finding:'Adding the eye channel yielded '+format(net(sleepResults.full.models.combined,sleepResults.full.models.eeg))+
+        ' more correct ratings on the same epochs.',
+      limit:'The score depends on stage proportions. Reweighting these existing predictions cannot validate performance under new recording conditions.' },
+    { id:'sleep-transfer', title:'Sleep Telemetry transfer', route:'sleep-review', sources:['cassette','telemetry'], scope:'Telemetry test nights only',
+      counts:{people:comparison.people, nights:telemetry.nights, epochs:comparison.windows},
+      finding:'Models trained on Sleep Cassette scored '+percent(models.eeg.macroF1)+' macro F1 with EEG and '+
+        percent(models.combined.macroF1)+' with EEG plus the eye channel.',
+      limit:'Two nights per person. Technician ratings supply the reference. Any adjacent-stage comparison reuses these test nights.' }
+  ];
+}
+
+function workflows() {
+  const local = [
+    ['continuity-review','Signal continuity','Compare low-amplitude windows with independent annotations across sites.'],
+    ['vascular-review','Neurovascular outcomes','Check aligned lesion masks, scanner groups and time-separated prediction errors.'],
+    ['oncology-review','Neuro-oncology outcomes','Review local segmentation, molecular data, follow-up and censoring.'],
+    ['event-review','Event matching','Score supplied alarms against independent intervals, including monitored time without events.'],
+    ['pediatric-review','Family-grouped coverage','Review planned and usable recording time with family links missing from the public index.'],
+    ['longitudinal-review','Aligned visits','Compare local imaging and cognitive measures at common visits. The public voice study has neither measure.'],
+    ['signal-audit','Local channel routing','Check your own synchronized recordings against a reference.'],
+    ['connectome','Regional connectivity','Load authorized regional time series. The published results use processed connectomes.'],
+    ['sleep','Local sleep recording','Compare a local EDF night with technician labels. The separate exercise on this page uses simulated data.']
+  ];
+  return [
+    { status:'blocked', route:'foundation-validation', title:'Universal Brain Model comparison',
+      note:'Checkpoint-specific training exposure remains unresolved. No outside checkpoint ran in this comparison. The public page contains a protocol review.' },
+    ...local.map(([route,title,note])=>({status:'local',route,title,note})),
+    ...LABS.map(lab=>({status:'synthetic',route:lab.id,title:lab.experiment,note:lab.description}))
+  ];
+}
+
+// Check linked cohorts against their independent reports before allowing either export.
+export function checkLinkedStudies({ reliability=signal, annotations=chb, pediatric=ages,
+  longitudinal=voice, forecasts=state, externalSleep=telemetry, schedules=directions }={}) {
+  try {
+    const evidence = validateReliability(reliability);
+    const imagery = movement.tasks.unilateral.audits.imagery;
+    const coverage = evidence.scope==='all' ? movement.totals : imagery;
+    const repeated = repeatReport();
+    for (const {atlas,sha256} of repeated.results) {
+      if (forecasts.sourceSha256[atlas]!==sha256) return false;
+      for (const mode of ['fmri','eeg']) makeStateReview({atlas,mode},forecasts);
+    }
+    const {report:r,coverage:v} = longitudinal;
+    const forecast = r.outcomes.value.forecast;
+    const {audit:a,scopes} = externalSleep;
+    const {AtoB,BtoA} = schedules.directions;
+    const eegInterval = forecasts.results.desikan.eeg.forward.vs.history.conditional95;
+    const sum = list => list.reduce((total,n)=>total+n,0);
+    return evidence.source.indexSha256===motor.indexSha256 &&
+      ['files','bytes','samples'].every(k=>evidence.totals[k]===coverage[k] &&
+        evidence.groups.unilateralImagery[k]===imagery[k]) &&
+      evidence.totals.participants===motor.train+motor.test+motor.audit.excluded &&
+      masked.people===motor.train && masked.trials===motor.trainTrials && masked.training===encoderReplay.trainingSha256 &&
+      repeated.repeated.sessions===forecasts.sessions && repeated.repeated.people===forecasts.people &&
+      forecasts.calibrationSessions+forecasts.withheldSessions===forecasts.sessions &&
+      eegInterval[0]<=0 && eegInterval[1]>=0 &&
+      repeated.repeated.center===forecasts.site && forecasts.doi===paired.doi && maps.doi===paired.doi &&
+      annotations.scope==='text-summaries-only' && pediatric.scope==='published-metadata-only' &&
+      annotations.doi===pediatric.doi && annotations.manifestSha256===pediatric.manifestSha256 &&
+      annotations.listedRecordings===annotations.summarizedRecordings+annotations.unsummarized &&
+      annotations.summarizedRecordings===annotations.timedRecordings+annotations.untimed &&
+      annotations.events>=annotations.timedEvents && annotations.timedCases===annotations.timedPeople+1 &&
+      [annotations.events,annotations.timedEvents,annotations.untimed,annotations.unsummarized,
+        annotations.listedRecordings,annotations.timedRecordings,annotations.timedPeople]
+        .every(n=>Number.isSafeInteger(n) && n>=0) &&
+      pediatric.bands.length===3 && pediatric.bands.every(b=>
+        [b.people,b.listed,b.withClocks].every(Number.isSafeInteger) && b.people>=5 && b.listed>=b.people &&
+        b.withClocks>=0 && b.withClocks<=b.listed) &&
+      sum(pediatric.bands.map(b=>b.people))<=annotations.timedPeople &&
+      sum(pediatric.bands.map(b=>b.withClocks))<=annotations.timedRecordings &&
+      v.sourceRows===v.negativeTimeRows+v.outsideWindowRows+v.retainedRows &&
+      v.retainedRows>=v.personDays && v.personDays>=v.visits && v.visits===r.rows &&
+      r.rows===(r.developmentPeople+r.evaluationPeople)*r.windows.length &&
+      forecast.trainingPeople===r.developmentPeople && forecast.evaluated===r.evaluationPeople && r.aligned===null &&
+      [forecast.personalMinusPersistence,forecast.pooledMinusPersistence].every(d=>
+        d.n===forecast.evaluated && d.interval95[0]<=0 && d.interval95[1]>=0) &&
+      externalSleep.index===sleepResults.indexSha256 && externalSleep.sourceFeatures===sleepResults.featuresSha256 &&
+      externalSleep.people===scopes.full.paired.people && externalSleep.nights===2*externalSleep.people &&
+      a.epochs-a.movement-a.unknown-a.amplitude===scopes.full.paired.windows &&
+      Object.values(scopes.full.models).every(m=>sum(m.confusion.flat())===scopes.full.paired.windows) &&
+      brainvision.scope==='metadata-only' && brainvision.recordings===brainvision.people*brainvision.sessions.length*brainvision.tasks.length &&
+      sum(Object.values(brainvision.declaredChannels))===brainvision.recordings &&
+      archive.benchmarkCandidates.identifiers===cues.identifiers && cues.eventsSha256===schedules.eventsSha256 &&
+      cues.doi===schedules.doi && cues.scopes.all.runs===AtoB.runs+BtoA.runs &&
+      cues.scopes.all.events===AtoB.events+BtoA.events && AtoB.trainingIdentifiers===BtoA.testIdentifiers &&
+      BtoA.trainingIdentifiers===AtoB.testIdentifiers && cues.identifiers===AtoB.testIdentifiers+BtoA.testIdentifiers;
+  } catch { return false; }
 }

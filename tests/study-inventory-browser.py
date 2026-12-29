@@ -20,16 +20,55 @@ def check(page, origin):
     page.locator('.page-head a[href="#research-labs/study-inventory"]').click()
     page.locator("#inventory-filter").wait_for()
     rows = page.locator("#inventory-rows tbody tr")
-    assert rows.count() == 12
+    assert rows.count() == 17
     assert "82,447,308" in page.locator("main").inner_text()
-    for kind, n in (("mouse",3), ("human",9), ("checked",5)):
+    for kind, n in (("mouse",3), ("human",14), ("metadata",3), ("checked",5)):
         page.select_option("#inventory-filter",kind)
         assert rows.count() == n
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.locator("#inventory-rows .table-wrap").evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    assert page.locator("#inventory-rows a[target=_blank]").count() >= 5
+    assert page.locator('#inventory-rows [data-reuse="paired"]').is_visible()
+    page.locator('#inventory-rows [data-reuse="paired"]').press("Enter")
+    assert page.locator("#inventory-source-filter").input_value() == "paired"
+    assert page.locator("#inventory-source-filter:focus").count() == 1
+    analyses = page.locator("#inventory-analysis-list [data-analysis]")
+    assert analyses.count() == 3
+    assert "33.52%" in page.locator('[data-analysis="repeatability"]').inner_text()
+    forecasts = page.locator('[data-analysis="forecast"]')
+    assert "16.16%" in forecasts.inner_text() and "withheld scans" in forecasts.inner_text()
+    assert forecasts.locator('a[href="#research-labs/state-replay"]').count() == 1
+    page.select_option("#inventory-source-filter", "all")
+    assert analyses.count() == 10
+    page.locator("#inventory-query").fill("CHB-MIT")
+    assert analyses.count() == 1
+    assert "556" in page.locator('[data-analysis="age"]').inner_text()
+    page.locator("#inventory-query").fill("<img src=x>")
+    assert page.locator("#inventory-empty").is_visible()
+    assert page.locator("#inventory-catalog img").count() == 0
+    page.locator("#inventory-empty button").click()
+    assert analyses.count() == 10
+    assert page.locator('[data-analysis="routing"] a[href="#research-labs/signal-audit"]').count() == 1
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator('[data-inventory-panel="workflows"]').press("Space")
+    for status,n in (("blocked",1),("synthetic",12),("local",9)):
+        page.select_option("#inventory-workflow-filter",status)
+        assert page.locator("#inventory-workflow-list article").count() == n
+        assert page.locator(f'#inventory-workflow-list [data-workflow="{status}"]').count() == n
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    page.locator('[data-inventory-panel="studies"]').click()
+    assert rows.count() == 17
+    page.locator("#inventory-query").fill("HNR")
+    assert rows.count() == 1 and "3,827" in rows.inner_text()
+    assert page.locator('#inventory-rows a[href="#research-labs/longitudinal-review"]').count() == 1
     with page.expect_download() as file:
         page.click("#inventory-export")
     data = json.loads(file.value.path().read_text())
+    assert "query" not in data and "filter" not in data
+    assert len(data["analyses"]) == 10 and len(data["workflows"]) == 22
+    assert all("counts" not in row for row in data["workflows"])
+    page.locator("#inventory-query").fill("")
+    page.select_option("#inventory-filter", "checked")
     page.locator("#encoder-folds summary").click()
     assert page.locator("#encoder-folds tbody tr").count() == 5
     assert "267 left" in page.locator("#encoder-folds").inner_text()
@@ -57,7 +96,7 @@ def check(page, origin):
         page.set_input_files("#replay-file", dict(name="local.json", mimeType="application/json",
                                                   buffer=json.dumps(body).encode()))
         page.locator("#replay-status").get_by_text(msg, exact=False).wait_for()
-    assert len(data["studies"]) == 12 and data["mouseTotals"]["windows"] == 15844243
+    assert len(data["studies"]) == 17 and data["mouseTotals"]["windows"] == 15844243
     with page.expect_download() as file:
         page.click("#inventory-reference")
     ref = file.value.path()

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkInventory, compareAudit, inventory, replaySummary, recoverySummary, checkEncoderFolds } from '../web/lib/study-inventory.mjs';
+import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySummary, recoverySummary, checkEncoderFolds } from '../web/lib/study-inventory.mjs';
 
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,12);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,12);
+  assert.equal(report.studies.length,17);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,17);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -122,4 +122,119 @@ test('Possible pair ranges respect one-sided windows and duplicate starts',()=>{
   assert.deepEqual(foldBounds(full,after),{fits:[20,20],pairs:[10,10]});
   for(const row of [{...before,pairs:1},{...after,post:11},{...full,pairs:9},{...before,pre:1.2}])
     assert.throws(()=>foldBounds(row,before));
+});
+
+import { evidence as signal } from '../web/lib/eeg-reliability-evidence.mjs';
+import { CHB_ANNOTATIONS as chb } from '../web/lib/event-review.mjs';
+import { PEDIATRIC_INDEX as ages } from '../web/lib/pediatric-review.mjs';
+import { STATE_REPLAY as state } from '../web/lib/state-replay.mjs';
+import { LONGITUDINAL_EVIDENCE as voice } from '../web/lib/longitudinal-review-evidence.mjs';
+import { telemetry } from '../web/lib/sleep-telemetry-evidence.mjs';
+import { evidence as directions } from '../web/lib/dreyer-transfer-evidence.mjs';
+import { LABS } from '../web/lib/research-labs.mjs';
+
+test('every source credits an actual release and every study points to a real lazy route',()=>{
+  const {studies,analyses,workflows} = inventory();
+  const directory = readFileSync(new URL('../web/app/js/views/research-labs.mjs',import.meta.url),'utf8');
+  const routes = new Set([...directory.matchAll(/'([a-z-]+)': async \(\) =>/g)].map(m=>m[1]));
+  const ids = new Set(studies.map(s=>s.id));
+  assert.equal(ids.size,studies.length);
+  assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','chb','brainvision']);
+  assert.equal(studies.filter(s=>s.kind==='human').length,14);
+  for (const row of studies) {
+    assert.ok(routes.has(row.route),row.route);
+    assert.ok(row.credit && row.license && row.note);
+    if (row.doi) {
+      assert.equal(row.url,'https://doi.org/'+row.doi);
+      assert.match(row.doi,/^10\.\d+\/\S+$/);
+    } else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
+  }
+  assert.equal(analyses.length,10);
+  assert.equal(new Set(analyses.map(a=>a.id)).size,analyses.length);
+  for (const a of analyses) {
+    assert.ok(routes.has(a.route),a.route);
+    assert.ok(a.sources.length>0 && a.sources.every(id=>ids.has(id)));
+    assert.equal(new Set(a.sources).size,a.sources.length);
+    assert.ok(a.scope && a.finding && a.limit);
+    assert.ok(Object.values(a.counts).every(n=>Number.isSafeInteger(n) && n>0));
+  }
+  assert.deepEqual(
+    ['blocked','local','synthetic'].map(status=>workflows.filter(w=>w.status===status).length),
+    [1,9,12]);
+  assert.deepEqual(workflows.filter(w=>w.status==='synthetic').map(w=>w.route),LABS.map(l=>l.id));
+  for (const w of workflows) {
+    assert.ok(!('counts' in w) && !('finding' in w) && !('check' in w));
+    assert.ok(routes.has(w.route) || LABS.some(l=>l.id===w.route),w.route);
+  }
+  assert.doesNotMatch(JSON.stringify({studies,analyses,workflows}),/S\d{3}R\d{2}|\.edf|chb\d{2}|\/(?:tmp|home|workspace)\//);
+});
+
+test('one set of source counts per recording scope, with reused measurements outside those totals',()=>{
+  const report = inventory();
+  const studies = Object.fromEntries(report.studies.map(s=>[s.id,s.counts]));
+  const analyses = Object.fromEntries(report.analyses.map(a=>[a.id,a]));
+  assert.equal(studies.baseline.recordings+studies.imagery.recordings+studies.movement.recordings,1526);
+  assert.equal(analyses.routing.counts.people,109);
+  assert.equal(analyses.routing.counts.files,signal.totals.files);
+  assert.equal(analyses.routing.counts['EEG samples'],signal.crossCheck.samples);
+  assert.deepEqual(analyses.routing.sources,signal.scope==='all' ? ['baseline','imagery','movement'] : ['imagery']);
+  assert.equal(analyses.masked.counts.people,studies.imagery['training people']);
+  assert.equal(analyses.masked.counts.trials,studies.imagery['training trials']);
+  assert.equal(studies.chb['annotated intervals'],198);
+  assert.equal(studies.chb['with clocks'],664);
+  assert.equal(studies.chb['listed recordings'],686);
+  assert.deepEqual(analyses.age.sources,['chb']);
+  assert.deepEqual(analyses.age.counts,{'people under 18 at entry':19,'listed files':556,'files with clocks':556});
+  assert.equal(studies.paired.participants,72);
+  assert.equal(studies.paired['full sessions'],121);
+  assert.deepEqual(analyses.repeatability.sources,['paired']);
+  assert.deepEqual(analyses.forecast.sources,['paired']);
+  assert.equal(analyses.repeatability.counts.people,analyses.forecast.counts.people);
+  assert.equal(analyses.repeatability.counts.sessions,75);
+  assert.equal(analyses.forecast.counts['withheld scans'],26);
+  assert.equal(analyses.forecast.counts['calibration scans'],49);
+  assert.match(analyses.repeatability.finding,/33\.52%.*60\.67%/);
+  assert.match(analyses.forecast.finding,/16\.16%.*-1\.25%/);
+  assert.match(analyses.forecast.limit,/chronology/);
+  assert.deepEqual(studies.voice,{'source rows':5875,'retained rows':3827,'person-days':646,'visit summaries':126,
+    'development people':21,'test people':21});
+  assert.equal(studies.dreyer['retained cues'],19312);
+  assert.equal(studies.brainvision['recording sets'],900);
+  assert.equal(studies.telemetry.participants,22);
+  assert.equal(studies.telemetry.nights,44);
+  assert.equal(studies.telemetry['retained epochs'],39835);
+  assert.equal(analyses['sleep-transfer'].counts.epochs,studies.telemetry['retained epochs']);
+  assert.deepEqual(analyses['sleep-transfer'].sources,['cassette','telemetry']);
+  assert.match(analyses['sleep-transfer'].limit,/adjacent-stage/);
+  assert.match(analyses['cue-mix'].finding,/33, 124 and 381/);
+  assert.match(analyses.stages.finding,/7,259/);
+  assert.equal(Object.keys(report.audit.studies).length,5);
+  assert.equal(report.studies.filter(s=>s.check).length,5);
+});
+
+test('reject incompatible source and analysis scopes before display or export',()=>{
+  assert.ok(checkLinkedStudies());
+  for (const [key,source,change] of [
+    ['reliability',signal,r=>r.crossCheck.files--],
+    ['reliability',signal,r=>r.replay.r12.controls++],
+    ['annotations',chb,r=>r.untimed++],
+    ['annotations',chb,r=>r.untimed=-1],
+    ['pediatric',ages,r=>r.manifestSha256='0'.repeat(64)],
+    ['pediatric',ages,r=>r.bands[2].withClocks++],
+    ['pediatric',ages,r=>r.bands[0].people=1],
+    ['longitudinal',voice,r=>r.coverage.retainedRows++],
+    ['longitudinal',voice,r=>r.report.outcomes.value.forecast.evaluated++],
+    ['forecasts',state,r=>r.calibrationSessions++],
+    ['forecasts',state,r=>r.sourceSha256.destrieux='0'.repeat(64)],
+    ['forecasts',state,r=>r.results.desikan.eeg.forward.vs.history.gain++],
+    ['externalSleep',telemetry,r=>r.sourceFeatures='f'.repeat(64)],
+    ['externalSleep',telemetry,r=>r.scopes.full.models.eeg.confusion[0][0]++],
+    ['schedules',directions,r=>r.directions.AtoB.testIdentifiers++],
+    ['schedules',directions,r=>r.eventsSha256='f'.repeat(64)]
+  ]) {
+    const bad = structuredClone(source);
+    change(bad);
+    assert.equal(checkLinkedStudies({[key]:bad}),false,key);
+  }
+  assert.ok(checkInventory());
 });

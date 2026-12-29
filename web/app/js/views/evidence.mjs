@@ -10,7 +10,7 @@ export function recordHTML(r, i, { saved = false, showSave = true } = {}) {
   const has = store.project.papers.some(x => x.key === r.key);
   const typeTag = r.type === 'trial' ? '<span class="tag cyan">Clinical trial</span>' : r.type === 'preprint' ? '<span class="tag warn">Preprint</span>' : '';
   return `<article class="record" data-i="${i}">
-    <div class="row">${r.sources.map(s => `<span class="tag accent">${esc(s)}</span>`).join('')}${typeTag}${r.open ? '<span class="tag good">Open access</span>' : ''}${r.citedBy ? `<span class="tag">Cited by ${r.citedBy}</span>` : ''}<span class="tag">${esc(r.year || 'Year n/a')}</span></div>
+    <div class="row">${(Array.isArray(r.sources) ? r.sources : []).map(s => `<span class="tag accent">${esc(s)}</span>`).join('')}${typeTag}${r.open ? '<span class="tag good">Open access</span>' : ''}${r.citedBy ? `<span class="tag">Cited by ${esc(r.citedBy)}</span>` : ''}<span class="tag">${esc(r.year || 'Year n/a')}</span></div>
     <h3><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title || 'Untitled record')}</a></h3>
     <div class="meta">${esc(r.authors || 'Authors unavailable')}${r.journal ? ` · <em>${esc(r.journal)}</em>` : ''}${r.doi ? ` · DOI ${esc(r.doi)}` : ''}${r.pmid ? ` · PMID ${esc(r.pmid)}` : ''}</div>
     <div class="abstract-slot"></div>

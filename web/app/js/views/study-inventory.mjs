@@ -1,7 +1,7 @@
 import { rebuild } from '../../../lib/encoder-rebuild-evidence.mjs';
 import { coverage } from '../../../lib/encoder-coverage.mjs';
 import { encoderPanel, wireEncoder } from './encoder-report.mjs';
-import { $, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
+import { $, $$, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
 import { checkEncoderFolds, inventory, compareAudit, checkInventory, replaySummary, recoverySummary } from '../../../lib/study-inventory.mjs';
 
 const fmt = n => n.toLocaleString('en-US');
@@ -9,11 +9,11 @@ const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduce
   sleep:'Ordered features', connect:'Archive bytes'};
 
 export function renderInventory(main) {
-  const data = inventory();
   if (!checkInventory() || !checkEncoderFolds(rebuild.folds,rebuild.numpy,rebuild.cpu)) {
     main.innerHTML = notice('Study counts disagree with the reviewed inputs. Export is disabled.', 'warn');
     return;
   }
+  const data = inventory();
   const mouse = data.mouseTotals;
   const bounds = coverage(data.encoderFolds,rebuild.folds);
   const independent = replaySummary(rebuild.numpy);
@@ -27,13 +27,7 @@ export function renderInventory(main) {
       ${metric('Sweeps',fmt(mouse.sweeps))}</div>
       <p>Each prediction uses 40 time bins. Moving the window forward by five bins reuses 35 of them. The number of windows greatly exceeds the number of independent observations.</p>
     </section>
-    <section class="card"><div class="actions"><label>Show studies
-      <select id="inventory-filter"><option value="all">All studies</option><option value="human">Human</option>
-      <option value="mouse">Mouse</option><option value="checked">Inputs checked</option></select></label>
-      <span class="muted" id="inventory-count" aria-live="polite"></span></div>
-      <div id="inventory-rows"></div>
-      <p class="small muted">Input checks refer to the December 20, 2026 audit. Report only means that the published summary was available for review. Open a study for its methods, source credits and limitations.</p>
-    </section>
+    ${catalog(data)}
     <section class="card"><div class="eyebrow">PhysioNet imagery · training only</div>
       <h2>EEG encoder validation</h2>
       <p>The same 60 training participants contribute 2,692 trials. Each of five folds holds out 12 people for model selection. Each start pairs a pre-cue model with a post-cue model.</p>
@@ -101,18 +95,7 @@ export function renderInventory(main) {
       if (selected === replayFile.files[0]) output.textContent = 'Choose a valid training report JSON file up to 16 KiB.';
     }
   };
-  const rows = $('#inventory-rows',main), filter = $('#inventory-filter',main);
-  const show = () => {
-    const selected = data.studies.filter(s => filter.value === 'all' || s.kind === filter.value ||
-        (filter.value === 'checked' && s.check));
-    $('#inventory-count',main).textContent = selected.length + ' of ' + data.studies.length + ' studies';
-    rows.innerHTML = table(['Study','Measurements','Input check','Interpretation'],selected.map(s => [
-      `<a href="#research-labs/${s.route}">${esc(s.title)}</a>`,
-      Object.entries(s.counts).map(([k,v]) => `<strong>${fmt(v)}</strong> ${esc(k)}`).join('<br>'),
-      scope[s.check] || 'Report only', esc(s.note)]));
-  };
-  filter.onchange = show;
-  show();
+  wireCatalog(main,data);
   const file = $('#inventory-file',main), status = $('#inventory-status',main);
   let generation = 0;
   $('#inventory-clear',main).onclick = () => {
@@ -139,4 +122,148 @@ export function renderInventory(main) {
   };
   $('#inventory-export',main).onclick = () => download('cerbro-study-inventory.json', JSON.stringify(data,null,2));
   $('#inventory-reference',main).onclick = () => download('cerbro-input-checks.json', JSON.stringify(data.audit,null,2));
+}
+
+const labels = {studies:'Sources', analyses:'Follow-up analyses', workflows:'Other workflows'};
+const statuses = {blocked:'Blocked', local:'Local only', synthetic:'Synthetic exercise'};
+const link = (url,text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+const studyLink = row => `<a href="#research-labs/${esc(row.route)}">${esc(row.title)}</a>`;
+const measurements = (row,separator) => Object.entries(row.counts)
+  .map(([k,v])=>`<strong>${fmt(v)}</strong> ${esc(k)}`).join(separator);
+
+function catalog({studies,analyses,workflows}) {
+  const choices = studies.filter(s=>analyses.some(a=>a.sources.includes(s.id)));
+  const sizes = {studies:studies.length,analyses:analyses.length,workflows:workflows.length};
+  return `<section class="card" id="inventory-catalog">
+    <div class="eyebrow">Public evidence and research tools</div>
+    <h2>What do the studies share?</h2>
+    <p>All three EEGMMIDB rows come from 109 people. Each recording appears under one task category.
+    Repeat scans, age groups and model comparisons appear under follow-up analyses. Adding their counts would overstate coverage.</p>
+    <div class="actions" role="group" aria-label="Inventory section">${Object.entries(labels).map(([key,name])=>
+      `<button class="btn${key==='studies'?' primary':''}" type="button" data-inventory-panel="${key}"
+        aria-controls="inventory-${key}" aria-pressed="${key==='studies'}">${name} · ${sizes[key]}</button>`).join('')}</div>
+    <div class="divider"></div>
+    <div class="lab-directory-tools">
+      <label class="field">Search this section<input id="inventory-query" type="search" placeholder="Study, measurement or source"></label>
+      <div class="field"><label id="inventory-filter-label" for="inventory-filter">Show studies</label>
+        <select id="inventory-filter"><option value="all">All studies</option>
+        <option value="human">Human</option><option value="mouse">Mouse</option>
+        <option value="checked">Inputs checked</option><option value="metadata">Metadata or labels only</option></select>
+        <select id="inventory-source-filter" aria-label="Reused source" hidden><option value="all">All sources</option>
+        ${choices.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select>
+        <select id="inventory-workflow-filter" aria-label="Workflow status" hidden><option value="all">All workflows</option>
+        ${Object.entries(statuses).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+      </div>
+      <span class="muted small" id="inventory-count" role="status" aria-live="polite"></span>
+    </div>
+    <div id="inventory-studies">
+      <div id="inventory-rows"></div>
+      <p class="small muted">Input checks refer to the five studies in the December 20, 2026 cache audit.
+      Report only means the study was outside that comparison. Individual studies describe any later checks.</p>
+    </div>
+    <div id="inventory-analyses" hidden>
+      <p>Each result below reuses one or more sources. The counts show the scope of that comparison alone.</p>
+      <div class="lab-directory" id="inventory-analysis-list"></div>
+    </div>
+    <div id="inventory-workflows" hidden>
+      <p>These entries contribute no public measurements. Local tools require authorized data.
+      Synthetic exercises use generated inputs. A blocked comparison has no score.</p>
+      <div class="lab-directory" id="inventory-workflow-list"></div>
+    </div>
+    <div id="inventory-empty" hidden><p>No matches in this section.</p><button type="button" class="btn">Clear search and filter</button></div>
+    <p class="small muted">The inventory export always includes all three sections. Local files and search terms stay out of the export.</p>
+  </section>`;
+}
+
+function wireCatalog(main,data) {
+  const root = $('#inventory-catalog',main), el = key => $('#inventory-'+key,root);
+  const buttons = $$('[data-inventory-panel]',root);
+  const filters = {studies:el('filter'),analyses:el('source-filter'),workflows:el('workflow-filter')};
+  const search = el('query');
+  const sources = new Map(data.studies.map(s=>[s.id,s]));
+  const bySource = new Map(data.studies.map(s=>[s.id,data.analyses.filter(a=>a.sources.includes(s.id))]));
+  let panel = 'studies';
+
+  function sourceRow(s) {
+    const repeats = bySource.get(s.id).length;
+    const button = repeats ? `<br><button type="button" class="btn small" data-reuse="${esc(s.id)}"
+      aria-label="Follow-up analyses using ${esc(s.title)}">${repeats} follow-up${repeats===1?'':'s'}</button>` : '';
+    const credit = link(s.url,s.credit) + (s.archiveUrl ? ' · '+link(s.archiveUrl,'Original archive') : '');
+    const license = s.terms ? link(s.terms,s.license) : esc(s.license);
+    return [
+      `${studyLink(s)}${s.metadata?'<br><small>Metadata or labels only</small>':''}${button}`,
+      measurements(s,'<br>'), scope[s.check] || 'Report only',
+      `${esc(s.note)}<p class="small muted">${credit} · ${license}</p>`
+    ];
+  }
+  function analysisCard(a) {
+    const refs = a.sources.map(key=>sources.get(key));
+    return `<article class="lab-directory-item" data-analysis="${esc(a.id)}">
+      <div class="lab-directory-meta"><span>${esc(a.scope)}</span></div>
+      <h3>${esc(a.title)}</h3><div class="lab-source">${measurements(a,' · ')}</div>
+      <p>${esc(a.finding)}</p><p class="small muted">${esc(a.limit)}</p>
+      <div class="lab-directory-links"><a class="btn" href="#research-labs/${esc(a.route)}"
+        aria-label="Open study for ${esc(a.title)}">Open study</a></div>
+      <footer><span>Reuses ${refs.map(s=>link(s.url,s.title)+' · '+esc(s.license)).join(' · ')}</span></footer>
+    </article>`;
+  }
+  function workflowCard(w) {
+    return `<article class="lab-directory-item" data-workflow="${w.status}">
+      <div class="lab-directory-meta"><span>${statuses[w.status]}</span></div>
+      <h3>${studyLink(w)}</h3><p>${esc(w.note)}</p>
+    </article>`;
+  }
+  const matches = (row,key) => panel==='studies'
+    ? row.kind===key || (key==='checked' && row.check) || (key==='metadata' && row.metadata)
+    : panel==='analyses' ? row.sources.includes(key) : row.status===key;
+  function show() {
+    const filter = filters[panel].value;
+    const words = search.value.trim().toLowerCase().split(/\s+/);
+    const rows = data[panel].filter(row=>{
+      if (filter!=='all' && !matches(row,filter)) return false;
+      const refs = row.sources ? row.sources.map(id=>sources.get(id)) : [];
+      const text = [row,...refs].map(r=>[r.title,r.cohort,r.license,r.credit,r.doi,r.scope,r.finding,
+        r.note,r.limit,statuses[r.status],...Object.keys(r.counts||{})].join(' ')).join(' ').toLowerCase();
+      return words.every(word=>text.includes(word));
+    });
+    const noun = panel==='studies' ? 'studies' : labels[panel].toLowerCase();
+    el('count').textContent = rows.length + ' of ' + data[panel].length + ' ' + noun;
+    el('empty').hidden = Boolean(rows.length);
+    if (panel==='studies') {
+      el('rows').innerHTML = rows.length ? table(['Study','Measurements','Input check','Interpretation and source'],rows.map(sourceRow)) : '';
+      const region = $('.table-wrap',el('rows'));
+      if (region) {
+        region.tabIndex = 0;
+        region.setAttribute('role','region');
+        region.setAttribute('aria-label','Study sources and measurements');
+      }
+    } else if (panel==='analyses') el('analysis-list').innerHTML = rows.map(analysisCard).join('');
+    else el('workflow-list').innerHTML = rows.map(workflowCard).join('');
+  }
+  function switchPanel(key,source='all') {
+    panel = key;
+    for (const button of buttons) {
+      const id = button.dataset.inventoryPanel, active = id===panel;
+      button.classList.toggle('primary',active);
+      button.setAttribute('aria-pressed',String(active));
+      el(id).hidden = filters[id].hidden = !active;
+    }
+    el('filter-label').htmlFor = filters[key].id;
+    el('filter-label').textContent = {studies:'Show studies',analyses:'Reused source',workflows:'Workflow status'}[key];
+    search.value = '';
+    filters[key].value = source;
+    show();
+  }
+  for (const button of buttons) button.onclick = ()=>switchPanel(button.dataset.inventoryPanel);
+  el('rows').onclick = event=>{
+    const button = event.target.closest('button[data-reuse]');
+    if (button) {
+      switchPanel('analyses',button.dataset.reuse);
+      filters.analyses.focus();
+    }
+  };
+  $('button',el('empty')).onclick = ()=>{switchPanel(panel); search.focus();};
+  for (const filter of Object.values(filters)) filter.onchange = show;
+  search.oninput = show;
+  show();
 }
