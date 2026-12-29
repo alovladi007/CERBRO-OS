@@ -31,7 +31,7 @@ with sync_playwright() as pw:
               const {ROUTES} = await import('./js/main.mjs');
               const {TABS} = await import('./js/views/lab.mjs');
               const {LABS} = await import('../lib/research-labs.mjs');
-              return [...ROUTES.map(r=>r.id), 'overview/plan', ...TABS.map(([id])=>'lab/'+id),
+              return [...ROUTES.map(r=>r.id), 'overview/plan', 'overview/operations', ...TABS.map(([id])=>'lab/'+id),
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',

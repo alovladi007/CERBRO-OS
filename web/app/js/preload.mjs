@@ -135,6 +135,12 @@ const ROUTES = {
   "sync.mjs",
   "sync-project.mjs"
  ],
+ "overview/operations": [
+  "views/pilot-review.mjs",
+  "../../lib/pilot-review.mjs",
+  "../../lib/pilot-release.mjs",
+  "../../lib/team-metrics.mjs"
+ ],
  "overview/plan": [
   "views/study-plan.mjs",
   "views/protocols.mjs",

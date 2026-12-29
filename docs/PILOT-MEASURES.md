@@ -68,7 +68,7 @@ infer that the reported jobs succeeded just because reporting succeeded.
   account page or a JSON array of those objects. Use one export per
   job at the cutoff. The script checks worker pins, fingerprints,
   states, attempts, review fields and timestamps. The `byMethod`
-  breakdown separates annotation, imagery and full EEG archive runs.
+  breakdown separates annotation, neonatal observer, imagery and full EEG archive runs.
   The previous imagery label is accepted with the same imagery pin.
   A receipt sample
   alone cannot establish the total number of submissions. Completion,
@@ -180,3 +180,15 @@ The result is a string rounded to the nearest millionth, ties upward.
 The original numerator and job count remain available. Keep compute
 and all-in comparisons separate. Avoid publishing small-cell summaries
 or treating a one-run measurement as a service target.
+
+## Review a period offline
+
+From **Overview → Replay and recovery** open one reporting window or a set of original team receipt files. The UI accepts up to 1,000 jobs and 2 MiB per selection. It runs the same counting and eligibility code as the command above. A single receipt or list provides a sample only. A list cannot establish how many requests were lost or deleted. No project or team record is created and no file is sent to the server. Clearing the view removes its current selections and calculations.
+
+To compare two months, supply a separate reporting window for each, with the earlier one ending at or before the current start. Jobs must be distinct across the two windows. The view uses the earlier month as the reference. The completion difference is withheld unless both periods include a nonempty reconciled submission list, every job has a terminal state and the observed public method sets match. Changes in workload and team composition can still affect results. A duplicate job, incompatible method, missing source digest or altered match fingerprint fails the check.
+
+Use **Export aggregate** only after reviewing the disclosure risk. The JSON omits dates, account and job identifiers, filenames, project fingerprints, evidence references and individual job times. It retains counts by public method, time summaries and expense aggregates, which can disclose information in small teams. Keep the original files separately because a later verification needs them. An unsigned file cannot authenticate its preparer, the independent submission list or the external accounting evidence.
+
+The public section shows separately dated, measured results from the [17 input checks](PRIVATE-QUALIFICATION.md), [restored training run](EEG-RUN-RESTORE.md) and [team replay rehearsal](TEAM-REPLAY-DRILL.md). These concern separate units and are never pooled with a selected reporting window. The browser checks its installed release snapshot. The command-line operator can also check the source files and input permissions.
+
+To rebuild the static reference after reviewing changed public reports or method locks, run `node scripts/pilot-release.mjs --write` and `npm run gen:hosts`. Check it with `node scripts/pilot-release.mjs --check`. The generator reads only the three named aggregate reports and the four installed worker definitions. It accepts no file argument.

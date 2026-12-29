@@ -88,7 +88,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.locator('#eeg-panel svg').wait_for()
             page.reload(wait_until='domcontentloaded')
             page.locator('#eeg-panel svg').wait_for()
-            for path, selector in (("overview/plan", "#sp-source"), ("device-qualification", "#dq-registration"),
+            for path, selector in (("overview/plan", "#sp-source"), ("overview/operations", "#pr-published"), ("device-qualification", "#dq-registration"),
                                    ("phantom-shift", "#main h1")):
                 page.goto(origin+prefix+"/app/#"+path)
                 page.locator(selector).wait_for()

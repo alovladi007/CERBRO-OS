@@ -11,6 +11,7 @@ const TOOLS = [
 ];
 
 export async function resolve(params) {
+  if (params[0]==='operations') return import('./pilot-review.mjs');
   if (params[0]==='plan') return import('./study-plan.mjs');
   return {render};
 }
@@ -51,7 +52,8 @@ function projectReview(project) {
            <div><strong>${esc(r.study)} · ${states[r.state]}</strong><p class="mono">${digest.slice(0, 12)}</p></div>${icon('external', 15)}</a>`).join('') :
           '<p class="muted">Use Queue for review on a sleep result to keep a copy of its settings in this project.</p>'}
         <div class="actions"><a class="btn small" href="#lab/recipes">Replay a table</a>
-          <a class="btn small" href="#account">Team jobs</a></div>
+          <a class="btn small" href="#account">Team jobs</a>
+          <a class="btn small" id="overview-operations" href="#overview/operations">Replay and recovery</a></div>
         <p class="small muted">Review records stay in this browser and are excluded from project sync.</p>
       </section>
     </div>`;

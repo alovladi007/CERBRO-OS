@@ -1,0 +1,106 @@
+"""Generated operator inputs test the offline review boundary. No real users, jobs or charges."""
+from functools import partial
+from hashlib import sha256
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+from threading import Thread
+from uuid import uuid4
+
+from playwright.sync_api import sync_playwright, expect
+
+WEB = Path(__file__).resolve().parents[1] / "web"
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def fit(page):
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+
+
+def fixture(month, method):
+    start = f"2025-{month:02}-01T00:00:00.000Z"
+    end = f"2025-{month:02}-20T00:00:00.000Z"
+    identifier = str(uuid4())
+    receipt = dict(schema="cerebro-team-replay-v1", id=identifier, projectHash="3"*64, revision=1,
+                   method=method, attempts=1, result=dict(wallMillis=1000, cpuMillis=200, python="3.12.1",
+                                                        peakKiB=1024, fingerprint=method["expected"]),
+                   created=start, updated=start, review=None, state="verified", failure=None)
+    commitment = sha256(json.dumps([identifier]).encode()).hexdigest()
+    return dict(schema="cerebro-pilot-window-v1", start=start, end=end, submitted=1,
+                receipts=[receipt], submissionsSha256=commitment, setups=None, resumes=None,
+                access=dict(start=start, end=end, evidenceSha256="9"*64, coverage="complete", exceptions=month),
+                cost=None)
+
+
+def file(data):
+    return dict(name="private-records.json", mimeType="application/json", buffer=json.dumps(data).encode())
+
+
+def check(page, origin):
+    page.goto(origin+"app/#overview")
+    page.locator("#overview-operations").press("Enter")
+    page.locator("#pr-published").wait_for()
+    assert page.locator("#pr-read").is_disabled()
+    expect(page.locator("#pr-published")).to_contain_text("17 / 17")
+    page.locator("#pr-published summary").press("Enter")
+    assert page.locator("#pr-published tbody tr").count() == 22
+    fit(page)
+    method = page.evaluate("async()=>(await import('../lib/pilot-release.mjs')).pilotRelease.methods[0]")
+    current, prior = fixture(2, method), fixture(1, method)
+    now, earlier = page.locator("#pr-current"), page.locator("#pr-earlier")
+    load, export = page.locator("#pr-read"), page.locator("#pr-save")
+    result = page.locator("#pr-results")
+    page.context.set_offline(True)
+    now.set_input_files(file(current["receipts"][0]))
+    load.press("Enter")
+    expect(result).to_contain_text("Sample only", timeout=60000)
+    fit(page)
+    now.set_input_files(file(current))
+    assert export.is_disabled() and result.inner_text() == ""
+    earlier.set_input_files(file(current))
+    load.press("Enter")
+    expect(page.locator("#pr-status")).to_contain_text("Review unavailable", timeout=60000)
+    assert export.is_disabled()
+    earlier.set_input_files(file(prior))
+    load.press("Enter")
+    expect(result).to_contain_text("100.0%", timeout=60000)
+    expect(result).to_contain_text("Current period minus earlier period")
+    fit(page)
+    with page.expect_download() as event:
+        export.press("Enter")
+    text = event.value.path().read_text()
+    summary = json.loads(text)
+    assert summary["changes"]["accessChange"] == 1 and not summary["sample"]
+    for marker in (current["start"], prior["receipts"][0]["id"], method["pin"], "private-records"):
+        assert marker not in text
+    page.locator("#pr-clear").press("Enter")
+    assert result.inner_text() == "" and load.is_disabled() and export.is_disabled()
+    assert not now.evaluate("x=>x.files.length") and not earlier.evaluate("x=>x.files.length")
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=WEB)) as server:
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"),
+                                         args=["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"])
+            origin = f"http://127.0.0.1:{server.server_port}/"
+            for width in (1440, 390):
+                page = browser.new_page(viewport=dict(width=width, height=940), service_workers="block")
+                errors = []
+                page.set_default_timeout(100000)
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+                page.route("**/*", lambda r: r.continue_() if r.request.method == "GET" and
+                           r.request.url.startswith(origin) else r.abort())
+                check(page, origin)
+                assert not errors, errors
+                page.close()
+                print(width, "offline, comparison, export and reset checked", flush=True)
+            browser.close()
+    finally:
+        server.shutdown()
