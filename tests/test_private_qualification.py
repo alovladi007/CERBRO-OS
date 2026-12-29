@@ -82,7 +82,7 @@ class PrivateQualification(unittest.TestCase):
                              "CEREBRO_DALLAS_CACHE", "CEREBRO_CAMRI_DIR", "CEREBRO_CAMRI_DENO")))
         self.assertTrue(all(checks.ROUTES[k] == "encoder" for k in
                             ("CEREBRO_CONTRAST_CACHE", "PHANTOM_SHIFT_KIT", "CHB_SIGNAL_DIR", "STATE_REPLAY_DIR",
-                             "CEREBRO_NEONATAL_CACHE", "CEREBRO_IVYGAP_ZIP")))
+                             "CEREBRO_NEONATAL_CACHE", "CEREBRO_IVYGAP_ZIP", "CEREBRO_CORK_SUMMARIES")))
         self.assertEqual(set(checks.ROUTES), checks.qualification.REPLAY)
         config = checks.child_env({"CHB_ANNOTATIONS_DIR": "generated"}, "scratch", None)
         self.assertTrue(all(config[k] == "1" for k in checks.THREADS))
@@ -116,7 +116,7 @@ class PrivateQualification(unittest.TestCase):
             kit.write_bytes(b"generated")
             alias = path/"alias"
             alias.symlink_to(kit)
-            for key in ("PHANTOM_SHIFT_KIT", "CEREBRO_IVYGAP_ZIP", "CEREBRO_CAMRI_DENO"):
+            for key in ("PHANTOM_SHIFT_KIT", "CEREBRO_IVYGAP_ZIP", "CEREBRO_CAMRI_DENO", "CEREBRO_CORK_SUMMARIES"):
                 valid = {key: str(kit)}
                 self.assertEqual(checks.inputs_for([key], valid), valid)
                 for bad in (path, alias):

@@ -41,6 +41,8 @@ import { reconcileIvygapAgreement } from './ivygap-agreement.mjs';
 import { dallasReportText } from './dallas-forecast-evidence.mjs';
 import { reconcileDallas } from './dallas-forecast.mjs';
 import { camriValidationText } from './camri-validation-evidence.mjs';
+import { corkContinuity as cork } from './cork-continuity-evidence.mjs';
+import { reconcileCorkContinuity } from './cork-continuity.mjs';
 import { LABS } from './research-labs.mjs';
 
 const mraIndex=JSON.parse(indexReportText);
@@ -277,7 +279,14 @@ export function inventory() {
       terms:'https://creativecommons.org/publicdomain/zero/1.0/',
       counts:{'subject codes':camri.coverage.subjectCodes,'session labels':camri.coverage.sessionLabels,
         'MRI files':camri.coverage.images,'files checked':camri.coverage.files,'source bytes':camri.coverage.bytes},
-      note:'File checks only. Both runs found 644 warnings with a newer BIDS schema. The damaged header control failed as expected. Processing remains on hold. These images are excluded from voltage totals.' }
+      note:'File checks only. Both runs found 644 warnings with a newer BIDS schema. The damaged header control failed as expected. Processing remains on hold. These images are excluded from voltage totals.' },
+    { id:'cork', title:'Cork neonatal EEG continuity', kind:'human', route:'cork-continuity',
+      doi:cork.doi, version:cork.version, credit:'O’Toole et al. · Zenodo', license:cork.license,
+      terms:'https://creativecommons.org/licenses/by/4.0/',
+      counts:{'infants':cork.coverage.all.people,'EEG hours':cork.coverage.all.hours,
+        'input measurements':cork.coverage.inputMeasurements,'usable minutes':cork.coverage.all.minutes,
+        'primary contributors':cork.primary.support.either,'in both groups':cork.primary.support.both},
+      note:'Hourly consensus grades from a single center. Repeated hours stay with their infant. Quiet seconds are ranked within each usable minute. No second-by-second suppression labels are available.' }
   );
   for (const row of studies) {
     row.cohort ??= row.title;
@@ -324,7 +333,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); } catch { return false; }
+  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); reconcileCorkContinuity(); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&

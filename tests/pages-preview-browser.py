@@ -114,6 +114,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                                     ("ivygap-agreement", "#ia-export"),
                                     ("dallas-forecast", "#dallas-export"),
                                     ("camri-validation", "#camri-export"),
+                                    ("cork-continuity", "#cork-export"),
                                     ("reproduce", "#pc-save"),
                                     ("imagery-calibration", "#ic-export"),
                                     ("sleep-stage-mix", "#sm-export"),

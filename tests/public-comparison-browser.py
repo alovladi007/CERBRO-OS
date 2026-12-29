@@ -54,7 +54,7 @@ def check(browser, origin, width):
             assert len(main.locator("#pc-results code").inner_text()) == 64
             fit(main)
             viewed += 1
-    assert viewed >= 42
+    assert viewed >= 51
     main.goto(base + "#research-labs/reproduce/brainvision")
     main.get_by_text("This source has no supported calculation", exact=False).wait_for()
     assert main.locator("#pc-save").count() == 0

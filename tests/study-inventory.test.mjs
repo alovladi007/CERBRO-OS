@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,23);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,23);
+  assert.equal(report.studies.length,24);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,24);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -140,7 +140,7 @@ test('every source credits an actual release and every study points to a real la
   const ids = new Set(studies.map(s=>s.id));
   assert.equal(ids.size,studies.length);
   assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision','neonatal']);
-  assert.equal(studies.filter(s=>s.kind==='human').length,18);
+  assert.equal(studies.filter(s=>s.kind==='human').length,19);
   for (const row of studies) {
     assert.ok(routes.has(row.route),row.route);
     assert.ok(row.credit && row.license && row.note);
@@ -350,4 +350,13 @@ test('CAMRI validation is a separate mouse source and cannot add voltage measure
   assert.equal(row.counts['subject codes'],16);
   for (const [k,n] of Object.entries(mouseTotals))
     assert.equal(n,studies.filter(x=>x.kind==='mouse').reduce((sum,s)=>sum+(s.counts[k]??0),0));
+});
+
+test('Cork waveforms and the separate neonatal observer study keep distinct denominators',()=>{
+  const {studies}=inventory();
+  const c=studies.find(x=>x.id==='cork');
+  assert.equal(c.doi,'10.5281/zenodo.7477575');
+  assert.notEqual(c.doi,studies.find(x=>x.id==='neonatal').doi);
+  assert.deepEqual(c.counts,{'infants':53,'EEG hours':169,'input measurements':1091174400,
+    'usable minutes':10075,'primary contributors':52,'in both groups':16});
 });

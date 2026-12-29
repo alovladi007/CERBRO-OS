@@ -49,10 +49,20 @@ function estimate(rows, ids, regions, confounds) {
 
 export function connectivity(text) {
   if(typeof text!=='string'||new TextEncoder().encode(text).length>byteLimit) throw Error('Maximum file size is 8 MiB.');
-  const clean=text.trimEnd();
-  if(/["\x00]/.test(clean)||/\r?\n[ \t]*\r?\n/.test(clean))
-    throw Error('Use plain column names, one frame per line and no empty rows.');
+  // Generic CSV import omits rows with no populated cells. Such a row in
+  // a scan represents an unknown clock position, even with keep=0 elsewhere.
+  const clean=text.replace(/\r\n?/g,'\n').replace(/\n$/,'');
+  const rowError='Use plain column names, one frame per line and no empty rows. Keep censored frames with finite values and keep=0.';
+  if(/["\x00]/.test(clean)) throw Error(rowError);
+  let frameCount=0, start=0;
+  for(let end=0;end<=clean.length;end++) {
+    if(end!==clean.length && clean[end]!=='\n') continue;
+    if(/^[\s,;|]*$/.test(clean.slice(start,end))) throw Error(rowError);
+    if(start>0 && ++frameCount>5000) throw Error('Use at most 5,000 frames.');
+    start=end+1;
+  }
   const {headers,rows}=parseCSV(clean);
+  if(rows.length!==frameCount) throw Error(rowError);
   const regions=[], confounds=[];
   let keep=-1;
   headers.forEach((h,i)=>{

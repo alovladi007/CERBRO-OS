@@ -114,7 +114,8 @@ from that module runs as a side effect of suite selection.
 
 Set the approved values in the operator's environment, using canonical
 absolute paths outside the checkout. Supply directories except for the
-original phantom ZIP, the IvyGAP ZIP and the CAMRI Deno executable.
+original phantom ZIP, the IvyGAP ZIP, the CAMRI Deno executable and
+the Cork hourly summaries JSON.
 Preserve the source-specific permissions and
 layout required by the original study. Use only approved immutable
 copies and the checks appropriate to those copies. The tool does not
@@ -123,13 +124,14 @@ acquire missing data, infer eligibility or replace the study's checks.
 | Named inputs | Suites | Runtime |
 | --- | --- | --- |
 | `CEREBRO_ANEURYSM_CACHE` | `test_aneurysm_index`, `test_aneurysm_extensions` | Regression and Node |
-| `CEREBRO_EPI_WATER_CACHE` | `test_epi_water_phantom` | Regression |
+| `CEREBRO_EPI_WATER_CACHE` | `test_epi_water_phantom`, `test_fmri_stability` | Regression |
 | `DS004148_METADATA` | `test_brainvision_audit`, `test_brainvision_snapshot` | Regression and local Git |
 | `DS004148_ORDER_METADATA` | `test_brainvision_order` | Regression and local Git, both tags |
 | `DS007558_METADATA` | `test_second_candidate` | Regression and local Git |
 | `CHB_ANNOTATIONS_DIR` | `test_chb_annotations`, `test_chb_enrichment`, `test_chb_signal`, `test_pediatric_coverage` | Encoder |
 | `CHB_ANNOTATIONS_DIR` and `CHB_SIGNAL_DIR` | `test_chb_extension`, `test_chb_signal_release` | Encoder and Node |
 | `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement` | Encoder |
+| `CEREBRO_CORK_SUMMARIES` | `test_cork_continuity` | Encoder, one private hourly summaries JSON file |
 | `CEREBRO_IVYGAP_ZIP` | `test_ivygap_agreement` | Encoder, one private SRI ZIP file |
 | `CEREBRO_DALLAS_CACHE` | `test_dallas_forecast` | Regression, private directory |
 | `CEREBRO_CAMRI_DIR` and `CEREBRO_CAMRI_DENO` | `test_camri_validation` | Regression, cached validation directory and pinned Deno executable |
@@ -139,6 +141,13 @@ acquire missing data, infer eligibility or replace the study's checks.
 
 The pediatric comparison also requires the original `SUBJECT-INFO`
 metadata. Its conditional skip is a failed qualification if requested.
+The [temporal stability study](EPI-STABILITY-RESULTS.md) reuses the
+original water phantom acquisition. Select its suite separately even
+when the same approved cache is already supplied. The first run of 17
+predates this follow-up.
+The [Cork comparison](CORK-CONTINUITY-RESULTS.md) verifies the derived
+hourly summaries and replays the estimates and bootstrap. Waveform
+extraction and download stay outside this check.
 The CHB extension test checks the previously verified subset against
 the extension's missing-data bounds. Passing it cannot establish a
 complete 473-recording analysis. Git metadata tests cover their pinned

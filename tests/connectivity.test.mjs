@@ -57,3 +57,28 @@ test('Held-center replay uses training scaling, mean intercept and ridge penalty
   assert.ok(Math.abs(result.gain-.75)<1e-12);
   await assert.rejects(replay(new Blob(['test']),{}),/pinned/);
 });
+
+test('delimiter-only lines cannot shorten a scan or shift its split even at either end',()=>{
+  const ref=connectivity(generate(row));
+  for (const sep of [',',';','|','\t']) for (const eol of ['\n','\r\n','\r']) {
+    const lines=generate(row).replaceAll(',',sep).split('\n');
+    const valid=lines.join(eol)+eol;
+    assert.deepEqual(connectivity(valid),ref);
+    for(const empty of [sep.repeat(4),[' ','  ',' ',' ',' '].join(sep),'']) {
+      for(const n of [0,1,40,41,81]) {
+        const changed=lines.slice();
+        changed.splice(n,0,empty);
+        assert.throws(()=>connectivity(changed.join(eol)+eol),/no empty rows/);
+      }
+    }
+    // A trailing tab may denote a missing final cell and must not be trimmed away.
+    const last=lines.slice();
+    last[last.length-1]+=sep;
+    assert.throws(()=>connectivity(last.join(eol)),/same number/);
+  }
+});
+
+test('a physically oversized scan is rejected before CSV omission or numerical analysis',()=>{
+  assert.throws(()=>connectivity(generate(row,5001)),/5,000 frames/);
+  assert.throws(()=>connectivity(generate(row).replace('\n','\n,,\n')),/no empty rows/);
+});

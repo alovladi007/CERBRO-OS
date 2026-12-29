@@ -29,11 +29,12 @@ PINS = {
 GIT = {"DS004148_METADATA", "DS004148_ORDER_METADATA", "DS007558_METADATA"}
 NODE = {"CHB_SIGNAL_DIR", "CEREBRO_ANEURYSM_CACHE"}
 ARCHIVES = {"PHANTOM_SHIFT_KIT", "CEREBRO_IVYGAP_ZIP"}
-FILE_INPUTS = ARCHIVES | {"CEREBRO_CAMRI_DENO"}
+FILE_INPUTS = ARCHIVES | {"CEREBRO_CAMRI_DENO", "CEREBRO_CORK_SUMMARIES"}
 ROUTES = {key: "regression" for key in GIT | {"CEREBRO_EPI_WATER_CACHE", "CEREBRO_ANEURYSM_CACHE",
                                              "CEREBRO_DALLAS_CACHE", "CEREBRO_CAMRI_DIR", "CEREBRO_CAMRI_DENO"}}
 ROUTES.update({key: "encoder" for key in ARCHIVES | {"CEREBRO_CONTRAST_CACHE", "STATE_REPLAY_DIR",
-                                                    "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "CEREBRO_NEONATAL_CACHE"}})
+                                                    "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "CEREBRO_NEONATAL_CACHE",
+                                                    "CEREBRO_CORK_SUMMARIES"}})
 VERDICTS = ("passed", "skipped", "failed", "test-error", "no-exact-test", "source-changed", "runtime-error",
             "python-version", "package-version", "node-version", "missing-utility", "import-error",
             "blocked-operation", "unexpected-result")

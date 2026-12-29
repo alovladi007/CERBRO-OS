@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'cork-continuity': async () => (await import('./cork-continuity.mjs')).renderCorkContinuity,
   'camri-validation': async () => (await import('./camri-validation.mjs')).renderCamriValidation,
   'dallas-forecast': async () => (await import('./dallas-forecast.mjs')).renderDallasForecast,
   'ivygap-agreement': async () => (await import('./ivygap-agreement.mjs')).renderIvygapAgreement,
@@ -75,9 +76,9 @@ const catalog = [
   ['epilepsy','Epilepsy and seizure research','Public + local','198 annotated intervals · CHB-MIT',
     'Audit the annotation index and match local reference events to alarms. Account for missed events, timing and gaps.',
     [['event-review','Review events'],['chb-enrichment','Check sampling bias']]],
-  ['critical-care','Neurocritical care','Public + local','79 neonatal recordings · three reviewers',
+  ['critical-care','Neurocritical care','Public + local','169 EEG hours · separate observer study',
     'Measure the fraction of usable signal, low-amplitude intervals and disagreements with independent annotations.',
-    [['continuity-review','Inspect continuity'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Event matching']]],
+    [['cork-continuity','Compare quiet intervals'],['continuity-review','Inspect continuity'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Event matching']]],
   ['pediatric','Pediatric neuroscience','Public + local','Age coverage · CHB-MIT metadata',
     'Inspect enrollment bands or measure usable recording time in a local study with families kept together.',
     [['pediatric-review','Review pediatric coverage'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Annotation coverage']]],

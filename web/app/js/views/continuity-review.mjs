@@ -92,7 +92,7 @@ function guide() {
 export function renderContinuityReview(main) {
   main.innerHTML=pageHead('Research / Neurocritical care','Review signal continuity',
     'Audit low-amplitude windows, missing measurements and independent annotations at held-out sites.',
-    '<a class="btn" href="#research-labs/critical-care">Epoch exercise</a>')+
+    '<a class="btn" href="#research-labs/cork-continuity">Review Cork EEG</a> <a class="btn" href="#research-labs/critical-care">Epoch exercise</a>')+
     '<div id="ct-review" class="stack">'+notice('Retrospective research only. No clinical monitoring, alarms, diagnosis or treatment guidance.','warn')+
     '<section class="card"><h2>Review local annotations</h2>'+
     '<p>Use authorized, de-identified window summaries only. The app reads them in this tab and does not add them to your project or sync service.</p>'+

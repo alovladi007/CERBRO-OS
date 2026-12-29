@@ -190,6 +190,8 @@ const ROUTES = {
   "../../lib/dallas-forecast-evidence.mjs",
   "../../lib/dallas-forecast.mjs",
   "../../lib/camri-validation-evidence.mjs",
+  "../../lib/cork-continuity-evidence.mjs",
+  "../../lib/cork-continuity.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/review-project.mjs",
   "../../lib/signed-review.mjs",
@@ -199,6 +201,11 @@ const ROUTES = {
   "../../lib/ml.mjs",
   "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/cork-continuity": [
+  "views/cork-continuity.mjs",
+  "../../lib/cork-continuity.mjs",
+  "../../lib/cork-continuity-evidence.mjs"
  ],
  "research-labs/camri-validation": [
   "views/camri-validation.mjs",
@@ -485,6 +492,8 @@ const ROUTES = {
   "../../lib/dallas-forecast-evidence.mjs",
   "../../lib/dallas-forecast.mjs",
   "../../lib/camri-validation-evidence.mjs",
+  "../../lib/cork-continuity-evidence.mjs",
+  "../../lib/cork-continuity.mjs",
   "../../lib/paired-errors.mjs",
   "../../lib/encoder-references.mjs",
   "../../lib/encoder-comparison.mjs",

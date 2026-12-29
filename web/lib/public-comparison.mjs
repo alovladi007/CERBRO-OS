@@ -67,7 +67,14 @@ export const COMPARISONS = freeze({
       Csingle:'Recall · one vs persistence',Hsingle:'MRI · one vs persistence',
       Cgroup:'Recall · group slope vs persistence',Hgroup:'MRI · group slope vs persistence',
       Cpersonal:'Recall · personal slope vs persistence',Hpersonal:'MRI · personal slope vs persistence'},
-    limits:'Smaller error is better. Only observed visits are compared. The same people can contribute to both outcomes. The amended analysis used recall from release 1.2.0 because the 1.3.0 workbook failed. Review missing-visit bounds and uncertainty before interpreting the estimate.'}
+    limits:'Smaller error is better. Only observed visits are compared. The same people can contribute to both outcomes. The amended analysis used recall from release 1.2.0 because the 1.3.0 workbook failed. Review missing-visit bounds and uncertainty before interpreting the estimate.'},
+  cork:{title:'Timing of quiet seconds in neonatal EEG',route:'cork-continuity',
+    source:['Cork neonatal EEG continuity','2.0','O’Toole et al. · Zenodo','CC BY 4.0','https://doi.org/10.5281/zenodo.7477575'],
+    variants:{observed:'Quiet pairs above expectation',shuffled:'Shuffled seconds',
+      observedMinusShuffled:'Observed minus shuffled',level:'Amplitude',
+      paired:'Infants in both groups',first:'First hour',complete:'Complete hours',
+      hz200:'200 Hz recordings',hz256:'256 Hz recordings'},
+    limits:'Groups share infants. Each person receives equal weight within a grade group. The consensus grade covers an hour. Relative quietness within a minute does not identify clinical suppression. Check paired intervals and missing seconds in the full study.'}
 });
 
 function selection(input) {
@@ -83,7 +90,7 @@ export function primarySource(input) {
   const {study,variant}=selection(input);
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',alarms:'chb',
-    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas'})[study];
+    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas',cork:'cork'})[study];
 }
 
 // A row preserves the original numerator and denominator. Directly reported
@@ -100,6 +107,8 @@ const formulas = {
   overlap:['Second minus first','Dice units'],
   C:['Second minus first','words'],
   H:['Second minus first','parts per thousand of baseline intracranial volume'],
+  pairs:['Second minus first','pairs/min'],
+  amplitude:['Second minus first','µV'],
   dvars:['Second minus first','DVARS units']
 };
 function contrast(digest,scope,metric,type,first,second,expected) {
@@ -215,6 +224,16 @@ async function compute({study,variant}) {
     return contrast(dallasDigest,outcome.observed+' of '+outcome.issued+' eligible people with follow-up',
       'Mean absolute error',key,row(labels[c.right],outcome.rules[c.right].mae),
       row(labels[c.left],outcome.rules[c.left].mae),c.delta);
+  }
+  if (study==='cork') {
+    const {verifiedCorkContinuity,corkContinuityDigest,corkComparison}=await import('./cork-continuity.mjs');
+    const r=await verifiedCorkContinuity(),primary=Object.hasOwn(r.primary.measures,variant);
+    const {support:s,status,values:v}=primary?corkComparison(r,'primary',variant):corkComparison(r,variant);
+    check(status==='reported' && s.grade1.people+s.grades23.people-s.both===s.either);
+    return contrast(corkContinuityDigest,s.either+' infants · '+s.both+' in both groups',
+      variant==='level'?'Mean of individual amplitude summaries':'Mean adjacent-pair contrast',
+      variant==='level'?'amplitude':'pairs',row('Grade 1',v.grade1.value),
+      row('Grades 2–3',v.grades23.value),v.difference.value);
   }
   check(study==='phantom');
   const {verifiedEpi,epiDigest}=await import('./epi-phantom.mjs');
