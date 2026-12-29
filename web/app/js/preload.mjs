@@ -266,6 +266,11 @@ const ROUTES = {
   "../../lib/atlas-alignment.mjs",
   "../../lib/atlas-alignment-evidence.mjs"
  ],
+ "research-labs/connectome-contrasts": [
+  "views/connectome-contrasts.mjs",
+  "../../lib/connectome-contrasts.mjs",
+  "../../lib/connectome-contrasts-evidence.mjs"
+ ],
  "research-labs/connectome": [
   "views/connectome.mjs",
   "views/session-repeatability.mjs",
@@ -320,6 +325,9 @@ const ROUTES = {
   "../../lib/dreyer-transfer-evidence.mjs",
   "../../lib/atlas-alignment-evidence.mjs",
   "../../lib/brainvision-inventory.mjs",
+  "../../lib/chb-signal-evidence.mjs",
+  "../../lib/connectome-contrasts-evidence.mjs",
+  "../../lib/connectome-contrasts.mjs",
   "../../lib/paired-errors.mjs",
   "../../lib/encoder-comparison.mjs",
   "../../lib/encoder-evaluation.mjs",

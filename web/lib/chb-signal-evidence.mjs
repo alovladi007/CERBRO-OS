@@ -235,6 +235,16 @@ function compare(e,minimumPercent,maximumRate) {
   });
 }
 
+// Synchronous arithmetic check for the server's aggregate inventory. The review
+// panel also verifies the original serialized bytes before allowing an export.
+export function chbSignalSummary() {
+  const report=JSON.parse(text);
+  reconcileCHBSignal(report);
+  const {coverage:c,evaluation:e}=report;
+  return Object.freeze({files:c.files,samples:c.samples,people:e.people,events:e.events,
+    matched:e.matched,missed:e.missed,alarms:e.alarms,falseAlarms:e.falseAlarms});
+}
+
 export async function readCHBSignalEvidence(raw=text) {
   if (!globalThis.crypto?.subtle) throw Error('Open the app on localhost or HTTPS to verify the public aggregate.');
   requireEvidence(typeof raw==='string' && raw.length===text.length);

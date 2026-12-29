@@ -28,6 +28,9 @@ import { evidence as cues } from './dreyer-cues-evidence.mjs';
 import { evidence as directions } from './dreyer-transfer-evidence.mjs';
 import { evidence as maps } from './atlas-alignment-evidence.mjs';
 import { inventory as brainvision } from './brainvision-inventory.mjs';
+import { chbSignalSummary } from './chb-signal-evidence.mjs';
+import { CONNECTOME_CONTRASTS as contrasts } from './connectome-contrasts-evidence.mjs';
+import { verifyContrasts } from './connectome-contrasts.mjs';
 import { LABS } from './research-labs.mjs';
 
 // Training-only aggregate from eeg_numpy_replay.py, December 20, 2026.
@@ -142,6 +145,7 @@ const sleepSource = { license:sleepResults.license, credit:'Kemp · PhysioNet', 
 const bnciSource = { license:'CC BY-ND 4.0', url:calibration.source };
 
 export function inventory() {
+  const waveform=chbSignalSummary();
   const studies = mouse.map((r, i) => ({
     title: ['DANDI 001544', 'DANDI 000292', 'DANDI 001261'][i],
     id:'dandi-'+['001544','000292','001261'][i], license:'CC0 1.0', credit:'DANDI',
@@ -196,12 +200,13 @@ export function inventory() {
       counts:{ 'candidate IDs':cues.identifiers, 'retained runs':cues.scopes.all.runs, 'retained cues':cues.scopes.all.events },
       note:'Run and cue position alone gave '+percent(cues.scopes.all.rules.position.balanced)+
         ' balanced accuracy. The NEMAR conversion and original Zenodo directory overlap. This comparison used no EEG features.' },
-    { id:'chb', title:'CHB-MIT annotations', kind:'human', route:'event-review', metadata:true,
+    { id:'chb', title:'CHB-MIT scalp EEG', kind:'human', route:'event-review',
       doi:chb.doi, credit:'Guttag · PhysioNet', license:'ODC-By 1.0',
       counts:{ 'listed recordings':chb.listedRecordings, 'with summaries':chb.summarizedRecordings,
-        'with clocks':chb.timedRecordings, 'annotated intervals':chb.events },
+        'with clocks':chb.timedRecordings, 'annotated intervals':chb.events,
+        'waveform files checked':waveform.files, 'selected channel samples':waveform.samples },
       note:format(chb.unsummarized)+' files lack summaries and '+format(chb.untimed)+
-        ' summaries lack clocks. The annotation audit measures neither monitored time nor detector performance.' },
+        ' summaries lack clocks. Only the enriched 44-file subset was analyzed as waveforms. The other counts describe annotations.' },
     { id:'voice', title:'Longitudinal voice features', kind:'human', route:'longitudinal-review',
       doi:voice.source.doi.replace('https://doi.org/',''), credit:voice.source.credit, license:voice.source.license,
       counts:{ 'source rows':voice.coverage.sourceRows, 'retained rows':voice.coverage.retainedRows,
@@ -350,6 +355,9 @@ export function checkEncoderFolds(report, numpy, cpu) {
 // These denominators describe analyses of earlier source rows, never additional observations.
 // Derive each result from the published aggregate. No model, parser or worker runs on import.
 function followups() {
+  const event=chbSignalSummary();
+  verifyContrasts();
+  const pairs=contrasts.coverage.totals, contrast=contrasts.results.desikan.adjusted.pooled;
   const {totals:joint}=reconcileTransitions();
   const {r04,r12} = signal.replay;
   const {repeated,results} = repeatReport();
@@ -370,6 +378,15 @@ function followups() {
       finding:'Two readers agreed on every calibrated sample. The detector found '+r04.swapsDetected+' of '+r04.recordings+
         ' injected swaps on run 04 and '+r12.swapsDetected+' of '+r12.recordings+' on run 12.',
       limit:'Both runs reuse the same people. Faults are simulated with a synchronized reference. This replay cannot establish hardware reliability.' },
+    { id:'event-detector', title:'CHB-MIT signal benchmark', route:'event-review', sources:['chb'], scope:'Enriched waveform subset',
+      counts:{files:event.files,'held-out people':event.people,'held-out events':event.events},
+      finding:'Matched '+event.matched+' of '+event.events+' events. Missed '+event.missed+'. Of '+event.alarms+' alarms, '+event.falseAlarms+' were false.',
+      limit:'Retrospective engineering baseline with selected event and background files. No clinical use or forecasting.' },
+    { id:'center-contrasts', title:'Between-person differences at unseen centers', route:'connectome-contrasts', sources:['paired'],
+      scope:'Four held-out centers, one at a time',
+      counts:{people:pairs.people,sessions:pairs.sessions,'dependent pairs':pairs.personPairs},
+      finding:'The Desikan model changed error by '+(-100*contrast.gain).toFixed(6)+'% relative to predicting no difference. Its interval included zero.',
+      limit:'The same people contribute to multiple pairs. Neither the four centers nor the two atlases represent independent replications.' },
     { id:'age', title:'Pediatric age coverage', route:'pediatric-review', sources:['chb'], scope:'Metadata subset',
       counts:{'people under 18 at entry':sumAges('people'),'listed files':sumAges('listed'),'files with clocks':sumAges('withClocks')},
       finding:ages.bands.map(b=>b.people+' people aged '+b.band).join(' · ')+'. A returning person counts once.',

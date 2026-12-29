@@ -22,7 +22,7 @@ def check(page, origin):
     rows = page.locator("#inventory-rows tbody tr")
     assert rows.count() == 17
     assert "82,447,308" in page.locator("main").inner_text()
-    for kind, n in (("mouse",3), ("human",14), ("metadata",3), ("checked",5)):
+    for kind, n in (("mouse",3), ("human",14), ("metadata",2), ("checked",5)):
         page.select_option("#inventory-filter",kind)
         assert rows.count() == n
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -33,21 +33,21 @@ def check(page, origin):
     assert page.locator("#inventory-source-filter").input_value() == "paired"
     assert page.locator("#inventory-source-filter:focus").count() == 1
     analyses = page.locator("#inventory-analysis-list [data-analysis]")
-    assert analyses.count() == 3
+    assert analyses.count() == 4
     assert "33.52%" in page.locator('[data-analysis="repeatability"]').inner_text()
     forecasts = page.locator('[data-analysis="forecast"]')
     assert "16.16%" in forecasts.inner_text() and "withheld scans" in forecasts.inner_text()
     assert forecasts.locator('a[href="#research-labs/state-replay"]').count() == 1
     page.select_option("#inventory-source-filter", "all")
-    assert analyses.count() == 11
+    assert analyses.count() == 13
     page.locator("#inventory-query").fill("CHB-MIT")
-    assert analyses.count() == 1
+    assert analyses.count() == 2
     assert "556" in page.locator('[data-analysis="age"]').inner_text()
     page.locator("#inventory-query").fill("<img src=x>")
     assert page.locator("#inventory-empty").is_visible()
     assert page.locator("#inventory-catalog img").count() == 0
     page.locator("#inventory-empty button").click()
-    assert analyses.count() == 11
+    assert analyses.count() == 13
     assert page.locator('[data-analysis="routing"] a[href="#research-labs/signal-audit"]').count() == 1
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     page.locator('[data-inventory-panel="workflows"]').press("Space")
@@ -65,7 +65,7 @@ def check(page, origin):
         page.click("#inventory-export")
     data = json.loads(file.value.path().read_text())
     assert "query" not in data and "filter" not in data
-    assert len(data["analyses"]) == 11 and len(data["workflows"]) == 22
+    assert len(data["analyses"]) == 13 and len(data["workflows"]) == 22
     assert all("counts" not in row for row in data["workflows"])
     page.locator("#inventory-query").fill("")
     page.select_option("#inventory-filter", "checked")

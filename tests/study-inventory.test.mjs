@@ -139,7 +139,7 @@ test('every source credits an actual release and every study points to a real la
   const routes = new Set([...directory.matchAll(/'([a-z-]+)': async \(\) =>/g)].map(m=>m[1]));
   const ids = new Set(studies.map(s=>s.id));
   assert.equal(ids.size,studies.length);
-  assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','chb','brainvision']);
+  assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision']);
   assert.equal(studies.filter(s=>s.kind==='human').length,14);
   for (const row of studies) {
     assert.ok(routes.has(row.route),row.route);
@@ -149,7 +149,7 @@ test('every source credits an actual release and every study points to a real la
       assert.match(row.doi,/^10\.\d+\/\S+$/);
     } else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
   }
-  assert.equal(analyses.length,11);
+  assert.equal(analyses.length,13);
   assert.equal(new Set(analyses.map(a=>a.id)).size,analyses.length);
   for (const a of analyses) {
     assert.ok(routes.has(a.route),a.route);
@@ -183,6 +183,12 @@ test('one set of source counts per recording scope, with reused measurements out
   assert.equal(studies.chb['annotated intervals'],198);
   assert.equal(studies.chb['with clocks'],664);
   assert.equal(studies.chb['listed recordings'],686);
+  assert.equal(studies.chb['waveform files checked'],44);
+  assert.equal(studies.chb['selected channel samples'],491288576);
+  assert.deepEqual(analyses['event-detector'].sources,['chb']);
+  assert.equal(analyses['event-detector'].counts['held-out events'],17);
+  assert.equal(analyses['center-contrasts'].counts['dependent pairs'],691);
+  assert.deepEqual(analyses['center-contrasts'].sources,['paired']);
   assert.deepEqual(analyses.age.sources,['chb']);
   assert.deepEqual(analyses.age.counts,{'people under 18 at entry':19,'listed files':556,'files with clocks':556});
   assert.equal(studies.paired.participants,72);
