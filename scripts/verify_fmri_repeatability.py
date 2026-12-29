@@ -10,7 +10,8 @@ from zipfile import ZipFile
 import numpy as np
 from scipy.io import loadmat
 
-from connectome_study import SITES, cohort, many, validate_sessions
+from connectome_study import SITES, many
+from connectome_sessions import session_cohort, validate_sessions
 from connectome_fetch import ATLASES, manifest, verified
 from fmri_repeatability import PROTOCOL
 from physionet_fetch import ensure, private
@@ -62,7 +63,7 @@ def verify(root, report):
     ensure(atlas in ATLASES and report["protocol"] == PROTOCOL and
            report["sourceSha256"] == manifest()[f"eeg-fmri_connectomes_{atlas}.zip"]["sha256"],
            "Source or method mismatch")
-    groups, eeg, fmri, total = cohort(root, atlas, "full", keep_sessions=True)
+    groups, eeg, fmri, total = session_cohort(root, atlas, "full")
     ensure((len(groups), total) == (report["people"], report["sessions"]), "Coverage mismatch")
     delta = []
     for k, site in enumerate(SITES):

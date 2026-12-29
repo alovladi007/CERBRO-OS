@@ -8,7 +8,8 @@ import scipy
 from scipy.spatial.distance import cdist
 
 import connectome_fetch as release
-from connectome_study import SITES, cohort
+from connectome_study import SITES
+from connectome_sessions import session_cohort
 from physionet_fetch import ensure, private
 
 PROTOCOL = "0cf7e07666a9e7b8609e6ad792002475112ca656"
@@ -72,7 +73,7 @@ def report(estimated):
 
 def analyze(root, atlas):
     name = f"eeg-fmri_connectomes_{atlas}.zip"
-    groups, eeg, fmri, total = cohort(root, atlas, "full", keep_sessions=True)
+    groups, eeg, fmri, total = session_cohort(root, atlas, "full")
     rng = np.random.Generator(np.random.PCG64(SEED))
     sites, all_errors = {}, {"fmri": [], "eegImaginaryCoherency": []}
     for number, site in enumerate(SITES):

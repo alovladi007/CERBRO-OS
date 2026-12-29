@@ -111,8 +111,8 @@ simulate an individual, demonstrate cross-site transfer or guide care.
 
 Use Python with NumPy 2.3.5 and SciPy 1.17.0. Set `STATE_REPLAY_DIR` to a
 private directory outside the repository containing the two full-duration
-ZIPs. The existing [fetcher](../scripts/connectome_fetch.py) accepts
-`python scripts/connectome_fetch.py "$STATE_REPLAY_DIR" --full-only` for a
+ZIPs. The existing [fetcher](../scripts/connectome_resume.py) accepts
+`python scripts/connectome_resume.py "$STATE_REPLAY_DIR" --full-only` for a
 new, empty directory. The [runner](../scripts/state_replay.py) only reads
 the archives. It verifies their pins and streams the repeated group. The
 runner emits aggregate JSON by default. With `--module` it produces the

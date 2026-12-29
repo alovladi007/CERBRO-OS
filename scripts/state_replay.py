@@ -11,7 +11,8 @@ import scipy
 from scipy.io import loadmat
 
 from connectome_fetch import ATLASES, manifest
-from connectome_study import BANDS, METHODS, SITES, many, validate_sessions, vector
+from connectome_study import BANDS, METHODS, SITES, many, vector
+from connectome_sessions import validate_sessions
 from physionet_fetch import ensure, private
 
 PROTOCOL = "e9dab37f1ea0c6d6ce12cdf2f20e2125de2e8eef"

@@ -10,8 +10,8 @@ from unittest.mock import patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
-import connectome_fetch as release
-from connectome_study import validate_sessions
+import connectome_resume as release
+from connectome_sessions import validate_sessions
 import fmri_repeatability as repeat
 import verify_fmri_repeatability as verify
 
@@ -68,7 +68,7 @@ class SessionComparison(unittest.TestCase):
         rng = np.random.default_rng(1313)
         data = [rng.normal(size=((2 if i < 16 else 1), 12)) for i in range(len(groups))]
         eeg = {"cohi": [x[:, None, :].repeat(5, axis=1) for x in data]}
-        with patch.object(repeat, "cohort", return_value=(groups, eeg, data, sum(map(len, data)))):
+        with patch.object(repeat, "session_cohort", return_value=(groups, eeg, data, sum(map(len, data)))):
             summary = repeat.analyze(None, "desikan")
         entries = list(summary["groups"].values())
         self.assertEqual([e["eligible"] for e in entries], [True, True, False, False])

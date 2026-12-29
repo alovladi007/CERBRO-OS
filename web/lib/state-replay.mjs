@@ -3,7 +3,7 @@ export const STATE_REPLAY = {
   "schema": "cerbro-state-replay-v1",
   "protocolCommit": "e9dab37f1ea0c6d6ce12cdf2f20e2125de2e8eef",
   "protocolSha256": "f029ed62e4134440b53ee4d7154980d4e85ec5675e6f5ec960f109020464a008",
-  "runnerSha256": "39292d3c4763cf2d6d6071e76df2eef3128fae5c78198a9539fa2184571187c4",
+  "runnerSha256": "4e74f1628c988dfad9e263d70e33d836953639a2a8d39bedb949a486922b3ccc",
   "sourceSha256": {
     "desikan": "b843986b0c373fb8a4e79c365bba3dbde1a1d35e65cde8bb732b59620a3df346",
     "destrieux": "c9383b108410c8cf412a68e6ed2fbf2e0570547b72a1ff5c75b49fdff5f13886"

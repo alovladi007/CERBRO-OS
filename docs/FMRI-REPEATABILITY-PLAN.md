@@ -60,7 +60,7 @@ full-duration archives and atlas labels for this analysis. Omit `--full-only`
 if the original study's duration controls also need the shorter recordings.
 
 ```sh
-python scripts/connectome_fetch.py "$PRIVATE_CONNECTOMES" --full-only --ranges
+python scripts/connectome_resume.py "$PRIVATE_CONNECTOMES" --full-only --ranges
 OPENBLAS_NUM_THREADS=1 python scripts/fmri_repeatability.py "$PRIVATE_CONNECTOMES" desikan
 OPENBLAS_NUM_THREADS=1 python scripts/fmri_repeatability.py "$PRIVATE_CONNECTOMES" destrieux
 OPENBLAS_NUM_THREADS=1 python -m unittest discover -s tests -p 'test_fmri_repeatability.py' -v
