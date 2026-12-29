@@ -3,6 +3,7 @@ import { inventory, checkInventory } from './study-inventory.mjs';
 import { protocolOf } from './review-project.mjs';
 import { reviewDigest } from './signed-review.mjs';
 import { verifyComparisonRun } from './public-comparison.mjs';
+import { verifySleepRun } from './sleep-plan-checks.mjs';
 import { MRI_SOURCE, MRI_TOOL, requireMriSource, verifyMriRun } from './mri-quality.mjs';
 import { sha256 } from './science.mjs';
 
@@ -183,8 +184,11 @@ async function dependencies(project,s,link,fieldsFor,sources) {
       try {
         if (privateMri || runs[0].tool===MRI_TOOL) await verifyMriRun(runs[0],s.source);
         if (runs[0].tool==='public-comparison') await verifyComparisonRun(runs[0],s.source.id);
+        if (runs[0].tool==='sleep-review') await verifySleepRun(runs[0],s.source.id);
         if (!equal(await runSnapshot(runs[0]),link)) issues.push('The linked run changed after assignment.');
-      } catch { issues.push('The linked run failed its fingerprint checks.'); }
+      } catch { issues.push(runs[0].tool==='sleep-review'
+        ? 'The linked sleep review failed its fingerprint, release or cohort checks.'
+        : 'The linked run failed its fingerprint checks.'); }
     }
   }
   return issues;
@@ -278,6 +282,7 @@ export async function prepareStudyEdit(board,request) {
       if (entry.snapshot.source.inventorySchema===MRI_SOURCE || matches[0].tool===MRI_TOOL)
         await verifyMriRun(matches[0],entry.snapshot.source);
       if (matches[0].tool==='public-comparison') await verifyComparisonRun(matches[0],entry.snapshot.source.id);
+      if (matches[0].tool==='sleep-review') await verifySleepRun(matches[0],entry.snapshot.source.id);
       run=await runSnapshot(matches[0]);
     }
     check(validText(note,1000,true),'Use a local note of up to 1,000 characters.');

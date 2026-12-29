@@ -219,7 +219,9 @@ const ROUTES = {
   "../../lib/cork-continuity-evidence.mjs",
   "../../lib/cork-continuity.mjs",
   "../../lib/research-labs.mjs",
-  "../../lib/public-comparison.mjs"
+  "../../lib/public-comparison.mjs",
+  "../../lib/sleep-plan-checks.mjs",
+  "../../lib/sleep-review.mjs"
  ],
  "research-labs/sleep-review-budget": [
   "views/sleep-review-budget.mjs",

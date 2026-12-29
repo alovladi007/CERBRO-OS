@@ -16,6 +16,22 @@ Use **Project home → Study plans** (`#overview/plan`) to keep an analysis ques
 
 A run may predate the plan. Freezing a plan supplies no evidence of prospective registration. A linked run cannot be exchanged. To correct an assignment or use a new protocol version, withdraw the earlier item and create a new plan.
 
+## Match sleep reviews to the evaluated cohort
+
+Choose the cohort that supplied the **rated nights**. Sleep Cassette and Sleep Telemetry share the Sleep-EDF Expanded 1.0.0 DOI. A model trained on Cassette and evaluated on Telemetry belongs to a Telemetry plan. Selecting Cassette for that review blocks linking, even if you check the confirmation box.
+
+At assignment and on reopening the plan, the app reconstructs the review from its 25 published counts. It checks the saved settings, release, summary, aggregate digest and input, summary and full-output fingerprints. This covers 80 combinations of two cohorts, two window definitions, four models and five reference stages. It neither retrains a model nor verifies the original recordings. You still need to assess whether the settings answer the frozen question.
+
+An older plan linked to the wrong cohort stays readable after workspace restore. **Records changed** blocks assessment. Inspect the source and linked run, then withdraw the plan and freeze a replacement if appropriate. The app never reassigns the run automatically.
+
+### Read local assignments on Project home
+
+The overview loads the sleep checks only when the project contains saved sleep reviews. It counts distinct verified review digests, separately from study plans. Newest saved decisions come first. **Awaiting review** and **Needs investigation** count as open. A later checked decision closes that review. Queuing it again reopens it. Different settings keep separate decisions.
+
+Duplicate run IDs, changed records and unsupported versions appear in a separate count of unverified **records**. They cannot close an assignment. If a damaged first match obscures an older valid review or verified timestamps contradict the latest position, **Needs verification** keeps the assignment open and links to run history. Ties use saved order. A fresh valid result can restore the review link while earlier unverified records remain visible in the count. Records without a verified match contribute only to the warning. Check run history even when the open count is zero.
+
+These are local decisions. The app cannot authenticate a reviewer, establish independence or detect every change to device time or history.
+
 ## Bind a private MRI source
 
 Choose **Private MRI** under **Study source**. Select only the small source receipt created by the [local MRI verifier](MRI-QUALITY-REVIEW.md). The plan stores an opaque commitment instead of an inventory entry. The private binding file and images must remain outside the browser. After processing, use **MRI quality review** to inspect and save the summary, then link it to this plan. A different source, a changed receipt, a public calculation or an unrelated analysis cannot satisfy the link. The underlying files and the operator's permission require a separate check. Local backups contain the commitment and any saved quality counts.
@@ -48,9 +64,10 @@ Keep identifying and sensitive information out of protocols, plans and notes. Pr
 
 ## Verification
 
-From the repository root, run the Node checks. The separate browser script requires Python Playwright and Chromium. Set `CHROMIUM_BIN` when using a system browser. It serves the application on loopback, blocks external requests and exercises the keyboard workflow at 390 and 1,440 pixels, including backup restoration, switching projects and detecting changed records.
+From the repository root, run the Node checks. The separate browser scripts require Python Playwright and Chromium. Set `CHROMIUM_BIN` when using a system browser. They serve the application on loopback, block external requests and exercise the workflow at 390 and 1,440 pixels, including backup restoration, switching projects, cross-cohort assignment, lazy loading and damaged records.
 
 ```sh
-node --test --test-concurrency=1 tests/study-plan.test.mjs tests/study-inventory.test.mjs tests/signed-review.test.mjs
+node --test --test-concurrency=1 tests/study-plan.test.mjs tests/study-inventory.test.mjs tests/signed-review.test.mjs tests/sleep-plan-checks.test.mjs
 python tests/study-plan-browser.py
+python tests/sleep-plan-checks-browser.py
 ```

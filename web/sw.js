@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.93.0-protocol-match';
+const VERSION = CACHE_PREFIX + '1.94.0-sleep-checks';
 const SHELL = [
   '/lib/neonatal-intervals.mjs', '/lib/neonatal-intervals-evidence.mjs',
   '/app/js/views/encoder-cohort.mjs', '/lib/encoder-cohort.mjs', '/lib/encoder-cohort-lock.mjs',
@@ -28,6 +28,7 @@ const SHELL = [
   '/app/js/views/ivygap-agreement.mjs', '/lib/ivygap-agreement.mjs', '/lib/ivygap-agreement-evidence.mjs',
   '/app/js/views/aneurysm-review.mjs', '/lib/aneurysm-review.mjs', '/lib/aneurysm-review-evidence.mjs',
   '/app/js/views/neonatal-agreement.mjs', '/lib/neonatal-agreement.mjs', '/lib/neonatal-agreement-evidence.mjs',
+  '/lib/sleep-plan-checks.mjs',
   '/app/js/views/bundle-protocol.mjs', '/lib/bundle-protocol.mjs',
   '/app/js/views/bundle-assessment.mjs', '/lib/bundle-assessment.mjs',
   '/app/js/views/public-comparison.mjs', '/lib/public-comparison.mjs',
@@ -138,7 +139,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '9d0799d7f598e2cbb6538312ad22404e62450fdffedcca191f2ebaf6a379e55e';
+const SHELL_DIGEST = '39c5b53b0dfaef54965963c0ee09406e69f9de084a5ee50868e291ce0b6aafbd';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40981,"07be1b1801ea08c921aec6d21f1812298c7ffefc815395766a00fe2a077b6326"],
@@ -150,7 +151,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13318,"b89e994ca7c253ea5b8dc44c7dd8f50da938fa0acef4aef2c62a4637281ad99d"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [19322,"6c8e21cdb0a30001561d23dfa0db7502eaf50580046ec4ea3f0784acf241ed6d"],
+  "/app/js/preload.mjs": [19391,"e1a149a2f78c6ee29de6cc2349dc7db754362c05cb38cd3e9f4226b4ed2b47ee"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
@@ -217,7 +218,7 @@ const SHELL_CONTENT = {
   "/app/js/views/mri-review.mjs": [6520,"5cee8c8caa05a85817c49bca616872ce31026b3bd8c4dd548f9cfd3b9af0e62d"],
   "/app/js/views/neonatal-agreement.mjs": [19969,"b9a8862b22493361b15e8f793a72bfcd26f0dcac127aa093d2e86b3c0b405946"],
   "/app/js/views/oncology-review.mjs": [10938,"3316e86eae8275f45df42c13417339ef58c49b1d569ee3a8f05913efc6435349"],
-  "/app/js/views/overview.mjs": [8389,"e49b58b73434dae7a604b2fc97cbe28476d2485040f427842f4fce7562dc1f1c"],
+  "/app/js/views/overview.mjs": [9607,"743562e899e2f0261a8aed8fb5b551f651336595536276f386c4c3cc7bc9fd2b"],
   "/app/js/views/paired-followup.mjs": [15902,"064af2e7209604afcca08ab666044e3d0439228a285b202ac0ddb60f7b551554"],
   "/app/js/views/paired-screening.mjs": [289,"a92d95a74f4d98f71e81e72104ced04758e71d1f16f68783204e4fc548299f0d"],
   "/app/js/views/pediatric-review.mjs": [8698,"fcac70465bca97c2870a95ad44997ad65bceb3529bfb68943ac53a8e7fd95c27"],
@@ -443,6 +444,7 @@ const SHELL_CONTENT = {
   "/lib/sleep-linear-stages-evidence.mjs": [3895,"b5d82f880053b3af62193ef46910cc0d513e90b9951dce1eb78e4f183f27c1a5"],
   "/lib/sleep-overlap.mjs": [5904,"45747ec4ddf3565bafa60b1e43ae6d7e00db6cbce1736a289639f5b3ffa7f71e"],
   "/lib/sleep-pairs.mjs": [21545,"97f4ad1ebc61655c49d3cf0a6e483259bd635f13cf1de458c8a34140e124faf0"],
+  "/lib/sleep-plan-checks.mjs": [5894,"1d16570542ab2a195d85bb8dae43a90d1ba496549c8436106cdfdbe1f976bbc2"],
   "/lib/sleep-review-budget-evidence.mjs": [6018,"5b98d505f02b5f794c25c5a00bce94d66907e33ac7f566a8d77f7a20a3f28e40"],
   "/lib/sleep-review-budget.mjs": [9137,"4b3c85b50e378196c83f67d5137aee6579aa9784aa0c5f1358477647ad6e46cb"],
   "/lib/sleep-review.mjs": [5434,"5158bba447ce8c8a9b962d9ea61b9032922c2d151f8662be86140ac4f0c7e45a"],
@@ -455,7 +457,7 @@ const SHELL_CONTENT = {
   "/lib/state-replay.mjs": [23191,"4601855fdf5392581c2bb6f9b2f1265cfaf4b3805141182ae20dc472d46443ef"],
   "/lib/stats.mjs": [19691,"d0e8c4d222a07b5ad087225759c52d2e76d0630b3b777d8f554c86c200fe23d1"],
   "/lib/study-inventory.mjs": [46549,"7c1cd665f65202d40f2ee1d271fed54f95497e1a2da8c8227d2354973bbac961"],
-  "/lib/study-plan.mjs": [16177,"0bf7312654f088ac110125af96dc1f4c77969a6b5a1d5539b28a185fbf2bcca2"],
+  "/lib/study-plan.mjs": [16550,"0bb2e6ce5792b114275b4f8af87276d305d277708655fcad0ad31ac31cb2a0dc"],
   "/lib/table-replay-worker.mjs": [1003,"b8e4f38b56c185b8bf72401c651e77aa72f352671a7e4e35c3b7fc7bdb939282"],
   "/lib/table-replay.mjs": [8198,"544e0fd93d7b75e2080ca9ce785a05407eda455824bfc0f0ece1a132bb1a9ff0"],
   "/lib/team-metrics.mjs": [12114,"3e6ab8463487b13bf68573da904f0b964cc309ac5ca660c834c304da66176907"],
