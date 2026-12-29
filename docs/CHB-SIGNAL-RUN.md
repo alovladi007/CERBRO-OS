@@ -4,6 +4,12 @@ This command-line study asks whether a fixed, causal signal-change rule overlaps
 
 Use only the public [CHB-MIT Scalp EEG Database v1.0.0](https://doi.org/10.13026/C2K01R) from Guttag J. (2010), PhysioNet. The database is available under [ODC-By 1.0](https://physionet.org/content/chbmit/view-license/1.0.0/). See [Shoeb (2009)](https://hdl.handle.net/1721.1/54669) and [Pollard et al. (2026)](https://doi.org/10.1038/s44360-026-00096-z). This independent use implies no endorsement. Respect the privacy of the participants. Do not attempt re-identification.
 
+## Reviewing the public result in the app
+
+Open **Research laboratories → Review seizure events** and find **Weak detection on an enriched sample**. The panel verifies the bundled aggregate digest and reconciles the file, event and exposure totals. It displays the [held-out results](CHB-SIGNAL-RESULTS.md) independently of local event files and the full-release text inventory. **Export public signal aggregate** saves the original JSON bytes, including their original numeric formatting. Check the output against the SHA-256 shown in the panel.
+
+To compare against research targets, enter a minimum sensitivity in percent and a maximum number of false alarms per recorded hour. The app compares the unrounded estimates and the full reported intervals with each inclusive limit. A displayed value rounded to two or three decimal places can look equal to a target that the unrounded estimate misses. Changing these limits cannot change the frozen threshold, recalculate event times or establish clinical acceptability. The limits are local to the panel and never enter the export.
+
 ## Preparation
 
 Use Linux with Python 3.12, NumPy and Node.js on the executable search path. The reviewed environment uses Python 3.12.16, NumPy 2.3.5 and Node.js 24.24.0. Use an unmodified checkout with LF line endings. The analysis binds receipts to the versions in use and to file digests. A controlled private volume outside the source tree is required. Keep it away from web roots, shared folders and synchronization services.
