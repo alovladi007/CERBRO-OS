@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,18);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,18);
+  assert.equal(report.studies.length,19);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,19);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -139,8 +139,8 @@ test('every source credits an actual release and every study points to a real la
   const routes = new Set([...directory.matchAll(/'([a-z-]+)': async \(\) =>/g)].map(m=>m[1]));
   const ids = new Set(studies.map(s=>s.id));
   assert.equal(ids.size,studies.length);
-  assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision']);
-  assert.equal(studies.filter(s=>s.kind==='human').length,14);
+  assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision','neonatal']);
+  assert.equal(studies.filter(s=>s.kind==='human').length,15);
   for (const row of studies) {
     assert.ok(routes.has(row.route),row.route);
     assert.ok(row.credit && row.license && row.note);
@@ -287,4 +287,15 @@ test('the donor calibration entry reuses only the imagery development cohort', a
   assert.deepEqual(entry.counts,{donors:r.donors,targets:r.targets,'later cues':r.testTrials,
     'people improved':outcome.improved,'people worse':outcome.declined,'ties':outcome.tied});
   assert.ok(entry.finding.includes((100*outcome.value).toFixed(2)));
+});
+
+test('neonatal labels count the same observer seconds once per rating', async () => {
+  const {verifiedNeonatalAgreement}=await import('../web/lib/neonatal-agreement.mjs');
+  const report=await verifiedNeonatalAgreement();
+  const row=inventory().studies.find(s=>s.id==='neonatal');
+  assert.equal(row.doi,report.doi);
+  assert.equal(row.version,report.version);
+  assert.equal(row.license,report.license);
+  assert.deepEqual(row.counts,{recordings:79,observers:3,'labeled seconds':402825,ratings:1208475});
+  assert.equal(row.counts.ratings,report.coverage.seconds*report.coverage.observers);
 });

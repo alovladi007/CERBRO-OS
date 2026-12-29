@@ -175,6 +175,8 @@ const ROUTES = {
   "../../lib/chb-signal-evidence.mjs",
   "../../lib/connectome-contrasts-evidence.mjs",
   "../../lib/connectome-contrasts.mjs",
+  "../../lib/neonatal-agreement-evidence.mjs",
+  "../../lib/neonatal-agreement.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/review-project.mjs",
   "../../lib/signed-review.mjs",
@@ -184,6 +186,11 @@ const ROUTES = {
   "../../lib/ml.mjs",
   "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/neonatal-agreement": [
+  "views/neonatal-agreement.mjs",
+  "../../lib/neonatal-agreement.mjs",
+  "../../lib/neonatal-agreement-evidence.mjs"
  ],
  "research-labs/imagery-calibration": [
   "views/imagery-calibration.mjs",
@@ -433,6 +440,8 @@ const ROUTES = {
   "../../lib/chb-signal-evidence.mjs",
   "../../lib/connectome-contrasts-evidence.mjs",
   "../../lib/connectome-contrasts.mjs",
+  "../../lib/neonatal-agreement-evidence.mjs",
+  "../../lib/neonatal-agreement.mjs",
   "../../lib/paired-errors.mjs",
   "../../lib/encoder-comparison.mjs",
   "../../lib/encoder-evaluation.mjs",

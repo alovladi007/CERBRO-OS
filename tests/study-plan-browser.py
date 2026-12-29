@@ -19,6 +19,7 @@ def fits(page):
 
 
 def choose(control,label):
+    control.get_by_role("option",name=label,exact=True).first.wait_for(state="attached")
     target=control.locator("option").all_text_contents().index(label)
     control.press("Home")
     for _ in range(target):

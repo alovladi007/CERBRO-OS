@@ -196,3 +196,41 @@ export async function verifyReview(input) {
   const decisions=reconcile(comparison,body.resolutions);
   return {...comparison,decisions,closed:body.closed,digest:await reviewDigest(final)};
 }
+
+// The calculation-review domain is disjoint from citation assignments and ballots.
+// A receipt binds a known bundle and the ordered list of its public run digests.
+const assessmentType='public-calculation-assessment-v1';
+export const ASSESSMENTS=Object.freeze({
+  checked:'Checked · no concern recorded', source:'Source or attribution needs review',
+  methods:'Method or comparator needs review', uncertainty:'Uncertainty or interpretation needs review',
+  exclusions:'Missing data or exclusions need review', disclosure:'Disclosure needs review',
+  defer:'Unable to assess'
+});
+
+function assessmentShape(body) {
+  exact(body,['type','bundle','protocol','at','runs']);
+  check(body.type===assessmentType && isHex(body.bundle,64) && isHex(body.protocol,64));
+  timestamp(body.at);
+  sequence(body.runs,8);
+  const found=new Set();
+  for (const run of body.runs) {
+    exact(run,['digest','assessment']);
+    check(isHex(run.digest,64) && !found.has(run.digest) && typeof run.assessment==='string' &&
+      Object.hasOwn(ASSESSMENTS,run.assessment),'Each distinct calculation needs a review decision.');
+    found.add(run.digest);
+  }
+  return body;
+}
+
+export async function signCalculationAssessment(keys,bundle,protocol,runs) {
+  const body=assessmentShape({type:assessmentType,bundle,protocol,at:new Date().toISOString(),
+    runs:structuredClone(runs)});
+  return sign(keys,body);
+}
+
+export async function checkCalculationAssessment(packet) {
+  const snapshot=structuredClone(packet);
+  assessmentShape(snapshot.body);
+  const body=await verify(snapshot,assessmentType);
+  return {body,reviewer:await reviewDigest(snapshot.key)};
+}

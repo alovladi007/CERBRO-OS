@@ -232,10 +232,10 @@ describe('server', () => {
     assert.equal(res.status,200);
     const body = JSON.parse(res.body);
     assert.equal(body.schema,'cerbro-study-inventory-v1');
-    assert.equal(body.studies.length,18);
+    assert.equal(body.studies.length,19);
     assert.deepEqual(body.studies.map(x=>x.id).sort(), [
       'dandi-001544','dandi-000292','dandi-001261','emn2','baseline','imagery','movement','graz-b',
-      'graz-a','cho','cassette','paired','telemetry','dreyer','chb','voice','brainvision','water-phantom'
+      'graz-a','cho','cassette','paired','telemetry','dreyer','chb','voice','brainvision','water-phantom','neonatal'
     ].sort());
     const sources=new Set(body.studies.map(study=>study.id));
     assert.ok(body.analyses.every(row=>row.sources.length&&row.sources.every(id=>sources.has(id))));

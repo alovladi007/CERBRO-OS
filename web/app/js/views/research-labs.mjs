@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'neonatal-agreement': async () => (await import('./neonatal-agreement.mjs')).renderNeonatalAgreement,
   'imagery-calibration': async () => (await import('./imagery-calibration.mjs')).renderImageryCalibration,
   'graz-b': async () => (await import('./graz-b.mjs')).renderCalibration,
   'cross-task': async () => (await import('./cross-task.mjs')).renderCrossTask,
@@ -70,12 +71,12 @@ const catalog = [
   ['epilepsy','Epilepsy and seizure research','Public + local','198 annotated intervals · CHB-MIT',
     'Audit the annotation index and match local reference events to alarms. Account for missed events, timing and gaps.',
     [['event-review','Review events'],['chb-enrichment','Check sampling bias']]],
-  ['critical-care','Neurocritical care','Local analysis','Annotated windows · site holdout',
+  ['critical-care','Neurocritical care','Public + local','79 neonatal recordings · three reviewers',
     'Measure the fraction of usable signal, low-amplitude intervals and disagreements with independent annotations.',
-    [['continuity-review','Inspect continuity'],['event-review','Event matching']]],
+    [['continuity-review','Inspect continuity'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Event matching']]],
   ['pediatric','Pediatric neuroscience','Public + local','Age coverage · CHB-MIT metadata',
     'Inspect enrollment bands or measure usable recording time in a local study with families kept together.',
-    [['pediatric-review','Review pediatric coverage'],['event-review','Annotation coverage']]],
+    [['pediatric-review','Review pediatric coverage'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Annotation coverage']]],
   ['degeneration','Neurodegeneration','Public + local','42 people · longitudinal voice study',
     'Compare forecasts across repeated visits, check dropout and align imaging and cognitive measures from a local study.',
     [['longitudinal-review','Review repeated visits']]],

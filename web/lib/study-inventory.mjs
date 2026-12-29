@@ -32,6 +32,8 @@ import { inventory as brainvision } from './brainvision-inventory.mjs';
 import { chbSignalSummary } from './chb-signal-evidence.mjs';
 import { CONNECTOME_CONTRASTS as contrasts } from './connectome-contrasts-evidence.mjs';
 import { verifyContrasts } from './connectome-contrasts.mjs';
+import { neonatalAgreement as neonatal } from './neonatal-agreement-evidence.mjs';
+import { reconcileNeonatalAgreement } from './neonatal-agreement.mjs';
 import { LABS } from './research-labs.mjs';
 
 // Training-only aggregate from eeg_numpy_replay.py, December 20, 2026.
@@ -229,7 +231,13 @@ export function inventory() {
       counts:{participants:brainvision.people, 'sessions per person':brainvision.sessions.length,
         'tasks per session':brainvision.tasks.length,'recording sets':brainvision.recordings,
         'channel count flags':brainvision.countMismatch},
-      note:'Only descriptions, channel tables and file pointers were inspected. Task order can reveal labels. No EEG performance estimate.' }
+      note:'Only descriptions, channel tables and file pointers were inspected. Task order can reveal labels. No EEG performance estimate.' },
+    { id:'neonatal', title:'Neonatal EEG observer labels', kind:'human', route:'neonatal-agreement', metadata:true,
+      doi:neonatal.doi, credit:'Stevenson, Tapani, Lauronen and Vanhatalo · Zenodo', version:neonatal.version,
+      license:neonatal.license, terms:'https://creativecommons.org/licenses/by/4.0/',
+      counts:{recordings:neonatal.coverage.recordings, observers:neonatal.coverage.observers,
+        'labeled seconds':neonatal.coverage.seconds, ratings:neonatal.coverage.ratings},
+      note:'Three independent observers marked the same seconds. The derived pair comparisons overlap. No reference standard was assigned and no EEG signals were analyzed.' }
   );
   for (const row of studies) {
     row.cohort ??= row.title;
@@ -276,7 +284,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { checkCalibration(calibration); } catch { return false; }
+  try { checkCalibration(calibration); reconcileNeonatalAgreement(); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&

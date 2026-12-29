@@ -132,3 +132,5 @@ required. Public prose is trimmed and normalized to NFC and LF.
   methods still catches altered results for a given recipe. Replaced
   declarations or a different valid calculation require an independently
   obtained digest or original records to detect.
+
+See [signed calculation review](BUNDLE-ASSESSMENT.md) to record and compare judgments after reproducing a bundle.

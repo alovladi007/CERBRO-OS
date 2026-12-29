@@ -1,4 +1,5 @@
 import { $, $$, pageHead, table, metric, notice, esc, download } from '../ui.mjs';
+import { attachAssessment } from './bundle-assessment.mjs';
 import { store } from '../store.mjs';
 import { makeProjectBundle, serializeBundle, verifyProjectBundle, supportedRunLabel,
   MAX_BUNDLE_BYTES, MAX_RUNS, MAX_CITATIONS, STATEMENTS } from '../../../lib/project-bundle.mjs';
@@ -101,7 +102,7 @@ export function renderProjectBundle(main) {
     notice('Local files only. No upload, workspace replacement or automatic screening decisions. A hash cannot authenticate authorship or prove when a study was planned.','warn')+
     '<section class="card"><h2>Verify a bundle offline</h2>'+
     '<p>This profile can be empty. Use the same release. A separately received digest can detect replacement of the entire file.</p>'+
-    '<label class="field">Expected SHA-256 from a separate channel (optional)<input autocomplete="off" id="pb-expected" maxlength="64"></label>'+
+    '<label class="field">Bundle SHA-256 from a separate channel (required for signed decisions)<input autocomplete="off" id="pb-expected" maxlength="64"></label>'+
     '<label class="field">Open an exported JSON file · up to 128 KiB<input id="pb-file" type="file" accept=".json,application/json"></label>'+
     '<p id="pb-verify-status" role="status"></p><div id="pb-comparison"></div></section>'+
     '<section id="pb-build" class="card"><h2>Choose evidence for a new bundle</h2>'+
@@ -200,6 +201,7 @@ export function renderProjectBundle(main) {
       if (id!==checking || !root.isConnected) return;
       el('comparison').innerHTML=inspection(verified);
       wireTables(el('comparison'));
+      attachAssessment(el('comparison'),verified,expected,describeRun);
       el('verify-status').textContent='All selected calculations reproduced ('+verified.payload.runs.length+'). '+
         (expected ? 'The separate SHA-256 matches.' : 'No separate SHA-256 supplied. Authorship remains unverified.');
     } catch (error) {

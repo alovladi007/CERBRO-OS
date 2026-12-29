@@ -84,16 +84,59 @@ def check(browser, origin, width):
     assert parsed["payload"]["runs"][0]["source"]["inventoryId"] == "imagery"
     assert len(parsed["payload"]["runs"]) == 1
     main.close()
+    def verify(page, digest=parsed["sha256"]):
+        page.goto(base + "#library/bundle")
+        page.locator("#pb-expected").fill(digest)
+        page.locator("#pb-file").set_input_files(dict(name="review.json", mimeType="application/json", buffer=raw))
+        expect(page.locator("#pb-verify-status")).to_contain_text("selected calculations reproduced", timeout=90000)
+        assert page.evaluate("async()=>(await import('./js/store.mjs')).store.project.runs.length") == 0
+
+    receipts = []
+    for choice in ["checked", "uncertainty"]:
+        reviewer = profile()
+        verify(reviewer)
+        reviewer.locator("#ba-signing summary").press("Enter")
+        reviewer.locator("#ba-key").press("Enter")
+        reviewer.wait_for_function("document.querySelector('#ba-fingerprint').textContent.length === 64")
+        fingerprint = reviewer.locator("#ba-fingerprint").inner_text()
+        reviewer.locator("#ba-consent").check()
+        assert reviewer.locator("#ba-sign").is_disabled()
+        reviewer.locator('[data-decision="0"]').select_option(choice)
+        assert not reviewer.locator("#ba-consent").is_checked()
+        reviewer.locator("#ba-consent").check()
+        with reviewer.expect_download() as signed:
+            reviewer.locator("#ba-sign").press("Enter")
+        receipt = signed.value.path().read_bytes()
+        body = json.loads(receipt)["body"]
+        assert body["bundle"] == parsed["sha256"] and body["runs"][0]["assessment"] == choice
+        assert b"Replay a published comparison" not in receipt
+        receipts.append((receipt, fingerprint))
+        fit(reviewer)
+        reviewer.close()
+    assert receipts[0][1] != receipts[1][1]
+
     fresh = profile()
-    fresh.goto(base + "#library/bundle")
-    fresh.locator("#pb-expected").fill(parsed["sha256"])
-    fresh.locator("#pb-file").set_input_files(dict(name="review.json", mimeType="application/json", buffer=raw))
-    expect(fresh.locator("#pb-verify-status")).to_contain_text("selected calculations reproduced", timeout=90000)
-    assert fresh.evaluate("async()=>(await import('./js/store.mjs')).store.project.runs.length") == 0
+    verify(fresh)
+    fresh.locator("#ba-compare summary").press("Enter")
+    for i, (data, pin) in enumerate(receipts, 1):
+        fresh.locator(f"#ba-file-{i}").set_input_files(dict(name="reply.json", mimeType="application/json", buffer=data))
+        fresh.locator(f"#ba-pin-{i}").fill(pin)
+        fresh.locator("#ba-check").press("Enter")
+        expect(fresh.locator("#ba-check-status")).to_contain_text(f"Verified {i} signed", timeout=90000)
+        if i == 1:
+            expect(fresh.locator("#ba-results")).to_contain_text("No concern recorded")
+    expect(fresh.locator("#ba-check-status")).to_contain_text("Disagreements across runs · 1")
+    expect(fresh.locator("#ba-results")).to_contain_text("Resolve disagreement")
     fit(fresh)
+    fresh.locator("#ba-pin-1").fill(receipts[1][1])
+    assert fresh.locator("#ba-results").inner_text() == ""
+    fresh.locator("#ba-check").press("Enter")
+    expect(fresh.locator("#ba-check-status")).to_contain_text("different reviewer keys", timeout=90000)
+    fresh.locator("#pb-expected").clear()
+    assert fresh.locator("#ba-panel").count() == 0
     fresh.close()
     assert not errors, errors
-    print(width, viewed, "conditions checked, independent profile replayed the saved run", flush=True)
+    print(width, viewed, "conditions checked, two reviewers signed, separate profile reproduced and flagged disagreement", flush=True)
 
 
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=WEB)) as server:
