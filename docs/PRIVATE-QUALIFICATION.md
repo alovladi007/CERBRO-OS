@@ -130,6 +130,29 @@ python3 -I -B scripts/private_qualification.py --preview \
   --input CEREBRO_EPI_WATER_CACHE --input CEREBRO_CORK_SUMMARIES
 ```
 
+## Follow-up and interval replays
+
+The fourth [operator report](PRIVATE-QUALIFICATION-FOLLOWUPS.json) on December 29, 2026
+replayed the [complete-case Dallas analysis](DALLAS-COMPLETE-CASE-RESULTS.md)
+in 19.600 seconds and the [neonatal interval analysis](NEONATAL-INTERVAL-RESULTS.md)
+in 9.521 seconds. Both passed without skips. Peak memory was 64,724 KiB.
+The [selection](PRIVATE-SELECTION-FOLLOWUPS.json) agrees with the two test files,
+runner and discovery code at [11e5779](https://github.com/alovladi007/CERBRO-OS/commit/11e57790d7db917c3b0b80608a7c07319777afd9).
+Report SHA-256 is
+`bccdf3206e6a07658f864cf805858139213fd1893548054364c93011c421e1b3`.
+
+The neonatal check repeats the analytical pass on a separate copy of
+the four original files after digest verification. The study-specific
+command independently checked two fresh processes. These checks use
+the same datasets and do not supply independent cohort validation.
+The four reports cover 24 selected methods across different revisions.
+
+```sh
+python3 -I -B scripts/private_qualification.py --preview \
+  --suite test_dallas_complete_case --suite test_neonatal_intervals_replay \
+  --input CEREBRO_DALLAS_CACHE --input CEREBRO_NEONATAL_CACHE
+```
+
 ## Choose the checks
 
 ```sh

@@ -1,0 +1,30 @@
+{
+  "schema": "cerebro-private-qualification-v1",
+  "ok": true,
+  "selectedMethods": 2,
+  "passed": 2,
+  "skipped": 0,
+  "failed": 0,
+  "outcomes": {
+    "passed": 2
+  },
+  "wallMillis": 29122,
+  "peakKiB": 64724,
+  "methods": [
+    {
+      "suite": "test_dallas_complete_case",
+      "runtime": "regression",
+      "status": "passed",
+      "wallMillis": 19600,
+      "peakKiB": 59756
+    },
+    {
+      "suite": "test_neonatal_intervals_replay",
+      "runtime": "encoder",
+      "status": "passed",
+      "wallMillis": 9521,
+      "peakKiB": 64724
+    }
+  ],
+  "selectionSha256": "da66890de2ae401d39d208eba543060f72b7be57178bfd3999c781a1a7faba91"
+}

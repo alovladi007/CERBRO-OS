@@ -37,7 +37,7 @@ with sync_playwright() as pw:
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/neonatal-agreement','research-labs/aneurysm-review','research-labs/ivygap-agreement','research-labs/dallas-forecast','research-labs/camri-validation','research-labs/cork-continuity','research-labs/session-review','research-labs/mri-review','research-labs/paired-followup','research-labs/reproduce','research-labs/imagery-calibration',
                  'research-labs/epi-phantom','research-labs/sleep-stage-mix','research-labs/sleep-review-budget','research-labs/routing-native',
-                 'research-labs/study-inventory','research-labs/sleep-review','research-labs/signal-audit','research-labs/event-review','research-labs/state-replay','research-labs/continuity-review','research-labs/vascular-review','research-labs/oncology-review','research-labs/pediatric-review','research-labs/longitudinal-review','research-labs/foundation-validation','research-labs/atlas-alignment','research-labs/masked-residual','research-labs/sleep-transitions','research-labs/connectome-contrasts','research-labs/chb-enrichment'];
+                 'research-labs/study-inventory','research-labs/sleep-review','research-labs/signal-audit','research-labs/event-review','research-labs/state-replay','research-labs/continuity-review','research-labs/vascular-review','research-labs/oncology-review','research-labs/pediatric-review','research-labs/longitudinal-review','research-labs/foundation-validation','research-labs/atlas-alignment','research-labs/circuit-diffusion','research-labs/masked-residual','research-labs/sleep-transitions','research-labs/connectome-contrasts','research-labs/chb-enrichment'];
             }""")
             # The laboratory index must not download any study's evidence data.
             requested = []
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
                  'research-labs/neonatal-agreement','research-labs/aneurysm-review','research-labs/ivygap-agreement','research-labs/dallas-forecast','research-labs/camri-validation','research-labs/cork-continuity','research-labs/session-review','research-labs/mri-review','research-labs/paired-followup','research-labs/reproduce','research-labs/imagery-calibration',
                  'research-labs/epi-phantom','research-labs/sleep-stage-mix','research-labs/sleep-review-budget','research-labs/routing-native',
-                 'research-labs/study-inventory','research-labs/sleep-review','research-labs/signal-audit','research-labs/event-review','research-labs/state-replay','research-labs/continuity-review','research-labs/vascular-review','research-labs/oncology-review','research-labs/pediatric-review','research-labs/longitudinal-review','research-labs/foundation-validation','research-labs/atlas-alignment'):
+                 'research-labs/study-inventory','research-labs/sleep-review','research-labs/signal-audit','research-labs/event-review','research-labs/state-replay','research-labs/continuity-review','research-labs/vascular-review','research-labs/oncology-review','research-labs/pediatric-review','research-labs/longitudinal-review','research-labs/foundation-validation','research-labs/atlas-alignment','research-labs/circuit-diffusion'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
                 if route in ("research-labs/motor-imagery", "research-labs/physionet"):
                     prefix = "#mi-" if route.endswith("motor-imagery") else "#mm-"
@@ -161,6 +161,10 @@ with sync_playwright() as pw:
                     assert "320 patches" in page.locator("#fm-grid").inner_text()
                     assert "CIFTI" in page.locator("#fm-grid").inner_text()
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                if route == "research-labs/circuit-diffusion":
+                    page.locator("#diffusion-source option").first.wait_for(state="attached")
+                    assert page.locator("#diffusion-source option").count() == 68
+                    assert page.locator("#diffusion-time [data-time]").count() == 5
                 if route == "research-labs/atlas-alignment":
                     for name, n in (("desikan",34), ("destrieux",74)):
                         page.select_option("#align-atlas",name)

@@ -1,0 +1,30 @@
+{
+  "selection": {
+    "schema": "cerebro-private-selection-v1",
+    "runnerSha256": "2a69a555f737021439d60bf69f9555c10dc53b96d10142fdb4029046f47fd864",
+    "discoverySha256": "a3d7f2a5a23e709615ee5d67c0eb038488e1d81d955fad5004c0dc2ac694ebe7",
+    "methods": [
+      {
+        "suite": "test_dallas_complete_case",
+        "method": "test_dallas_complete_case.Replay.test_verified_release_replay",
+        "inputs": [
+          "CEREBRO_DALLAS_CACHE"
+        ],
+        "runtime": "regression",
+        "node": false,
+        "testSha256": "d8889435a9b6bc4857dc6695671137dfce8bc5feac1509e6935d8ae01b20794d"
+      },
+      {
+        "suite": "test_neonatal_intervals_replay",
+        "method": "test_neonatal_intervals_replay.ReplayTests.test_private_replay",
+        "inputs": [
+          "CEREBRO_NEONATAL_CACHE"
+        ],
+        "runtime": "encoder",
+        "node": false,
+        "testSha256": "8c3af5722c931e70f2de3cb50bfcd87765634a0e7e2c505209c45012bf106aa8"
+      }
+    ]
+  },
+  "selectionSha256": "da66890de2ae401d39d208eba543060f72b7be57178bfd3999c781a1a7faba91"
+}

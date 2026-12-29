@@ -443,6 +443,12 @@ const ROUTES = {
   "../../lib/sleep-telemetry-evidence.mjs",
   "../../lib/sleep-evidence.mjs"
  ],
+ "research-labs/circuit-diffusion": [
+  "views/circuit-diffusion.mjs",
+  "../../lib/circuit-diffusion.mjs",
+  "../../lib/atlas-alignment.mjs",
+  "../../lib/connectome-evidence.mjs"
+ ],
  "research-labs/atlas-alignment": [
   "views/atlas-alignment.mjs",
   "views/atlas-centers.mjs",

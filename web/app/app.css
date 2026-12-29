@@ -372,6 +372,15 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 .fc-readout { font: 500 24px var(--font-mono); color: var(--accent); margin-bottom: 16px; }
 .fc-ranks button { width: 100%; background: transparent; color: var(--ink); padding: 8px 0; text-align: left; font-size: 13px; border: 0; border-top: 1px solid var(--line); cursor: pointer; }
 .fc-ranks button:hover { background: var(--accent-soft); }
+#diffusion-panel .field { grid-template-columns: minmax(0,1fr); min-width: 0; }
+#diffusion-panel .metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#diffusion-time button { min-height: 34px; }
+#diffusion-panel .seg button:focus-visible { outline-offset: -3px; }
+#diffusion-panel .chart [data-parcel] { cursor: pointer; }
+#diffusion-panel .fc-ranks button[aria-pressed=true] { background: var(--accent-soft); }
+#diffusion-panel .fc-ranks button { min-height: 38px; }
+#diffusion-panel .fc-ranks b { white-space: nowrap; }
+#diffusion-panel .chart { max-height: 260px; }
 .fc-ranks button span { overflow-wrap: anywhere; }
 .fc-ranks b { font: 13px var(--font-mono); }
 .transfer-plot { max-width: 100%; overflow-x: auto; }
