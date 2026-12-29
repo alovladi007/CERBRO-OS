@@ -524,3 +524,16 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 .lab-directory-item a:not(.btn):hover {color:var(--accent);text-decoration-color:currentColor}
 @media (max-width:1000px) {.lab-directory {grid-template-columns:minmax(0,1fr)}}
 @media (max-width:650px) {.lab-directory-tools {grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:6px}.lab-directory-item {padding:17px}.lab-directory-links {gap:13px}}
+
+.review-sign {margin:0 0 16px;min-width:0}
+.review-digest {font-family:var(--font-mono);font-size:12px;word-break:break-all}
+.review-text {white-space:pre-wrap;overflow-wrap:anywhere}
+.review-vote {min-width:0;border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:18px 0;overflow-wrap:anywhere}
+.review-vote legend {padding:0 7px;color:var(--muted);font:500 12px var(--font-mono)}
+.review-sign .actions {margin-top:14px}
+.review-sign details {margin-block:10px}
+.review-sign .field {min-width:0}
+.review-sign input[type=file],.review-sign select {width:100%;max-width:100%}
+.tabs button[data-rv][aria-pressed=true] {color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+#rv-status {position:sticky;bottom:0;z-index:3;background:var(--bg-elev);border:1px solid var(--line);padding:13px 15px;overflow-wrap:anywhere}
+#rv-status:empty {display:none}

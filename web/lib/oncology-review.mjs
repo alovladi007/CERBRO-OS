@@ -160,6 +160,26 @@ function summarize(rows, horizon) {
     checkpoints, segmentation};
 }
 
+function compareStrata(positive, negative, horizon) {
+  if (Math.min(positive.length, negative.length) < 5) return null;
+  const strata = {positive:summarize(positive,horizon), negative:summarize(negative,horizon)};
+  const groups = Object.values(strata);
+  // An overall total and one group can recover the other group's sparse mean by subtraction.
+  for (const key of ['dice','iou','sensitivity','precision','volumeBiasMl','absoluteVolumeErrorMl']) {
+    const pair = groups.map(g => g.segmentation[key]);
+    if (pair.some(x => x.n < 5)) {
+      for (const x of pair) x.mean = x.interval95 = null;
+    }
+  }
+  for (const i of strata.positive.checkpoints.keys()) {
+    const pair = groups.map(g => g.checkpoints[i]);
+    if (pair.some(x => x.atRisk === null)) {
+      for (const x of pair) x.atRisk = x.survival = x.interval95 = null;
+    }
+  }
+  return strata;
+}
+
 export async function reviewOncology(text, files, {signal, onProgress} = {}) {
   signal?.throwIfAborted();
   const {x, eligible, excluded} = manifest(text);
@@ -179,15 +199,13 @@ export async function reviewOncology(text, files, {signal, onProgress} = {}) {
   const people = [...eligible.values()];
   const positive = people.filter(row => row.status === 'positive');
   const negative = people.filter(row => row.status === 'negative');
-  const summarizeAtTarget = rows => summarize(rows,x.horizonDays);
   return {
     schema:ONCOLOGY_REPORT, marker:x.marker, origin:x.origin, landmarkDay:x.landmarkDay,
     horizonDays:x.horizonDays, protocolSha256:x.protocolSha256, developmentPeople:x.development.length,
-    rosterPeople:x.outcomes.length, checkedPairs:done, excluded, overall:summarizeAtTarget(people),
-    strata:Math.min(positive.length,negative.length) < 5 ? null :
-      {positive:summarizeAtTarget(positive), negative:summarizeAtTarget(negative)},
+    rosterPeople:x.outcomes.length, checkedPairs:done, excluded, overall:summarize(people,x.horizonDays),
+    strata:compareStrata(positive,negative,x.horizonDays),
     method:'Overall survival from the end of the landmark day. Death is the event. Right censoring uses last contact. Kaplan–Meier risk sets include same-day censoring. Per-person segmentation metrics use equal weights.',
     uncertainty:'Pointwise log-log Greenwood intervals for interior survival estimates. Student intervals for nonconstant segmentation means, bounded to the metric range. Intervals require at least ten people.',
-    limitations:'Conditional on observed follow-up and on marker and mask availability. Patient identity, prior training, reference independence and censoring assumptions require external review. Aggregate counts may be sensitive. Research use only.',
+    limitations:'Conditional on observed follow-up and on marker and mask availability. Patient identity, prior training, reference independence and censoring assumptions require external review. Sparse segmentation means and survival checkpoints are withheld for both marker groups. Aggregate counts may be sensitive. Research use only.',
   };
 }

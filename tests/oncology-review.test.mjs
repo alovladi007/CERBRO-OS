@@ -117,6 +117,26 @@ test('balance subjects, exclude undefined overlap and suppress small denominator
   assert.equal(r.strata.positive.segmentation.dice.interval95,null);
   assert.equal(r.strata.positive.segmentation.precision.n,3);
   assert.equal(r.strata.negative.segmentation.dice.n,10);
+  for (const status of ['positive','negative']) {
+    for (const key of ['dice','iou','sensitivity','precision']) {
+      assert.equal(r.strata[status].segmentation[key].mean,null);
+      assert.equal(r.strata[status].segmentation[key].interval95,null);
+    }
+    assert.notEqual(r.strata[status].segmentation.volumeBiasMl.mean,null);
+  }
+});
+
+test('withholds the complementary marker checkpoint when one risk set becomes sparse', async () => {
+  const f=oncologyFixture();
+  for (const i of [4,5]) f.manifest.outcomes[i].lastDay=75;
+  const r=await run(f);
+  assert.equal(r.overall.checkpoints[1].atRisk,10);
+  for (const group of Object.values(r.strata)) {
+    assert.equal(group.checkpoints[0].atRisk,10);
+    assert.deepEqual(group.checkpoints[1],{day:60,atRisk:null,survival:null,interval95:null});
+    assert.deepEqual(group.checkpoints[2],{day:90,atRisk:null,survival:null,interval95:null});
+    assert.notEqual(group.segmentation.dice.mean,null);
+  }
 });
 
 test('checks compressed bytes, mask roles, digest reuse, alignment and extra files', async () => {

@@ -1,0 +1,146 @@
+"""End-to-end transfer between isolated profiles with generated publications only."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright, expect
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def load_file(target, data):
+    def file(i, content):
+        return dict(name=f"review-{i}.json",mimeType="application/json",buffer=content)
+    target.set_input_files([file(i,b) for i,b in enumerate(data)] if isinstance(data,list) else file(0,data))
+
+
+def export(page,selector):
+    with page.expect_download() as d:
+        page.locator(selector).press("Enter")
+    return d.value.path().read_bytes()
+
+
+def tab(page, n):
+    page.locator(f"[data-rv='{n}']").press("Enter")
+
+
+def review_flow(browser, origin):
+    errors=[]
+    def profile(width):
+        page=browser.new_page(viewport=dict(width=width,height=910),service_workers="block")
+        page.set_default_timeout(120000)
+        page.on("pageerror",lambda exc:errors.append(str(exc)))
+        page.route("**/*",lambda r:r.continue_() if r.request.url.startswith(origin) else r.abort())
+        return page
+
+    manager=profile(1440)
+    manager.goto(origin+"app/#research-labs/sleep")
+    manager.locator("#lab-run").press("Enter")
+    expect(manager.locator("#lab-export")).to_be_enabled()
+    assert manager.evaluate("""async()=>{
+      const {store}=await import('./js/store.mjs');
+      return store.update(p=>{
+        p.notes='private annotation';
+        p.protocols=[{id:'p',title:'Example review',template:'review',version:2,
+          question:'Which papers meet our inclusion criteria?',selection:'Two independent reviewers.'}];
+        p.papers=['Methods study','Validation study'].map((title,i)=>({
+          title,key:'private-source-'+i,year:2024,url:'https://example.org/'+i,abstract:'undisclosed abstract'}));
+      });
+    }""")
+    manager.goto(origin+"app/#paired-review")
+    manager.locator('a[href="#paired-review/assignments"]').click()
+    manager.locator("#rv-issue").press("Enter")
+    a,b=[export(manager,f"#rv-{i}") for i in ["a","b"]]
+    for packet in [a,b]:
+        assert b"private-source" not in packet and b"undisclosed abstract" not in packet and b"private annotation" not in packet
+    print("Issued two signed, decision-free assignments",flush=True)
+
+    def reviewer(raw, choice, width):
+        page=profile(width)
+        page.goto(origin+"app/#paired-review/assignments")
+        tab(page,1)
+        load_file(page.locator("#rv-assignment"),raw)
+        opts=page.locator(".rv-choice")
+        expect(opts).to_have_count(2)
+        opts.first.select_option("include")
+        opts.last.select_option(choice)
+        if choice=="exclude":
+            page.locator(".rv-reason").last.select_option("Wrong comparator")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        result=export(page,"#rv-return")
+        page.close()
+        return result
+
+    votes=[reviewer(a,"exclude",390),reviewer(b,"include",1440)]
+    manager.reload(wait_until="domcontentloaded")
+    tab(manager,2)
+    load_file(manager.locator("#rv-returns"),votes[::-1])
+    expect(manager.locator(".rv-choice")).to_have_count(1)
+    manager.locator(".rv-choice").select_option("exclude")
+    manager.locator(".rv-reason").select_option("Wrong comparator")
+    manager.locator(".rv-why").fill("The comparison group uses a different task.")
+    final=export(manager,"#rv-close")
+    tab(manager,3)
+    invalid=json.loads(final)
+    invalid["body"]["resolutions"][0]["rationale"]="Changed after sign-off"
+    load_file(manager.locator("#rv-final"),json.dumps(invalid).encode())
+    expect(manager.locator("#rv-status")).to_contain_text("signature")
+    assert manager.locator("#rv-apply").count()==0
+    load_file(manager.locator("#rv-final"),final)
+    manager.locator("#rv-apply").click()
+    manager.locator("[data-ok]").click()
+    expect(manager.locator("#rv-status")).to_contain_text("Applied.")
+    evidence=manager.evaluate("""async()=>{
+      const {store}=await import('./js/store.mjs');
+      return [store.project.signedReviews.length,store.project.pairedReview.length,
+        store.project.screening['private-source-1'].reason];}""")
+    assert evidence==[1,2,"Wrong comparator"]
+    print("Verified review after reload and rejected tampering",flush=True)
+
+    manager.goto(origin+"app/#library")
+    manager.locator('a[href="#library/bundle"]').click()
+    manager.locator("#pb-protocol").select_option("0")
+    for kind in ["paper","run"]:
+        manager.locator(f"[name=pb-{kind}]").first.check()
+    statements={"limitations":"This is a generated regression test only.",
+                "failures":"No failed runs in this example.",
+                "edits":"No modifications to the exercise.",
+                "exclusions":"One comparison was excluded for the wrong comparator.",
+                "instructions":"Check the recorded numbers against the local replay."}
+    for key,value in statements.items():
+        manager.locator(f"#pb-{key}").fill(value)
+    manager.locator("#pb-preview").click()
+    expect(manager.locator("#pb-status")).to_contain_text("Preview ready")
+    assert manager.locator("#pb-export").is_disabled()
+    manager.locator("#pb-consent").check()
+    portable=export(manager,"#pb-export")
+    assert b"private-source" not in portable and b"private annotation" not in portable
+    fresh=profile(390)
+    fresh.goto(origin+"app/#library/bundle")
+    fresh.locator("#pb-expected").fill(json.loads(portable)["sha256"])
+    load_file(fresh.locator("#pb-file"),portable)
+    expect(fresh.locator("#pb-verify-status")).to_contain_text("selected calculations reproduced")
+    assert fresh.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert fresh.evaluate("async()=>(await import('./js/store.mjs')).store.project.runs.length") == 0
+    assert not errors,errors
+    print("Recomputed portable calculation in a new browser without a project import",flush=True)
+
+
+web=Path(__file__).resolve().parents[1]/"web"
+with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=web)) as server:
+    Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        with sync_playwright() as pw:
+            expect.set_options(timeout=90000)
+            browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"),
+                                       args=["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"])
+            review_flow(browser,f"http://127.0.0.1:{server.server_port}/")
+            browser.close()
+    finally:
+        server.shutdown()

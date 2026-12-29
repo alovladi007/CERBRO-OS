@@ -9,7 +9,7 @@ export const ROUTES = [
   { id: 'evidence', label: 'Evidence search', icon: 'search', group: 'Evidence', load: () => import('./views/evidence.mjs') },
   { id: 'screening', label: 'Screening', icon: 'filter', group: 'Evidence', count: p => Object.keys(p.screening).length ? `${Object.keys(p.screening).length}/${p.papers.length}` : '' , load: () => import('./views/screening.mjs') },
   { id: 'biomarker-trials', label: 'Biomarker trials', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).oncology }) },
-  { id: 'paired-review', label: 'Paired screening', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).review }) },
+  { id: 'paired-review', label: 'Paired screening', icon: 'chart', group: 'Evidence', load: () => import('./views/paired-screening.mjs') },
   { id: 'journal-club', label: 'Journal club', icon: 'chart', group: 'Evidence', load: async () => ({ render: (await import('./views/research-tools.mjs')).journal }) },
   { id: 'genes', label: 'Gene dossier', icon: 'dna', group: 'Evidence', load: () => import('./views/genes.mjs') },
   { id: 'datasets', label: 'Dataset discovery', icon: 'database', group: 'Evidence', load: () => import('./views/datasets.mjs') },

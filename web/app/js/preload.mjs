@@ -31,12 +31,7 @@ const ROUTES = {
   "../../lib/ml-impute.mjs"
  ],
  "paired-review": [
-  "views/research-tools.mjs",
-  "../../lib/research-tools.mjs",
-  "../../lib/ml-eval.mjs",
-  "../../lib/oncology.mjs",
-  "../../lib/ml.mjs",
-  "../../lib/ml-impute.mjs"
+  "views/paired-screening.mjs"
  ],
  "journal-club": [
   "views/research-tools.mjs",

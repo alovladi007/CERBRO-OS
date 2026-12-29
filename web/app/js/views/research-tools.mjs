@@ -43,7 +43,7 @@ export function oncology(main) {
 
 export function review(main) {
   const project=store.project;
-  main.innerHTML=pageHead('Evidence','Paired screening and extraction','Enter two independently collected decisions for a saved publication. Resolve disagreements and document extraction and bias judgments.')+
+  main.innerHTML=pageHead('Evidence','Paired screening and extraction','Enter two independently collected decisions for a saved publication. Resolve disagreements and document extraction and bias judgments.', '<a class="btn primary" href="#paired-review/assignments">Independent assignments</a>')+
     '<a href="#journal-club">Appraise included studies and prepare synthesis</a><label>Saved publication<select data-paper></select></label><form></form><p role="status"></p><button data-save>Export review ledger</button><label>Reviewer slot<select data-slot><option value="first">Reviewer 1</option><option value="second">Reviewer 2</option></select></label><button data-ballot>Export decisions for this slot</button><label>Import independent ballot into selected slot<input type="file" data-import accept=".json"></label>';
   const picker=main.querySelector('[data-paper]'), form=main.querySelector('form');
   project.papers.forEach(p=>picker.add(new Option(p.title,p.key)));

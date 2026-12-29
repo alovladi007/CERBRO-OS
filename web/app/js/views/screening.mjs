@@ -86,7 +86,7 @@ function draw() {
 let keyHandler;
 export function render(main) {
   const p = store.project;
-  main.innerHTML = pageHead('Systematic review', 'Screen with confidence.', 'Title/abstract screening with recorded reasons, keyboard shortcuts and a live PRISMA 2020 flow diagram.', `<button class="btn" id="export-decisions">${icon('download', 15)} Export decisions</button>`)
+  main.innerHTML = pageHead('Systematic review', 'Screen with confidence.', 'Title/abstract screening with recorded reasons, keyboard shortcuts and a live PRISMA 2020 flow diagram.', `<a class="btn" href="#paired-review/assignments">Independent assignments</a> <button class="btn" id="export-decisions">${icon('download', 15)} Export decisions</button>`)
     + (p.papers.length ? '' : notice('No records saved in this project yet. Run a search in <a href="#evidence">Evidence search</a> and save records to screen them here.'))
     + `<div class="tabs" role="tablist">${[['queue', 'Screening queue'], ['table', 'All decisions'], ['prisma', 'PRISMA 2020 diagram']].map(([k, l]) => `<button class="tab" role="tab" data-mode="${k}">${l}</button>`).join('')}</div>
       <div id="filter-row" class="filters"><label>Show <select id="filter">${[['unscreened', 'Unscreened'], ['maybe', 'Maybe'], ['include', 'Included'], ['exclude', 'Excluded'], ['all', 'All records']].map(([k, l]) => `<option value="${k}" ${ui.filter === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="muted small" id="progress-label"></span></div>

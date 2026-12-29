@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.59.1-lab-directory';
+const VERSION = CACHE_PREFIX + '1.60.0-review';
 const SHELL = [
   '/app/js/preload.mjs', '/app/js/views/team-replays.mjs',
     '/lib/lesion-masks.mjs',
@@ -13,6 +13,13 @@ const SHELL = [
     '/app/js/views/vascular-review.mjs',
     '/lib/oncology-review.mjs',
     '/app/js/views/oncology-review.mjs',
+  '/lib/signed-review.mjs',
+  '/lib/review-project.mjs',
+  '/app/js/review-key.mjs',
+  '/app/js/views/paired-screening.mjs',
+  '/app/js/views/signed-review.mjs',
+  '/app/js/views/project-bundle.mjs',
+  '/lib/project-bundle.mjs',
   '/lib/state-replay.mjs', '/app/js/views/state-replay.mjs',
   '/lib/session-repeatability.mjs',
   '/app/js/views/session-repeatability.mjs',

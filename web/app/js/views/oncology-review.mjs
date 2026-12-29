@@ -54,6 +54,7 @@ function renderResult(report) {
       '<details><summary>' + report.marker + ' ' + status + ' · ' + count(report.strata[status].people) +
       ' people</summary>' + group(report.strata[status]) + '</details>').join('') :
       '<p>Both status groups are withheld when either group has fewer than five participants.</p>') +
+    '<p>Both groups withhold a measure or checkpoint if either has fewer than five contributors.</p>' +
     '<p>Group differences are descriptive and unadjusted. Treatment, age, site and other factors may differ between groups.</p></section>' +
     '<section class="card"><h2>Methods and limits</h2><p>' + report.method + '</p><p>' + report.uncertainty +
     '</p>' + notice(report.limitations, 'warn') + '</section>';
