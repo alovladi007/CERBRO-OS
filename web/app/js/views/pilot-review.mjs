@@ -9,15 +9,19 @@ const samples=row=>row?n(row.observations)+' measured of '+n(row.expected):'No o
 const input=(id,label)=>'<label class="field">'+label+
   '<input type="file" id="pr-'+id+'" multiple accept=".json,application/json" style="max-width:100%"></label>';
 
-function installed({firstChecks,checks,restored,replay}) {
+function installed({firstChecks,checks,expanded,restored,replay}) {
+  const outcome=x=>x?esc(x.status)+' · '+ms(x.wallMillis):'Outside selection';
   return '<section class="card" id="pr-published"><div class="eyebrow">Recorded local checks · December 29, 2026</div>'+
     '<h2>Recovery and replay</h2><p>These runs used public research data on a single machine. '+
     'Team accounts in the queue exercise were generated. No independent human review or service availability was measured.</p>'+
     '<div class="metrics">'+
-    metric('Private input checks on retry',checks.passed+' / '+checks.selectedMethods,'First run · '+firstChecks.passed+' / '+firstChecks.selectedMethods)+
+    metric('Expanded input checks',expanded.passed+' / '+expanded.selectedMethods,ms(expanded.wallMillis)+' · no skips')+
     metric('Training run restored',restored.filesCompared+' files',ms(restored.wallMillis.total)+' · one fit, no retraining')+
     metric('Interrupted EEG replay',ms(replay.submitToResultMillis),replay.attempts+' attempts · 327 recordings')+
     metric('Receipt restore',ms(replay.restoreMillis),'Database only · same host')+'</div>'+
+    '<p id="pr-expanded">The expanded run added fMRI donor comparisons and the sleep review budget with context. '+
+    'The first '+checks.selectedMethods+' methods also ran on an earlier release. That release passed '+
+    firstChecks.passed+' / '+firstChecks.selectedMethods+' initially and '+checks.passed+' / '+checks.selectedMethods+' on retry.</p>'+
     '<p id="pr-two-attempts">CAMRI validation failed on the first run ('+ms(firstChecks.wallMillis)+'). '+
     'It passed in isolation and again when all '+checks.selectedMethods+' checks ran together ('+ms(checks.wallMillis)+'). '+
     'Both full runs used the same files and skipped no tests. The cause of the first failure remains unresolved.</p>'+
@@ -31,9 +35,9 @@ function installed({firstChecks,checks,restored,replay}) {
     ])+
     '<p>The steps have different timing boundaries. Reconnect time excludes recomputation. The encrypted training copy was temporary. '+
     'A separate host and an off-site backup are still needed to test a real outage.</p>'+
-    '<h3>Input-dependent tests</h3>'+table(['Check','Environment','First run','Repeat'],
-      checks.methods.map((x,i)=>[esc(x.suite.replace(/^test_/,'').replaceAll('_',' ')),esc(x.runtime),
-        esc(firstChecks.methods[i].status)+' · '+ms(firstChecks.methods[i].wallMillis),esc(x.status)+' · '+ms(x.wallMillis)]))+
+    '<h3>Input-dependent tests</h3>'+table(['Check','Environment','First run','Repeat','Expanded'],
+      expanded.methods.map((x,i)=>[esc(x.suite.replace(/^test_/,'').replaceAll('_',' ')),esc(x.runtime),
+        outcome(firstChecks.methods[i]),outcome(checks.methods[i]),outcome(x)]))+
     '<p class="small muted">Each row describes one automated test. Multiple tests can reuse the same data. Later studies are outside this recorded selection.</p></details>'+
     '<p class="small"><a href="#research-labs/study-inventory">Inspect study sources</a> · '+
     '<a href="#research-labs/reproduce">Reproduce a comparison</a> · <a href="#account">Open team jobs</a></p></section>';

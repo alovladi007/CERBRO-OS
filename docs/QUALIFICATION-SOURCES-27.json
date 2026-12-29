@@ -1,0 +1,128 @@
+{
+  "schema": "cerebro-qualification-sources-v1",
+  "comparisons": [
+    {
+      "githubCommit": "f8bf763c128a2e4418fa42a095ffd7201ba23456",
+      "localCommit": "e569ec6ae3ddca760d7c52a9c16a4db77fc0cae1",
+      "selectionSha256": "7e304cfd563b292baf50db831be9f44b50679c4f162c814dc0fe49dff5d9dc27",
+      "files": {
+        "scripts/private_qualification.py": {
+          "gitBlob": "58417a9399e39a66e9109225dfcc759095ca8a0b",
+          "sha256": "b1fceccfcac1fb37531ff8a686715afd8bdaf21d9da63e3b8c65fbaa336d5bab"
+        },
+        "scripts/qualification.py": {
+          "gitBlob": "e9aa99a2e65fb01e5591370245e420e41052b1a9",
+          "sha256": "952cceed7e3d97f78ade3fcc0106cc0ec29ff3a27af9037ee85b49920dfa16b3"
+        },
+        "tests/test_aneurysm_extensions.py": {
+          "gitBlob": "a310ad1d624877fb8bf5fe828084ac352f0b2a40",
+          "sha256": "24c28d646615f9898499991203b848de07cf5081bf6aba7397cc155de8b33f12"
+        },
+        "tests/test_aneurysm_index.py": {
+          "gitBlob": "d9394927ee73c229a1bd3db2070abf896b51b805",
+          "sha256": "f6e454c17c6abb43447adf2b1bfbef7aa312f59ca10676b7f6eab43ea16ccf6f"
+        },
+        "tests/test_brainvision_audit.py": {
+          "gitBlob": "356ae91d3c3edd47d5ecf3ac6be97146f9085ac4",
+          "sha256": "74b8e276a4a4c9e85bd209d28ed007248eea450665a503bc2726b917b0007ecd"
+        },
+        "tests/test_brainvision_order.py": {
+          "gitBlob": "5fa88a51441f01a63db1f13288807b759baeee25",
+          "sha256": "b1a6950a690bec2cac7eaed9a3398b501a7d8b6c136cd584c77d786e8ec3f35b"
+        },
+        "tests/test_brainvision_snapshot.py": {
+          "gitBlob": "b926fe2cb222f1333d18a25c8f1a1522f73b62ea",
+          "sha256": "9261bfae3a1cd12711de5ea845f3b7639241f013103a757b5ec6babcb84be6f6"
+        },
+        "tests/test_camri_validation.py": {
+          "gitBlob": "fff142fc5a37d8552bbb308e275293aa483061b6",
+          "sha256": "5b487c1c815f83d3e6cd728db6b39e3145a825336a61fe8e27eafa9f23938b86"
+        },
+        "tests/test_chb_annotations.py": {
+          "gitBlob": "2bf9e08dc3a968e7b9e3764a6f0a9f62fa8c07c4",
+          "sha256": "d33c6e802ab0dc0f1138ad73104aca1db8cd6e35e7f762cba812b73610230c76"
+        },
+        "tests/test_chb_enrichment.py": {
+          "gitBlob": "be25b53d11f021b73631c39b935d3e3d5b2c23e8",
+          "sha256": "584f9ed1bf8253943cd9b3c4c7810f634524c6130a24000ebaefc0497552ab88"
+        },
+        "tests/test_chb_extension.py": {
+          "gitBlob": "57d9d29bc96faa4f955805b7692ef91d234165b4",
+          "sha256": "5ba7b7a13fa111be627a121dc21c5137f4488839fd495014a8956a40c164b161"
+        },
+        "tests/test_chb_signal.py": {
+          "gitBlob": "1a4165551693d07de7e9baaf4b5f5019c770a5bf",
+          "sha256": "97c9b936b46fa45f5ea912d724a86928be7b15563e1478bfde2601c2268cad2c"
+        },
+        "tests/test_chb_signal_release.py": {
+          "gitBlob": "a006ad28e57c7fe0be7cea4428a33c62e4f029b7",
+          "sha256": "508c892d52e867337092ff7188a0d6307d296ca560effdf70c7089aa0775f49e"
+        },
+        "tests/test_connectome_contrasts.py": {
+          "gitBlob": "db51fba0d7f93f0d6afea31e0eb26c3feb450e90",
+          "sha256": "6139079091ec60e6a28690e078b17e7f0aa179e27230f25282366688775b8b59"
+        },
+        "tests/test_cork_continuity.py": {
+          "gitBlob": "d73955ec6819753f59666f96f2272be13f8c7925",
+          "sha256": "ebb5ac42593c9dd396084b778228dca9600b7e0730c7e36b0aca61a135106304"
+        },
+        "tests/test_dallas_complete_case.py": {
+          "gitBlob": "40dc788ae82b2f8b3a34506f4047988eef02b86e",
+          "sha256": "d8889435a9b6bc4857dc6695671137dfce8bc5feac1509e6935d8ae01b20794d"
+        },
+        "tests/test_dallas_forecast.py": {
+          "gitBlob": "ccba888badd7a682f7ce9e5cc5ed6e15984f083f",
+          "sha256": "e3e43d7fa22802b08cc59f1cde3a36fb5fe2ee65e01f44202413efb2319708d6"
+        },
+        "tests/test_epi_motion_recovery.py": {
+          "gitBlob": "0ff19d5da32a747125766edf988d6ada6dd1b0ab",
+          "sha256": "d18e33e207eca4f3506adfcac0723e872cd41856c763bea083c493f98e627054"
+        },
+        "tests/test_epi_water_phantom.py": {
+          "gitBlob": "54fe01c2a05a134a7e75087e43b42b36a3cef383",
+          "sha256": "a83918120dec3dbf9cd196bc53246e7b84f84fd2796d6156850aa163cc530259"
+        },
+        "tests/test_fmri_stability.py": {
+          "gitBlob": "121b33603da912838dc1d77b0c1f4a891204e99d",
+          "sha256": "995d6c6d6494a312a3f8c7ed18075fc86234b8d2009a68240e744c87de209b3f"
+        },
+        "tests/test_ivygap_agreement.py": {
+          "gitBlob": "37f9e2eea0ffc92be2646af36b68a31d720750a3",
+          "sha256": "3da12a10f22b19a0caca3c88d8152ab37423fd384bd53170dc8c6d16576a8e84"
+        },
+        "tests/test_neonatal_agreement.py": {
+          "gitBlob": "397d1f3bf1fddbd1025ced4db5f2c3be6d1694a1",
+          "sha256": "d73f851463cec96aef8fb0f9aca19d8167c09cbcace4bf2966ad9b7ce396910f"
+        },
+        "tests/test_neonatal_intervals_replay.py": {
+          "gitBlob": "992817104e2a7a044de0df320b09b1f95d1e159a",
+          "sha256": "8c3af5722c931e70f2de3cb50bfcd87765634a0e7e2c505209c45012bf106aa8"
+        },
+        "tests/test_pediatric_coverage.py": {
+          "gitBlob": "72e2b6b8991a767fce486c82c3db39a1e14be6ee",
+          "sha256": "329a9161d2519e8279154258b0dc0513c8e2c5b0c62edad05b0bc167af37eab3"
+        },
+        "tests/test_phantom_shift.py": {
+          "gitBlob": "e151e8974467cfdd8860b956a166a5423a7ed5b6",
+          "sha256": "a961c2a9e561cbc2c829a953f19afc44c7b4100b66d8fb1f63b72a6a92e03adb"
+        },
+        "tests/test_second_candidate.py": {
+          "gitBlob": "6a8a10bcbe731c01d28c81e0996f65c8f27aff02",
+          "sha256": "020536e18d021ffb4570faf28144546a04db0c5ce5ffa79ebac181dd62c5c0b9"
+        },
+        "tests/test_sleep_context_budget.py": {
+          "gitBlob": "02c65934cbb81358eb2c9c95e496955fc0fbce7e",
+          "sha256": "775dea8b893b1aa74b051e85b8104b5e06a15e8b14b40330cc10f68fc46603f8"
+        },
+        "tests/test_state_donors.py": {
+          "gitBlob": "23bc774c8538746cf61f6602fe6fda963d1e90d8",
+          "sha256": "1833ffbe2355629ea9c05bb782df8a7f4024b2f4e5e8fb41957250ffc7b579c1"
+        },
+        "tests/test_state_replay.py": {
+          "gitBlob": "a91f689598503caf309db8eb541f4c4c94e4d0f2",
+          "sha256": "8c0c52f9cc71d9eade2dedbc554c3a1e2ef4b4825373380deaf66b3ada1f8940"
+        }
+      }
+    }
+  ]
+}

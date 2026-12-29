@@ -150,6 +150,7 @@ export async function renderCorkContinuity(main) {
     '<div class="grid2"><label class="field">Included recordings<select id="cork-scope" aria-controls="cork-result">'+
     options(scopes)+'</select></label><label class="field">Measurement<select id="cork-measure" aria-controls="cork-result">'+
     options(measures)+'</select></label></div><div id="cork-result"></div><p class="small muted" id="cork-status" role="status"></p></section>'+
+    '<section class="card" id="cork-choice" style="overflow-wrap:anywhere"></section>'+
     signalCoverage(r)+provenance(r)+'</div>';
   const root=$('#cork-review',main),scope=$('#cork-scope',root),measure=$('#cork-measure',root),run=$('#cork-run',root);
   function refresh() {
@@ -165,4 +166,11 @@ export async function renderCorkContinuity(main) {
   $('#cork-export',root).onclick=()=>download('Cerebro-Cork-Continuity.json',JSON.stringify(r));
   run.onchange();
   refresh();
+  const followup=$('#cork-choice',root);
+  try {
+    const {mountHourChoice}=await import('./cork-hour-choice.mjs');
+    await mountHourChoice(followup,r);
+  } catch {
+    followup.innerHTML=notice('The single-hour comparison could not be verified. The earlier study remains available.','warn');
+  }
 }

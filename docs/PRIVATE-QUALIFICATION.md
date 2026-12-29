@@ -12,6 +12,32 @@ revisions below to combined GitHub releases. Follow the
 [offline comparison](QUALIFICATION-SNAPSHOTS.md) to verify each
 selection without any study data.
 
+## Expanded replay of 27 methods
+
+On December 29, all 27 input-dependent Python checks at
+[the observation build](https://github.com/alovladi007/CERBRO-OS/commit/f8bf763c128a2e4418fa42a095ffd7201ba23456)
+passed on one serial invocation. There were zero skips and zero
+failures. The [aggregate report](PRIVATE-QUALIFICATION-27.json)
+records 277.541 seconds and 261,896 KiB peak. All 1,321 tracked
+files matched tree `52b63c8a4fdb15e3e0450ae60e1b783463c4c1c8` before
+and after the run. This check covered real local inputs. It did not
+exercise every browser flow or repeat every original acquisition.
+
+The [ordered selection](PRIVATE-SELECTION-27.json) kept the exact 25
+earlier suite files, methods and runtime assignments. The runner and
+discovery code changed to support the expanded set. New tests covered
+the [fMRI donor comparison](STATE-DONORS-RESULTS.md) and
+[sleep context analysis](SLEEP-CONTEXT-BUDGET-RESULTS.md).
+The [29-file manifest](QUALIFICATION-SOURCES-27.json) records the
+expanded invocation separately. Its selection commitment is
+`7e304cfd563b292baf50db831be9f44b50679c4f162c814dc0fe49dff5d9dc27`.
+The byte digest of the report is
+`b47c0814153d9ac2fea4068ee98515ecdd034900ead10b383c31152aa8427253`.
+
+The previous CAMRI failure remains in the comparison below. A later
+pass cannot identify why that attempt failed or clear the study's
+processing hold.
+
 ## Combined replay of 25 methods
 
 On December 29 the same [ordered selection](PRIVATE-SELECTION-25.json)

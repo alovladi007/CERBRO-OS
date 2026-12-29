@@ -132,3 +132,21 @@ The second checks the generated browser release against its inputs.
 The last compares the ordered rows of the [two runs](PRIVATE-QUALIFICATION.md#combined-replay-of-25-methods),
 recomputes the selection commitment and verifies the mapping to the
 individual file hashes. None of these commands reads the underlying data.
+
+## Verifying the expanded 27-method selection
+
+The [expanded manifest](QUALIFICATION-SOURCES-27.json) SHA-256 is
+`7aea7e2cd627bcaf6b9498b8308f08bd8b1bf237e68da1443378972a7c69d395`.
+Use the following invocation for the expanded run. Retain the previous
+commands when reviewing the two earlier attempts.
+
+```sh
+python -I -B scripts/qualification_snapshot.py \
+  --commit f8bf763c128a2e4418fa42a095ffd7201ba23456 \
+  --sources docs/QUALIFICATION-SOURCES-27.json \
+  --selection docs/PRIVATE-SELECTION-27.json
+```
+
+The pilot release checks include all three invocations and verify the
+overlap in the selected test files. The expanded selection’s runner
+and discovery code have separate fingerprints.

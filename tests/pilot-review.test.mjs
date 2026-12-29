@@ -48,13 +48,28 @@ test('the static release matches original documents, executable locks and all me
     const names=rows=>rows.map(({suite,runtime})=>[suite,runtime]);
     assert.deepEqual(names(run.methods),names(selection.methods));
   }
+  const latest=read('PRIVATE-SELECTION-27');
+  const records=read('QUALIFICATION-SOURCES-27').comparisons[0];
+  assert.deepEqual(data.expanded,read('PRIVATE-QUALIFICATION-27'));
+  assert.equal(latest.selectionSha256,records.selectionSha256);
+  assert.equal(latest.selectionSha256,hash(JSON.stringify(sorted(latest.selection))));
+  assert.equal(data.expanded.selectionSha256,latest.selectionSha256);
+  assert.deepEqual(latest.selection.methods.slice(0,25),selection.methods);
+  assert.equal(records.files['scripts/private_qualification.py'].sha256,latest.selection.runnerSha256);
+  assert.equal(records.files['scripts/qualification.py'].sha256,latest.selection.discoverySha256);
+  assert.equal(data.expanded.passed,27);
+  for(const [i,item] of latest.selection.methods.entries()){
+    assert.equal(records.files['tests/'+item.suite+'.py'].sha256,item.testSha256);
+    assert.equal(data.expanded.methods[i].suite,item.suite);
+    assert.equal(data.expanded.methods[i].runtime,item.runtime);
+  }
   assert.equal(data.firstChecks.passed,24);
   assert.equal(data.checks.passed,25);
   assert.deepEqual(data.methods.map(m=>m.kind),['chb-annotations','eeg-integrity','eeg-archive',
     'neonatal-agreement','epi-motion','state-donors','neonatal-intervals']);
   assert.equal(data.restored.filesCompared,10);
   assert.equal(data.replay.method,'eeg-integrity');
-  for(const change of [r=>r.methods.pop(),r=>r.checks.passed--,r=>r.firstChecks.methods.reverse(),r=>r.firstChecks.failed--,r=>r.restored.independentOperator=true,r=>r.replay.humanReview=true]) {
+  for(const change of [r=>r.methods.pop(),r=>r.checks.passed--,r=>r.firstChecks.methods.reverse(),r=>r.firstChecks.failed--,r=>r.expanded.methods.pop(),r=>r.restored.independentOperator=true,r=>r.replay.humanReview=true]) {
     const altered=structuredClone(pilotRelease);
     change(altered);
     await assert.rejects(reviewRelease(altered));

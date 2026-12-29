@@ -1,0 +1,66 @@
+# Recovering a paused five-fold training workspace
+
+The [local recovery drill](../scripts/eeg_rebuild_restore.py) checks
+whether the current model selections, partial epochs, timing records
+and development bindings survive an encrypted round trip. Run it with
+all training schedulers paused. It needs the separately retained,
+unchanged development archive. The [single-fit drill](EEG-RUN-RESTORE.md)
+also includes the development archive and verifies a completed fit.
+
+## Run on a trusted Linux CPU host
+
+Use the [frozen training environment](EEG-DEVELOPMENT-REBUILD.md) with
+cryptography 46.0.3 and one CPU. Supply the absolute path to the
+development archive, all five fold directories under one work root,
+and an empty, private scratch directory outside Git. Keep scratch,
+reports and source data separate. Each input and its immediate private
+directory must be owned by the current operator, with no group or public
+access. Use private, encrypted storage appropriate for the source data.
+
+```sh
+umask 077
+set -euC
+taskset -c "$CPU" python -I -B scripts/eeg_rebuild_restore.py \
+  "$DEV" "$WORK" "$SCRATCH" > "$PRIVATE/fold-restore.json"
+```
+
+Check the exit status first. A missing, zero-byte or incomplete result
+cannot support a recovery claim. Verify that the scratch directory is
+empty after a successful run. If the host or process failed, treat
+any remaining scratch files as private incident material. An operating
+system kill may prevent routine cleanup.
+
+## What the drill verifies
+
+1. Check the pinned software, model sources, version bindings and
+   development tensor commitments. Take nonblocking exclusive locks
+   on the workspace, folds and checkpoint directories, using the same
+   lock mechanism as the training writer.
+2. Inspect the exact checkpoint inventory and all retained timing
+   receipts. Accept only the known source layout and at most 24 MiB of
+   fold contents. Require observations in at least one fold. Preserve
+   partial epochs and missing timings as recorded.
+3. Create a temporary authenticated, encrypted copy using the installed
+   AES-GCM implementation. Retain the key, nonce and exact file index
+   only in the running process. A new directory receives the recovered
+   files. The original workspace is never a restore target.
+4. Compare every file, require distinct file identities and rerun the
+   [progress reader](../scripts/eeg_development_progress.py) on the
+   restored directories. Require the same aggregate bytes. Check
+   stability of the restored and original inputs, the development
+   archive and source bindings. Remove temporary output before printing
+   a receipt.
+
+The receipt reports aggregate counts, process peak memory, elapsed
+times and public source references. Keep it private until reviewed.
+An operator may save progress inventories before and after the drill
+and compare them. The inventory tool returns exit code 2 for a valid,
+unfinished run. The drill itself returns 0 for a successful recovery
+even when many fits remain.
+
+No material is uploaded. The recovered copy and ephemeral key are
+deliberately discarded. This measures a same-host recovery path. It
+does not create an enduring backup, recover the development source
+from a remote site, prove key custody, identify an independent
+reviewer, train a model, verify selected losses or authorize evaluation.
+The two-reader join and cohort checks remain separate requirements.
