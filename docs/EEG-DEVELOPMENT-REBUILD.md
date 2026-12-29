@@ -20,6 +20,8 @@ taskset -c "$CPU" python -I -B scripts/eeg_development_block.py "$DEV" "$WORK" 1
 taskset -c "$CPU" python -I -B scripts/eeg_development_block.py "$DEV" "$WORK" 1 --seconds 2400
 ```
 
+For a bounded handoff of all five initialized folds, use the [serial session controller](EEG-DEVELOPMENT-SESSION.md). It starts in inspection mode, checks a pinned progress file and keeps its private log separate from the fold directories.
+
 ## Audit and replay
 
 Wait until every fold is finalized. Keep the original private checkpoints and rehearsal intact. The join takes the existing locks, requires the exact software and source fingerprints, and rejects missing, duplicate, unexpected or conflicting inputs. It checks assignment, batch counts, selection metadata and per-fold timing records. The first command below gathers all 100 selected files into a new directory using the existing recovery procedure. The second command verifies that copy against all five originals and repeats both independent loss calculations. No operator can pass the check with only a prior result JSON.
