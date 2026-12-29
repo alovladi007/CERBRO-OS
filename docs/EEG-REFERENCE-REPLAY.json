@@ -1,0 +1,37 @@
+{
+  "historicalScorerSha256": "d3e08be4b45c1c88e3eed9c591832dcb49654726a50b4689ecc519ef78b02cb8",
+  "predictionDifferenceExplained": false,
+  "referenceFiles": {
+    "cho": {
+      "comparedFields": 17,
+      "mainBytes": 9963,
+      "mainSha256": "b9cbab400266b0c5811b1652250fdb4e7aee4f03f6f11c922a66b2361a47038c",
+      "numericallyEquivalent": true,
+      "presentationOnly": [],
+      "workbenchBytes": 9963,
+      "workbenchSha256": "c528406986781d881a2b2c50847113205796dd4ef7ce65e44193fa0b13bac75a"
+    },
+    "transfer": {
+      "comparedFields": 15,
+      "mainBytes": 17083,
+      "mainSha256": "8ecb1ac40bb4ebd2a17dacf2350af485dd2d1b9edd40187d58c1d4e03f5f5db6",
+      "numericallyEquivalent": true,
+      "presentationOnly": [
+        "files",
+        "license",
+        "doi",
+        "licenseUrl"
+      ],
+      "workbenchBytes": 17238,
+      "workbenchSha256": "e7bcc1d348b8804a52c5c538166b1ac60f84a090caa79ee120cceb9f82b4b0b9"
+    }
+  },
+  "reproducedFiles": 4,
+  "schema": "cerebro-eeg-reference-replay-v1",
+  "sources": {
+    "cho-evidence": "b62aec83a87399502ae6f230f4e91383ff9b87fa3d6989af5f6b3e2f91b96ac8",
+    "eeg-transfer-evidence": "643d4bd5f3625af1656f94b46ccb0702458e496a4c73c17063d0885835c92e2d",
+    "encoder-evaluation": "db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27",
+    "encoder-results": "834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"
+  }
+}

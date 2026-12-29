@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = (ROOT / "docs/EPI-WATER-PHANTOM-RESULTS.json").read_bytes()
 DIGEST = sha256(REPORT).hexdigest()
+STABILITY = (ROOT / "docs/EPI-STABILITY-RESULTS.json").read_bytes()
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -24,6 +25,61 @@ class Quiet(SimpleHTTPRequestHandler):
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth+1")
+
+
+def check_stability(page):
+    opener = page.locator("#epi-stability > summary")
+    assert page.locator("#stability-subset").count() == 0
+    opener.press("Enter")
+    page.locator("#stability-observed").wait_for()
+    assert "same single acquisition" in page.locator("#epi-stability").inner_text()
+    assert "cannot establish better scanner performance" in page.locator("#epi-stability").inner_text()
+    assert page.locator("#stability-observed").inner_text() == "−23.17%"
+    assert page.locator("#stability-modeled").inner_text() == "−24.32%"
+    assert page.locator("#stability-gap").inner_text() == "+1.15"
+    assert page.locator("#stability-ratio").inner_text() == "+13.51%"
+    assert page.locator("#stability-plot [data-stability-row]").count() == 7
+    assert "13,575 voxels" in page.locator("#stability-detail").inner_text()
+    assert "142 targets" in page.locator("#stability-detail").inner_text()
+    select = page.locator("#stability-subset")
+    select.select_option("large")
+    assert page.locator("#stability-observed").inner_text() == "−32.53%"
+    assert "4,611 voxels" in page.locator("#stability-detail").inner_text()
+    select.select_option("first")
+    assert page.locator("#stability-modeled").inner_text() == "−24.85%"
+    assert "71 targets" in page.locator("#stability-detail").inner_text()
+    select.press("End")
+    assert page.locator("#stability-subset:focus").count() == 1
+    assert select.input_value() == "identity"
+    assert page.locator("#stability-gap").inner_text() == "0.00"
+    assert "matched the native measurements exactly" in page.locator("#stability-detail").inner_text()
+    assert "0.00%" in page.locator("#stability-status").text_content()
+    # A separate spatial selection cannot alter the native-grid follow-up.
+    page.locator("#epi-grid").select_option("aligned")
+    assert page.locator("#stability-observed").inner_text() == "0.00%"
+    page.locator("#epi-grid").select_option("native")
+    page.locator("#stability-values summary").press("Enter")
+    page.keyboard.press("Tab")
+    assert page.locator("#stability-values [role='region']:focus").count() == 1
+    assert page.locator("#stability-values tbody tr").count() == 7
+    assert "−9.68412%" in page.locator("#stability-values").inner_text()
+    page.locator("#stability-method summary").press("Enter")
+    assert sha256(STABILITY).hexdigest() in page.locator("#stability-method").inner_text()
+    assert "1,927,650" in page.locator("#stability-method").inner_text()
+    assert page.locator("#stability-method a[href$='EPI-STABILITY-RESULTS.md']").count() == 1
+    fits(page)
+    with page.expect_download() as exported:
+        page.locator("#stability-export").press("Enter")
+    assert exported.value.path().read_bytes() == STABILITY
+    opener.press("Enter")
+    assert not select.is_visible()
+    opener.press("Enter")
+    assert select.input_value() == "identity"
+    page.locator("#stability-reset").press("Enter")
+    assert page.locator("#stability-subset:focus").count() == 1
+    assert page.locator("#stability-observed").inner_text() == "−23.17%"
+    assert "0.636 to 0.957" in page.locator("#stability-calibration").inner_text()
+    fits(page)
 
 
 def check(page, origin):
@@ -83,6 +139,7 @@ def check(page, origin):
     assert sum(int(row["voxels"]) for row in rows) == 13575
     assert float(rows[7]["rms_reversed"]) == json.loads(REPORT)["nativeOrders"]["k-"]["sectorRmsShift"][7]
 
+    check_stability(page)
     page.locator("#epi-reset").press("Enter")
     assert page.locator("#epi-grid:focus").count() == 1
     assert page.locator("#epi-sector").input_value() == "1"

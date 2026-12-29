@@ -2,6 +2,7 @@
 import argparse
 import ast
 from collections import Counter
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -88,21 +89,28 @@ def required_inputs(tree):
 
 def methods(tree, module):
     """Record specific input-gated methods rather than accepting all skips in their file."""
-    count, optional = 0, {}
+    classes, declared, optional = set(), set(), {}
     for cls in tree.body:
+        if isinstance(cls, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            ensure(not cls.name.startswith("test"), f"Module-level unittest is not collected in {module}")
         if not isinstance(cls, ast.ClassDef):
             continue
+        ensure(cls.name not in classes, f"Duplicate class in {module}")
+        classes.add(cls.name)
         for fn in cls.body:
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) or not fn.name.startswith("test"):
                 continue
-            count += 1
+            name = f"{module}.{cls.name}.{fn.name}"
+            ensure(name not in declared, f"Duplicate unittest {name}")
+            declared.add(name)
+            keys = set()
             for decorator in fn.decorator_list:
                 if (isinstance(decorator, ast.Call) and dotted(decorator.func).split(".")[-1] == "skipUnless"
                         and decorator.args):
-                    keys = env_keys(decorator.args[0])
-                    if keys:
-                        optional[f"{module}.{cls.name}.{fn.name}"] = sorted(keys)
-    return count, optional
+                    keys.update(env_keys(decorator.args[0]))
+            if keys:
+                optional[name] = sorted(keys)
+    return sorted(declared), optional
 
 
 def verify_node(root, files):
@@ -121,7 +129,7 @@ def verify_node(root, files):
 
 def discover(root=ROOT):
     groups = {group: [] for group in GROUPS}
-    optional, options, counts = {}, {}, {}
+    optional, options, counts, ids, digests = {}, {}, {}, {}, {}
     for base in ("tests", "integrations"):
         folder = root / base
         ensure(folder.is_dir() and not folder.is_symlink(), "Invalid test root")
@@ -139,12 +147,14 @@ def discover(root=ROOT):
                                 path.suffix not in {".js", ".mjs", ".cjs", ".py"}):
                 continue
             ensure(path.is_file() and path.stat().st_size <= 2 * 1024**2, f"Unexpected test file {rel}")
+            raw = path.read_bytes()
+            digests[rel] = sha256(raw).hexdigest()
             if re.fullmatch(r"(?:tests|integrations/[\w-]+)/[\w.-]+\.test\.mjs", rel):
                 groups["node"].append(rel)
                 continue
             if not re.fullmatch(r"tests/(?:test_[a-zA-Z0-9_]+|[\w-]+-browser)\.py", rel):
                 raise ValueError(f"Unclassified test or helper {rel}")
-            tree = ast.parse(path.read_bytes(), filename=rel)
+            tree = ast.parse(raw, filename=rel)
             keys = env_keys(tree)
             required = required_inputs(tree)
             ensure(required == ({EXTERNAL[rel]} if rel in EXTERNAL else set()),
@@ -158,19 +168,21 @@ def discover(root=ROOT):
                     options[rel] = sorted(keys & BROWSER_OPTIONS)
                 groups["browser"].append(rel)
             else:
-                count, gated = methods(tree, path.stem)
-                ensure(count > len(gated), f"No routine unittest methods in {rel}")
+                names, gated = methods(tree, path.stem)
+                ensure(len(names) > len(gated), f"No routine unittest methods in {rel}")
                 ensure(keys <= REPLAY and keys == {k for values in gated.values() for k in values},
                        f"Review Python input gates in {rel}")
                 optional.update(gated)
-                counts[rel] = count
+                counts[rel] = len(names)
+                ids[rel] = names
                 group = "encoder" if rel in PINNED_NUMERICS or needs_encoder(tree) else "python"
                 groups[group].append(rel)
     ensure(set(groups["external"]) == set(EXTERNAL), "Review stale external test entries")
     for key in RUNNABLE + ("node",):
         ensure(groups[key], f"Empty {key} group")
     verify_node(root, groups["node"])
-    return {"groups": groups, "declaredMethods": counts, "optionalMethods": optional,
+    return {"groups": groups, "declaredMethods": counts, "methodIds": ids, "sourceSha256": digests,
+            "optionalMethods": optional,
             "browserOptions": options, "externalInputs": EXTERNAL}
 
 
@@ -190,27 +202,62 @@ def child_env(group, source):
     return env
 
 
-def check_result(result, expected):
-    skipped = {test.id() for test, reason in result.skipped}
+class ObservedResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.started, self.stopped = [], []
+
+    def startTest(self, test):
+        self.started.append(test.id())
+        super().startTest(test)
+
+    def stopTest(self, test):
+        self.stopped.append(test.id())
+        super().stopTest(test)
+
+
+def collected(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from collected(test)
+        else:
+            yield test.id()
+
+
+def check_result(result, expected, declared=None):
+    skipped = [test.id() for test, reason in result.skipped]
     ensure(result.wasSuccessful(), "Unittest reported failures")
     ensure(result.testsRun > len(result.skipped), "No routine tests executed")
-    ensure(skipped == set(expected), f"Unexpected skip difference {sorted(skipped ^ set(expected))}")
+    ensure(Counter(skipped) == Counter(expected), "Unexpected skip difference")
+    if declared is not None:
+        ensure(result.testsRun == len(declared) and Counter(result.started) == Counter(result.stopped) ==
+               Counter(declared), "Executed unittest IDs differ from discovery")
 
 
-def unittest_file(name, expected):
+def unittest_file(name, expected, declared=None):
+    if declared is None:
+        declared, _ = methods(ast.parse((ROOT/"tests"/name).read_bytes()), Path(name).stem)
     suite = unittest.defaultTestLoader.discover("tests", pattern=name)
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
-    check_result(result, expected)
+    ensure(Counter(collected(suite)) == Counter(declared), "Collected unittest IDs differ from discovery")
+    result = unittest.TextTestRunner(verbosity=2, resultclass=ObservedResult).run(suite)
+    check_result(result, expected, declared)
 
 
-def command(path, optional):
+def command(path, optional, declared=None):
     if path.endswith("-browser.py"):
         return [sys.executable, "-B", path]
     module = Path(path).stem
     expected = [name for name in optional if name.startswith(module + ".")]
     code = ("import sys,json; from scripts.qualification import unittest_file; "
-            "unittest_file(sys.argv[1],json.loads(sys.argv[2]))")
-    return [sys.executable, "-B", "-c", code, Path(path).name, json.dumps(expected)]
+            "unittest_file(sys.argv[1],json.loads(sys.argv[2]),json.loads(sys.argv[3]))")
+    return [sys.executable, "-B", "-c", code, Path(path).name, json.dumps(expected), json.dumps(declared)]
+
+
+def unchanged(report, path):
+    file = ROOT/path
+    ensure(file.resolve(strict=True) == file and file.stat().st_size <= 2*1024**2 and
+           sha256(file.read_bytes()).hexdigest() == report["sourceSha256"][path],
+           f"Test source changed since discovery {path}")
 
 
 def run(report, group):
@@ -220,7 +267,8 @@ def run(report, group):
     failures = []
     for index, path in enumerate(files, 1):
         print(f"[{index}/{len(files)}] {path}", flush=True)
-        args = command(path, report["optionalMethods"])
+        unchanged(report, path)
+        args = command(path, report["optionalMethods"], report["methodIds"].get(path))
         with subprocess.Popen(args, cwd=ROOT, env=env, start_new_session=True) as process:
             try:
                 status = process.wait(timeout=1200)
@@ -238,6 +286,7 @@ def run(report, group):
                 status = 124
             if status:
                 failures.append(path)
+        unchanged(report, path)
     ensure(not failures, f"{group} failures {', '.join(failures)}")
     print(f"Passed {len(files)} {group} files", flush=True)
 

@@ -1,3 +1,4 @@
+import { enableStability } from './epi-stability.mjs';
 import { $, pageHead, icon, metric, download, notice, table } from '../ui.mjs';
 import { verifiedEpi, epiLinks, epiDigest, grids } from '../../../lib/epi-phantom.mjs';
 
@@ -198,8 +199,17 @@ export async function renderEpiPhantom(main) {
       <div class="actions"><button class="btn small" id="epi-csv" type="button">Export sectors CSV</button>
         <span class="small muted">All sectors · Selected spatial processing · Both orders</span></div>
     </section>
+    <section class="card">
+      <div class="eyebrow">Follow-up · Same acquisition · Native grid only</div>
+      <h2>Can interpolation alone make a scan look steadier?</h2>
+      <details id="epi-stability">
+        <summary>Compare measured changes with the interpolation model</summary>
+        <div id="stability-body"></div>
+      </details>
+    </section>
     ${audit(report)}${provenance(report)}</div>`;
 
+  enableStability(get('stability'),report);
   let current;
   function update() {
     const previous=current;

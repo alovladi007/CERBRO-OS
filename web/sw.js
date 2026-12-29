@@ -2,8 +2,10 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.78.0-bids';
+const VERSION = CACHE_PREFIX + '1.79.0-reference';
 const SHELL = [
+  '/lib/encoder-references.mjs',
+  '/app/js/views/epi-stability.mjs', '/lib/epi-stability.mjs', '/lib/epi-stability-evidence.mjs',
   '/app/js/views/camri-validation.mjs', '/lib/camri-validation.mjs', '/lib/camri-validation-evidence.mjs',
   '/app/js/views/dallas-forecast.mjs', '/lib/dallas-forecast.mjs', '/lib/dallas-forecast-evidence.mjs',
   '/app/js/views/pilot-review.mjs', '/lib/pilot-release.mjs', '/lib/team-metrics.mjs', '/lib/pilot-review.mjs',
@@ -118,7 +120,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '3387132b0389031bc93fbf7e4410c86263723ef83a22a087b102913d037521f9';
+const SHELL_DIGEST = 'abf93408de80375b1c46dfd0f7f0a6af2a5e489cbca220c4dbcefab8041b94f5';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
@@ -130,7 +132,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13181,"944002de3636b13ca1085e1064591c10827d1c56913c9464e57df9814a28837c"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [16790,"dbc9cafb0d1685f632b87e976ee4000a07c24fb7ad91d57af7fbc50c0b8c7490"],
+  "/app/js/preload.mjs": [16932,"43665a94b8580b53a8c36b48b8a3bd62586b821d2ad2c9b17d18a9abf7984ebf"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
@@ -161,8 +163,9 @@ const SHELL_CONTENT = {
   "/app/js/views/eeg-replay.mjs": [4278,"181fd3830d44a3444b959ba8770bb38d3ebe549f0608fe131da3c29bc0f9426d"],
   "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
-  "/app/js/views/encoder-report.mjs": [8063,"ad71cb8818e922095d2a170438a2c6477fa7ebad6acfa691c54c9e487f403715"],
-  "/app/js/views/epi-phantom.mjs": [15377,"11bb109d65a2ef8dfaf9de13f36045a9e2f8c069f9337ceb5f3be79a98e2192a"],
+  "/app/js/views/encoder-report.mjs": [9980,"fa3c1fcf6389335d8090c09e82dc0f10ca94e372be0a4d1567ca9adf74fe4d5c"],
+  "/app/js/views/epi-phantom.mjs": [15840,"9e34d0d60778842684a708fad5609d1a88032d1db4e44b8bb7415aa45440fb5a"],
+  "/app/js/views/epi-stability.mjs": [9594,"9fd753cbc77193bcfd7c0fd3d56947e7f73c815efc80f88df47bc4ad57a50311"],
   "/app/js/views/event-review.mjs": [20379,"ea31bad9cac3fab10d1c21b66455409c8e4ee6e3fd4e5ed4f33dc7df1c1e978d"],
   "/app/js/views/evidence.mjs": [13896,"67a27e4a04f1eacc1e173d8f6fe83671115b53905cbb2e12e0c1149fbc4bd3dd"],
   "/app/js/views/foundation-validation.mjs": [8116,"d9e7d8d6993eb8cf1a040cc968de41dfb83e941545eb8b9ef7c76ecfe7052fb1"],
@@ -292,10 +295,13 @@ const SHELL_CONTENT = {
   "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
   "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],
   "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
+  "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
   "/lib/encoder-report.mjs": [7022,"b6f6cb0aa81ddfc081ed88fb58a38b2f48ede802808e6a1c1111700237e1602e"],
   "/lib/encoder-results.mjs": [4561,"834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"],
   "/lib/epi-phantom-evidence.mjs": [7069,"8a8254e4b10221db10535010742c1e1310654a20d3b60242116a7ce20fceea48"],
   "/lib/epi-phantom.mjs": [7251,"29febee3520793451643c6690e638fee062f6dbfe9a04fc84c626d9194fd5534"],
+  "/lib/epi-stability-evidence.mjs": [9681,"9bb08b5a9a4ffe2226bb41764e558e26259a6523693632b85d702a1fd6feb146"],
+  "/lib/epi-stability.mjs": [6431,"09bd7d29a423e788b5b209a3dc74957330b1e5dd53280085bd146f9730b3f871"],
   "/lib/event-review.mjs": [11307,"6e5ade8a744740877b9bf42e710ca0f28a8f5fd2c455166692963c5bbaf1b060"],
   "/lib/foundation-validation.mjs": [6312,"f8c87e6ae54f96ddb365f0224b7caaf32b25e6a103bebf3b07e3c61974289272"],
   "/lib/gaze-evidence.mjs": [3660,"3ad03dc63ddd52622dfa7804564d90eef77f50cf61a66d646d0ac2725112a79f"],

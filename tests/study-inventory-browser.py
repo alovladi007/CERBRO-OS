@@ -1,6 +1,7 @@
 """Exercise local comparison, export and cross-study navigation without external requests."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -83,6 +84,13 @@ def check(page, origin):
         page.click("#encoder-compare-export")
     comparison = json.loads(comparison_file.value.path().read_text())
     assert comparison["referenceMatches"] == {"transfer":False, "cho":False}
+    page.click("#encoder-ref-check")
+    page.locator('#encoder-ref-files [data-recovered="3"]').wait_for()
+    assert "All four files match" in page.locator("#encoder-ref-status").inner_text()
+    for i, (pub, key) in enumerate((("workbench","transfer"), ("workbench","cho"), ("main","transfer"), ("main","cho"))):
+        with page.expect_download() as exported:
+            page.locator(f'#encoder-ref-files [data-recovered="{i}"]').click()
+        assert sha256(exported.value.path().read_bytes()).hexdigest() == comparison["runs"][pub]["referenceSha256"][key]
     assert len(comparison["runs"]) == 2 and "joint" in comparison["runs"]["workbench"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     replay = data["encoderReplay"]

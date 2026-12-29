@@ -70,6 +70,24 @@ uses Playwright's installed Chromium by default. The
 [upgrade check](../tests/shell-upgrade-browser.py) restarts Chromium
 with its own disposable profile.
 
+## Comparing test identities
+
+Discovery records the fully qualified Python test method names in
+`methodIds` and SHA-256 for each test file in `sourceSha256`. It
+rejects duplicate class or method names, module-level test functions
+that unittest would omit, and unrecognized data gates. Multiple
+`skipUnless` decorators contribute their combined input names.
+
+Before launching each file and after the child exits, the Python and
+browser group runner compares that file with its discovered bytes.
+Python also compares the collected test IDs with all declarations
+before execution. It then checks each method start and stop against the
+same list, including expected skipped methods. These comparisons retain
+multiplicity. Subtests remain part of their containing method. A dynamic
+loader that drops, duplicates or silently substitutes a case fails the
+group even when the remaining methods succeed. This check does not
+measure assertion quality or inspect arbitrary imports.
+
 ## What can fail
 
 - A missing group, unexpected test or helper path, test symlink, changed
@@ -91,8 +109,10 @@ with its own disposable profile.
 ## Separate evidence
 
 - The JSON inventory names optional Python input gates and optional
-  browser branches. Run a specific original test directly in an approved
-  environment for those branches. The group runner strips these settings.
+  browser branches. Use the [private runner](PRIVATE-QUALIFICATION.md)
+  for explicit Python selections and run a specific original browser
+  check in an approved environment for those branches. The group runner
+  strips these settings.
   `PHANTOM_NPZ` is required by `phantom-review-browser.py` and optional
   for `phantom-shift-browser.py`. New browser scripts with mandatory
   files should be classified explicitly.

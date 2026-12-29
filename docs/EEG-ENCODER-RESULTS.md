@@ -72,15 +72,18 @@ The [comparison](../web/lib/encoder-comparison.mjs) subtracts full-precision
 post-cue estimates. It checks protocol, training hash, cohort and class
 counts, paired starts and the spatial baseline. All three spatial confusion
 matrices match exactly. The pre-cue selected epoch range ends at 38 on the
-workbench and 29 on main. Both external reference JSON digests differ.
-A digest mismatch alone cannot distinguish serialization changes from
-changes in content. The aggregate files cannot identify the cause of the
-prediction differences. Keep the two runs separate and do not average them
-or treat their scores as independent observations.
+workbench and 29 on main. The two reference files differ in serialization and display metadata. Their scientific inputs agree. The aggregate files cannot identify the cause of the prediction differences. Keep the two runs separate and avoid averaging their scores or treating them as independent observations.
 
-To investigate, compare the original reference JSON semantically, record the
-two environments and per-seed checkpoint digests in private storage, and
-replay the same evaluation files in both environments. Protect all row-level
+## Reference file replay
+
+The [replay receipt](EEG-REFERENCE-REPLAY.json) reproduces all four historical SHA-256 fingerprints using the two installed public group reports. Run `python -I -B scripts/eeg_reference_replay.py --check` with Node on the path. Or open **Study inventory → What matched between runs? → Rebuild four reference files**. The browser permits downloads only when all four fingerprints match.
+
+| Reference | December 23 workbench | December 24 main | Reconciliation |
+| --- | --- | --- | --- |
+| PhysioNet and Graz | Full published display record | Python calculation report | Four additional fields on the workbench side describe file count, licence, DOI and source link. The other 15 top-level fields and every nested value match. |
+| Cho | JavaScript number formatting | Python number formatting | The gain is written as 32 or 32.0 and the sign-flip probability as 0.00001 or 1e-05. Both represent identical values. All 17 fields agree. |
+
+The historical scorer checks the protocol, participant and trial counts and spatial comparator. The extra fields and number spellings do not alter those checks. This reconstruction verifies reference content. It cannot authenticate old checkpoints, reproduce their individual decisions or establish why the chosen epochs differ. For that investigation, retain the original environments and per-seed checkpoint digests in private storage and replay identical trials in both environments. Protect all row-level
 outputs. The **Study inventory** export includes the two reduced reports,
 commit IDs and an explicit difference table. The paired correctness counts
 belong to the workbench run only. No cross-run joint decisions were inferred.

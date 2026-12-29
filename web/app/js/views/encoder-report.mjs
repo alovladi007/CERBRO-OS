@@ -1,5 +1,6 @@
 import { $, table, notice, download } from '../ui.mjs';
 import { readEncoderFile } from '../../../lib/encoder-report.mjs';
+import { recoverReferences } from '../../../lib/encoder-references.mjs';
 import { comparison } from '../../../lib/encoder-comparison.mjs';
 const {workbench:encoder}=comparison.runs;
 
@@ -17,7 +18,12 @@ const published=()=>`<section class="card" id="encoder-published">
     </div>
     <p class="small muted">Post-cue balanced accuracy, weighted equally by person. Differences use unrounded scores. The two runs reuse the same cohorts. Directional cues can affect performance.</p>
     <details id="encoder-lineage"><summary>What matched between runs?</summary>
-      <p>The protocol, training fingerprint, cohort sizes, class counts and spatial confusion matrices match. The transfer and Cho reference files have different digests. The latest selected pre-cue epoch was ${encoder.validation.pre.maxEpoch} in the workbench and ${comparison.runs.main.validation.pre.maxEpoch} in the main run. Aggregate data cannot explain the differences.</p>
+      <p>The protocol, training fingerprint, cohort sizes, class counts and spatial confusion matrices match. The latest selected pre-cue epoch was ${encoder.validation.pre.maxEpoch} in the workbench and ${comparison.runs.main.validation.pre.maxEpoch} in the main run. The prediction differences remain unexplained.</p>
+      <h3>Why do the reference files have different fingerprints?</h3>
+      <p>The workbench transfer file includes four extra fields for display and attribution. In the Cho report, the same gain and probability use different number formats. All scientific values in both pairs agree. These reports contain group summaries, without weights or individual predictions.</p>
+      <div class="actions"><button class="btn" id="encoder-ref-check">Rebuild four reference files</button></div>
+      <p class="small" role="status" id="encoder-ref-status">Compare each file with the SHA-256 stored in its original evaluation.</p>
+      <div id="encoder-ref-files"></div>
       ${table(['Published','Commit','Pre-cue mean loss','Post-cue mean loss'],['workbench','main'].map(k=>[
         comparison.publications[k].date,comparison.publications[k].commit.slice(0,7),
         ...['pre','post'].map(w=>comparison.runs[k].validation[w].meanLoss.toFixed(8))
@@ -56,6 +62,28 @@ function render(result) {
 }
 
 export function wireEncoder(main) {
+  const verify=$('#encoder-ref-check',main),out=$('#encoder-ref-files',main),note=$('#encoder-ref-status',main);
+  verify.onclick=async()=>{
+    verify.disabled=true;
+    note.textContent='Checking the four reference files…';
+    out.replaceChildren();
+    try {
+      const files=await recoverReferences();
+      if (!out.isConnected) return;
+      out.innerHTML=table(['Publication','Reference','Bytes','SHA-256 prefix','File'],files.map((r,i)=>[
+        r.publication==='main'?'Dec 24':'Dec 23',r.study==='transfer'?'PhysioNet and Graz':'Cho',
+        r.bytes,r.digest.slice(0,12),'<button class="btn" data-recovered="'+i+'" aria-label="Download '+r.publication+' '+r.study+' JSON">JSON</button>'
+      ]),{numeric:[2]});
+      for (const btn of out.querySelectorAll('[data-recovered]')) {
+        const r=files[Number(btn.dataset.recovered)];
+        btn.onclick=()=>download('Cerebro-'+r.publication+'-'+r.study+'.json',r.text);
+      }
+      note.textContent='All four files match their published fingerprints. Scientific values agree across both runs.';
+    } catch {
+      out.replaceChildren();
+      note.textContent='At least one file could not be verified. Downloads are withheld.';
+    } finally { verify.disabled=false; }
+  };
   $('#encoder-compare-export',main).onclick=()=>download('CERBRO-Encoder-Comparison.json',JSON.stringify(comparison,null,2));
   $('#encoder-export',main).onclick=()=>download('CERBRO-Encoder-Workbench-3dffa24.json',JSON.stringify(encoder,null,2));
   for(const el of main.querySelectorAll('#encoder-published .table-wrap, #encoder-evidence .table-wrap')){

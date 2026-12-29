@@ -1,11 +1,13 @@
 """No application code, real inputs, browser or installed ML packages needed."""
 import ast
+import contextlib
 import io
 import json
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -53,6 +55,8 @@ class Encoder(unittest.TestCase):
         self.assertEqual(groups["python"], ["tests/test_example.py"])
         self.assertEqual(groups["encoder"], ["tests/test_encoder.py"])
         self.assertEqual(result["optionalMethods"], {"test_example.Example.test_replay": ["CHB_ANNOTATIONS_DIR"]})
+        self.assertEqual(result["methodIds"]["tests/test_example.py"],
+                         ["test_example.Example.test_local", "test_example.Example.test_replay"])
         self.assertEqual(len(groups["node"]), 2)
         self.assertTrue(q.needs_encoder(ast.parse("def fit():\n    import torch.nn as nn")))
         self.assertFalse(q.needs_encoder(ast.parse("assert 'torch' not in sys.modules")))
@@ -137,6 +141,62 @@ class Encoder(unittest.TestCase):
                              (execute("test_disabled"), expected)]:
             with self.assertRaises(ValueError):
                 q.check_result(run, allowed)
+
+    def test_duplicate_declarations_and_uncollected_free_functions_stop_discovery(self):
+        for source in ("class One:\n def test_a(self): pass\n def test_a(self): pass",
+                       "class One:\n def test_a(self): pass\nclass One:\n def test_b(self): pass",
+                       "class One:\n def test_a(self): pass\ndef test_hidden(): pass"):
+            self.unit.write_text(source)
+            with self.assertRaisesRegex(ValueError, "Duplicate|Module-level"):
+                q.discover(self.root)
+
+    def test_composed_gates_and_prelaunch_file_changes(self):
+        before = self.unit.read_text()
+        self.unit.write_text(before.replace("    def test_replay", '    @unittest.skipUnless('
+                                            'os.getenv("CHB_SIGNAL_DIR"), "signals")\n    def test_replay'))
+        result = q.discover(self.root)
+        self.assertEqual(result["optionalMethods"]["test_example.Example.test_replay"],
+                         ["CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR"])
+        with patch.object(q, "ROOT", self.root):
+            q.unchanged(result, "tests/test_example.py")
+            self.unit.write_text(before)
+            with self.assertRaisesRegex(ValueError, "source changed"):
+                q.unchanged(result, "tests/test_example.py")
+
+    def test_unittest_collection_and_runtime_must_both_match_exact_method_ids(self):
+        entered = []
+
+        class Local(unittest.TestCase):
+            def test_one(self):
+                entered.append("one")
+
+            def test_two(self):
+                entered.append("two")
+
+            @unittest.skip("generated input")
+            def test_optional(self):
+                pass
+
+        one, two, optional = [Local("test_"+name) for name in ("one", "two", "optional")]
+        declared = [one.id(), two.id(), optional.id()]
+        def run(suite):
+            with patch.object(unittest.defaultTestLoader, "discover", return_value=suite), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                q.unittest_file("test_generated.py", [optional.id()], declared)
+
+        for malformed in ([one, optional], [one, one, optional], [one, two, optional, one]):
+            with self.assertRaisesRegex(ValueError, "Collected unittest"):
+                run(unittest.TestSuite(malformed))
+        self.assertFalse(entered)
+        run(unittest.TestSuite([unittest.TestSuite([one, two]), optional]))
+        self.assertEqual(entered, ["one", "two"])
+
+        class Changed(unittest.TestSuite):
+            def run(self, result, debug=False):
+                return unittest.TestSuite([one, one, optional]).run(result, debug)
+
+        with self.assertRaisesRegex(ValueError, "Executed unittest"):
+            run(Changed([one, two, optional]))
 
 
 if __name__ == "__main__":

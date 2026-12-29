@@ -401,8 +401,11 @@ const ROUTES = {
  ],
  "research-labs/epi-phantom": [
   "views/epi-phantom.mjs",
+  "views/epi-stability.mjs",
+  "../../lib/epi-stability.mjs",
   "../../lib/epi-phantom.mjs",
-  "../../lib/epi-phantom-evidence.mjs"
+  "../../lib/epi-phantom-evidence.mjs",
+  "../../lib/epi-stability-evidence.mjs"
  ],
  "research-labs/connectome-contrasts": [
   "views/connectome-contrasts.mjs",
@@ -483,6 +486,7 @@ const ROUTES = {
   "../../lib/dallas-forecast.mjs",
   "../../lib/camri-validation-evidence.mjs",
   "../../lib/paired-errors.mjs",
+  "../../lib/encoder-references.mjs",
   "../../lib/encoder-comparison.mjs",
   "../../lib/encoder-evaluation.mjs",
   "../../lib/encoder-results.mjs"
