@@ -1,0 +1,156 @@
+{
+  "contrast": {
+    "eventPairing": {
+      "estimate": 0.22570591564073178,
+      "mixInterval95": [
+        0.1489084961474096,
+        0.3321267942211168
+      ]
+    },
+    "fileAllocation": {
+      "estimate": -0.00665757932362637,
+      "mixInterval95": [
+        -0.03425385621465544,
+        0.051884762539487636
+      ]
+    },
+    "firstInList": {
+      "estimate": -0.044535797694417525,
+      "mixInterval95": [
+        -0.1347528329121805,
+        0.02412889078456834
+      ]
+    },
+    "netDifference": {
+      "estimate": 0.1745125386226879,
+      "mixInterval95": [
+        0.06014053556213407,
+        0.3087922747840134
+      ]
+    },
+    "rateRatio": {
+      "estimate": 1.7890932095522871,
+      "mixInterval95": [
+        1.1743235354047494,
+        3.0482942523686596
+      ]
+    }
+  },
+  "designs": {
+    "balancedPairs": {
+      "eventCountDesign": {
+        "distinctTotals": 12,
+        "interval95": [
+          15,
+          23
+        ],
+        "maximum": 26,
+        "median": 18,
+        "minimum": 15,
+        "probabilityAtLeastObserved": 0.6666666666666666
+      },
+      "events": 18.005494505494507,
+      "eventsPerHour": 0.44020413452971735,
+      "files": 30,
+      "mixInterval95": [
+        0.3039125266753794,
+        0.662445451643155
+      ],
+      "positiveFiles": 15,
+      "seconds": 147249.36713515662
+    },
+    "eligible": {
+      "events": 128,
+      "eventsPerHour": 0.22115579821261191,
+      "files": 473,
+      "mixInterval95": [
+        0.12071520815148759,
+        0.3980829151893797
+      ],
+      "positiveFiles": 92,
+      "seconds": 2083599
+    },
+    "observed": {
+      "events": 17,
+      "eventsPerHour": 0.39566833683529984,
+      "files": 30,
+      "mixInterval95": [
+        0.29069252758928926,
+        0.5605622556220621
+      ],
+      "positiveFiles": 15,
+      "seconds": 154675
+    },
+    "uniformPairs": {
+      "eventCountDesign": {
+        "distinctTotals": 50,
+        "interval95": [
+          3,
+          17
+        ],
+        "maximum": 49,
+        "median": 9,
+        "minimum": 0,
+        "probabilityAtLeastObserved": 0.031474395802062766
+      },
+      "events": 9.031032513233617,
+      "eventsPerHour": 0.21449821888898557,
+      "files": 30,
+      "mixInterval95": [
+        0.10799091182443069,
+        0.42716122194581396
+      ],
+      "positiveFiles": 6.225454419927329,
+      "seconds": 151571.0350232213
+    }
+  },
+  "license": "Open Data Commons Attribution License 1.0",
+  "manifestSha256": "f1698efeb9fef887e55cedf6eda13386d9a888db663aec48b2aa194b7b753d2b",
+  "missing": {
+    "events": 111,
+    "files": 443,
+    "positiveFiles": 77,
+    "seconds": 1928924
+  },
+  "observedFractions": {
+    "events": 0.1328125,
+    "files": 0.06342494714587738,
+    "positiveFiles": 0.16304347826086957,
+    "seconds": 0.07423453361227376
+  },
+  "participantResampling": {
+    "draws": 10000,
+    "generator": "PCG64",
+    "quantiles": "linear",
+    "seed": 358917
+  },
+  "people": 15,
+  "performanceOuterBounds": {
+    "additionalAlarmCap": 317056,
+    "additionalMatchCap": 111,
+    "falseAlarmsPerHour": [
+      0.05010561053254489,
+      547.8530177831723
+    ],
+    "precision": [
+      1.2614754848007973e-05,
+      0.7986111111111112
+    ],
+    "sensitivity": [
+      0.03125,
+      0.8984375
+    ]
+  },
+  "protocolCommit": "b4c009b8e5c451621aead2382d841c55178245c7",
+  "protocolSha256": "d47654f4cd6912ef23602dfd2710c177952f15e1913672357d21fc23c67206c4",
+  "schema": "cerbro-chb-enrichment-v1",
+  "scope": "Finite text-inventory comparison. Hypothetical durations outside the original signal evaluation. Performance bounds are conditional extremes. No new waveform analysis or clinical inference.",
+  "scriptSha256": "431b30342c6b86dd94765baad912ac71b3558e25eb62182b59306642411b58f0",
+  "selectorSha256": "c0d4c8ed6119a02c291f2eb9041114d564283f7f07dce03b9830179c0535eb53",
+  "signalAggregateSha256": "f35bc44c74a97342012e424d76b512989073bfc636d9fa87503b68c7d54ca976",
+  "software": {
+    "numpy": "2.3.5",
+    "python": "3.12.16"
+  },
+  "source": "Guttag J. CHB-MIT Scalp EEG Database 1.0.0. PhysioNet (2010). DOI 10.13026/C2K01R."
+}
