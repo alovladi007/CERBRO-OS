@@ -2,6 +2,9 @@ import { $, pageHead, icon, metric, download, notice, table } from '../ui.mjs';
 import {
   dallasOutcomes, dallasComparisons, dallasDigest, dallasLinks, verifiedDallas
 } from '../../../lib/dallas-forecast.mjs';
+import {
+  verifiedDallasCompleteCase, dallasCompleteCaseDigest, dallasCompleteCaseLinks
+} from '../../../lib/dallas-complete-case.mjs';
 
 const fixed=(x,n=5)=>x.toFixed(n).replace('-','−');
 const signed=x=>(x>0?'+':'')+fixed(x);
@@ -128,6 +131,96 @@ function population({allocation:a,coverage:c}) {
   </section>`;
 }
 
+const dccSigned=(value,places)=>(value>0?'+':'')+fixed(value,places);
+const dccRange=(values,places)=>values.map(x=>dccSigned(x,places)).join(' to ');
+
+export function dallasSensitivityPanel({key,issued,common,outcome:o}) {
+  const unit=key==='C'?'words':'MRI units';
+  const precision=key==='C'?'0.05 words':'0.01 MRI units';
+  const readout=o.commonCI95[1]<0?'The common-group interval favors the fitted model.':
+    'The common-group interval includes both lower and higher error for the fitted model.';
+  const left='<h3>'+dallasOutcomes[key]+' · paired errors</h3>'+
+    '<p id="dcc-coverage">Among all '+o.observed+' observed outcomes, the published difference was '+
+    '<strong>'+signed(o.publishedDifference)+'</strong> '+unit+'.</p>'+
+    '<p>Same '+common+' people with both measurements<br>'+
+    '<strong id="dcc-common">'+dccRange(o.commonRange,2)+'</strong> '+unit+' · reported range<br>'+
+    '<span id="dcc-interval">'+dccRange(o.commonCI95,2)+'</span> · 95% bootstrap interval</p>'+
+    '<p>Change from all '+o.observed+' to the same '+common+'<br>'+
+    '<strong id="dcc-shift">'+dccRange(o.shiftRange,2)+'</strong> '+unit+' · reported range<br>'+
+    '<span id="dcc-shift-interval">'+dccRange(o.shiftCI95,2)+'</span> · 95% bootstrap interval</p>'+
+    '<p class="small">'+readout+' The interval for the change includes zero.</p>'+
+    '<p class="small muted">We show estimates in bins of '+precision+' to limit disclosure about small groups. '+
+    'The 95% intervals describe uncertainty after refitting.'+
+    (key==='H'?' MRI units are '+o.unit+'.':'')+'</p>';
+  const right='<h3>Could the '+o.missing+' missing outcomes reverse the ranking?</h3>'+
+    '<p>Hold the forecasts fixed and keep all '+o.observed+' known outcomes. The two rules would tie across '+
+    issued+' people if the missing group averaged about <strong id="dcc-tie">'+
+    dccSigned(o.tipping.averageAtTie,4)+'</strong> '+unit+' more error for the fitted model.</p>'+
+    '<label class="field">Assumed mean error difference for the missing group'+
+    '<input id="dcc-assumption" type="range" min="-100" max="100" step="1" value="0" '+
+    'aria-describedby="dcc-help" aria-controls="dcc-scenario"></label>'+
+    '<div class="fc-key" aria-hidden="true"><span>'+dccSigned(o.tipping.missingEnvelope[0],4)+'</span>'+
+    '<span>0</span><span>'+dccSigned(o.tipping.missingEnvelope[1],4)+'</span></div>'+
+    '<p class="small" id="dcc-help">Move left to favor the fitted model or right to favor persistence. '+
+    'At zero the missing group has equal mean errors.</p>'+
+    '<div class="notice" role="status" aria-atomic="true" id="dcc-scenario"></div>'+
+    '<div class="actions"><button type="button" id="dcc-reset" class="btn small">Reset to equal errors</button></div>'+
+    '<p class="small">Full-group bounds for all '+issued+' people · <strong id="dcc-bounds">'+
+    interval(o.publishedBounds)+'</strong> '+unit+'. Either rule could win. The bounds assign no probabilities. '+
+    'The exact tie may be unattainable.</p>';
+  return '<div class="grid2 fc-grid"><div>'+left+'</div><div>'+right+'</div></div>';
+}
+
+function sensitivitySection(report) {
+  const anchor=(id,label)=>'<a href="'+dallasCompleteCaseLinks[id]+'" target="_blank" rel="noopener noreferrer">'+label+'</a>';
+  return '<section class="card" id="dcc-review" aria-labelledby="dcc-title">'+
+    '<div class="eyebrow">Secondary analysis · Same evaluation cohort</div>'+
+    '<h2 id="dcc-title">What changes when the same '+report.common+' people supply both outcomes?</h2>'+
+    '<p>This panel always compares age, recall and MRI with persistence, which carries the last value forward. '+
+    'Subtract the persistence error from the fitted model’s mean absolute error. Negative differences favor the fitted model.</p>'+
+    '<label class="field" style="max-width:24rem">Outcome for this sensitivity analysis'+
+    '<select id="dcc-outcome" aria-controls="dcc-results">'+options(dallasOutcomes)+'</select></label>'+
+    '<div id="dcc-results"></div>'+
+    '<p class="small">This one-site comparison cannot remove selective return, establish the benefit of adding MRI '+
+    'to a recall model or guide individual care.</p>'+
+    '<details id="dcc-methods"><summary>Paired uncertainty, missing outcomes and sources</summary>'+
+    '<p>Each of 5,000 draws resampled 154 development and 108 evaluation participants separately. '+
+    'Both outcomes and availability stayed together within each person. We refit the model and calculated the '+
+    'change inside each draw. The 95% percentile intervals round outward.</p>'+
+    '<p>The slider tests assumptions without filling in missing scores. Multiply each group’s mean error '+
+    'difference by its size, add the results and divide by 108. This calculation uses every known outcome, '+
+    'including those outside the group of 67.</p>'+
+    '<p>'+anchor('plan','Sensitivity plan')+' · '+anchor('paper','Results and replay instructions')+' · '+
+    anchor('aggregate','Aggregate JSON')+'</p>'+
+    '<p class="small">Report SHA-256<br><code class="review-digest">'+dallasCompleteCaseDigest+'</code></p></details>'+
+    '<div class="actions"><button type="button" class="btn small" id="dcc-export">Export sensitivity JSON</button>'+
+    '<span class="small muted">Both outcomes · published estimates only</span></div></section>';
+}
+
+function wireSensitivity(root,evidence) {
+  const el=id=>$('#dcc-'+id,root);
+  function update() {
+    const review=evidence.review(el('outcome').value);
+    el('results').innerHTML=dallasSensitivityPanel(review);
+    const slider=el('assumption'), unit=review.key==='C'?'words':'MRI units';
+    function draw() {
+      const {overall,assumption}=review.scenario(slider.valueAsNumber);
+      const value=dccSigned(assumption,4)+' '+unit;
+      slider.setAttribute('aria-valuetext',value);
+      const description=Math.abs(overall)<0.000005?'The difference rounds to zero.':
+        (overall<0?'The fitted model':'Persistence')+' would have lower error.';
+      el('scenario').textContent='Assumed difference '+value+'. Across all '+review.issued+
+        ' people the difference would be '+signed(overall)+' '+unit+'. '+description;
+    }
+    slider.oninput=draw;
+    el('reset').onclick=()=>{slider.value='0';draw();slider.focus();};
+    draw();
+  }
+  el('outcome').onchange=update;
+  el('export').onclick=()=>download('DALLAS-COMPLETE-CASE-RESULTS.json',evidence.text);
+  update();
+}
+
 function methods() {
   return `<section class="card">
     <h2>What this result can tell us</h2>
@@ -176,6 +269,10 @@ export async function renderDallasForecast(main) {
     return;
   }
   if(!main.contains(loading)) return;
+  let sensitivity;
+  try { sensitivity=await verifiedDallasCompleteCase(undefined,evidence.text); }
+  catch { /* Leave the independently verified primary report available. */ }
+  if(!main.contains(loading)) return;
   const primary=evidence.review();
   main.innerHTML=pageHead('Research / Longitudinal evidence','MRI and word recall',
     `Adding hippocampal volume to age and delayed recall did not improve the observed forecast. Average error changed by ${signed(primary.contrast.delta)} words among ${primary.outcome.observed} people with later scores. The interval includes both benefit and harm.`,
@@ -195,7 +292,9 @@ export async function renderDallasForecast(main) {
       <div class="actions"><button type="button" class="btn small" id="dallas-reset">Restore primary comparison</button>
         <span class="sr-only" role="status" id="dallas-status"></span></div>
       <details id="dallas-all"><summary>See errors for all five rules</summary><div id="dallas-forecasts"></div></details>
-    </section>${population(evidence.report)}${methods()}</div>`;
+    </section>${sensitivity?sensitivitySection(sensitivity):notice('The secondary report could not be verified.','warn')}${population(evidence.report)}${methods()}</div>`;
+
+  if(sensitivity) wireSensitivity($('#dcc-review',main),sensitivity);
 
   function update() {
     const ids=['comparison','forecasts','attendance'];

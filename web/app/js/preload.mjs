@@ -258,7 +258,9 @@ const ROUTES = {
  "research-labs/dallas-forecast": [
   "views/dallas-forecast.mjs",
   "../../lib/dallas-forecast.mjs",
-  "../../lib/dallas-forecast-evidence.mjs"
+  "../../lib/dallas-forecast-evidence.mjs",
+  "../../lib/dallas-complete-case.mjs",
+  "../../lib/dallas-complete-case-evidence.mjs"
  ],
  "research-labs/ivygap-agreement": [
   "views/ivygap-agreement.mjs",
