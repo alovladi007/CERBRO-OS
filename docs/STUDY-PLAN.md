@@ -1,0 +1,48 @@
+# Study plans and local review
+
+Use **Project home → Study plans** (`#overview/plan`) to keep an analysis question, a public source and a saved result together. Every plan belongs to the active project. Local checks document your work and confer no independent review, signature or approval.
+
+## Start a plan
+
+1. Save a protocol in the project. Give it a title, a research question and a numbered version.
+2. Open **Plan an analysis**. Select a public study and the saved protocol. Check the credited release, units, counts, source notes and full protocol preview. The protocol ID distinguishes drafts with similar titles. Record the intended analysis in up to 500 characters.
+3. Choose **Freeze plan**. The new item appears under **Pending analysis**. Its frozen source and protocol remain available even if the underlying entries later change.
+4. Run the analysis and save its result in the same project. For example, choose Sleep Telemetry and save a full-recording review in **Review sleep results**. Return to Study plans. Use **Refresh checks** to reload saved records if needed. Refreshing discards unfinished form entries.
+5. Select the plan and saved run. Check the method, time, run ID and fingerprints against the run history. Confirm that the run belongs to this source and protocol only after checking that relationship yourself. **Verify and link run** checks the saved record and moves the item to **Pending review**. The app cannot establish that the analysis used this source or followed this protocol.
+
+A run may predate the plan. Freezing a plan supplies no evidence of prospective registration. A linked run cannot be exchanged. To correct an assignment or use a new protocol version, withdraw the earlier item and create a new plan.
+
+## Review a result
+
+| Queue state | What you can do |
+| --- | --- |
+| Pending analysis | Choose a saved run and confirm its relevance. |
+| Pending review | Record the next step with **Request follow-up**, or **Mark checked locally** with an optional note. |
+| Follow-up needed | Address the recorded next step, then mark the item checked locally. |
+| Checked locally | Reopen a question by requesting follow-up. |
+| Records changed | Compare the frozen and current records. Restore the exact originals from a trusted backup if appropriate, or withdraw the plan. |
+| History problem | Keep the original for comparison with a known backup. Editing this item is disabled. |
+| Withdrawn | Inspect the preserved record and reason. Withdrawal is final. |
+
+**Open items** includes changed or damaged records. Follow-up and withdrawal require a reason. Notes have a 1,000-character limit. Withdrawing an intact plan preserves its history and leaves the source, protocol and saved run untouched.
+
+## What the checks cover
+
+- The plan takes a snapshot from the bundled public study inventory. It records the inventory ID and schema, title, cohort, scope, credit, license, DOI or URL, release if known, counts by unit, notes, related links and metadata-only flag. Releases come from explicit version fields, versioned DANDI or OpenNeuro DOIs, or named Borealis or Zenodo versions in credit text. **Inventory snapshot · release unspecified** means the catalogue has no verified version label. The SHA-256 fingerprint covers the description. It cannot authenticate raw recordings or grant data access.
+- The protocol uses the same `protocolOf(draft, fieldsFor(draft))` projection and canonical digest as signed reviews. The plan holds the draft ID and freezes its title, version, template and ordered section labels and contents. Unrelated evidence and run attachments stay outside the protocol digest.
+- Eligible saved analyses have unique IDs and current provenance metadata. Assignment rechecks the saved result summary and any retained input using the run's original UTF-8 JSON encoding. The plan records the tool, time, method version, run ID, fingerprints, input retention status and a digest of the complete saved record. The queue stores no copy of the result or raw input. A full-output fingerprint, when available, is carried forward. Omitted inputs and unsaved outputs cannot be rechecked.
+- Reopening the queue verifies the frozen snapshot, chained history and linked records. Source changes, revised or missing drafts, missing or ambiguous runs and result mismatches block further assessment. No similar title, newer version or matching result substitutes for an original record. The app rechecks the active project and selected records before saving a change. If the project changed, refresh the queue.
+- Timestamps use the local device clock. Digest comparisons can reveal drift and damaged records. Someone with write access could rebuild the history or remove a plan. The queue has no independent time, identity or completeness guarantee.
+
+## Privacy and recovery
+
+Keep identifying and sensitive information out of protocols, plans and notes. Project sync excludes `studyPlans` and saved runs. Ordinary protocol drafts can still sync. A full workspace backup includes the queue, notes, frozen protocol text and saved runs. Protect that backup accordingly. If the app reports a memory-only change or recovery mode, export a full backup before closing the page. Restoring a workspace can replace other changes, so save the current workspace first.
+
+## Verification
+
+From the repository root, run the Node checks. The separate browser script requires Python Playwright and Chromium. Set `CHROMIUM_BIN` when using a system browser. It serves the application on loopback, blocks external requests and exercises the keyboard workflow at 390 and 1,440 pixels, including backup restoration, switching projects and detecting changed records.
+
+```sh
+node --test --test-concurrency=1 tests/study-plan.test.mjs tests/study-inventory.test.mjs tests/signed-review.test.mjs
+python tests/study-plan-browser.py
+```

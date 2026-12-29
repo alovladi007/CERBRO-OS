@@ -141,8 +141,8 @@ const { phys, bnci, cho: reduced, connect, sleep } = snapshot.studies;
 const format = n => n.toLocaleString('en-US');
 const percent = n => (100*n).toFixed(2)+'%';
 const doiUrl = doi => 'https://doi.org/'+doi;
-const eegSource = { cohort:'EEGMMIDB', license:'ODC-By 1.0', credit:'Schalk · PhysioNet', doi:baseline.doi };
-const sleepSource = { license:sleepResults.license, credit:'Kemp · PhysioNet', doi:telemetry.doi };
+const eegSource = { version:'1.0.0', cohort:'EEGMMIDB', license:'ODC-By 1.0', credit:'Schalk · PhysioNet', doi:baseline.doi };
+const sleepSource = { version:'1.0.0', license:sleepResults.license, credit:'Kemp · PhysioNet', doi:telemetry.doi };
 const bnciSource = { license:'CC BY-ND 4.0', url:calibration.source };
 
 export function inventory() {
@@ -201,7 +201,7 @@ export function inventory() {
       counts:{ 'candidate IDs':cues.identifiers, 'retained runs':cues.scopes.all.runs, 'retained cues':cues.scopes.all.events },
       note:'Run and cue position alone gave '+percent(cues.scopes.all.rules.position.balanced)+
         ' balanced accuracy. The NEMAR conversion and original Zenodo directory overlap. This comparison used no EEG features.' },
-    { id:'chb', title:'CHB-MIT scalp EEG', kind:'human', route:'event-review',
+    { id:'chb', version:'1.0.0', title:'CHB-MIT scalp EEG', kind:'human', route:'event-review',
       doi:chb.doi, credit:'Guttag · PhysioNet', license:'ODC-By 1.0',
       counts:{ 'listed recordings':chb.listedRecordings, 'with summaries':chb.summarizedRecordings,
         'with clocks':chb.timedRecordings, 'annotated intervals':chb.events,

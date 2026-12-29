@@ -395,6 +395,7 @@ export function renderPreload() {
   const list = (file, skip) => [...closure(file)].filter(f => !skip.has(f)).map(rel);
   const routes = {};
   for (const m of readFileSync(path.join(JS, 'main.mjs'), 'utf8').matchAll(/\{ id: '([^']+)'.*?import\('(\.[^']+)'\)/g)) routes[m[1]] = list(path.resolve(JS, m[2]), core);
+  routes['overview/plan'] = list(path.join(JS, 'views/study-plan.mjs'), core);
   const labs = path.join(JS, 'views/research-labs.mjs'), skip = new Set([...core, ...closure(labs)]);
   for (const m of readFileSync(labs, 'utf8').matchAll(/^ {2}'([^']+)': async .*?import\('(\.[^']+)'\)/gm)) routes['research-labs/' + m[1]] = list(path.resolve(path.dirname(labs), m[2]), skip);
   return `// ${BANNER.replace('web/app/js/policy.mjs and server/openai-ranges.json', 'the static imports of each route')}

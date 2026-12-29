@@ -51,6 +51,15 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             assert page.evaluate("Array.from(document.querySelectorAll('link[rel=stylesheet]')).every(x=>x.sheet)")
             if prefix and OUT:
                 page.screenshot(path=str(Path(OUT) / "CERBRO-OS-Landing.png"))
+            assert page.locator("#studies article").count() == 3
+            assert page.locator("#studies article a").evaluate_all("items => items.map(i => i.href)") == [
+                origin + prefix + "/app/#research-labs/" + route for route in
+                ("signal-audit", "sleep-transitions", "connectome-contrasts")]
+            for width in (390, 1440):
+                page.set_viewport_size({"width": width, "height": 960})
+                assert page.locator("#studies").evaluate("s=>s.scrollWidth<=s.clientWidth+1")
+                assert page.locator("#studies article").evaluate_all(
+                    "cards => cards.every(c=>c.scrollWidth<=c.clientWidth+1)")
             page.get_by_role("link", name="Open workspace", exact=True).first.click()
             page.wait_for_url(origin + prefix + "/app/**")
             page.locator('[data-nav="research-labs"]').wait_for()
@@ -79,6 +88,13 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.locator('#eeg-panel svg').wait_for()
             page.reload(wait_until='domcontentloaded')
             page.locator('#eeg-panel svg').wait_for()
+            for path, selector in (("overview/plan", "#sp-source"), ("device-qualification", "#dq-registration"),
+                                   ("phantom-shift", "#main h1")):
+                page.goto(origin+prefix+"/app/#"+path)
+                page.locator(selector).wait_for()
+                page.reload(wait_until="domcontentloaded")
+                page.locator(selector).wait_for()
+                assert "This view failed to load" not in page.locator("#main").inner_text()
             # Each new study must survive a fresh navigation with no network.
             for study, selector in (("eeg-transfer", "#transfer-arm"),
                                     ("cross-task", "#ct-task"),

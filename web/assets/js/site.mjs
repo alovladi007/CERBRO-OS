@@ -1,5 +1,5 @@
-// Cerebro OS — marketing site. Progressive enhancement only: theme toggle,
-// mobile menu and pricing period toggle. No dependencies, no network requests.
+// Cerebro OS — research site. Progressive theme toggle and
+// mobile menu. No dependencies, no network requests.
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -71,28 +71,10 @@ function initMenu() {
   window.matchMedia('(min-width: 881px)').addEventListener?.('change', (m) => { if (m.matches) setOpen(false); });
 }
 
-/* ---------------- Pricing period ---------------- */
-function initBilling() {
-  const group = document.querySelector('.billing');
-  if (!group) return;
-  const buttons = [...group.querySelectorAll('[data-billing]')];
-  const set = (mode) => {
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.billing === mode)));
-    for (const el of document.querySelectorAll('[data-monthly][data-annual]')) {
-      const v = el.dataset[mode];
-      if (v != null) el.textContent = v;
-    }
-  };
-  buttons.forEach((b) => b.addEventListener('click', () => set(b.dataset.billing)));
-  group.hidden = false;
-  set('monthly');
-}
-
 function boot() {
   initThemeToggle();
   syncThemeUI();
   initMenu();
-  initBilling();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

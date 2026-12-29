@@ -43,7 +43,7 @@
         <li><a href="./#platform">Platform</a></li>
         <li><a href="./#methods">Methods</a></li>
         <li><a href="./#security">Security</a></li>
-        <li><a href="./#pricing">Pricing</a></li>
+        <li><a href="./#studies">Studies</a></li>
         <li><a href="./#faq">FAQ</a></li>
       </ul>
     </nav>
@@ -59,9 +59,9 @@
     <div class="wrap">
       <span class="label">Trust — Security</span>
       <h1>Security overview</h1>
-      <p class="lead">Cerebro OS minimises risk by minimising data movement. Here is exactly how the platform is put together.</p>
-      <p class="doc-meta">Last updated: [DATE]</p>
-      <p class="template-note" role="note"><strong>Template — have counsel review before launch.</strong> This page describes technical controls; it is not a certification or contractual guarantee.</p>
+      <p class="lead">Review local storage, outbound requests and the controls that depend on the hosting configuration.</p>
+      <p class="doc-meta">Research preview · December 29, 2026</p>
+      <p class="template-note" role="note" data-release="draft"><strong>Draft for review.</strong> The operator has not approved this page for a public service. Use the preview only with authorized research material.</p>
     </div>
   </header>
   <div class="wrap doc-layout">
@@ -111,7 +111,7 @@ Disallow: /</code></pre>
       <p>Our <a href="./terms.html#ai-clause">Terms</a> also prohibit using site or platform content to train AI models without written permission.</p>
 
       <h2 id="headers">Other security headers</h2>
-      <p>Responses also set headers such as <code>X-Content-Type-Options: nosniff</code>, a restrictive <code>Referrer-Policy</code> and <code>Permissions-Policy</code>, and HSTS when served over HTTPS. [Confirm against your deployment configuration.]</p>
+      <p>The repository contains header configurations for multiple hosts. Verify response headers on the selected deployment before using it for research.</p>
 
       <h2 id="deploy">Deployment</h2>
       <p>Cerebro OS ships as static files, a zero-dependency Node server, or a Docker container. The default server holds no user research data and supports stateless replicas and CDN caching. The optional accounts-and-sync pilot stores selected project copies encrypted at rest, uses account-scoped access and revision checks, and requires a single persistent server. Authenticated API responses must not be cached. Self-hosting keeps all traffic inside your own infrastructure.</p>
@@ -120,7 +120,7 @@ Disallow: /</code></pre>
       <p>Cerebro OS does <strong>not</strong> currently hold HIPAA, SOC 2, ISO 27001 or similar certifications, and is not a medical device. Its local-first architecture is designed so that sensitive data need not leave your machine, but you remain responsible for meeting your institution's data-governance requirements.</p>
 
       <h2 id="disclosure">Responsible disclosure</h2>
-      <p>If you believe you have found a vulnerability, please email <a href="mailto:security@cerebro-os.example">security@cerebro-os.example</a> with steps to reproduce. Please give us reasonable time to investigate before public disclosure, avoid accessing other users' data, and do not run denial-of-service tests. We will acknowledge reports within [N business days].</p>
+      <p>This build has no confirmed private reporting address. If you use an institutional installation, report concerns through the host’s private security channel. Keep recordings, identifiers and credentials out of public reports.</p>
     </article>
   </div>
 </main>
@@ -136,7 +136,7 @@ Disallow: /</code></pre>
         <ul>
           <li><a href="./#platform">Platform</a></li>
           <li><a href="./#methods">Methods &amp; validation</a></li>
-          <li><a href="./#pricing">Pricing</a></li>
+          <li><a href="./#studies">Studies</a></li>
           <li><a href="./app/">Open workspace</a></li>
         </ul>
       </nav>
@@ -153,7 +153,7 @@ Disallow: /</code></pre>
         <ul>
           <li><a href="./#faq">FAQ</a></li>
           <li><a href="./ai.txt">AI policy (ai.txt)</a></li>
-          <li><a href="mailto:security@cerebro-os.example">Report a vulnerability</a></li>
+          <li><a href="./security.html#disclosure">Security reporting</a></li>
         </ul>
       </nav>
     </div>

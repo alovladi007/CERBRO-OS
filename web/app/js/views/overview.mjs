@@ -10,7 +10,15 @@ const TOOLS = [
   ['Meta-analysis & power', 'REML, Paule–Mandel and DL random effects, Hartung–Knapp, Egger’s test, exact noncentral-t power.', 'lab/meta'],
 ];
 
+export async function resolve(params) {
+  if (params[0]==='plan') return import('./study-plan.mjs');
+  return {render};
+}
+
 function projectReview(project) {
+  const count=Array.isArray(project.studyPlans)?project.studyPlans.length:0;
+  const plans=count ? (count===1?'1 saved study plan':count+' saved study plans') : 'Plan a study';
+
   const protocol = project.protocols[0];
   const latest = new Map();
   for (const run of project.runs) {
@@ -21,7 +29,8 @@ function projectReview(project) {
   }
   const states = { pending: 'Awaiting review', investigate: 'Needs investigation', checked: 'Checked locally' };
   const queue = [...latest].filter(([, record]) => record.state !== 'checked');
-  return `<div class="section-head"><h2>Project review</h2><a href="#library/runs">Run history →</a></div>
+  return `<div class="section-head"><h2>Project review</h2><a class="btn primary" href="#overview/plan" id="overview-plans">${plans} →</a></div>
+    <p class="muted">Choose a dataset version, freeze a protocol and track analysis and review in this project. <a href="#library/runs">Run history</a></p>
     <div class="grid2">
       <section class="card">
         <div class="eyebrow">Current protocol</div>
