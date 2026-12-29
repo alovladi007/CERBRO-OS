@@ -4,17 +4,23 @@ import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { checkSource, exactReport, getMethods, sourceMethod } from '../server/replay-methods.mjs';
+import { repeatPair } from './replay-study-pair.mjs';
+import { checkSource, exactReport, getMethods, sourceMethod, repeatedStudy } from '../server/replay-methods.mjs';
 import { claimReplay, finishReplay, renewReplay } from '../server/replay-queue.mjs';
 import { accountDirectory, capture, checkMonitor, endClaim, monitor, room, startClaim } from './replay-accounting.mjs';
 
 const runner = fileURLToPath(new URL('./replay_cpu.py', import.meta.url));
 const observers = fileURLToPath(new URL('./replay_observers.py', import.meta.url));
-const cacheVars = { 'neonatal-agreement':'REPLAY_NEONATAL_DIR', 'chb-annotations':'REPLAY_CHB_DIR', 'eeg-integrity':'REPLAY_EEG_DIR' };
+const study = fileURLToPath(new URL('./replay_study.py', import.meta.url));
+const cacheVars = { 'neonatal-intervals':'REPLAY_NEONATAL_DIR', 'epi-motion':'REPLAY_EPI_DIR',
+  'state-donors':'REPLAY_CONNECTOME_DIR', 'neonatal-agreement':'REPLAY_NEONATAL_DIR', 'chb-annotations':'REPLAY_CHB_DIR', 'eeg-integrity':'REPLAY_EEG_DIR' };
 
 export function workerConfig(env = process.env) {
   const methods = getMethods(env.REPLAY_METHODS);
   if (!methods.length) throw Error('Choose at least one approved method.');
+  if (methods.some(m=>m.kind==='epi-motion') &&
+      methods.some(m=>['neonatal-agreement','neonatal-intervals','state-donors'].includes(m.kind)))
+    throw Error('Use separate workers for the frozen EPI and transfer environments.');
   const python = env.REPLAY_PYTHON;
   if (!python || !isAbsolute(python) || !statSync(python).isFile()) throw Error('Specify an absolute Python executable.');
   const roots = {};
@@ -32,15 +38,20 @@ export function workerConfig(env = process.env) {
 }
 
 export async function runMethod(config, method, signal, meter) {
+  if (!repeatedStudy(method.kind)) return runChild(config,method,signal,meter,method.wallSeconds*1000);
+  return repeatPair(method,signal,meter,(pass,remaining)=>runChild(config,method,signal,pass,remaining));
+}
+
+async function runChild(config, method, signal, meter, timeout) {
   checkSource(method.kind);
   if (signal?.aborted) return { failure:'interrupted' };
   if (meter) checkMonitor();
   const started = performance.now();
-  const program = method.kind==='neonatal-agreement' ? observers : runner;
+  const program = repeatedStudy(method.kind) ? study : method.kind==='neonatal-agreement' ? observers : runner;
   const child = spawn(config.python, ['-I','-B',meter ? monitor : program,sourceMethod(method.kind),config.roots[method.kind],method.scope], {
     shell:false, stdio:meter ? ['ignore','pipe','ignore','pipe'] : ['ignore','pipe','ignore'], cwd:'/',
     detached:!!meter,
-    env: { LANG:'C.UTF-8', PATH:'/usr/bin:/bin', OPENBLAS_NUM_THREADS:'1', OMP_NUM_THREADS:'1', MKL_NUM_THREADS:'1', NUMEXPR_NUM_THREADS:'1' }
+    env: { ...(repeatedStudy(method.kind)?{MALLOC_ARENA_MAX:'2'}:{}), LANG:'C.UTF-8', PATH:'/usr/bin:/bin', OPENBLAS_NUM_THREADS:'1', OMP_NUM_THREADS:'1', MKL_NUM_THREADS:'1', NUMEXPR_NUM_THREADS:'1' }
   });
   const usage = meter && capture(child.stdio[3], meter);
   let reason, fallback, size = 0;
@@ -59,7 +70,7 @@ export async function runMethod(config, method, signal, meter) {
   };
   const interrupt = () => stop('interrupted');
   signal?.addEventListener('abort',interrupt,{once:true});
-  const timer = setTimeout(() => stop('timeout'),method.wallSeconds * 1000);
+  const timer = setTimeout(() => stop('timeout'),timeout);
   child.stdout.on('data', chunk => {
     size += chunk.length;
     if (size > 131072) stop('worker');
@@ -73,7 +84,13 @@ export async function runMethod(config, method, signal, meter) {
     if (reason) return { failure:reason };
     if (status.error || status.sig || (meter && ![0, 2, 3].includes(status.code))) return { failure:'worker' };
     if (status.code) return { failure:status.code === 3 ? 'memory' : 'source' };
-    const { report, peakKiB, cpuMillis, python } = JSON.parse(Buffer.concat(chunks).toString());
+    const payload = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
+    if (repeatedStudy(method.kind)) {
+      if (!payload || Object.keys(payload).sort().join(',')!=='cpuMillis,peakKiB,python,serialized')
+        return {failure:'worker'};
+      return payload;
+    }
+    const { report, peakKiB, cpuMillis, python } = payload;
     if (!exactReport(method.kind,report)) return { failure:'mismatch' };
     checkSource(method.kind);
     return { fingerprint:method.expected, peakKiB, cpuMillis, wallMillis:Math.round(performance.now()-started), python };

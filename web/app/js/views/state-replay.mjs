@@ -1,5 +1,6 @@
 import { $, pageHead, metric, notice, table, download } from '../ui.mjs';
 import { makeStateReview } from '../../../lib/state-replay.mjs';
+import { enableDonors } from './state-donors.mjs';
 
 const atlasLabels={desikan:'Desikan · 68 regions',destrieux:'Destrieux · 148 regions'};
 const modeLabels={fmri:'fMRI connectivity',eeg:'EEG · five bands'};
@@ -64,7 +65,7 @@ export function renderStateReplay(main) {
     'Does adding a reference from other people improve a forecast based on personal history?',
     '<a class="btn" href="#research-labs/digital-twin">Back to the lab</a>')+
     '<div class="stack" id="st-review">'+
-    notice('Retrospective study of one previously analyzed group. Release order has no verified timestamps or elapsed times. No prospective validation, hardware calibration, personal simulation or clinical use.','warn')+
+    notice('Retrospective forecasts with one previously studied target group. Release order has no verified timestamps or elapsed times. No prospective validation, hardware calibration, personal simulation or clinical use.','warn')+
     '<section class="card"><h2>Compare forecasts</h2>'+
     '<p>We set aside one scan from each of 26 people before building any forecast. The other 49 scans supplied the calibration data. All 75 scans came from the same 64-channel, 3 T acquisition group.</p>'+
     '<div class="grid3">'+field('atlas','Atlas',atlasLabels)+field('mode','Signal',modeLabels)+field('order','Scenario',scenarioLabels)+'</div>'+
@@ -73,13 +74,18 @@ export function renderStateReplay(main) {
     '<p class="small muted">The primary comparison uses Desikan fMRI in release order against personal history. The other analyses reuse the same people. The export contains aggregate JSON only.</p>'+
     '<p id="st-status" role="status"></p></section>'+
     '<div id="st-result" class="stack"></div>'+
-    '<section class="card"><h2>Methods and limits</h2>'+
+    '<section class="card"><div class="eyebrow">Follow-up · Same 26 targets · Desikan fMRI</div>'+
+    '<h2>Does the forecast need local reference scans?</h2>'+
+    '<details id="st-donors"><summary>Compare twelve local donors with twelve outside donors</summary>'+
+    '<div class="fc-grid" id="donor-body"></div></details></section>'+
+    '<section class="card"><h2>Original replay methods and limits</h2>'+
     '<p>The combined forecast gives one extra observation’s weight to a peer reference. For a person with k calibration scans, it equals <strong>(k × history + peers) / (k + 1)</strong>. History averages that person’s calibration scans. Peers averages the first calibration scan of each of the other 25 people.</p>'+
     '<p>Each signal predicts itself. EEG uses five concatenated imaginary-coherency bands with equal weight. No target scan contributes to a forecast. Errors are averaged over coordinates within a person, then over people.</p>'+
     '<p>We resampled 26 people with replacement 10,000 times, keeping each person’s losses paired. Percentile intervals hold the forecasts fixed. Shared peers create dependence. Intervals omit uncertainty from new calibration data or sites.</p>'+
     '<p>Source data from <a href="https://doi.org/10.5281/zenodo.3905103">Wirsich et al., Zenodo v1</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. '+
     'See the <a href="https://github.com/alovladi007/CERBRO-OS/blob/e9dab37f1ea0c6d6ce12cdf2f20e2125de2e8eef/docs/STATE-REPLAY-PLAN.md">frozen protocol</a>.</p></section></div>';
   const el=key=>$('#st-'+key,main);
+  enableDonors(el('donors'));
   let selected=null;
   function update() {
     selected=null;

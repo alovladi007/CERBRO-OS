@@ -36,6 +36,73 @@ studies, linked local runs, ethical approval or fitness for clinical use.
 [Protocol signatures](PROTOCOL-SIGNOFF.md) and [worker receipts](TEAM-REPLAYS.md)
 answer different questions about a signed text and a replayed calculation.
 
+## Check a handoff in a second profile
+
+Sign in to the intended service. Open **Account → Team publication review**
+and load publications. Inspect the required revision and check the team,
+project and release IDs against the intended handoff. A name, revision
+number or project fingerprint alone can be shared by unrelated records.
+The app checks the project fingerprint, including its modification time.
+
+Open **Compare a saved review or a reproducibility bundle locally**. The
+comparison uses the authenticated response already on screen. You can
+disconnect after opening it. Nothing in either file is uploaded, added to
+the workspace, or used to authorize an action. The response reflects the
+last server check. Reconnect and reload publications to check later
+decisions, departures or removals.
+
+### Saved team review
+
+Choose the original JSON from **Download review record**, then **Check
+saved review**. The checker reads UTF-8, recomputes both project hashes
+and compares the team, project, release, revision, publication time,
+project contents, displayed actor labels, decision and server decision
+time. Permissions and assignment flags vary with the signed-in account.
+The checker validates their format and ignores them for matching.
+
+| Result | Interpretation |
+| --- | --- |
+| Match | The compared fields agree with the opened response. A historical match conveys no current review authority. |
+| Outdated | A previously pending review has a decision now, or the opened revision has been superseded or retired. These are possible state changes. The file cannot prove its own history. |
+| Difference | Another release, a changed project, conflicting verdict or time, changed labels or contradictory lifecycle requires investigation. Refresh the server view. Membership changes and deletion can change the displayed names. |
+| Cannot verify | The file is unsupported or damaged, its fingerprint disagrees with its contents, or its limits were exceeded. Request an original export and compare against the server. |
+
+Use the original two-space JSON with its final LF. The checker rejects
+duplicate keys, extra review fields and unexpected decisions. Its local
+limits are 8 MiB, 20 levels of nesting and 300,000 opening brackets, opening
+braces, colons and commas in total outside strings. An unusually large
+formatted export can exceed these limits even though the compact project
+fit the sharing limit. Inspect it against the authenticated service.
+
+### Portable protocol wording
+
+Select the intended team protocol explicitly. Enter the
+[reproducibility bundle](PROJECT-BUNDLE.md) SHA-256 received through a
+separate channel, choose the original bundle (up to 128 KiB) and select
+**Replay and compare protocol**. For fully offline comparison, install
+the same app release first and disconnect once the publication is open.
+An online browser may request uncached method modules from the app host.
+Those asset requests can reveal the study selected for replay.
+
+Use the displayed bundle digest, which
+differs from a hash of the formatted bytes. The app first verifies the
+bundle and replays its selected calculations. It then compares the
+template, explicit version, title, ordered field labels and text, including
+empty optional sections. An older draft without an explicit version
+cannot establish a numbered match. Normalization during bundle export,
+including trimming surrounding whitespace, can cause a difference.
+
+A match identifies the same numbered wording. The text digest uses the
+same representation as [signed protocol decisions](PROTOCOL-SIGNOFF.md).
+The portable bundle omits team IDs and local run links. Matching wording
+cannot establish the origin of the bundle, tie its calculations to a team
+release, or extend an approval. Check calculation decisions separately
+with [signed assessment](BUNDLE-ASSESSMENT.md).
+
+Use **Clear local comparisons** to discard selected files and results.
+Changing inputs clears the affected result and requires a fresh confirmation
+before a team decision. Switching revisions clears both comparisons.
+
 ## Access and retention
 
 - All current members, including viewers and people added later, can read
@@ -118,6 +185,10 @@ source after migration. Reconcile later departures, approvals and deletions
 before making an isolated restore accessible.
 
 Run `node --test tests/team-publications.test.mjs` for generated controls.
+Run `node --test tests/publication-handoff.test.mjs` for local handoff
+checks. The PostgreSQL path in `tests/team-publications-browser.py` exercises
+two profiles, offline checks, a stale review, a different release and
+clearing the comparison at phone width.
 Run `node --test --test-concurrency=1 tests/accounts.test.mjs tests/restore-inventory.test.mjs`
 with the [disposable PostgreSQL tools](CI-QUALIFICATION.md#disposable-postgresql-fixtures).
 Verify that the database cases actually ran. Successful local tests cannot

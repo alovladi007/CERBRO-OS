@@ -31,6 +31,8 @@ test('the static release matches original documents, executable locks and all me
   const data=await reviewRelease();
   assert.equal(data.replay.usage.interruptedCpuMicros,7044647);
   assert.equal(data.checks.methods.length,17);
+  assert.deepEqual(data.methods.map(m=>m.kind),['chb-annotations','eeg-integrity','eeg-archive',
+    'neonatal-agreement','epi-motion','state-donors','neonatal-intervals']);
   assert.equal(data.restored.filesCompared,10);
   assert.equal(data.replay.method,'eeg-integrity');
   for(const change of [r=>r.methods.pop(),r=>r.checks.passed--,r=>r.restored.independentOperator=true,r=>r.replay.humanReview=true]) {
@@ -40,7 +42,7 @@ test('the static release matches original documents, executable locks and all me
   }
 });
 
-test('browser and CLI agree on all four methods, preserve micro amounts and suppress private identifiers',async()=>{
+test('browser and CLI agree on the complete method catalogue, preserve micro amounts and suppress private identifiers',async()=>{
   for(const {kind} of pilotRelease.methods) {
     const current=window(1,kind),previous=window(0,kind);
     const result=await reviewPilot([bytes(current)],[bytes(previous)]);

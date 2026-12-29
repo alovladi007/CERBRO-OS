@@ -15,10 +15,52 @@
     "physionet_ranges.py": "ca73b9f23623e8ffaa0b4758f1cde5379ff728a0d6c054620fd52012a0b95a86",
     "replay_cpu.py": "87eef22d6a9cd7f76f172299d7ec9639ccaf50f2c27fb221d0ab57e772eba9e9"
   },
+  "epi-motion": {
+    "../docs/EPI-MOTION-RECOVERY-PLAN.md": "976e5d3394a667eb97ec6f389c3420c191a3f48b6ffc623a23a511b3bd10384b",
+    "../docs/EPI-WATER-PHANTOM-PLAN.md": "88ae685db17300d02c66be347c51b1366c1452bc510826706d45d1c8be830881",
+    "../docs/EPI-WATER-PHANTOM-RESULTS.json": "6dc9f9fb459b28da75d4f8bdc7e55540d47fdcc1e855288bdb36ff09f9e55193",
+    "epi_motion_recovery.py": "25c155e0915be400dac00d2263383acaea77884362ac4e2e2c84f10d08c26896",
+    "epi_water_phantom.py": "9dc0849fdb8634f969548f9c647df7ac12b1d634b65d98834329d2a985d3fd22",
+    "epi_water_source.py": "bed17e3a71e1b66c08a1621137bba96d173f21c5940884d962c8bc6a5ca6343f",
+    "fmri_motion_qc.py": "7461a8d972d2b9eed55f2a6652dc70f1c85c3367e6e8046b71b1315b9a47e63f",
+    "fmri_realign.py": "558d96342a6b46d086dfebc38c6e5d670710f41c7bfc0ce02fa6a53945fa9b71",
+    "fmri_slice_timing.py": "7ab93e352678a8df38131c526b5e06955947ad225fbe2d58e40fae7e5e76d6b4",
+    "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
+    "replay-study-pair.mjs": "c684fb6eb904a2fe2827b8eb530e30438fd10649e599433b1dad56f2b517ccc6",
+    "replay_study.py": "32feb4f8c623426f70a649a5d5312bffee40b29ff38a8c80959c979af7cd05db"
+  },
   "neonatal-agreement": {
     "neonatal_agreement.py": "f06febdd69b1d157628f1a96aec2245c16d40a27d7e9a641733545cc46eff0e9",
     "neonatal_source.py": "b286dd57c3a22a9ecf561014d86d8ab0c4a38387cf0609b95c9b3e1d747af5ba",
     "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
     "replay_observers.py": "78eedf2133f0223480ef9db8ccb452e43ff4577d2fddd05cee641fc5f00e9f7d"
+  },
+  "neonatal-intervals": {
+    "../docs/NEONATAL-AGREEMENT-PLAN.md": "af0ce701851c097111d9649f3f401570adec7c5d2c6c8e81a33f976d3517c358",
+    "../docs/NEONATAL-INTERVAL-PLAN.md": "097fe737b69bc6abc3774cbf52ad5d4161ce00ff77eac653768468e88b839b67",
+    "../web/lib/neonatal-agreement-evidence.mjs": "3a7c7ba1183041c551277e68d3c313c7fdac0b8cfc0a5a4c0c7703debf4c81d1",
+    "neonatal_agreement.py": "f06febdd69b1d157628f1a96aec2245c16d40a27d7e9a641733545cc46eff0e9",
+    "neonatal_intervals.py": "a3ee929c865ce7d60784031a611078bf9ee7938c3b9440f5d826c5f581a7c48b",
+    "neonatal_source.py": "b286dd57c3a22a9ecf561014d86d8ab0c4a38387cf0609b95c9b3e1d747af5ba",
+    "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
+    "replay-study-pair.mjs": "c684fb6eb904a2fe2827b8eb530e30438fd10649e599433b1dad56f2b517ccc6",
+    "replay_study.py": "32feb4f8c623426f70a649a5d5312bffee40b29ff38a8c80959c979af7cd05db",
+    "requirements-transfer.txt": "a572a98cdf5c62a8f4ec00748b187e3acb4acac621fb0c4136855dad127e1743"
+  },
+  "state-donors": {
+    "../docs/STATE-DONORS-PLAN.md": "677c389cb519537ee570b40689fa671760f676d379c24e9d705c7a581f3153d7",
+    "../docs/STATE-REPLAY-PLAN.md": "f029ed62e4134440b53ee4d7154980d4e85ec5675e6f5ec960f109020464a008",
+    "connectome.lock.json": "5f3d0bd51da9b8d093e1cc6d8def0862fccd643d63fc37218c7fc0e057025f9c",
+    "connectome_contrasts.py": "b11d218909e879f01ab1a1403bdee200e560dc80b23bad537483ddb4105302c3",
+    "connectome_fetch.py": "f9a96ef9edd0ce1b12cb780650590bff5505e9ab4dea65a3ff025f257f757f9c",
+    "connectome_sessions.py": "dbfced9b8a73e99f4d04f833876bb482f0cd2f8a3cf47cc88d80ba0039a32b79",
+    "connectome_study.py": "31d747988f20c9ef7bcd3690468986d2f48978f6c56470cb5a953ee0f05f44e9",
+    "contrast_statistics.py": "bb6b6ca2251a80c317ae031f568e86aa64ae4c13f360769ff997fe7506995d6e",
+    "graz_fetch.py": "48507d2382438a5ac26fae417aedf8b744382667a72f32035e05827d3913371d",
+    "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
+    "replay-study-pair.mjs": "c684fb6eb904a2fe2827b8eb530e30438fd10649e599433b1dad56f2b517ccc6",
+    "replay_study.py": "32feb4f8c623426f70a649a5d5312bffee40b29ff38a8c80959c979af7cd05db",
+    "state_donors.py": "9c1a9f4e9dfed1ab55f540fac06b2908d3424e32fa6e1f6af33d8a8225d8a857",
+    "state_replay.py": "4e74f1628c988dfad9e263d70e33d836953639a2a8d39bedb949a486922b3ccc"
   }
 }

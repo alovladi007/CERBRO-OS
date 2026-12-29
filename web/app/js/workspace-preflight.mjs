@@ -1,11 +1,12 @@
 // A backup may span many projects. Check the entire candidate in isolation before offering a replacement.
-import {normalize, SCHEMA} from './store.mjs';
+import {normalize, SCHEMA, WorkspaceRecordError} from './store.mjs';
 
 export const MAX_BACKUP_BYTES=100_000_000;
 const requireValid=(ok,message)=>{if (!ok) throw Error(message);};
 const invalid='Choose a valid UTF-8 Cerebro OS or AXON workspace backup.';
 const stale='This workspace changed while the backup was open. Choose the file again.';
 const legacyError='This AXON backup would lose records during migration. Check the original file.';
+const failed=(section,number)=>Error('Could not verify '+section+' in backup project '+number+'. The current workspace is unchanged.');
 
 async function candidate(file) {
   requireValid(file instanceof Blob && file.size>0,invalid);
@@ -22,11 +23,23 @@ async function candidate(file) {
       throw Error();
     }
     workspace=normalize(data);
-  } catch {throw Error(invalid);}
+  } catch (error) {
+    if (error instanceof WorkspaceRecordError) throw failed(error.section,error.number);
+    throw Error(invalid);
+  }
   if (data.schema!==SCHEMA) {
     requireValid(['papers','protocols','runs'].every(k=>data[k].length===workspace.projects[0][k].length),legacyError);
   }
   return workspace;
+}
+
+function importableRun(r) {
+  if (!Number.isFinite(Date.parse(r.at))) return false;
+  if (r.provenanceSchema!=='cerebro-provenance-v2') return true; // AXON and pre-v2 records can lack IDs and digests.
+  const digest=value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
+  return !!r.id?.trim() && !!r.methodVersion?.trim() && new Date(r.at).toISOString()===r.at &&
+    r.fingerprintEncoding==='JSON.stringify UTF-8 SHA-256' && digest(r.inputSha256) && digest(r.resultSha256) &&
+    (r.fullResultSha256===undefined || digest(r.fullResultSha256)) && Object.hasOwn(r,'input') && Object.hasOwn(r,'result');
 }
 
 function validReceipt(row) {
@@ -40,8 +53,9 @@ function validReceipt(row) {
 }
 
 async function checkProject(p,index) {
-  let section;
+  let section='analysis records';
   try {
+    if (!p.runs.every(importableRun)) throw Error();
     if (Object.hasOwn(p,'protocolHistory')) {
       section='protocol history';
       const {inspectHistory}=await import('../../lib/protocol-history.mjs');
@@ -73,9 +87,22 @@ async function checkProject(p,index) {
         if (plans.some(plan=>plan.status==='invalid')) throw Error();
       }
     }
-  } catch {
-    throw Error('Could not verify '+section+' in backup project '+(index+1)+'. The current workspace is unchanged.');
-  }
+  } catch { throw failed(section,index+1); }
+}
+
+async function checkProjects(backup) {
+  for (const [index,project] of backup.projects.entries()) await checkProject(project,index);
+}
+
+// Inspect the frozen file, never the mutable live project. A lower ceiling is
+// useful for small boundary tests, but cannot override the actual restore cap.
+export async function classifyWorkspaceExport(file,limit=MAX_BACKUP_BYTES) {
+  requireValid(file instanceof Blob && Number.isSafeInteger(limit) && limit>0 && limit<=MAX_BACKUP_BYTES,invalid);
+  if (file.size>limit) return 'oversize';
+  try {
+    await checkProjects(await candidate(file));
+    return 'backup';
+  } catch { return 'unverified'; }
 }
 
 /** Return counts and a single-use operation. No candidate records or private notes enter the confirmation. */
@@ -90,7 +117,7 @@ export async function preflightWorkspaceBackup(file,store) {
   requireValid(!recovery || recovery.recoverable,'Local storage is unavailable. Export this tab before closing.');
   const backup=await candidate(file);
   requireValid(current(),stale);
-  for (const [index,project] of backup.projects.entries()) await checkProject(project,index);
+  await checkProjects(backup);
   requireValid(current(),stale);
   let used=false;
   return Object.freeze({

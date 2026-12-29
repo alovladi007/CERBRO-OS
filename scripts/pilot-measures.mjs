@@ -5,7 +5,7 @@ import { constants, closeSync, fstatSync, openSync, readFileSync, readSync, real
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { checkSource, getMethods } from '../server/replay-methods.mjs';
+import { checkSource, availableMethods } from '../server/replay-methods.mjs';
 import { checkEncoderFolds, recoverySummary, replaySummary } from '../web/lib/study-inventory.mjs';
 import { evaluation } from '../web/lib/encoder-evaluation.mjs';
 import { rebuild } from '../web/lib/encoder-rebuild-evidence.mjs';
@@ -13,7 +13,7 @@ import { runMethod, workerConfig } from './replay-worker.mjs';
 
 const ROOT = realpathSync(fileURLToPath(new URL('../',import.meta.url)));
 const LIMIT = 2 * 1024 * 1024;
-const METHODS = getMethods('chb-annotations,eeg-integrity,eeg-archive,neonatal-agreement');
+const METHODS = availableMethods();
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function fitReport(data) {

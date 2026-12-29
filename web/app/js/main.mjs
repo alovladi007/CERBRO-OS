@@ -156,18 +156,28 @@ function renderRecovery() {
   banner.id = 'workspace-recovery';
   banner.setAttribute('role', 'alert');
   banner.className = 'notice warn';
-  banner.textContent = 'Workspace is not saving. ' + store.recovery.reason + ' Original storage is protected. ';
-  const original = store.exportRecovery();
-  if (original !== null) {
-    const button = document.createElement('button'); button.className = 'btn';
-    button.textContent = 'Export original workspace';
-    button.onclick = () => download('cerebro-recovery.json', original);
-    banner.append(button);
+  const content = document.createElement('div'), actions = document.createElement('div');
+  content.textContent = 'Workspace is not saving. ' + store.recovery.reason +
+    ' Original storage is protected. These private archives can include API keys and may be damaged or exceed the 100 MB restore limit. Keep the originals.';
+  actions.className = 'actions';
+  function archive(id, label, read) {
+    const button = document.createElement('button');
+    button.id = id; button.className = 'btn'; button.textContent = label;
+    button.onclick = () => {
+      try {
+        const text = read();
+        if (typeof text !== 'string') throw Error();
+        download('cerebro-'+id+'.json', text);
+      } catch { toast('Archive unavailable. Keep this tab open and preserve the original storage.', 'error'); }
+    };
+    actions.append(button);
   }
-  const button = document.createElement('button'); button.className = 'btn';
-  button.textContent = 'Export current tab';
-  button.onclick = () => download('cerebro-unsaved-workspace.json', store.exportJSON());
-  banner.append(button); document.body.prepend(banner);
+  // Lazy serialization keeps recovery controls available even when damaged
+  // storage cannot be converted to JSON or an offline view fails to load.
+  if (store.recovery.raw !== undefined)
+    archive('archive-original','Archive original storage',() => store.exportRecovery());
+  archive('archive-tab','Archive current tab',() => store.exportJSON());
+  content.append(actions); banner.append(content); main.before(banner);
 }
 const { migrated } = await store.load();
 renderRecovery();

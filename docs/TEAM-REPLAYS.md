@@ -10,6 +10,9 @@ This optional PostgreSQL pilot attaches a reproducibility check to a particular 
 | `neonatal-agreement` | [Neonatal observer agreement](NEONATAL-AGREEMENT-RESULTS.md), using the release’s corrected observer A table and comparing all four Zenodo label files | 180 CPU seconds, 600 elapsed seconds, 2 GiB address space |
 | `eeg-integrity` | [EEGMMIDB unilateral imagery](EEG-RELIABILITY.md), 327 recordings and the original routing controls | 3,600 CPU seconds, 7,200 elapsed seconds, 4 GiB address space |
 | `eeg-archive` | [Complete EEGMMIDB](EEG-RELIABILITY.md), 1,526 recordings including those same 327. The same two runs supply the routing controls. | 3,600 CPU seconds, 7,200 elapsed seconds, 4 GiB address space |
+| `epi-motion` | [Water phantom](EPI-MOTION-RECOVERY-RESULTS.md), one acquired frame and 24 digital transformations | Two passes, each below 200,000,000 bytes peak RSS |
+| `state-donors` | [Matched fMRI donor budgets](STATE-DONORS-RESULTS.md), 121 sessions from 72 people | Two passes, each below 260 MiB peak RSS |
+| `neonatal-intervals` | [Observer intervals](NEONATAL-INTERVAL-RESULTS.md), three readers and 79 recordings | Two passes, each below 260 MiB peak RSS |
 
 All methods use one numerical thread on Linux. The limits are ceilings. Run one worker per provisioned CPU slot and use a container or host memory limit and private scratch space. The worker uses no cloud API, GPU, remote download or external scheduler. Elapsed time, CPU time and peak process RSS in KiB cover the successful invocation. They exclude cache construction, failed attempts and queue time. There is no provider bill or price estimate in the receipt.
 
@@ -17,6 +20,24 @@ For a bounded operator pilot, enable [private attempt accounting](REPLAY-ACCOUNT
 before claiming work. This optional worker ledger records failures and retries separately,
 checks receipt coverage offline and can apply an operator-supplied rate per CPU-hour.
 Team receipts and permissions stay unchanged.
+
+## Two-pass studies
+
+The last three studies use separate interpreter processes in sequence. Every claim has one lease, one 900-second elapsed limit and one final result. Each process has a 180-second CPU ceiling and a 2 GiB virtual address space ceiling. Resident memory checks use the high-water mark. They do not reserve memory or limit host contention. Allow for the worker, host and filesystem cache.
+
+Install the complete reviewed checkout, including the study plans and prior results. Before claiming work, use the read-only readiness check below with only the methods this worker supports. It checks code and supporting documents. File availability, environment compatibility, numerical results and byte equality are checked during execution. Keep the server method list separate from each worker’s list. Use one absolute `REPLAY_PYTHON` per worker.
+
+| Worker methods | Required environment on Linux | Private cache variable |
+| --- | --- | --- |
+| `epi-motion` | CPython 3.12.16, NumPy 2.2.6, SciPy 1.15.3 and NiBabel 5.3.2 | `REPLAY_EPI_DIR` with the five [pinned water phantom objects](EPI-MOTION-RECOVERY-PLAN.md) |
+| `state-donors` | CPython 3.12.16, NumPy 2.3.5 and SciPy 1.17.0 | `REPLAY_CONNECTOME_DIR` with the [Desikan archive](STATE-DONORS-PLAN.md) |
+| `neonatal-intervals` | CPython 3.12.16 and all [transfer dependencies](../scripts/requirements-transfer.txt) | `REPLAY_NEONATAL_DIR` with the [corrected four files](NEONATAL-INTERVAL-PLAN.md) in an owner-only directory, outside every Git checkout |
+
+An EPI worker cannot also serve the transfer studies. These releases require different NumPy and SciPy versions. The API may offer all methods if compatible workers are available. No method accepts an uploaded recording or an arbitrary program.
+
+The worker compares complete UTF-8 reports, including the final newline, before comparing the parsed result fingerprint. In the neonatal analysis each process records a count of one. After equality, the coordinator changes only that unique count to two and verifies the entire published text. Changed rounding, missing rows, extra fields or a premature claim of two processes prevent verification. CPU times add across processes. Peak memory is the greater of the two peaks. A failed or cancelled second pass cannot create a success receipt. Optional accounting includes consumed work from both attempts within the claim. If an attempted process has no usage record, the measured claim totals remain unknown.
+
+These operations reproduce computations on existing sources. A repeated result does not independently validate the underlying scientific hypothesis, resolve missing outcomes or establish a clinical endpoint.
 
 ## Operator setup
 

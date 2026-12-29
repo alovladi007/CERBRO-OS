@@ -1,14 +1,14 @@
-// Build a static snapshot of four public method definitions and measured local checks.
+// Build a static snapshot of the public method definitions and measured local checks.
 // This command takes no input file, team name, runtime environment or private report.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { checkSource, getMethods } from '../server/replay-methods.mjs';
+import { checkSource, availableMethods } from '../server/replay-methods.mjs';
 
 const target = new URL('../web/lib/pilot-release.mjs',import.meta.url);
 const json = name => JSON.parse(readFileSync(new URL('../docs/'+name+'.json',import.meta.url),'utf8'));
 export function moduleSource() {
-  const methods=getMethods('chb-annotations,eeg-integrity,eeg-archive,neonatal-agreement');
+  const methods=availableMethods();
   for(const item of methods)checkSource(item.kind);
   const restored=json('EEG-RUN-RESTORE');
   const replay=json('TEAM-REPLAY-INTERRUPTION');

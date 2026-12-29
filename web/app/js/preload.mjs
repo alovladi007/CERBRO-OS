@@ -148,6 +148,20 @@ const ROUTES = {
   "publications.mjs",
   "sync-project.mjs",
   "../../lib/protocol-fields.mjs",
+  "../../lib/publication-handoff.mjs",
+  "../../lib/signed-review.mjs",
+  "../../lib/research-tools.mjs",
+  "../../lib/ml-eval.mjs",
+  "../../lib/oncology.mjs",
+  "../../lib/ml.mjs",
+  "../../lib/ml-impute.mjs",
+  "../../lib/review-project.mjs",
+  "../../lib/project-bundle.mjs",
+  "../../lib/research-labs.mjs",
+  "../../lib/public-comparison.mjs",
+  "../../lib/sleep-review.mjs",
+  "../../lib/sleep-evidence.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs",
   "views/team-comments.mjs",
   "views/team-replays.mjs",
   "sync.mjs"
@@ -383,7 +397,10 @@ const ROUTES = {
  ],
  "research-labs/state-replay": [
   "views/state-replay.mjs",
-  "../../lib/state-replay.mjs"
+  "../../lib/state-replay.mjs",
+  "views/state-donors.mjs",
+  "../../lib/state-donors.mjs",
+  "../../lib/state-donors-evidence.mjs"
  ],
  "research-labs/oncology-review": [
   "views/oncology-review.mjs",

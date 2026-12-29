@@ -113,7 +113,9 @@ def publish(owner, revision):
       if (!await store.update(p => {
         p.notes = 'Generated <em>text</em> for review ' + version;
         p.protocols = [{id:'sample',template:'generic',title:'Review <em>plan</em>',
-          version,question:'How many observations?',analysis:'Count version ' + version}];
+          version,question:'How many observations?',analysis:'Count version ' + version},
+          {id:'portable',template:'review',title:'Revisión — 東京',version,
+           question:'How many swaps were recovered?',selection:'Two reviewers'}];
         p.runs.push(run);
       })) throw Error('Unable to save the generated project.');
       return projectForSync(store.project);
@@ -167,10 +169,83 @@ def exported(page, project, revision, verdict=None):
     assert LOCAL not in text and data["project"] == project
     release = data["release"]
     assert release["projectHash"] == fingerprint(project) and release["revision"] == revision
+    for key, field in [("teamId", "team"), ("projectId", "project"), ("id", "release")]:
+        expect(page.locator(f"#pub-{field}-id")).to_have_text(release[key])
     if verdict is None:
         assert release["decision"] is None
     else:
         assert release["decision"]["verdict"] == verdict
+    return text
+
+
+def compare_saved(page, text, message):
+    box = page.locator("#pub-handoff")
+    if not box.evaluate("e => e.open"):
+        box.locator("summary").press("Enter")
+    page.locator("#pub-record").set_input_files(
+        {"name": "saved.json", "mimeType": "application/json", "buffer": text.encode("utf-8")})
+    page.locator("#pub-verify-record").press("Enter")
+    expect(page.locator("#pub-record-status")).to_contain_text(message)
+
+
+def compare_offline(page, text, project):
+    # Make a genuine portable bundle with a supported calculation, without
+    # inserting a run or a protocol into the recipient's workspace.
+    checked = page.evaluate("""async draft => {
+      const {publicComparison} = await import('../lib/public-comparison.mjs');
+      const {createRun} = await import('./js/provenance.mjs');
+      const {makeProjectBundle,serializeBundle} = await import('../lib/project-bundle.mjs');
+      const m = await publicComparison({study:'routing',variant:'imagery'});
+      const run = await createRun('public-comparison',m.input,m.result,{methodVersion:m.methodVersion,resultData:m});
+      const bundle = await makeProjectBundle({protocols:[draft],papers:[],runs:[run]},{
+        protocol:0,doi:'10.13026/C28G6P',runs:[0],record:{limitations:'Generated test.',
+          failures:'None.',edits:'None.',exclusions:'None.',instructions:'Check the count.'}});
+      return {raw:serializeBundle(bundle),hash:bundle.sha256};
+    }""", project["protocols"][1])
+    requests = []
+
+    def track(request):
+        if request.url.startswith(ORIGIN + "/api/"):
+            requests.append(request.method)
+
+    page.on("request", track)
+    page.context.set_offline(True)
+    try:
+        compare_saved(page, text, "match the opened record")
+        bad = json.loads(text)
+        bad["project"]["notes"] += " altered"
+        compare_saved(page, json.dumps(bad, ensure_ascii=False, indent=2) + "\n", "Cannot verify")
+        page.locator("#pub-protocol").select_option("1")
+        page.locator("#pub-bundle").set_input_files(
+            {"name": "bundle.json", "mimeType": "application/json", "buffer": checked["raw"].encode("utf-8")})
+        control = page.locator("#pub-verify-bundle")
+        expect(control).to_be_disabled()
+        page.locator("#pub-expected").fill(checked["hash"])
+        control.press("Enter")
+        result = page.locator("#pub-bundle-status")
+        expect(result).to_contain_text("Exact numbered text match")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.locator("#pub-protocol").select_option("0")
+        expect(result).to_have_text("")
+        control.press("Enter")
+        expect(result).to_contain_text("template or text differs")
+        page.locator("#pub-expected").fill("f" * 64)
+        expect(result).to_have_text("")
+        control.press("Enter")
+        expect(result).to_contain_text("Cannot verify")
+        page.locator("#pub-clear-files").press("Enter")
+        expect(result).to_have_text("")
+        expect(page.locator("#pub-record-status")).to_have_text("")
+        expect(page.locator("#pub-record")).to_have_value("")
+        expect(page.locator("#pub-expected")).to_have_value("")
+        expect(control).to_be_disabled()
+        expect(page.locator("#pub-choice")).to_have_value("")
+        expect(page.locator("#pub-read")).not_to_be_checked()
+        expect(page.locator("#pub-decide")).to_be_disabled()
+        assert not requests
+    finally:
+        page.context.set_offline(False)
+        page.remove_listener("request", track)
 
 
 def prepare(editor, verdict):
@@ -210,9 +285,11 @@ def exercise(browser, errors, postgres):
     join(owner, editor, "editor")
     first = publish(owner, 2)
     inspect(owner, 1, 2, first)
+    pending = exported(owner, first, 2)
     editor.reload()
     inspect(editor, 1, 2, first, can_decide=True)
     exported(editor, first, 2)
+    compare_offline(editor, pending, first)
     prepare(editor, "changes-requested")
     editor.locator("#pub-clear").click()
     expect(editor.locator("#pub-snapshot,#pub-decide")).to_have_count(0)
@@ -220,6 +297,8 @@ def exercise(browser, errors, postgres):
     decide(editor, first, 2, "accepted")
     editor.reload()
     inspect(editor, 1, 2, first, verdict="accepted")
+    compare_saved(editor, pending, "Outdated record")
+    accepted = exported(editor, first, 2, "accepted")
     editor.locator("#sign-out").click()
     editor.locator("#account-form").wait_for()
     editor.close()
@@ -232,6 +311,7 @@ def exercise(browser, errors, postgres):
     assert fingerprint(first) != fingerprint(second)
     viewer.reload()
     inspect(viewer, 2, 3, second)
+    compare_saved(viewer, accepted, "Different team, project, release or revision")
     expect(viewer.locator("#pub-preview:enabled,#pub-publish:enabled")).to_have_count(0)
     exported(viewer, second, 3)
     viewer.close()
@@ -239,8 +319,11 @@ def exercise(browser, errors, postgres):
     # Sign in from a new profile with no local project or browser storage.
     editor = profile(browser, errors, "pubeditor", password, register=False, width=390)
     inspect(editor, 2, 2, first, verdict="accepted")
-    exported(editor, first, 2, "accepted")
+    compare_saved(editor, accepted, "Outdated record")
+    historical = exported(editor, first, 2, "accepted")
+    compare_saved(editor, historical, "historical record")
     inspect(editor, 2, 3, second, can_decide=True)
+    expect(editor.locator("#pub-record-status")).to_have_text("")
     decide(editor, second, 3, "changes-requested")
     owner.reload()
     inspect(owner, 2, 3, second, verdict="changes-requested")

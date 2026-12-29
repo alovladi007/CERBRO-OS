@@ -8,6 +8,45 @@ export const MAX_RUNS = 500;
 
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
+const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const named = x => typeof x === 'string' && !!x.trim();
+
+// Keep older rows that predate UUIDs and fingerprints. A null row or an
+// object in place of a string can make Library and the project header unusable.
+export function readableRun(r) {
+  return record(r) && named(r.tool) && named(r.at) &&
+    ['id','methodVersion','inputSha256','resultSha256','fullResultSha256'].every(k =>
+      !Object.hasOwn(r,k) || typeof r[k] === 'string');
+}
+
+export class WorkspaceRecordError extends Error {
+  constructor(section, index) {
+    super('Check the ' + section + ' in project ' + (index + 1) + '.');
+    this.section = section;
+    this.number = index + 1;
+  }
+}
+
+// Evidence and Overview display these numeric fields directly. Older saves
+// may omit them or represent numbers as decimal strings.
+function readableSearch(x) {
+  const count=n=>n==null || ((typeof n==='number' || (typeof n==='string' && /^\d+$/.test(n))) &&
+    Number.isSafeInteger(Number(n)) && Number(n)>=0);
+  return record(x) && typeof x.query==='string' && count(x.lastCount) && count(x.newSinceLast) &&
+    (x.opts==null || (record(x.opts) && (x.opts.since==='' || count(x.opts.since)))) &&
+    (x.sources==null || (Array.isArray(x.sources) && x.sources.every(s=>typeof s==='string'))) &&
+    (x.knownKeys==null || Array.isArray(x.knownKeys));
+}
+
+function checkRows(p, index) {
+  if (!p.runs.every(readableRun)) throw new WorkspaceRecordError('analysis records',index);
+  if (!p.protocols.every(x => record(x) && named(x.id) && typeof x.title === 'string'))
+    throw new WorkspaceRecordError('protocols',index);
+  if (!p.searches.every(readableSearch))
+    throw new WorkspaceRecordError('saved searches',index);
+  if (!record(p.screening) || !Object.values(p.screening).every(record))
+    throw new WorkspaceRecordError('screening decisions',index);
+}
 
 export function newProject(name = 'My first project') {
   return { id: uid(), name, createdAt: now(), updatedAt: now(), papers: [], protocols: [], runs: [], searches: [], screening: {}, identified: {}, notes: '' };
@@ -21,27 +60,45 @@ function emptyWorkspace() {
 /** Normalize any supported payload (v2 workspace or AXON v1) into a v2 workspace, validating shape. */
 export function normalize(data) {
   const https = u => typeof u === 'string' && /^https:\/\//i.test(u);
-  if (data?.schema === 'axon-workspace-v1' || (Array.isArray(data?.papers) && Array.isArray(data?.protocols) && Array.isArray(data?.runs) && !data.projects)) {
+  if (data?.schema === 'axon-workspace-v1' || (data?.schema === undefined && Array.isArray(data?.papers) && Array.isArray(data?.protocols) && Array.isArray(data?.runs) && !data.projects)) {
     const p = newProject('Imported AXON workspace');
     p.papers = data.papers.filter(x => typeof x.key === 'string' && typeof x.title === 'string' && https(x.url)).map(x => ({ ...x, sources: x.sources || [x.source].filter(Boolean) }));
-    p.protocols = data.protocols.filter(x => typeof x.id === 'string' && typeof x.title === 'string');
-    p.runs = data.runs.filter(r => typeof r.tool === 'string' && typeof r.at === 'string');
+    p.protocols = data.protocols.filter(x => named(x?.id) && typeof x.title === 'string');
+    p.runs = data.runs.filter(readableRun);
     return { schema: SCHEMA, activeProjectId: p.id, projects: [p], settings: { theme: 'system', density: 'comfortable', welcomed: true } };
   }
-  if (data?.schema !== SCHEMA || !Array.isArray(data.projects) || !data.projects.length) throw Error('This is not a Cerebro OS or AXON workspace export.');
-  const projects = data.projects.map(p => {
+  if (data?.schema !== SCHEMA || !Array.isArray(data.projects) || !data.projects.length ||
+      ['papers','protocols','runs'].some(k => Object.hasOwn(data,k)) ||
+      (data.settings !== undefined && !record(data.settings)) ||
+      (data.settings?.ncbiKey != null && typeof data.settings.ncbiKey !== 'string'))
+    throw Error('This is not a Cerebro OS or AXON workspace export.');
+  const projects = data.projects.map((p,index) => {
     if (!p || typeof p.id !== 'string' || typeof p.name !== 'string') throw Error('Invalid project record.');
     const base = newProject(p.name);
     const merged = { ...base, ...p };
     for (const k of ['papers', 'protocols', 'runs', 'searches']) if (!Array.isArray(merged[k])) throw Error('Invalid project ' + k + '.');
-    if (merged.papers.some(x => typeof x.key !== 'string' || typeof x.title !== 'string' || !https(x.url))) throw Error(`Invalid publication record in project “${p.name}”.`);
-    if (typeof merged.screening !== 'object' || !merged.screening || Array.isArray(merged.screening)) throw Error('Invalid screening records.');
+    if (merged.papers.some(x => !record(x) || typeof x.key !== 'string' || typeof x.title !== 'string' || !https(x.url)))
+      throw new WorkspaceRecordError('publication records',index);
+    checkRows(merged,index);
     if (typeof merged.identified !== 'object' || !merged.identified || Array.isArray(merged.identified)) throw Error('Invalid identified records.');
 
     return merged;
   });
   if (new Set(projects.map(p => p.id)).size !== projects.length) throw Error('Duplicate project IDs.');
   return { schema: SCHEMA, activeProjectId: projects.some(p => p.id === data.activeProjectId) ? data.activeProjectId : projects[0].id, projects, settings: { theme: 'system', density: 'comfortable', welcomed: true, ...(data.settings || {}) } };
+}
+
+// Plain normalize also supports previewing a partial AXON migration. Never
+// commit such a preview to storage if a record would disappear in the process.
+function durableWorkspace(data) {
+  const next = normalize(data);
+  if (data.schema !== SCHEMA) {
+    if (Object.hasOwn(data,'projects') || ['papers','protocols','runs'].some(k =>
+      !Array.isArray(data[k]) || data[k].length !== next.projects[0][k].length))
+      throw Error('Legacy migration would discard records. Original retained.');
+    checkRows(next.projects[0],0);
+  }
+  return next;
 }
 
 function idb() {
@@ -113,7 +170,7 @@ export function createWorkspaceStore() {
         raw = data; this.expected = serialized(data);
         if (data !== undefined) {
           raw = data; readableInvalid = true;
-          this.state = normalize(data);
+          this.state = durableWorkspace(data);
           this.backend = this.target;
           return { migrated: false, recovery: false };
         }
@@ -125,7 +182,7 @@ export function createWorkspaceStore() {
         if (raw !== null) {
           // Stay on the backend that owns the current workspace, never switch silently.
           this.target = 'localStorage'; this.expected = raw; readableInvalid = true;
-          this.state = normalize(JSON.parse(raw)); this.backend = this.target;
+          this.state = durableWorkspace(JSON.parse(raw)); this.backend = this.target;
           return { migrated: false, recovery: false };
         }
         if (!this.target) { this.target = 'localStorage'; this.expected = null; }
@@ -133,16 +190,14 @@ export function createWorkspaceStore() {
         raw = ls.getItem(LEGACY_KEY);
         if (raw !== null) {
           readableInvalid = true; data = JSON.parse(raw);
-          const normalized = normalize(data);
-          if (!Array.isArray(data.papers) || !Array.isArray(data.protocols) || !Array.isArray(data.runs) ||
-              ['papers','protocols','runs'].some(k => normalized.projects[0][k].length !== data[k].length)) {
-            throw Error('Legacy migration would discard records; original retained.');
-          }
-          this.state = normalized; migrated = true;
+          this.state = durableWorkspace(data); migrated = true;
         }
       }
     } catch (error) {
-      return this.protect(raw, source, error.message,{recoverable:readableInvalid});
+      // A parser error can include snippets of the original private JSON.
+      const reason = error instanceof WorkspaceRecordError ? error.message :
+        readableInvalid ? 'The saved workspace failed validation.' : 'Browser storage could not be read.';
+      return this.protect(raw, source, reason, {recoverable:readableInvalid});
     }
     // Save only a new/migrated workspace. The original AXON key is never deleted.
     const saved = await this.save();
@@ -207,13 +262,13 @@ export function createWorkspaceStore() {
     if (this.state.activeProjectId === id) this.state.activeProjectId = this.state.projects[0].id;
     this.save(); listeners.forEach(fn => fn(this.state));
   },
-  replace(data) { if (this.recovery) return Promise.resolve(false); this.state = normalize(data); const result = this.save(); this.notify(); return result; },
+  replace(data) { if (this.recovery) return Promise.resolve(false); this.state = durableWorkspace(data); const result = this.save(); this.notify(); return result; },
   /** User-confirmed recovery only; preserve the original and require unchanged durable storage. */
   async restore(data) {
     if (!this.recovery) return this.replace(data);
     const recovery = this.recovery;
     if (!recovery.recoverable || recovery.raw === undefined || !this.target) return false;
-    const next = normalize(data), archive = 'cerebro-recovery-' + uid();
+    const next = durableWorkspace(data), archive = 'cerebro-recovery-' + uid();
     try {
       if (this.target === 'IndexedDB') {
         await idbCompareAndSet(KEY, this.expected, next, archive);
@@ -231,8 +286,8 @@ export function createWorkspaceStore() {
       return true;
     } catch { return false; }
   },
-  exportRecovery() { return this.recovery?.raw !== undefined ? (typeof this.recovery.raw === 'string' ? this.recovery.raw : JSON.stringify(this.recovery.raw, null, 2)) : null; },
-  exportJSON() { return JSON.stringify({ ...this.state, exportedAt: now(), app: 'Cerebro OS' }, null, 2); },
+  exportRecovery() { return this.recovery?.raw !== undefined ? (typeof this.recovery.raw === 'string' ? this.recovery.raw : JSON.stringify(this.recovery.raw)) : null; },
+  exportJSON() { return JSON.stringify({ ...this.state, exportedAt: now(), app: 'Cerebro OS' }); },
   async estimate() { try { return await navigator.storage?.estimate?.(); } catch { return null; } },
   };
 }
