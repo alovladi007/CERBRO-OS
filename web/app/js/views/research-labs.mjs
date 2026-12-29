@@ -10,6 +10,7 @@ const STUDIES = {
   'foundation-validation': async () => (await import('./foundation-validation.mjs')).renderFoundation,
   'cue-sensitivity': async () => (await import('./eeg-sensitivity.mjs')).renderSensitivity,
   'sleep-sensitivity': async () => { const { renderSensitivity } = await import('./eeg-sensitivity.mjs'); return main => renderSensitivity(main, true); },
+  'event-review': async () => (await import('./event-review.mjs')).renderEventReview,
   'signal-audit': async () => (await import('./signal-audit.mjs')).renderSignalAudit,
   'sleep-review': async () => (await import('./sleep-review.mjs')).renderSleepReview,
   'sleep-validation': async () => (await import('./sleep-validation.mjs')).renderSleep,
@@ -38,6 +39,10 @@ export function render(main,{params=[]}={}) {
       <div class="eyebrow">PhysioNet · Engineering study</div><h2>EEG quality and channel routing</h2>
       <p>Inspect native EEG measurements from 109 people. Compare simulated routing faults with controls or check a synchronized local recording.</p>
       <a class="btn primary" href="#research-labs/signal-audit">Inspect signal quality</a></section>` : '')
+    +(!selected || ['epilepsy','critical-care','pediatric'].includes(selected.id) ? `<section class="card">
+      <div class="eyebrow">Epilepsy · Annotation review</div><h2>Events and false alarms</h2>
+      <p>Audit CHB-MIT annotation coverage or match local reference events to alarms. Inspect missed events, timing differences and gaps in monitoring.</p>
+      <a class="btn primary" href="#research-labs/event-review">Review events</a></section>` : '')
     +(!selected || ['foundation','multimodal'].includes(selected.id) ? `<section class="card">
       <div class="eyebrow">Human EEG · Development study</div><h2>Foundation model validation</h2>
       <p>Explore a missing-sensor test on 2,692 trials, check pretraining overlap and compare task definitions with NeuralBench.</p>
