@@ -53,3 +53,10 @@ The [generated controls](../tests/test_chb_signal.py) and [paired statistical ch
 ```sh
 CHB_ANNOTATIONS_DIR="$PRIVATE/chb-text" python -m unittest discover -s tests -p 'test_chb_signal*.py' -v
 ```
+
+The [published result](CHB-SIGNAL-RESULTS.md) includes a digest-pinned [JSON aggregate](CHB-SIGNAL-RESULTS.json). The [release checks](../tests/test_chb_signal_release.py) reconcile the reported exposures, denominators, source and method digests without downloading signals. To also check the actual threshold inputs and independently recompute the paired bootstrap from the original private receipts, run the tests in the same software environment with both cache locations.
+
+```sh
+CHB_ANNOTATIONS_DIR="$PRIVATE/chb-text" CHB_SIGNAL_DIR="$PRIVATE/chb-signal" \
+  python -m unittest discover -s tests -p 'test_chb_signal*.py' -v
+```
