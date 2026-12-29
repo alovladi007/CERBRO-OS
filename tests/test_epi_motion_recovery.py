@@ -21,6 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"scripts"))
 import epi_motion_recovery as audit
 
+AGGREGATE = ROOT/"docs/EPI-MOTION-RECOVERY-RESULTS.json"
+RESULT_SHA = "6d3eafa635da7e8ccd5f6d0e3c481cd8b2b00ac49bc843f75ec1b4de2d9f66c1"
+
 
 def generated():
     affine = np.array([[0., -2., 0., 5.], [1.5, 0., 0., -6.], [0., 0., -2.5, 11.], [0., 0., 0., 1.]])
@@ -317,13 +320,27 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(output.getvalue(), "")
             self.assertNotIn("private/cache", str(failure.exception))
 
+    def test_published_report_bytes_and_recomputed_counts(self):
+        raw = AGGREGATE.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), RESULT_SHA)
+        report = json.loads(raw)
+        earlier, methods = audit.provenance()
+        self.assertEqual(report["methodSha256"], methods)
+        self.assertEqual(report["files"], earlier["files"])
+        self.assertEqual(report["protocolCommit"], audit.PLAN)
+        self.assertEqual(report["mask"]["measurementVoxels"], earlier["nativeQc"]["voxels"])
+        for key, value in audit.summarize(report["cases"]).items():
+            self.assertEqual(report[key], value)
+        self.assertEqual(report["primary"], dict(improved=24, total=24, fraction=1.))
+        self.assertEqual(report["sham"]["rmsMm"], 0.)
+        self.assertEqual(report["sham"]["fdMm"], 0.)
+
     @unittest.skipUnless(os.environ.get("CEREBRO_EPI_WATER_CACHE"), "optional private phantom replay")
     def test_private_motion_replay(self):
         result = audit.run(Path(os.environ["CEREBRO_EPI_WATER_CACHE"]))
-        self.assertEqual(result["primary"]["total"], 24)
-        self.assertEqual(result["mask"]["measurementVoxels"], 13575)
-        self.assertEqual(result["protocolCommit"], "01a52ae261d0e7045722b7d53ac639d67f245cba")
-        self.assertEqual(result, json.loads(json.dumps(result, allow_nan=False)))
+        raw = (json.dumps(result, sort_keys=True, allow_nan=False, indent=2)+"\n").encode()
+        self.assertEqual(sha256(raw).hexdigest(), RESULT_SHA)
+        self.assertEqual(sha256(AGGREGATE.read_bytes()).hexdigest(), RESULT_SHA)
 
 
 if __name__ == "__main__":
