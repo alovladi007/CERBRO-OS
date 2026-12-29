@@ -1,0 +1,18 @@
+{
+  "chb-annotations": {
+    "chb_annotations.py": "a98e21059b99a0dbaefbde6d5a6f8472a1cf796f16041e8abb1f9fa9b08bba8e",
+    "replay_cpu.py": "87eef22d6a9cd7f76f172299d7ec9639ccaf50f2c27fb221d0ab57e772eba9e9"
+  },
+  "eeg-integrity": {
+    "eeg_reliability.py": "e3e89fe3118830175249e9ce4828dfe51524df4a6251ade1b6b81d5357bfc5aa",
+    "eeg_transfer.py": "ed8c060705a9939ccccaeb73622ddaf3ca6fe71eab854552589a550ef9ce28e6",
+    "graz_fetch.py": "48507d2382438a5ac26fae417aedf8b744382667a72f32035e05827d3913371d",
+    "motor_release.py": "d1116482f20c40766b62a08b9cf1031fe8f1b228254878fd36b6bccc8774acf7",
+    "physionet_baseline.py": "a2a4ced47dc2dde72cdf8aecbeb6c0f64b5365834c44eda82525df5245934d91",
+    "physionet_controls.py": "533d7f9107e6595657de32569fd882a6488abc0704f4f69e7e73ac61a84da83b",
+    "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
+    "physionet_imagery.py": "a1666f0ef2f338e72ef9fe92754f5cca7f2cc663dbc9adb5b70e8201d54b48c7",
+    "physionet_ranges.py": "ca73b9f23623e8ffaa0b4758f1cde5379ff728a0d6c054620fd52012a0b95a86",
+    "replay_cpu.py": "87eef22d6a9cd7f76f172299d7ec9639ccaf50f2c27fb221d0ab57e772eba9e9"
+  }
+}

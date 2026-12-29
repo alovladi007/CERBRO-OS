@@ -295,3 +295,99 @@ test('PostgreSQL CLI migrates a real encrypted pilot then two workers race and a
   assert.equal(copies.find(p => p.name === name).revision, 2);
   assert.equal((await restored.request('teams', { auth: fresh })).body.teams[0].role, 'owner');
 });
+
+test('PostgreSQL public replays isolate teams, fence stale workers and require a separate reviewer', { skip: unavailable }, async t => {
+  const { claimReplay, finishReplay, renewReplay } = await import('../server/replay-queue.mjs');
+  const { getMethods } = await import('../server/replay-methods.mjs');
+  const { pollOne, workerConfig } = await import('../scripts/replay-worker.mjs');
+  const databaseUrl = await pg.database(), replayMethods = 'chb-annotations';
+  const s = await start(t,'PostgreSQL',{ databaseUrl, replayMethods },databaseUrl);
+  const { pool } = s.store;
+  const [owner, second, viewer, other] = await Promise.all(['owner','reviewer','viewer','other'].map(s.register));
+  const teamId = (await s.post('teams',owner,{ name:'Independent reviews' })).body.id;
+  for (const [user,role] of [[second,'editor'],[viewer,'viewer']]) {
+    const invite = await s.post('teams/'+teamId+'/invites',owner,{role});
+    assert.equal((await s.post('teams/join',user,{code:invite.body.code})).body.role,role);
+  }
+  const route = 'replays/'+teamId;
+  const list = auth => s.request(route,{auth});
+  const post = (who,action,data) => s.post(route+'/'+action,who,data);
+  const put = (baseRevision,method='PUT') => s.post('projects/shared', owner,
+    { teamId,baseRevision,project:project('Project record must stay encrypted') },method);
+  assert.equal((await put(0)).status,200);
+  const methods = getMethods(replayMethods), [method] = methods;
+  const data = { method:method.kind, projectId:'shared', revision:1 };
+  assert.equal((await s.request('status')).body.replays,true);
+  assert.equal((await list()).status,401);
+  assert.equal((await list(other)).status,404);
+  assert.equal((await post(other,'request',data)).status,404);
+  assert.equal((await post(viewer,'request',data)).status,403);
+  assert.equal((await post(owner,'request',{...data,argv:['bad']})).status,400);
+  assert.equal((await post(owner,'request',{...data,revision:2})).status,409);
+  assert.equal((await post(owner,'request',{...data,method:'other'})).status,400);
+  const [a,b] = await Promise.all([post(owner,'request',data),post(owner,'request',data)]);
+  assert.equal(a.status,200,JSON.stringify(a.body));
+  assert.equal(a.body.id,b.body.id);
+  const { id } = a.body;
+  assert.equal((await list(viewer)).body.jobs[0].canWrite,false);
+  const claims = (await Promise.all([claimReplay(pool,methods),claimReplay(pool,methods)])).filter(Boolean);
+  assert.equal(claims.length,1);
+  const [lost] = claims;
+  assert.equal(await renewReplay(pool,lost),true);
+  const expire = () => pool.query("UPDATE cerebro_replays SET deadline=now()-interval '1 second' WHERE state='running'");
+  await expire();
+  assert.equal(await renewReplay(pool,lost),false);
+  assert.equal(await finishReplay(pool,lost,method,{failure:'worker'}),false);
+  const current = await claimReplay(pool,methods);
+  assert.equal(current.attempts,2);
+  assert.notEqual(current.lease,lost.lease);
+  assert.equal(await finishReplay(pool,lost,method,{failure:'interrupted'}),false);
+  assert.equal((await post(second,'cancel',{id})).body.state,'cancelled');
+  assert.equal(await finishReplay(pool,current,method,{failure:'worker'}),false);
+  assert.equal((await post(second,'remove',{id})).status,403);
+  assert.equal((await post(owner,'remove',{id})).status,200);
+
+  const submitted = (await post(owner,'request',data)).body;
+  const receipt = { fingerprint:method.expected, cpuMillis:10, wallMillis:11, peakKiB:1234, python:'3.12.1' };
+  if (process.env.CHB_ANNOTATIONS_DIR) {
+    const config = workerConfig({REPLAY_PYTHON:process.env.REPLAY_PYTHON, REPLAY_METHODS:replayMethods,
+      REPLAY_CHB_DIR:process.env.CHB_ANNOTATIONS_DIR});
+    const result = await pollOne(pool,config);
+    assert.equal(result.outcome,'verified',JSON.stringify(result));
+    t.diagnostic('Verified published CHB-MIT counts using the isolated Python worker.');
+  } else {
+    const job = await claimReplay(pool,methods);
+    await assert.rejects(finishReplay(pool,job,method,{...receipt,fingerprint:'0'.repeat(64)}),/Invalid/);
+    assert.equal(await finishReplay(pool,job,method,receipt),true);
+  }
+  const job = (await list(viewer)).body.jobs[0];
+  assert.equal(job.state,'verified');
+  assert.equal(job.result.fingerprint,method.expected);
+  for (const secret of ['Project record must stay encrypted',owner.user.id,'lease','requester'])
+    assert.ok(!JSON.stringify(job).includes(secret));
+  const review = {id:submitted.id,verdict:'accepted'};
+  assert.equal((await post(owner,'review',review)).status,403);
+  assert.equal((await post(viewer,'review',review)).status,403);
+  assert.equal((await post(second,'review',review)).body.review.verdict,'accepted');
+  assert.equal((await post(second,'review',review)).status,409);
+  const again = (await post(owner,'request',data)).body;
+  assert.equal(await finishReplay(pool,await claimReplay(pool,methods),method,receipt),true);
+  assert.equal((await put(1)).status,200);
+  assert.equal((await post(second,'review',{...review,id:again.id})).status,409);
+  assert.ok((await list(viewer)).body.jobs.every(j => !j.current));
+  assert.equal((await post(owner,'request',{...data,revision:2})).body.state,'queued');
+  for (let i=0; i<3; i++) {
+    assert.equal((await claimReplay(pool,methods)).attempts,i+1);
+    await expire();
+  }
+  assert.equal(await claimReplay(pool,methods),null);
+  assert.equal((await list(owner)).body.jobs[0].failure,'interrupted');
+  const copy = await pg.database();
+  pg.dumpRestore(databaseUrl,copy);
+  const restored = await pg.query(copy,"SELECT state, verdict, result FROM cerebro_replays ORDER BY created");
+  assert.equal(restored[0].verdict,'accepted');
+  assert.equal(restored[0].result.fingerprint,method.expected);
+  assert.equal(restored.length,3);
+  assert.equal((await put(2,'DELETE')).status,200);
+  assert.equal((await list(viewer)).body.jobs.length,0);
+});

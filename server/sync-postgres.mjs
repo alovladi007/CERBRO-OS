@@ -2,6 +2,7 @@
 // read(fn) and transaction(fn) hand `fn` a plain state object. Here the state holds only the rows
 // named by `scope`, and the differences are written back in one SERIALIZABLE transaction.
 // The `pg` driver is loaded only when DATABASE_URL is set.
+import { REPLAY_SCHEMA } from './replay-queue.mjs';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
@@ -70,6 +71,7 @@ export class PostgresStore {
       await client.query('BEGIN');
       await client.query("SELECT pg_advisory_xact_lock(hashtext('cerebro-schema'))"); // several instances may start together
       await client.query(SCHEMA);
+      await client.query(REPLAY_SCHEMA);
       const { rows } = await client.query('SELECT body FROM cerebro_key_check WHERE singleton');
       if (rows.length) {
         try {
@@ -158,14 +160,14 @@ export class PostgresStore {
       return result;
     } catch (e) { await client.query('ROLLBACK').catch(error => { broken = error; }); throw e; } finally { client.release(broken); }
   }
-  read(fn, scope = {}) { return this.run('REPEATABLE READ READ ONLY', async client => fn(await this.load(client, scope))); }
+  read(fn, scope = {}) { return this.run('REPEATABLE READ READ ONLY', async client => fn(await this.load(client, scope), client)); }
   async transaction(fn, scope = {}) {
     const started = performance.now();
     for (let attempt = 1; ; attempt++) {
       try {
         const result = await this.run('SERIALIZABLE', async client => {
           const before = await this.load(client, scope), after = structuredClone(before);
-          const value = await fn(after);
+          const value = await fn(after, client);
           await this.save(client, before, after);
           return value;
         });

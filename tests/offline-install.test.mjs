@@ -49,7 +49,7 @@ test('offline install bounds fetches, keeps the old release on failure and retri
     const file = new URL('../web/' + url.slice('https://example.org/lab/'.length), import.meta.url);
     await fs.access(file);
   }
-  for (const path of ['lib/sleep-review.mjs','app/js/views/sleep-review.mjs','lib/brainvision-order.mjs',
+  for (const path of ['app/js/views/team-replays.mjs','lib/sleep-review.mjs','app/js/views/sleep-review.mjs','lib/brainvision-order.mjs',
     'lib/session-repeatability.mjs',
     'app/js/views/session-repeatability.mjs',
     'lib/pediatric-review.mjs',

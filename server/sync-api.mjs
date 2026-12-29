@@ -1,3 +1,5 @@
+import { getMethods } from './replay-methods.mjs';
+import { manageReplay } from './replay-queue.mjs';
 import { buildPlan } from '../web/lib/brainvision.mjs';
 import { randomBytes, randomUUID, createHash, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -39,6 +41,7 @@ export function syncConfig(env = process.env) {
   if (!env.DATABASE_URL && env.WORKERS && env.WORKERS !== '1') throw Error('File storage requires WORKERS=1 and a single server instance. Set DATABASE_URL to run more.');
   return { databaseUrl: env.DATABASE_URL || null, oidc: oidcConfig(env), directory: path.resolve(env.SYNC_DATA_DIR || '.cerebro-sync'), key: env.SYNC_KEY,
     origin: env.SYNC_ORIGIN, registration: env.SYNC_REGISTRATION === '1',
+    replayMethods: env.REPLAY_METHODS,
     backupDirectory: env.SYNC_BACKUP_DIR,
     backupIntervalMs: env.SYNC_BACKUP_INTERVAL_MINUTES ? Number(env.SYNC_BACKUP_INTERVAL_MINUTES) * 60000 : 86400000,
     backupKeep: env.SYNC_BACKUP_KEEP ? Number(env.SYNC_BACKUP_KEEP) : 7 };
@@ -51,6 +54,8 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
   if (origin.origin !== config.origin || origin.username || origin.password || (origin.protocol !== 'https:' && !(origin.protocol === 'http:' && isLoopback(origin)))) throw Error('SYNC_ORIGIN must be an HTTPS origin (HTTP is allowed on loopback only).');
   const secure = origin.protocol === 'https:', cookieName = secure ? '__Host-cerebro-session' : 'cerebro-session';
   if (config.databaseUrl && !config.store) throw Error('Connect the PostgreSQL store before starting the API.');
+  const replayMethods = getMethods(config.replayMethods);
+  if (replayMethods.length && (!config.databaseUrl || !config.store?.pool)) throw Error('REPLAY_METHODS requires PostgreSQL storage.');
   const db = config.store ?? new SyncStore({ ...config, webRoot, logger: config.logger });
   const oidc = config.oidc ? createOIDC(config.oidc, { origin: origin.origin, key: config.key, now, fetchImpl: config.fetchImpl }) : null;
   const flowCookie = secure ? '__Host-cerebro-signin' : 'cerebro-signin';
@@ -229,7 +234,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
       if (req.headers['sec-fetch-site'] === 'cross-site') throw fail(403, 'Cross-site request refused.');
       const write = !['GET', 'HEAD'].includes(req.method);
       if (write && req.headers.origin !== origin.origin) throw fail(403, 'A matching Origin header is required.');
-      if (urlPath === '/api/sync/status' && req.method === 'GET') { reply(200, { enabled: true, registration: !!config.registration, mode: config.store ? 'database' : 'single-server-pilot', organisation: oidc?.label || null, schema: SYNC_SCHEMA }); return true; }
+      if (urlPath === '/api/sync/status' && req.method === 'GET') { reply(200, { enabled: true, registration: !!config.registration, mode: config.store ? 'database' : 'single-server-pilot', organisation: oidc?.label || null, ...(replayMethods.length ? { replays: true } : {}), schema: SYNC_SCHEMA }); return true; }
       if (urlPath === '/api/sync/session' && req.method === 'GET') {
         const value = await db.read(state => { try { const a = session(state, req); return { user: safeUser(a.user), csrf: a.session.csrf }; } catch { return { user: null }; } }, scope);
         reply(200, value); return true;
@@ -293,6 +298,21 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
           return { user: safeUser(user), ...(recovery ? { recoveryCodes: recovery.codes } : {}) };
         }, { ...scope, sessions: true });
         reply(200, result); return true;
+      }
+      const replay = urlPath.match(/^\/api\/sync\/replays\/([a-f0-9-]{36})(?:\/(request|cancel|review|remove))?$/);
+      if (replay && replayMethods.length) {
+        const [,teamId,action = 'list'] = replay;
+        if (req.method !== (action === 'list' ? 'GET' : 'POST')) throw fail(405, 'Invalid method.');
+        const data = write ? await body(req) : {};
+        const change = (state, client) => {
+          const { user } = session(state, req);
+          return manageReplay(client, { action, data, methods: replayMethods, user,
+            team: team(state, user, teamId), projects: state.projects,
+            record: (event, id) => audit(state, user.id, event, id) });
+        };
+        const at = { ...scope, projects: true };
+        reply(200, await (write ? db.transaction(change, at) : db.read(change, at)));
+        return true;
       }
       if (urlPath === '/api/sync/teams' || urlPath.startsWith('/api/sync/teams/')) { await teams(req, urlPath, scope, reply); return true; }
       // Persist only a canonical comparison. No filenames, notes, approvals or measurements.

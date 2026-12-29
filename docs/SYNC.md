@@ -11,6 +11,8 @@ server runs in one of two storage modes:
 | Backups | Built-in encrypted snapshots | Your database host's backups |
 | Install | Nothing | `npm install` once, for the `pg` driver |
 
+PostgreSQL teams can optionally [queue a public analysis for a second reviewer](TEAM-REPLAYS.md). Jobs are disabled by default and require a separately managed worker.
+
 GitHub Pages, Netlify and other static hosts cannot run accounts. They need this Node server.
 This has not had an independent security review; get one before storing work that matters.
 
