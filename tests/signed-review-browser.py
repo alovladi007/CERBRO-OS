@@ -157,7 +157,52 @@ def review_flow(browser, origin):
     assert before==after
     report=json.loads(export(manager, "#main [data-save]"))
     assert report["agreement"]["paired"]==2 and report["byStage"][0]["stage"]=="abstract"
+    # Reconstruct both stages without applying another review to the ledger.
+    manager.goto(origin+"app/#paired-review/assignments")
+    manager.locator("#rv-stage").select_option("full-text")
+    manager.locator("#rv-issue").press("Enter")
+    offers=[export(manager,f"#rv-{i}") for i in ["a","b"]]
+    returns=[]
+    for i,raw in enumerate(offers):
+        viewer=profile(390)
+        viewer.goto(origin+"app/#paired-review/assignments")
+        tab(viewer,1)
+        load_file(viewer.locator("#rv-assignment"),raw)
+        expect(viewer.locator(".rv-choice")).to_have_count(1)
+        viewer.locator(".rv-choice").select_option("include" if i else "exclude")
+        if not i:
+            viewer.locator(".rv-reason").select_option("Full text unavailable")
+        returns.append(export(viewer,"#rv-return"))
+        viewer.close()
+    tab(manager,2)
+    load_file(manager.locator("#rv-returns"),returns)
+    manager.locator(".rv-choice").select_option("exclude")
+    manager.locator(".rv-reason").select_option("Full text unavailable")
+    manager.locator(".rv-why").fill("Test citation has no retrievable copy.")
+    second=export(manager,"#rv-close")
+    fresh.goto(origin+"app/#paired-review/assignments")
+    tab(fresh,4)
+    expect(fresh.locator("#sf-files")).to_be_visible()
+    fresh.context.set_offline(True)
+    load_file(fresh.locator("#sf-files"),[second,final])
+    fresh.locator("#sf-check").press("Enter")
+    expect(fresh.locator("#rv-status")).to_contain_text("counts reconcile")
+    expect(fresh.locator("#sf-report")).to_contain_text("1 unavailable")
+    expect(fresh.locator("#sf-report")).to_contain_text("0 excluded after assessment")
+    assert fresh.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    result=export(fresh,"#sf-export")
+    assert json.loads(result)["flow"]==dict(screened=2,excludedAtScreening=1,sought=1,unavailable=1,
+        assessed=0,excludedAfterAssessment=0,included=0)
+    assert all(x not in result for x in (b"Methods study",b"private-source",b"rationale",b"signature"))
+    load_file(fresh.locator("#sf-files"),[final,final])
+    expect(fresh.locator("#sf-export")).to_have_count(0)
+    fresh.locator("#sf-check").press("Enter")
+    expect(fresh.locator("#rv-status")).to_contain_text("at most one")
+    fresh.locator("#sf-reset").press("Enter")
+    expect(fresh.locator("#sf-files")).to_be_focused()
+    assert ledger()==after
     assert not errors,errors
+    print("Reconciled both signed stages in a separate offline profile",flush=True)
     print("Recomputed portable calculation in a new browser without a project import",flush=True)
 
 

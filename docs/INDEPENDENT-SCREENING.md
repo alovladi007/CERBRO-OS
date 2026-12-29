@@ -20,9 +20,57 @@ Compare the coordinator and reviewer key fingerprints with their owners using an
 
 Only confirmed application changes the active project. Individual votes and adjudication history remain local and enter complete workspace backups. The existing manual sync operation can include screening decisions and reasons along with citations and protocol text. Review access and sharing rights before publishing any project copy.
 
+## Count each stage from the two signed finals
+
+Open **Paired screening → Independent assignments → Stage counts**.
+Select the unedited final exports from **Compare**. The title and
+abstract file is required. Include the full-text file whenever at least
+one record advanced. If no records advanced, choose the first file alone.
+Both files may be selected in either order. Each can be up to 12 MiB.
+Use **Check stages** in a fresh browser profile or the original project.
+No application to the ledger is required.
+
+For each stage the app verifies the coordinator and both reviewer
+signatures and reconstructs the final decisions. The two stages must
+have the same coordinator key and signed protocol, including its version.
+They must have distinct batch IDs, and the coordinator's recorded
+full-text issue time must be at or after the first close. Different
+reviewers may serve at the second stage. The browser checks its own
+recorded times only. It cannot authenticate device clocks or verify
+review chronology independently.
+
+Records are matched by signed reference, regardless of order. Every
+advanced reference must occur exactly once in the second stage.
+Title, year, journal and DOI must still agree. Abstracts are optional
+at both stages and must match if both batches disclose them. Use the
+original signed exports to investigate any discrepancy. The software
+does not silently drop missing records or reconcile two different protocols.
+
+- **Screened** equals first-stage exclusions plus records sought.
+- **Sought** equals unavailable records plus records assessed.
+- **Assessed** equals full-text exclusions after assessment plus included records.
+
+For example, when seven records advance and two cannot be obtained,
+five were assessed. If one assessed record is excluded, four remain
+included. The two unavailable reports enter the initial agreement count
+because both reviewers were assigned a decision. They are counted only
+once in the final flow. A difference of exclusion reasons alone requires
+adjudication but does not reduce agreement on eligibility.
+
+Use **Export screening counts** after reviewing the totals. The export
+contains stage counts, agreement, reason categories and scope only.
+It excludes titles, citations, reviewer keys, times, notes, signature
+material and hashes linking to the original packets. The displayed
+fingerprints can be checked separately. Share the final records only
+when permitted. Keep them to repeat verification. The aggregate is
+unsigned and cannot substitute for them. It counts citation records,
+which can include multiple reports of the same study. Other batches,
+source searches, retrieval evidence and prior deduplication are outside
+this comparison.
+
 ## Verification
 
-Run `node --test tests/signed-review.test.mjs` for signature, assignment, disclosure, exclusion, conflict and ledger checks. Run `python tests/signed-review-browser.py` for a generated two-reviewer exchange, application after reload, a modified file and an independent [portable bundle](PROJECT-BUNDLE.md) replay. The tests use generated records only.
+Run `node --test tests/signed-review.test.mjs tests/screening-flow.test.mjs` for signature, assignment, disclosure, exclusion, conflict and ledger checks. Run `python tests/signed-review-browser.py` for a generated two-reviewer exchange, application after reload, a modified file and an independent [portable bundle](PROJECT-BUNDLE.md) replay. The tests use generated records only.
 
 ## Extraction after application
 

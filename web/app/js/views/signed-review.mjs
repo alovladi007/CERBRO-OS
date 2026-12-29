@@ -1,3 +1,4 @@
+import { renderScreeningFlow } from './screening-flow.mjs';
 import { $, $$, esc, pageHead, table, notice, download, confirmDialog } from '../ui.mjs';
 import { store } from '../store.mjs';
 import { localReviewKey } from '../review-key.mjs';
@@ -75,7 +76,7 @@ export function renderSignedReview(main) {
     notice('Keep one browser profile per person. Verify key fingerprints with your collaborators separately. A matching signature identifies a browser key. It cannot prove identity, blinding, authorship or registration.')+
     '<section class="card review-sign"><h2>Your local signing key</h2><p id="rv-key">Opening local key storage…</p>'+
     '<p class="small muted">This profile keeps its private key in IndexedDB. Clearing site data removes it. Project backups do not include it. Keep the coordinator profile until review is complete.</p></section>'+
-    '<div class="tabs" aria-label="Review steps">'+['Prepare','Review','Compare','Verify'].map((label,i)=>'<button class="tab" data-rv="'+i+'" aria-pressed="false">'+label+'</button>').join('')+'</div>'+
+    '<div class="tabs" aria-label="Review steps">'+['Prepare','Review','Compare','Verify','Stage counts'].map((label,i)=>'<button class="tab" data-rv="'+i+'" aria-pressed="false">'+label+'</button>').join('')+'</div>'+
     '<section class="card review-sign" id="rv-panel"></section><p id="rv-status" role="status" aria-live="polite"></p>';
   const panel=$('#rv-panel',main), status=$('#rv-status',main), el=id=>$('#rv-'+id,panel);
   let generation=0, busy=false, dirty=false;
@@ -201,7 +202,7 @@ export function renderSignedReview(main) {
     generation++;dirty=false;
     status.textContent='';
     tabButtons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.rv)===i)));
-    [prepare,review,compare,verify][i]();
+    [prepare,review,compare,verify,()=>renderScreeningFlow(panel,status)][i]();
   }
   for(const tab of tabButtons)tab.onclick=async()=>{
     if (busy || (dirty && !await confirmDialog('Leave this step and discard the decisions in memory?',{confirmLabel:'Discard'})))return;
