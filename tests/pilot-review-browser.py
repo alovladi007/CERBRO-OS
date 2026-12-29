@@ -50,7 +50,12 @@ def check(page, origin):
     expect(page.locator("#pr-published")).to_contain_text("24 / 25")
     expect(page.locator("#pr-two-attempts")).to_contain_text("CAMRI validation failed")
     page.locator("#pr-published summary").press("Enter")
-    assert page.locator("#pr-published tbody tr").count() == 22
+    rows = page.locator("#pr-published tbody tr")
+    assert rows.count() == 5 + 25
+    camri = rows.filter(has_text="camri validation")
+    assert camri.count() == 1
+    expect(camri.locator("td").nth(2)).to_contain_text("failed")
+    expect(camri.locator("td").nth(3)).to_contain_text("passed")
     fit(page)
     method = page.evaluate("async()=>(await import('../lib/pilot-release.mjs')).pilotRelease.methods[0]")
     current, prior = fixture(2, method), fixture(1, method)

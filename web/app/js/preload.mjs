@@ -251,7 +251,10 @@ const ROUTES = {
   "../../lib/sleep-stage-mix.mjs",
   "../../lib/sleep-transitions-evidence.mjs",
   "../../lib/sleep-transitions.mjs",
-  "../../lib/sleep-telemetry-evidence.mjs"
+  "../../lib/sleep-telemetry-evidence.mjs",
+  "views/sleep-context-budget.mjs",
+  "../../lib/sleep-context-budget-evidence.mjs",
+  "../../lib/sleep-context-budget.mjs"
  ],
  "research-labs/paired-followup": [
   "views/paired-followup.mjs",
@@ -287,7 +290,10 @@ const ROUTES = {
  "research-labs/ivygap-agreement": [
   "views/ivygap-agreement.mjs",
   "../../lib/ivygap-agreement.mjs",
-  "../../lib/ivygap-agreement-evidence.mjs"
+  "../../lib/ivygap-agreement-evidence.mjs",
+  "views/ivygap-consistency.mjs",
+  "../../lib/ivygap-consistency.mjs",
+  "../../lib/ivygap-consistency-evidence.mjs"
  ],
  "research-labs/aneurysm-review": [
   "views/aneurysm-review.mjs",

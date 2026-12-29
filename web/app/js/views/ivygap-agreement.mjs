@@ -1,5 +1,6 @@
 import {$,esc,notice,pageHead,download} from '../ui.mjs';
 import {ivygapAgreementDigest,ivygapRegion,verifiedIvygapAgreement} from '../../../lib/ivygap-agreement.mjs';
+import {enableConsistency} from './ivygap-consistency.mjs';
 
 const titles={ET:'Enhancing tumor',NET:'Nonenhancing tumor',ED:'Edema',TC:'Tumor core',WT:'Whole tumor'};
 const points=x=>(100*x).toFixed(2);
@@ -31,7 +32,8 @@ function selected(r,key,denominator) {
   if(row.status==='withheld') return '<h3>Whole tumor · withheld</h3><p>All '+row.counts.failed+
     ' whole-tumor entries failed the consistency check. The reported Dice score differed from the score implied by '+
     'precision and sensitivity in each case. The reason is unknown.</p><p>No estimate, threshold rate or paired comparison '+
-    'with enhancing tumor is available. The export preserves the failure count.</p>';
+    'with enhancing tumor is available. The export preserves the failure count.</p>'+
+    '<button type="button" class="btn" id="ia-explain" aria-controls="ia-audit">Compare two counting rules</button>';
   const m=row.means, checked=row.counts.validated, measure=row[denominator];
   return '<h3>'+titles[key]+(key==='ET'?' · primary':'')+'</h3>'+
     '<p class="result-big">'+points(m.residual.value)+' <small>points beyond volume difference</small></p>'+
@@ -122,16 +124,24 @@ export async function renderIvygapAgreement(main) {
     '<label class="field">Low-overlap denominator<select id="ia-denominator" aria-controls="ia-result">'+
     '<option value="joint">All valid pairs</option><option value="amongClose">Pairs with similar volumes</option></select></label></div>'+
     '<div id="ia-result"></div><p id="ia-status" role="status" class="small muted"></p></section>'+
-    summary(r)+source(r)+'</div>';
+    summary(r)+'<section id="ia-audit" class="card" aria-label="Whole-tumor counting audit" tabindex="-1"></section>'+
+    source(r)+'</div>';
   const root=$('#ia-review',main), region=$('#ia-region',root), denominator=$('#ia-denominator',root);
   function refresh() {
     const key=region.value, row=ivygapRegion(r,key), mode=denominator.value;
     denominator.disabled=row.status==='withheld';
     $('#ia-result',root).innerHTML=selected(r,key,mode);
+    const explain=$('#ia-explain',root);
+    if(explain) explain.onclick=()=>{
+      const panel=$('#ia-audit',root);
+      panel.focus({preventScroll:true});
+      panel.scrollIntoView({block:'start'});
+    };
     $('#ia-status',root).textContent=titles[key]+' · '+(denominator.disabled?'Withheld after 29 failed checks.':
       points(row.means.residual.value)+' points of additional loss. '+row[mode].cases+' of '+row[mode].total+' pairs met both criteria.');
   }
   region.onchange=denominator.onchange=refresh;
   $('#ia-export',root).onclick=()=>download('Cerebro-IvyGAP-Agreement.json',JSON.stringify(r));
   refresh();
+  await enableConsistency($('#ia-audit',root),r);
 }

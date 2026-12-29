@@ -2,10 +2,11 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.98.0-inputs';
+const VERSION = CACHE_PREFIX + '1.99.0-review';
 const SHELL = [
   '/app/js/views/encoder-progress.mjs', '/lib/encoder-progress.mjs',
-  '/lib/sleep-context-budget-evidence.mjs',
+  '/app/js/views/sleep-context-budget.mjs', '/lib/sleep-context-budget.mjs', '/lib/sleep-context-budget-evidence.mjs',
+  '/app/js/views/ivygap-consistency.mjs', '/lib/ivygap-consistency.mjs', '/lib/ivygap-consistency-evidence.mjs',
   '/lib/neonatal-intervals.mjs', '/lib/neonatal-intervals-evidence.mjs',
   '/app/js/views/encoder-cohort.mjs', '/lib/encoder-cohort.mjs', '/lib/encoder-cohort-lock.mjs',
   '/lib/dallas-complete-case.mjs', '/lib/dallas-complete-case-evidence.mjs',
@@ -146,7 +147,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'c16182ccf0ce15b2e247dd4de6389622cc5b843f46fdd3f989f2e98b6e16ac61';
+const SHELL_DIGEST = '9c39ff837fdede1cceeca77a8321873cc64af97a731b18347a1aaf81e7c1e899';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -158,7 +159,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [20324,"832f3b6e7545e76f974e959e87f51218e81c24f89ece0dc8b5e7aa94b2cb9a31"],
+  "/app/js/preload.mjs": [20568,"d3042eeb4599e805e05da60c8620e86ffb11f7dc213952a462298d8a187dd26d"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -207,7 +208,8 @@ const SHELL_CONTENT = {
   "/app/js/views/human-eeg.mjs": [5865,"fb4ae64e4f1a5135dd5e6b27b4f0bed40c21a46c4e8e4944e40fe1387fc3b32f"],
   "/app/js/views/imagery-calibration.mjs": [12530,"a90422068b30820d1a4e756c245bb99793fd6195a87d9a6ab65a9fe63e7e6ad9"],
   "/app/js/views/imagery-pairs.mjs": [8459,"b8080979412834641557eb376c71e028877863ed511951857910e528c71ff746"],
-  "/app/js/views/ivygap-agreement.mjs": [10379,"b4491b9770fd3f138f2503e70016d5be660deac7f49f8690787bae1a8d6ede4e"],
+  "/app/js/views/ivygap-agreement.mjs": [10926,"254c2e185673a412108477d4fd4618f3ef110d9626a224a72f71c6ede879886d"],
+  "/app/js/views/ivygap-consistency.mjs": [9385,"ad22671627a600778880f7608d8ef595c8169fead378e15606077941a1e26871"],
   "/app/js/views/lab.mjs": [8511,"4d0295b1a351289125c1bb0c6ab42b63421be4d70ebfd384fff915925014ab17"],
   "/app/js/views/lab/cohort.mjs": [6161,"eaf274e048c33a8c2ef9737c7eab8f39e5a3bb37ee5241a5ca572724f81a09b7"],
   "/app/js/views/lab/meta.mjs": [9457,"2ee1a4c6d321c7237640506d41c1fb29c03149360a1ae7a4b696139c89ab73c9"],
@@ -254,11 +256,12 @@ const SHELL_CONTENT = {
   "/app/js/views/settings.mjs": [8197,"e0eb1ed9db2e0c04b40872cb5a38b3b7521402f6c62549d7ace0e5bf5692c64d"],
   "/app/js/views/signal-audit.mjs": [10891,"71eaf42b816512d918625b63de784763d8d0aed0ec7ddff25d1dbf0a4dbcedcf"],
   "/app/js/views/signed-review.mjs": [14070,"41a94295612b295a9cd735f5d3024fc7bc47b51c7e350e7aaba0cb297cd58197"],
+  "/app/js/views/sleep-context-budget.mjs": [9623,"2161ed7f6d75aa4616639d0fbf7342073ff32426085a51e027d6dcdd9844fd10"],
   "/app/js/views/sleep-forest.mjs": [5437,"d808e67c0d48ba506aee774f5cba86c76ce72ec6639e6580faa8f35b0082e264"],
   "/app/js/views/sleep-linear.mjs": [5178,"155dfb0585e25e96705415611cc4384879865940f3098550d44ee718291b22b1"],
   "/app/js/views/sleep-overlap.mjs": [5993,"5c1cfde17eac90d2d77a02df269294755d1ce49606143115c1c96744821bf77b"],
   "/app/js/views/sleep-recording.mjs": [5927,"0b4483bbaef823ed9b543f737e1e6a388d9a2ac61bf1b178372addf035fef77c"],
-  "/app/js/views/sleep-review-budget.mjs": [11656,"d5eadc491a9acffd3fd9238495b75cd42c89456ab6260471f1bfebced37b739c"],
+  "/app/js/views/sleep-review-budget.mjs": [11810,"c2422ec13eaee94beae8d8d625462f98654170ca170d0a20c2d242939527d780"],
   "/app/js/views/sleep-review.mjs": [10018,"2af90f1b6905bcb5ed6efbc077197489dcad4221743e72a6c4bdf3aa13462058"],
   "/app/js/views/sleep-stage-mix.mjs": [11087,"0000a92b5367ebb0e875a295e593b807c0bfe702b73bb603c95c9ee5b2747277"],
   "/app/js/views/sleep-transitions.mjs": [8683,"58a0f08f11529952ee940fcbfc8b1689ebd8de5aa151a15d58dcacfe5306bcb9"],
@@ -379,6 +382,8 @@ const SHELL_CONTENT = {
   "/lib/input-checks.mjs": [1567,"6302f0b1a666b936bb6a68442a8736346562c242af6bf184b17f28cb004fca85"],
   "/lib/ivygap-agreement-evidence.mjs": [7600,"c24702c87b345935cd4576af38c3d38402d2d1b8aa44ab2e38ca85b93fb86dc6"],
   "/lib/ivygap-agreement.mjs": [4921,"2999ee16da41535c25a121e690c48a69d1fb10c3a69bdd46a7ed9d1edf3a82f4"],
+  "/lib/ivygap-consistency-evidence.mjs": [4332,"6f21c5a548783fbc1c36bb2db7af9b8d418417cfb9f0570b5189e5bd7c176d8e"],
+  "/lib/ivygap-consistency.mjs": [5413,"0a12ada90d5312688e2a4dd2718bf6040fb9ae2a6b4ec027fbd0f4a804f9bebe"],
   "/lib/lesion-masks.mjs": [7047,"fc6c5ea9d2501761318f57ed697f8cb7aa3a5b076b44cbac7052507bd09f5078"],
   "/lib/longitudinal-review-evidence.mjs": [4617,"5cd4918ef1a305043381ee80508dc3256965bdf96e6c97d9224d85e663042521"],
   "/lib/longitudinal-review.mjs": [8535,"7ac31ca773ab582cb58d77bebfd517a6119efc8540b5cb83dd885605cbae6a51"],
@@ -455,6 +460,7 @@ const SHELL_CONTENT = {
   "/lib/signed-review.mjs": [16029,"da7dd38c62c0076946e65af62a34149b5f3d501bd824db47527c744f2960eb2c"],
   "/lib/sleep-channels-evidence.mjs": [9037,"52b2cff9f5db4bd37300d466c6178ea4fc919a3ff3c534deccdb753d4288b2ee"],
   "/lib/sleep-context-budget-evidence.mjs": [4215,"72a8c4cf5bdc0041f50dbdd08241f49d272adce97e862b7c2b8e69193c70428b"],
+  "/lib/sleep-context-budget.mjs": [7652,"2eb036b98bd6585be1b02ca487c84bd4d4b593029fddd1804c3ec107ebc68d00"],
   "/lib/sleep-epoch.mjs": [4077,"77dcac8a4004723e6bcbf817cf5cccd17abbd70794409b74724270a58d953ef6"],
   "/lib/sleep-evidence.mjs": [8944,"4856cbc7f53272cfb1d4c0e4848873052e80ca3c1145ac7e969a19041a1a990d"],
   "/lib/sleep-forest-evidence.mjs": [14662,"33f249e09ab054c60a9a58567771b41158872bf0ce4d3feb7b7687d39a7618e2"],

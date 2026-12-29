@@ -1,5 +1,6 @@
 import {$,esc,metric,notice,pageHead,download} from '../ui.mjs';
 import {verifiedReviewBudget,pooledReviewRows,reviewBudgetDigest} from '../../../lib/sleep-review-budget.mjs';
+import {loadContext,wireContext} from './sleep-context-budget.mjs';
 
 const rules={margin:'Small margin',disagreement:'Model disagreement first',uniform:'Uniform expectation'};
 const number=x=>x.toLocaleString('en-US');
@@ -107,7 +108,7 @@ function method(r) {
     '<p>Export SHA-256 <code class="review-digest">'+reviewBudgetDigest+'</code></p></details>'+
     '<p class="small muted">'+esc(r.attribution)+' <a href="https://doi.org/'+esc(r.doi)+
     '" target="_blank" rel="noopener noreferrer">Dataset DOI</a> · '+esc(r.license)+'</p>'+
-    '<div class="actions"><button class="btn primary" type="button" id="budget-export">Export full aggregate JSON</button>'+
+    '<div class="actions"><button class="btn primary" type="button" id="budget-export">Export original queue JSON</button>'+
     '<a class="btn" href="#research-labs/sleep-stage-mix">Compare stage-matched errors</a></div></section>';
 }
 
@@ -118,6 +119,7 @@ export async function renderSleepReviewBudget(main) {
     main.innerHTML=notice('The sleep review evidence failed a consistency check. Reload a complete release to compare queues.','warn');
     return;
   }
+  const context=await loadContext();
   main.innerHTML=pageHead('Sleep Telemetry · Secondary analysis','A 10% sleep review budget',
     'If we set aside one in ten retained epochs each night, how often would the queue include model disagreements with the technician?',
     '<a class="btn" href="#research-labs/sleep-transitions">Explore transitions</a>')+
@@ -128,7 +130,8 @@ export async function renderSleepReviewBudget(main) {
     '<option value="margin">Small margin</option><option value="disagreement">Model disagreement first</option></select></label>'+
     '<label class="field">Group by<select id="budget-partition" aria-controls="budget-pool">'+
     '<option value="position">Stage change</option><option value="stage">Current stage</option></select></label></div>'+
-    '<p role="status" id="budget-status" class="small muted"></p><div id="budget-pool"></div></section>'+method(r)+'</div>';
+    '<p role="status" id="budget-status" class="small muted"></p><div id="budget-pool"></div></section>'+method(r)+context.html+'</div>';
+  wireContext(main,context.report);
   const el=id=>$('#budget-'+id,main);
   const rule=el('rule'), partition=el('partition');
   function refresh() {

@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "web/lib/ivygap-agreement-evidence.mjs"
 REPORT = json.loads(MODULE.read_text().split(" = ", 1)[1].strip().removesuffix(";"))
+AUDIT = (ROOT/"docs/IVYGAP-CONSISTENCY-RESULTS.json").read_bytes()
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -21,11 +22,55 @@ class Quiet(SimpleHTTPRequestHandler):
 
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-    wrapper = page.locator("#ia-review .table-wrap")
+    wrapper = page.locator('#ia-review .table-wrap[aria-label="Regional loss summaries"]')
     expect(wrapper).to_have_attribute("tabindex", "0")
     expect(wrapper).to_have_accessible_name("Regional loss summaries")
     expect(wrapper.locator("tbody tr")).to_have_count(5)
     expect(wrapper).to_contain_text("Withheld · 29 failed checks")
+
+
+def counting_audit(page):
+    page.locator("#ia-explain").press("Enter")
+    panel = page.locator("#ia-audit")
+    expect(panel).to_be_focused()
+    expect(panel).to_have_accessible_name("Whole-tumor counting audit")
+    expect(panel).to_contain_text("All 29 earlier failures stand")
+    expect(panel).to_contain_text("28 of 28 eligible rows")
+    rule, example = panel.locator("#ia-count-rule"), panel.locator("#ia-example")
+    expect(rule).to_have_accessible_name("Counting rule")
+    expect(example).to_have_accessible_name("Generated example")
+    observed, demo = panel.locator("#ia-audit-result"), panel.locator("#ia-demo")
+    for name, key, count in (("pooled", "Home", 28), ("binary", "ArrowDown", 0)):
+        rule.press(key)
+        expect(rule).to_be_focused()
+        expect(rule).to_have_value(name)
+        expect(observed).to_contain_text(f"{count} of 28 eligible rows fit this rule")
+        for control, action, total in (("disagree", "Home", 7), ("agree", "ArrowDown", 6)):
+            example.press(action)
+            expect(example).to_be_focused()
+            expect(example).to_have_value(control)
+            matched = total if name == "binary" else 6
+            expect(demo).to_contain_text(f"Generated example · {matched} of {total} tumor locations count")
+            expect(demo.locator("svg g")).to_have_count(total+2)
+            expect(observed).to_contain_text(f"{count} of 28")
+            expect(panel.locator("#ia-audit-status")).to_contain_text(f"{matched} of {total}")
+            expect(page.locator("#ia-result")).to_contain_text("Whole tumor · withheld")
+            expect(page.locator("#ia-denominator")).to_be_disabled()
+            fits(page)
+    method = panel.locator("#ia-audit-method")
+    method.locator("summary").press("Enter")
+    table = method.locator(".table-wrap")
+    expect(table).to_have_accessible_name("Counting rule outcomes")
+    expect(table).to_have_attribute("tabindex", "0")
+    expect(table.locator("tbody tr")).to_have_count(6)
+    expect(table.locator("tbody tr").filter(has_text="Pooled same-label only").locator("td")).to_have_text(["28"]*3)
+    expect(method).to_contain_text("±0.000001")
+    expect(method).to_contain_text(sha256(AUDIT).hexdigest())
+    fits(page)
+    with page.expect_download() as result:
+        panel.locator("#ia-audit-export").press("Enter")
+    assert result.value.suggested_filename == "Cerebro-IvyGAP-Consistency.json"
+    assert result.value.path().read_bytes() == AUDIT
 
 
 def review(page, origin):
@@ -65,6 +110,7 @@ def review(page, origin):
                 expect(page.locator("#ia-rate")).to_contain_text(
                     " to ".join(f"{100*v:.2f}%" for v in rate["wilson95"]))
         fits(page)
+    counting_audit(page)
     region.press("Home")
     expect(mode).to_be_enabled()
     expect(page.locator("#ia-rate")).to_contain_text("3 of 4")

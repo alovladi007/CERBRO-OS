@@ -14,6 +14,8 @@ WEB = Path(__file__).resolve().parents[1]/"web"
 EVIDENCE = WEB/"lib/sleep-review-budget-evidence.mjs"
 RAW = EVIDENCE.read_text().split("export const reviewBudget", 1)[1].split("=", 1)[1]
 REPORT = json.loads(RAW.strip().removesuffix(";"))
+CONTEXT_BYTES = (WEB.parent/"docs/SLEEP-CONTEXT-BUDGET-RESULTS.json").read_bytes()
+CONTEXT = json.loads(CONTEXT_BYTES)
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -47,6 +49,55 @@ def check_rows(page, rule, partition):
     expect(page.locator("#budget-primary")).to_contain_text(
         f'{100*REPORT["comparisons"]["marginUniform"]["difference"]:+.2f} pp')
     layout(page)
+
+
+def context_comparison(page):
+    primary = page.locator("#context-primary")
+    expect(primary).to_contain_text("+9.37 pp")
+    expect(primary).to_contain_text("+7.92 pp to +10.94 pp")
+    expect(primary).to_contain_text("18.96%")
+    expect(primary).to_contain_text("9.59%")
+    panel = page.locator("#context-budget")
+    expect(panel).to_contain_text("Mean yield fell from 53.36% to 48.60%")
+    queue = page.locator("#context-queue")
+    weighting = page.locator("#context-average")
+    expect(queue).to_have_accessible_name("Context policy")
+    expect(weighting).to_have_accessible_name("Weighting")
+    status = page.locator("#context-status")
+    work = page.locator("#context-workload")
+    for i, key in enumerate(("packed", "rank", "matched", "expanded")):
+        if i:
+            queue.press("ArrowDown")
+            expect(queue).to_be_focused()
+        expect(queue).to_have_value(key)
+        c = CONTEXT["policies"][key]
+        m = CONTEXT["means"][key]
+        expect(status).to_contain_text(f'{100*m["coverage"]:.2f}% coverage · {100*m["yield"]:.2f}% yield')
+        expect(work).to_contain_text(f'{c["found"]:,} of 9,650')
+        expect(work).to_contain_text(f'{c["missedSupported"]+c["missedUnsupported"]:,} missed')
+        expect(work).to_contain_text("713 lacked support")
+        expect(work).to_contain_text("Within budget on every night" if i < 2 else "Uncapped comparison")
+        if i >= 2:
+            expect(work).to_contain_text(f'{c["excess"]:,} extra epochs')
+        expect(page.locator("#context-chart svg")).to_have_count(4)
+        weighting.press("ArrowDown")
+        expect(weighting).to_be_focused()
+        expect(status).to_contain_text(f'{100*c["coverage"]:.2f}% coverage · {100*c["yield"]:.2f}% yield')
+        expect(work).to_contain_text(f'{c["selected"]:,} focal selections')
+        expect(primary).to_contain_text("+9.37 pp")
+        weighting.press("ArrowUp")
+        layout(page)
+    page.locator("#context-details summary").press("Enter")
+    details = page.locator("#context-details")
+    expect(details).to_contain_text("194 more disagreements")
+    expect(details).to_contain_text("318 lacked support")
+    expect(details).to_contain_text("interrupted under memory pressure")
+    expect(details).to_contain_text(sha256(CONTEXT_BYTES).hexdigest())
+    layout(page)
+    with page.expect_download() as event:
+        page.locator("#context-export").press("Enter")
+    assert event.value.suggested_filename == "Cerebro-Sleep-Context-Budget.json"
+    assert event.value.path().read_bytes() == CONTEXT_BYTES
 
 
 def review(page, origin):
@@ -94,6 +145,9 @@ def review(page, origin):
     raw = download.path().read_bytes()
     assert json.loads(raw) == REPORT
     expect(page.locator("#budget-checks")).to_contain_text(sha256(raw).hexdigest())
+    context_comparison(page)
+    expect(rule).to_have_value("margin")
+    expect(partition).to_have_value("stage")
     page.locator('#budget-results a[href="#research-labs/sleep-stage-mix"]').press("Enter")
     expect(page.locator("#sm-review")).to_be_visible()
 
