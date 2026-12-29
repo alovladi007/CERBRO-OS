@@ -1,5 +1,7 @@
 # Measuring a local research pilot
 
+For human observations, use the [sleep review procedure](RESEARCH-OBSERVATION.md). It records setup and review separately from team-job receipts.
+
 Use [pilot-measures.mjs](../scripts/pilot-measures.mjs) to distinguish
 receipt counts, successful worker time, observed interruptions and
 settled expenses. The script works offline and emits aggregate JSON to

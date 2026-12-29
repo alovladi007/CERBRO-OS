@@ -92,7 +92,7 @@ async function read(files) {
 export async function render(main) {
   main.innerHTML=pageHead('Overview / Operations','Replay and recovery',
     'Review a month of team activity or inspect the measured recovery tests below.',
-    '<a class="btn" href="#overview">Project overview</a>')+
+    '<a class="btn" href="#overview/observation" id="pr-observer">Observe a sleep review</a> <a class="btn" href="#overview">Project overview</a>')+
     '<section id="pr-import" class="card"><h2>Review team activity</h2>'+
     '<p>Choose one reporting window or a set of original team replay receipts. For a comparison, use one window per period. '+
     'Each selection can contain up to 1,000 jobs and 2 MiB of JSON.</p>'+

@@ -11,6 +11,7 @@ const TOOLS = [
 ];
 
 export async function resolve(params) {
+  if (params[0]==='observation') return import('./research-observation.mjs');
   if (params[0]==='operations') return import('./pilot-review.mjs');
   if (params[0]==='plan') return import('./study-plan.mjs');
   return {render};
