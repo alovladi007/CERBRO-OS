@@ -94,7 +94,18 @@ def check(page, origin):
     assert stats.locator('a[href="#research-labs/event-review"]').count() == 1
     assert "withheld" in stats.inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    signal.select_option("telemetry")
+    assert "272,676,000" in stats.inner_text() and "136,338,000" in stats.inner_text()
+    assert stats.locator('a[href="#research-labs/sleep-validation"]').count() == 1
     page.locator("#input-accounting summary").press("Enter")
+    assert "5,439,499,424" in page.locator("#input-totals").inner_text()
+    assert "136,338,000" in page.locator("#input-deduction").inner_text()
+    assert page.locator("#input-contributions progress").count()==5
+    with page.expect_download() as full_count:
+        page.locator("#input-json").press("Enter")
+    assert full_count.value.path().read_bytes() == Path("docs/EEG-INPUT-COUNTS-WITH-TELEMETRY.json").read_bytes()
+    page.locator('[data-input-scope][value="telemetry"]').press("Space")
+    assert "136,338,000" not in page.locator("#input-deduction").inner_text()
     assert "5,166,823,424" in page.locator("#input-totals").inner_text()
     assert page.locator("#input-contributions progress").count()==4
     for scope in ("physionet","cork"):
@@ -154,7 +165,8 @@ def check(page, origin):
         page.click("#inventory-export")
     data = json.loads(file.value.path().read_text())
     assert "query" not in data and "filter" not in data
-    assert data["inputCounts"]["includedValues"]==5166823424
+    assert data["inputCounts"]["includedValues"]==5439499424
+    assert data["inputCounts"]["sleep"]["excludedEogValues"]==136338000
     assert len(data["analyses"]) == 19 and len(data["workflows"]) == 22
     assert all("counts" not in row for row in data["workflows"])
     page.locator("#inventory-query").fill("")

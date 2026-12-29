@@ -1,0 +1,92 @@
+{
+  "schema": "cerebro-eeg-input-counts-v2",
+  "asOf": "2026-12-29",
+  "unit": "channel values before quality exclusions",
+  "selected": [
+    "physionet",
+    "cork",
+    "benchmark",
+    "extension",
+    "telemetry"
+  ],
+  "rows": [
+    {
+      "id": "physionet",
+      "doi": "10.13026/C28G6P",
+      "records": 1526,
+      "people": 109,
+      "values": 1780056064,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 1526,
+      "includedValues": 1780056064
+    },
+    {
+      "id": "cork",
+      "doi": "10.5281/zenodo.7477575",
+      "records": 169,
+      "people": 53,
+      "values": 1091174400,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 169,
+      "includedValues": 1091174400
+    },
+    {
+      "id": "benchmark",
+      "doi": "10.13026/C2K01R",
+      "records": 44,
+      "people": 22,
+      "values": 491288576,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 44,
+      "includedValues": 491288576
+    },
+    {
+      "id": "extension",
+      "doi": "10.13026/C2K01R",
+      "records": 213,
+      "people": 15,
+      "values": 2121078784,
+      "repeatedRecords": 30,
+      "repeatedValues": 316774400,
+      "includedRecords": 183,
+      "includedValues": 1804304384
+    },
+    {
+      "id": "telemetry",
+      "doi": "10.13026/C2X676",
+      "records": 44,
+      "people": 22,
+      "values": 272676000,
+      "repeatedRecords": 0,
+      "repeatedValues": 0,
+      "includedRecords": 44,
+      "includedValues": 272676000
+    }
+  ],
+  "totalPeople": null,
+  "valuesBeforeDeduplication": 5756273824,
+  "repeatedValues": 316774400,
+  "includedValues": 5439499424,
+  "chb": {
+    "includedFiles": 227,
+    "includedValues": 2295592960,
+    "sourceBytes": 14770591744,
+    "remainingExtensionFiles": 260,
+    "extensionComplete": false,
+    "extensionEndpoint": null,
+    "priorReportSha256": "f35bc44c74a97342012e424d76b512989073bfc636d9fa87503b68c7d54ca976",
+    "coverageSha256": "7d0ffef9f4e5db3bd43d990cc8662321b34f311a4ab550aa02c415ae211e1863"
+  },
+  "sleep": {
+    "completeEpochs": 45446,
+    "secondsPerEpoch": 30,
+    "samplingHz": 100,
+    "eegChannels": 2,
+    "excludedEogValues": 136338000,
+    "excludedTrailingSeconds": 430,
+    "reportSha256": "e63e3738ed4d612fa7b1e5258c9fe2ed833e9b77d7dee9a811c719abdbfb65a5"
+  }
+}

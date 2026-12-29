@@ -7,13 +7,14 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
+    "docs/SLEEP-TELEMETRY-VIEWER.json": "e63e3738ed4d612fa7b1e5258c9fe2ed833e9b77d7dee9a811c719abdbfb65a5",
     "web/lib/eeg-reliability-evidence.mjs": "89dfb4a8bf64ee291c64ec5f689ceefb8ab7f86b7dbddd68f253b4f477070d21",
     "web/lib/cork-continuity-evidence.mjs": "ddab8130afe89cbfeb93e888630399814c8b9c4133fe44aeb9f4aa2177ff07a1",
     "docs/CHB-SIGNAL-RESULTS.json": "f35bc44c74a97342012e424d76b512989073bfc636d9fa87503b68c7d54ca976",
     "docs/CHB-EXTENSION-COVERAGE.json": "7d0ffef9f4e5db3bd43d990cc8662321b34f311a4ab550aa02c415ae211e1863",
     "docs/CHB-EXTENSION-STATUS.md": "4fbc7bb6d7ce3c327b56f81612be8cd776fd12aed67ae63c24e1fa77dd5ef176",
 }
-ORDER = ("physionet", "cork", "benchmark", "extension")
+ORDER = ("physionet", "cork", "benchmark", "extension", "telemetry")
 
 
 def check(condition):
@@ -65,6 +66,13 @@ def counts(selection):
     extended_bytes, extended = 13704372992, 2121078784
     check(f"{extended_bytes:,} bytes of verified EDF input and {extended:,} channel samples" in status)
     check(extended % (256*8) == 0 and extended > e["samples"])
+    night = public("docs/SLEEP-TELEMETRY-VIEWER.json")
+    epochs = sum(night["audit"].values())
+    check(epochs == night["totalEpochs"] == 45446 and sum(night["support"]) == night["audit"]["retained"])
+    check(night["nights"] == night["matchedEpochMetadataDigests"] == night["matchedSampleDigests"] == 2*night["people"])
+    eeg = night["calibratedValues"] - night["eogValues"]
+    check(eeg == night["eegValues"] == 2*night["eogValues"] == 2*epochs*30*100)
+    check(0 <= night["trailingSeconds"] <= 20*night["nights"] and night["trailingSeconds"] % 10 == 0)
     both = "benchmark" in ids and "extension" in ids
     rows = []
     for key, doi, records, people, values in [
@@ -73,6 +81,7 @@ def counts(selection):
         ("benchmark", "10.13026/C2K01R", d["files"]+e["files"], study["development"]["people"]+study["evaluation"]["people"],
          d["samples"]+e["samples"]),
         ("extension", "10.13026/C2K01R", coverage["verified"]["files"], coverage["verified"]["people"], extended),
+        ("telemetry", night["doi"], night["nights"], night["people"], eeg),
     ]:
         if key not in ids:
             continue
@@ -94,8 +103,12 @@ def counts(selection):
         chb_files += coverage["verified"]["files"]
         chb_bytes += extended_bytes
     total = chb + (motor if "physionet" in ids else 0) + (cork if "cork" in ids else 0)
+    use_sleep = "telemetry" in ids
+    if use_sleep:
+        total += eeg
     check(total == sum(r["includedValues"] for r in rows))
-    return dict(schema="cerebro-eeg-input-counts-v1", asOf="2026-12-29", unit="channel values before quality exclusions",
+    schema = "cerebro-eeg-input-counts-v2" if use_sleep else "cerebro-eeg-input-counts-v1"
+    report = dict(schema=schema, asOf="2026-12-29", unit="channel values before quality exclusions",
                 selected=ids, rows=rows, totalPeople=None, valuesBeforeDeduplication=sum(r["values"] for r in rows),
                 repeatedValues=e["samples"] if both else 0, includedValues=total,
                 chb=dict(includedFiles=chb_files, includedValues=chb, sourceBytes=chb_bytes,
@@ -103,6 +116,11 @@ def counts(selection):
                          extensionComplete=False, extensionEndpoint=None,
                          priorReportSha256=SOURCES["docs/CHB-SIGNAL-RESULTS.json"],
                          coverageSha256=SOURCES["docs/CHB-EXTENSION-COVERAGE.json"]) if chb else None)
+    if use_sleep:
+        report["sleep"] = dict(completeEpochs=epochs, secondsPerEpoch=30, samplingHz=100, eegChannels=2,
+                               excludedEogValues=night["eogValues"], excludedTrailingSeconds=night["trailingSeconds"],
+                               reportSha256=SOURCES["docs/SLEEP-TELEMETRY-VIEWER.json"])
+    return report
 
 
 def encode(report):
@@ -113,7 +131,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--verify", action="store_true", help="Verify exact browser export bytes from standard input")
-    mode.add_argument("--include", choices=ORDER, nargs="+", help="Default includes all four scopes")
+    mode.add_argument("--include", choices=ORDER, nargs="+", help="Default includes all five scopes")
     args = parser.parse_args()
     if args.verify:
         raw = sys.stdin.buffer.read(8193)

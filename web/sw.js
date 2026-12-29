@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.107.0-decoder';
+const VERSION = CACHE_PREFIX + '1.108.0-coverage';
 const SHELL = [
   '/lib/edf-decoder-evidence.mjs', '/app/js/views/decoder-study.mjs',
   '/lib/edf-window.mjs', '/lib/decoder-inspection.mjs', '/app/js/views/decoder-traces.mjs',
@@ -40,6 +40,7 @@ const SHELL = [
   '/app/js/views/pilot-review.mjs', '/lib/pilot-release.mjs', '/lib/team-metrics.mjs', '/lib/pilot-review.mjs',
   '/app/js/views/ivygap-agreement.mjs', '/lib/ivygap-agreement.mjs', '/lib/ivygap-agreement-evidence.mjs',
   '/app/js/views/aneurysm-review.mjs', '/lib/aneurysm-review.mjs', '/lib/aneurysm-review-evidence.mjs',
+  '/app/js/views/aneurysm-boundary.mjs', '/lib/aneurysm-boundary.mjs', '/lib/aneurysm-boundary-evidence.mjs',
   '/app/js/views/neonatal-agreement.mjs', '/lib/neonatal-agreement.mjs', '/lib/neonatal-agreement-evidence.mjs',
   '/lib/publication-handoff.mjs',
   '/app/js/publications.mjs', '/app/js/views/team-publications.mjs',
@@ -157,7 +158,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'c78539dc8914a7d00df78e2595f416cbb8197a366119229ec028efb6a97244cb';
+const SHELL_DIGEST = '9be093b92e781f25c6f22cf33c0db7199043683d59705350b3844e09ed22091b';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -169,7 +170,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [21069,"5454140c43245242fe11f928b65fe0746641a31a88deef487e0fa0ebaf745543"],
+  "/app/js/preload.mjs": [21185,"2b89b3c302177e835f9c380520800afd8a7ea86e91b92c9f5528295dce29c172"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -180,7 +181,8 @@ const SHELL_CONTENT = {
   "/app/js/ui.mjs": [9236,"b6fa34b2002f2cea573ada9ebd8feded6ea1b4bba241871817d515b708da6ec9"],
   "/app/js/views/account.mjs": [18779,"2f7651a36d35a847af81a4e4afe6aa57e5e6f1e66459c46ff949424a22fbff6d"],
   "/app/js/views/alteration-survival.mjs": [4468,"04137570a8e8579ffe0e8d8b09eebad9fd52b16c4ca65d31328de2fe7039d247"],
-  "/app/js/views/aneurysm-review.mjs": [17279,"3d5431b506f5aad62a37b3ba016de06ed21878b8673514eec5e27eaf99ec0624"],
+  "/app/js/views/aneurysm-boundary.mjs": [9698,"c5dde5521b3acc92019046eb70690b80a47ce49e188719d9dd1e95419c794bce"],
+  "/app/js/views/aneurysm-review.mjs": [17798,"cc6b705032f7947ac456d5572a720b100ba477ccf0bb39cae3fc7486a452e231"],
   "/app/js/views/atlas-alignment.mjs": [12003,"e54c116fa46944bb44f191c1b12159e63a61fd7be10ebc1059486eb60cd32277"],
   "/app/js/views/atlas-centers.mjs": [4315,"9953d342759431f60fb51d5f168fb80e2b18165c74a8de8723bef490d2048466"],
   "/app/js/views/atlas-robustness.mjs": [4971,"58f31a591520662ffa25ecdfbd1df35d6682b61127b30c9036d6c594ae49051c"],
@@ -285,7 +287,7 @@ const SHELL_CONTENT = {
   "/app/js/views/sleep-validation.mjs": [11712,"c8d8c632c955fbc6d681d7191daf69ab36dfe30072f97df656769bd69702f455"],
   "/app/js/views/state-donors.mjs": [12461,"7261ffc22bbaac43a02d353fc3c76f362d9bf9183548fe8f5dee020f3bdf465b"],
   "/app/js/views/state-replay.mjs": [8949,"a057da6557f5c1dcc2d11216198217b28d6ae8b8947b9083e85d064d6552bd7b"],
-  "/app/js/views/study-inventory.mjs": [23546,"d1ff62f90225d685d694c7975da7f43142e7d027ce69c809fe27f881c8eb0585"],
+  "/app/js/views/study-inventory.mjs": [23908,"67990f177a707d33dff4d876c3847947af6e7ef855472d8ae623f1734f6a5be9"],
   "/app/js/views/study-plan.mjs": [18869,"69c4f011335b5b4f7bcf54134a5e2a114e150f5843c25f2494102878a64105df"],
   "/app/js/views/team-comments.mjs": [15960,"c3fe1434d1b524d97e56c11ab06253e1c39af0e133f3b763ed9f5d95d65cd422"],
   "/app/js/views/team-publications.mjs": [19228,"a878a523da71734b320a78c7782af7d97cbd2653127319e6d78bebecd07f2d1c"],
@@ -305,6 +307,8 @@ const SHELL_CONTENT = {
   "/assets/fonts/source-serif-4-var.woff2": [50824,"c1df4596be5029233ed2afbb8b2f6ea20784b3fb1aa5d6b5c6519ccd85eb3dfb"],
   "/assets/js/theme-init.js": [306,"d9b43715069d4291501aec84f72945dca12fd67351123105262e41a557653099"],
   "/lib/alteration-survival.mjs": [3101,"e2a8e31d09f106ae355c2f5ba90f945372809856ccb1b3c737ae72dea2e983b6"],
+  "/lib/aneurysm-boundary-evidence.mjs": [3503,"a603874dce273a221ca0ea0f974ae6366663d64c63b11c6a03f639aa9da2588c"],
+  "/lib/aneurysm-boundary.mjs": [5229,"ef3b62b2aeddb3bcc767f234e3842287d8e5af09982048c7e7bce8aa0d962a16"],
   "/lib/aneurysm-review-evidence.mjs": [6834,"b7b2b6697fc827b8cb2b5b4fadb2b6ca41dacda628f2116aca768414b6d82e55"],
   "/lib/aneurysm-review.mjs": [8019,"dcbcd9fccdebb1b01e8cd9fa66e430b7a9067add87eae1b289285ed850ed2d82"],
   "/lib/atlas-alignment-evidence.mjs": [16530,"1cbdf32e4b80c68555eb9e2ce9e2c5aff4496f3bf2385b360f92ead8e20dad89"],
@@ -483,7 +487,7 @@ const SHELL_CONTENT = {
   "/lib/session-repeatability.mjs": [4208,"7e8a49132ec7fef52dc3dfdbb635984946423a39b2963800e5ceaf6077506d59"],
   "/lib/session-review-worker.mjs": [679,"6ae43579313356cc4e340d8ca4ee87f7188855ca935847ae16fa17ba7bd6c73d"],
   "/lib/session-review.mjs": [15501,"4b10fcbcb8a167be8615114c9e625e8b6df0f771a5aff4ccd395110f17b1f10c"],
-  "/lib/signal-coverage.mjs": [6239,"66475799329a2a5f2219343901fee55720ea483d631901b10a96b0444055159e"],
+  "/lib/signal-coverage.mjs": [7893,"ac86eaf2c7078d4805d246990b706cfe67a9decc024b452ad0ce62a8687dabbe"],
   "/lib/signal.mjs": [10065,"bd902f88dbfbf19dc8ff854a5a1eb37e72ec162308d83795e8e7605814c8b050"],
   "/lib/signed-review.mjs": [16029,"da7dd38c62c0076946e65af62a34149b5f3d501bd824db47527c744f2960eb2c"],
   "/lib/sleep-channels-evidence.mjs": [9037,"52b2cff9f5db4bd37300d466c6178ea4fc919a3ff3c534deccdb753d4288b2ee"],

@@ -1,5 +1,6 @@
 import { $, pageHead, icon, metric, download, notice, table } from '../ui.mjs';
 import { verifiedAneurysm, cohorts, stages, aneurysmLinks, aneurysmDigests } from '../../../lib/aneurysm-review.mjs';
+import { mountAneurysmBoundary } from './aneurysm-boundary.mjs';
 
 const fixed=x=>x.toFixed(6).replace('-','−');
 const count=x=>x.toLocaleString('en-US');
@@ -190,7 +191,7 @@ export async function renderAneurysmReview(main) {
         <h2>How much disagreement can volume hide?</h2>
         <div class="grid2 fc-grid">
           <label class="field">Compare a participant group
-            <select id="an-cohort" aria-controls="an-shift">${options(cohorts)}</select>
+            <select id="an-cohort" aria-controls="an-shift an-boundary-results">${options(cohorts)}</select>
           </label>
           <p class="small muted">Each label moved one index in both directions along all three axes.
             Anything outside the image was discarded. The step length depends on the axis.</p>
@@ -198,6 +199,9 @@ export async function renderAneurysmReview(main) {
         <div id="an-shift"></div>
         <span class="sr-only" role="status" id="an-status"></span>
         ${measurements(evidence)}
+      </section>
+      <section class="card" id="an-boundary">
+        <p role="status" id="an-boundary-loading">Checking the separate boundary report…</p>
       </section>
       <section class="card">
         <div class="eyebrow">Original protocol · Secondary check · Real repeat visits</div>
@@ -229,6 +233,12 @@ export async function renderAneurysmReview(main) {
   wrap.tabIndex=0;
   wrap.setAttribute('role','region');
   wrap.setAttribute('aria-label','Both mask groups and conditional intervals');
+  const boundary=get('boundary');
+  const refreshBoundary=await mountAneurysmBoundary(boundary,evidence,cohort=>{
+    get('cohort').value=cohort;
+    update();
+  });
+  if(!main.contains(boundary))return;
   let current;
   function update() {
     const previous=current;
@@ -240,6 +250,7 @@ export async function renderAneurysmReview(main) {
       if(selection.cohort!==previous?.cohort) {
         get('shift').innerHTML=html.shift;
         get('status').textContent=html.status;
+        refreshBoundary(selection.cohort);
       }
       if(selection.stage!==previous?.stage) {
         get('repeat').innerHTML=html.repeat;
@@ -252,6 +263,7 @@ export async function renderAneurysmReview(main) {
       get('repeat').replaceChildren();
       get('status').textContent='Unavailable selection. Reset both comparisons.';
       get('repeat-status').textContent='';
+      refreshBoundary(null);
     }
   }
   get('cohort').onchange=get('stage').onchange=update;

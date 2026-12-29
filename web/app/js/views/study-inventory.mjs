@@ -10,10 +10,11 @@ const scope = {phys:'Original EDF bytes', bnci:'Original MAT files', cho:'Reduce
   sleep:'Ordered features', connect:'Archive bytes'};
 
 const scopeNames={physionet:'EEGMMIDB · all runs',cork:'Cork · selected inputs',
-  benchmark:'CHB-MIT · original study',extension:'CHB-MIT · verified extension'};
+  benchmark:'CHB-MIT · original study',extension:'CHB-MIT · verified extension',
+  telemetry:'Sleep Telemetry · EEG only'};
 
 function inputExplorer(data) {
-  return `<details id="input-accounting"><summary>Count recordings once · ${fmt(data.inputCounts.includedValues)} channel values</summary>
+  return `<details id="input-accounting"><summary>Count recordings once · ${fmt(data.inputCounts.includedValues)} EEG values in all scopes</summary>
     <p>Choose the source scopes to combine. Shared CHB-MIT recordings contribute once. One value is a single sample from one channel, before quality exclusions.</p>
     <fieldset><legend>Include in this count</legend>${data.inputCounts.rows.map(row=>
       '<label><input type="checkbox" data-input-scope value="'+row.id+'" checked> '+esc(scopeNames[row.id])+'</label>').join('')}</fieldset>
@@ -37,11 +38,11 @@ function wireInputs(main) {
     if (!ids.length) { totals.textContent='Select at least one source scope.';return; }
     const result=countInputs(ids);
     totals.innerHTML='<div class="metrics">'+metric('Before overlap check',fmt(result.valuesBeforeDeduplication))+
-      metric('Repeated values',fmt(result.repeatedValues))+metric('Counted once',fmt(result.includedValues))+'</div>';
+      metric('Repeated values',fmt(result.repeatedValues))+metric('EEG values counted once',fmt(result.includedValues))+'</div>';
     chart.innerHTML=result.rows.map(row=>{
       const fraction=row.includedValues/result.includedValues;
       const percent=(100*fraction).toFixed(1)+'%';
-      const unit=row.id==='cork'?'one-hour excerpts':'files';
+      const unit=row.id==='cork'?'one-hour excerpts':row.id==='telemetry'?'nights':'files';
       const detail=fmt(row.includedRecords)+' '+unit+' · '+fmt(row.people)+' people in source scope';
       return '<div class="input-line"><div><strong>'+esc(scopeNames[row.id])+'</strong>'+
         '<span>'+fmt(row.includedValues)+' · '+percent+'</span></div>'+
@@ -53,6 +54,8 @@ function wireInputs(main) {
       fmt(result.repeatedValues)+' values are counted with the original study. The extension adds 183 recordings.');
     if (ids.includes('extension')) notes.push('260 of 473 planned monitoring files remain unverified. Extension endpoints are withheld.');
     if (ids.includes('cork')) notes.push('Cork counts eight recorded inputs. The six derived leads add no new measurements.');
+    if (result.sleep) notes.push('Sleep Telemetry counts two EEG channels. The '+fmt(result.sleep.excludedEogValues)+
+      ' eye-channel values are separate. The final incomplete epochs total '+fmt(result.sleep.excludedTrailingSeconds)+' seconds and are excluded.');
     if (ids.includes('physionet')) notes.push('The movement and imagery analyses reuse EEGMMIDB source files.');
     deduction.textContent=notes.join(' ');
     save.disabled=false;

@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ORIGINAL = (ROOT / "docs/ANEURYSM-INDEX-RESULTS.json").read_bytes()
 FOLLOWUP = (ROOT / "docs/ANEURYSM-EXTENSIONS-RESULTS.json").read_bytes()
+BOUNDARY = (ROOT / "docs/ANEURYSM-BOUNDARY-RESULTS.json").read_bytes()
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -34,6 +35,11 @@ def check(page, origin):
     assert "47 excluded for missing units" in page.locator("main").inner_text()
     assert "Annotation method is unknown" in page.locator("main").inner_text()
     assert page.locator("#an-gap").inner_text() == "0.132209"
+    assert page.locator("#an-boundary-cohort").input_value() == "primary"
+    assert page.locator("#an-hd95").inner_text() == "0.480902"
+    primary = page.locator("#an-boundary-results").inner_text()
+    for item in ["0.463034 to 0.498384 mm", "0.907700", "9.23059%", "9.22931%"]:
+        assert item in primary
     assert page.locator("#an-distance").inner_text() == "0.129630"
     assert "46,942 of 3,628,800" in page.locator("#an-tail").inner_text()
     summary = page.locator("#an-shift").inner_text()
@@ -51,6 +57,10 @@ def check(page, origin):
     assert page.locator("#an-cohort:focus").count() == 1
     assert page.locator("#an-cohort").input_value() == "replication"
     assert page.locator("#an-gap").inner_text() == "0.149896"
+    assert page.locator("#an-boundary-cohort").input_value() == "replication"
+    assert page.locator("#an-hd95").inner_text() == "0.477356"
+    assert "0.449809 to 0.506542 mm" in page.locator("#an-boundary-status").text_content()
+    assert "11.29282%" in page.locator("#an-boundary-results").inner_text()
     assert page.locator("#an-distance").inner_text() == "0.129630"
     assert "41 of 52 identifiers" in page.locator("#an-shift").inner_text()
     assert "0.129845 to 0.172094" in page.locator("#an-status").text_content()
@@ -60,6 +70,25 @@ def check(page, origin):
     assert page.locator("#an-table tbody tr").count() == 2
     assert "906" in page.locator("#an-table").inner_text()
     assert "453" in page.locator("#an-table").inner_text()
+    fits(page)
+
+    page.locator("#an-boundary-cohort").press("Home")
+    assert page.locator("#an-boundary-cohort:focus").count() == 1
+    assert page.locator("#an-cohort").input_value() == "primary"
+    assert page.locator("#an-gap").inner_text() == "0.132209"
+    page.locator("#an-boundary-cohort").press("End")
+    assert page.locator("#an-cohort").input_value() == "replication"
+    page.locator("#an-boundary-checks summary").press("Enter")
+    page.keyboard.press("Tab")
+    assert page.locator("#an-boundary-checks [role=region]:focus").count() == 1
+    checks = page.locator("#an-boundary-checks").inner_text()
+    for value in ["906 shifted foregrounds", "453 deliberate geometry mismatches", "905 shifts",
+                  sha256(BOUNDARY).hexdigest()]:
+        assert value in checks
+    assert page.locator("#an-boundary-checks tbody tr").count() == 2
+    with page.expect_download() as boundary:
+        page.locator("#an-boundary-json").press("Enter")
+    assert boundary.value.path().read_bytes() == BOUNDARY
     fits(page)
 
     page.locator("#an-stage").press("End")
@@ -93,6 +122,8 @@ def check(page, origin):
     page.locator("#an-reset").press("Enter")
     assert page.locator("#an-cohort:focus").count() == 1
     assert page.locator("#an-stage").input_value() == "combined"
+    assert page.locator("#an-boundary-cohort").input_value() == "primary"
+    assert page.locator("#an-hd95").inner_text() == "0.480902"
     assert page.locator("#an-gap").inner_text() == "0.132209"
     assert page.locator("#an-distance").inner_text() == "0.129630"
     assert "46,942 of 3,628,800" in page.locator("#an-tail").inner_text()

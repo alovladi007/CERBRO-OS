@@ -304,7 +304,10 @@ const ROUTES = {
  "research-labs/aneurysm-review": [
   "views/aneurysm-review.mjs",
   "../../lib/aneurysm-review.mjs",
-  "../../lib/aneurysm-review-evidence.mjs"
+  "../../lib/aneurysm-review-evidence.mjs",
+  "views/aneurysm-boundary.mjs",
+  "../../lib/aneurysm-boundary.mjs",
+  "../../lib/aneurysm-boundary-evidence.mjs"
  ],
  "research-labs/neonatal-agreement": [
   "views/neonatal-agreement.mjs",
@@ -545,6 +548,7 @@ const ROUTES = {
  "research-labs/study-inventory": [
   "views/study-inventory.mjs",
   "../../lib/signal-coverage.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs",
   "../../lib/eeg-reliability-evidence.mjs",
   "../../lib/eeg-reliability.mjs",
   "../../lib/cork-continuity-evidence.mjs",
@@ -585,7 +589,6 @@ const ROUTES = {
   "../../lib/sleep-stage-mix.mjs",
   "../../lib/sleep-transitions-evidence.mjs",
   "../../lib/sleep-transitions.mjs",
-  "../../lib/sleep-telemetry-evidence.mjs",
   "../../lib/masked-residual.mjs",
   "../../lib/masked-residual-evidence.mjs",
   "../../lib/masked-controls-evidence.mjs",

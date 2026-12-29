@@ -1,5 +1,6 @@
 // The extension snapshot contains only the public denominators recorded in
 // docs/CHB-EXTENSION-STATUS.md. Never import an individual or interim result here.
+import { telemetry } from './sleep-telemetry-evidence.mjs';
 import { evidence } from './eeg-reliability-evidence.mjs';
 import { validateReliability } from './eeg-reliability.mjs';
 import { corkContinuity } from './cork-continuity-evidence.mjs';
@@ -16,7 +17,25 @@ export const extension = {
 };
 const fixed = JSON.stringify(extension);
 const check = ok => { if (!ok) throw Error('Inconsistent measurement coverage.'); };
-export function reviewedCoverage(chb=extension, motor=evidence, newborn=corkContinuity) {
+// Sleep-EDF Expanded 1.0.0, Kemp B (2013), PhysioNet. ODC-By 1.0.
+// The EOG channel is explicit here because the night viewer reads three channels.
+function sleepCounts(t) {
+  const {epochs,amplitude,movement,unknown}=t.audit;
+  check(t.schema==='cerbro-telemetry-v1' && t.doi==='10.13026/C2X676' &&
+    t.index==='1bc88e19e2e921f7851d7cf61e31ceb8f6d670211ca546a323e9db5a77525edf' &&
+    t.people===22 && t.nights===2*t.people && epochs===45446 &&
+    amplitude===2856 && movement===83 && unknown===2672 &&
+    epochs-amplitude-movement-unknown===t.scopes.full.paired.windows);
+  const seconds=epochs*30,hz=100,ocular=seconds*hz;
+  check(ocular===136338000 && 3*ocular===409014000);
+  return {id:'telemetry',name:'Sleep Telemetry · two EEG channels',route:'sleep-validation',
+    people:t.people,unit:'nights',count:t.nights,channels:2,measurements:2*ocular,
+    spans:[{hz,seconds}],sleep:{completeEpochs:epochs,secondsPerEpoch:30,samplingHz:hz,
+      eegChannels:2,excludedEogValues:ocular,excludedTrailingSeconds:430,
+      reportSha256:'e63e3738ed4d612fa7b1e5258c9fe2ed833e9b77d7dee9a811c719abdbfb65a5'},
+    note:'Two EEG channels in 45,446 complete epochs. The horizontal eye channel contributes a separate 136,338,000 values. The last 430 seconds across nights are outside complete epochs.'};
+}
+export function reviewedCoverage(chb=extension, motor=evidence, newborn=corkContinuity, sleep=telemetry) {
   check(JSON.stringify(chb)===fixed && !chb.complete);
   validateReliability(motor);
   reconcileCorkContinuity(newborn);
@@ -38,7 +57,8 @@ export function reviewedCoverage(chb=extension, motor=evidence, newborn=corkCont
     {id:'chb',name:'CHB-MIT monitoring extension',route:'event-review',people:v.people,
       unit:'recordings verified',count:v.files,channels:8,measurements:2121078784,
       spans:[{hz:256,seconds:1035683}],coverageSha256,asOf:'2026-12-29',coverage:JSON.parse(fixed),
-      note:'The extension includes 30 recordings from the earlier evaluation. The other 14 development recordings are excluded. All 15 people have missing files. Sensitivity and alarm rates remain withheld.'}
+      note:'The extension includes 30 recordings from the earlier evaluation. The other 14 development recordings are excluded. All 15 people have missing files. Sensitivity and alarm rates remain withheld.'},
+    sleepCounts(sleep)
   ];
   for(const s of studies) {
     check(s.spans.every(v=>Number.isSafeInteger(v.hz) && Number.isSafeInteger(v.seconds) && v.hz>0 && v.seconds>0));
@@ -50,15 +70,15 @@ export function reviewedCoverage(chb=extension, motor=evidence, newborn=corkCont
   return studies;
 }
 
-// Four selectable scopes across three datasets. Only measurements from repeated
+// Five selectable scopes across four datasets. Only measurements from repeated
 // uses of a recording are deducted. We cannot infer overlap in people's identities.
-const scopes=['physionet','cork','benchmark','extension'];
+const scopes=['physionet','cork','benchmark','extension','telemetry'];
 export function countInputs(selection=scopes) {
   check(Array.isArray(selection) && selection.length>0 && selection.length<=scopes.length &&
     selection.every(k=>scopes.includes(k)) && selection.length===new Set(selection).size);
   const selected=scopes.filter(k=>selection.includes(k));
   check(selected.length===selection.length);
-  const [motor,cork,extensionRow]=reviewedCoverage();
+  const [motor,cork,extensionRow,night]=reviewedCoverage();
   const [dev,test]=chbInputPartitions();
   check(dev.files===14 && test.files===30 && dev.people===7 && test.people===15 &&
     dev.samples===dev.seconds*8*256 && test.samples===test.seconds*8*256);
@@ -68,7 +88,8 @@ export function countInputs(selection=scopes) {
     {id:'physionet',doi:'10.13026/C28G6P',records:motor.count,people:motor.people,values:motor.measurements},
     {id:'cork',doi:'10.5281/zenodo.7477575',records:cork.count,people:cork.people,values:cork.measurements},
     {id:'benchmark',doi:'10.13026/C2K01R',records:dev.files+test.files,people:dev.people+test.people,values:dev.samples+test.samples},
-    {id:'extension',doi:'10.13026/C2K01R',records:extensionRow.count,people:extensionRow.people,values:observed}
+    {id:'extension',doi:'10.13026/C2K01R',records:extensionRow.count,people:extensionRow.people,values:observed},
+    {id:'telemetry',doi:telemetry.doi,records:night.count,people:night.people,values:night.measurements}
   ];
   const overlap=selected.includes('benchmark') && selected.includes('extension');
   const rows=raw.filter(r=>selected.includes(r.id)).map(r=>{
@@ -79,7 +100,7 @@ export function countInputs(selection=scopes) {
   const sum=field=>rows.reduce((n,r)=>n+r[field],0);
   const chb=rows.filter(r=>r.doi==='10.13026/C2K01R');
   return {
-    schema:'cerebro-eeg-input-counts-v1',asOf:'2026-12-29',unit:'channel values before quality exclusions',
+    schema:selected.includes('telemetry')?'cerebro-eeg-input-counts-v2':'cerebro-eeg-input-counts-v1',asOf:'2026-12-29',unit:'channel values before quality exclusions',
     selected,rows,totalPeople:null,valuesBeforeDeduplication:sum('values'),
     repeatedValues:sum('repeatedValues'),includedValues:sum('includedValues'),
     chb:chb.length?{
@@ -90,6 +111,7 @@ export function countInputs(selection=scopes) {
       remainingExtensionFiles:selected.includes('extension')?extensionRow.coverage.missing.files:null,
       extensionComplete:false,extensionEndpoint:null,
       priorReportSha256:CHB_SIGNAL_SHA256,coverageSha256
-    }:null
+    }:null,
+    ...(selected.includes('telemetry')?{sleep:night.sleep}:{})
   };
 }
