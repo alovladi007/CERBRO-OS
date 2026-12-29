@@ -143,6 +143,7 @@ const ROUTES = {
  ],
  "overview/plan": [
   "views/study-plan.mjs",
+  "../../lib/mri-quality.mjs",
   "views/protocols.mjs",
   "../../lib/study-plan.mjs",
   "../../lib/study-inventory.mjs",
@@ -201,6 +202,20 @@ const ROUTES = {
   "../../lib/ml.mjs",
   "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/paired-followup": [
+  "views/paired-followup.mjs",
+  "../../lib/paired-followup.mjs",
+  "../../lib/longitudinal-review.mjs"
+ ],
+ "research-labs/mri-review": [
+  "views/mri-review.mjs",
+  "../../lib/mri-quality.mjs"
+ ],
+ "research-labs/session-review": [
+  "views/session-review.mjs",
+  "../../lib/session-review.mjs",
+  "../../lib/connectivity.mjs"
  ],
  "research-labs/cork-continuity": [
   "views/cork-continuity.mjs",

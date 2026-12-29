@@ -1,0 +1,38 @@
+# Offline replay of one complete EEG cohort
+
+Follow the [published analysis amendment](https://github.com/alovladi007/CERBRO-OS/blob/199775aeb1a9c746ccc233c68c9819dbe658871c/docs/EEG-COHORT-REPLAY-PLAN.md) and [development instructions](EEG-DEVELOPMENT-REBUILD.md). Retain two separately produced, byte-identical development reports and the original private fold directories. Keep the joined archive and the earlier rehearsal available. The operator checks these inputs again on every execution. A development report alone cannot authorize scoring.
+
+## Inputs
+
+Run in the pinned Linux CPU environment and the reviewed source checkout. Only a custodian with permission for the data should execute the scoring workflow. Keep temporary reports, paths, raw signals and model files out of source control and browser sync. This operator has no download option. It accepts three cohort names.
+
+| Name | Required local input in addition to the development records |
+| --- | --- |
+| `source` | Complete verified EEGMMIDB imagery cache, original or losslessly packed |
+| `graz` | The same source cache and all 18 verified BNCI files in a separate directory |
+| `cho` | The same source cache and the 52 verified, reduced numeric archives from the original Cho intake |
+
+The original evaluator reads the PhysioNet cache for its spatial comparator. Only the named cohort receives encoder scores. The [historical reference replay](EEG-ENCODER-RESULTS.md#reference-file-replay) supplies the expected comparator records directly from the published aggregates. The scorer rejects a change in data composition, decision counts, spatial accuracy or confidence interval. No held-out outcome alters model selection.
+
+## Check both participant orders
+
+The original spatial transfer study lists the PhysioNet holdout in source order. The encoder orders it by the fixed split hash. The same 10,000 sets of integer indices at seed 742 consequently select different people in those two orders. The two published spatial estimates are both 0.5900121548, with identical confusion counts. The transfer report gives a 95% interval of 0.55889399 to 0.62338286. The encoder report gives 0.55820939 to 0.62297172.
+
+This difference was found by inspecting the public aggregate reports before the first test run. For validation, invert the exact participant permutation on the comparator matrices and reproduce the transfer interval in source order. Independently check the comparator in the original encoder order against the published encoder interval. Keep the same tolerance in both checks. Graz and Cho use the same order across these two reports. All new paired estimates use the encoder order, including comparisons with the spatial model.
+
+## Execute twice
+
+Set the same private paths as for the [development verification](EEG-DEVELOPMENT-REBUILD.md). Set `PHYS` to the private source cache and use an empty directory for `RUN`. Use absolute canonical paths. These examples use Bash.
+
+```bash
+set -eu
+umask 077
+scores=("$DEV" "$WORK" "$PRIOR" "$COPY" "$PRIVATE/join-first.json" "$PRIVATE/join-second.json" "$PHYS")
+taskset -c "$CPU" python -I -B scripts/eeg_cohort_score.py source "${scores[@]}" "$RUN/source-first.json" 2>"$RUN/source-first.log"
+taskset -c "$CPU" python -I -B scripts/eeg_cohort_score.py source "${scores[@]}" "$RUN/source-first.json" --verify >"$RUN/source-checked.json" 2>"$RUN/source-checked.log"
+cmp "$RUN/source-first.json" "$RUN/source-checked.json"
+```
+
+Use a distinct first receipt and distinct log paths for each cohort. Replace `source` with `graz` or `cho` and add the corresponding `--external` path to both commands for that cohort. No external path is accepted for `source`. The first execution creates an exclusive private aggregate. A second execution with `--verify` must reproduce the entire file before writing the checked result to standard output. Inspect exit codes and keep any discrepancies for review.
+
+The report holds group decisions, paired contrasts, ten five-fold start means and joint error counts. No network weights, recording paths or individual predictions are included. Time and peak memory are written separately on success. The estimates reuse participants from the historical analyses. Read the [interpretation limits](EEG-ENCODER-RESULTS.md) and cite each original source. Do not import a one-cohort receipt into the three-cohort report viewer.

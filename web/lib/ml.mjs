@@ -275,23 +275,30 @@ function binomDev(y, p, w = null) { let s = 0, W = 0; for (let i = 0; i < y.leng
 const linPred = (X, b0, beta) => X.map(x => x.reduce((s, v, j) => s + v * beta[j], b0));
 
 /** cv.glmnet-style lambda selection. Cox uses the grouped partial-likelihood deviance (Verweij & van Houwelingen). */
-function cvLambda(X, out, family, alpha, folds, seed, nlambda, weights = null) {
-  const n = X.length, full = elasticNet(X, out, { family, alpha, nlambda, weights }), lams = full.path.map(s => s.lambda);
-  const fid = stratifiedFolds(family === 'binomial' ? out : out.status, folds, seed);
+function cvLambda(X, out, family, alpha, folds, seed, nlambda, weights = null, blocks = null) {
+  // A blocked fit compares equal fractions of each inner training path. Its held-out
+  // labels, feature levels and medians must not determine the candidate penalties.
+  const path = blocks ? { nlambda, lambdaMinRatio: 1e-4 } : { nlambda };
+  const n = X.length, full = elasticNet(X, out, { family, alpha, ...path, weights }), lams = full.path.map(s => s.lambda);
+  const fid = blocks ? blocks.ids : stratifiedFolds(family === 'binomial' ? out : out.status, folds, seed);
   const cvm = lams.map(() => []);
   for (let f = 0; f < folds; f++) {
     const tr = [], te = [];
     for (let i = 0; i < n; i++) (fid[i] === f ? te : tr).push(i);
+    const encoded = blocks ? blocks.encode(tr, te) : X;
+    const candidates = blocks ? path : {lambda:lams};
     if (family === 'binomial') {
-      const fit = elasticNet(tr.map(i => X[i]), tr.map(i => out[i]), { family, alpha, lambda: lams, weights: weights && tr.map(i => weights[i]) });
-      const tw = weights && te.map(i => weights[i]), W = tw ? tw.reduce((a, b) => a + b, 0) : te.length;
-      fit.path.forEach((s, k) => { const pr = linPred(te.map(i => X[i]), s.b0, s.beta).map(sigmoid); cvm[k].push({ v: binomDev(te.map(i => out[i]), pr, tw), w: W }); });
+      const train = tr.map(i => out[i]);
+      const fit = elasticNet(tr.map(i => encoded[i]), train, { family, alpha, ...candidates,
+        weights: weights && (blocks ? balancedWeights(train) : tr.map(i => weights[i])) });
+      const tw = !blocks && weights && te.map(i => weights[i]), W = tw ? tw.reduce((a, b) => a + b, 0) : te.length;
+      fit.path.forEach((s, k) => { const pr = linPred(te.map(i => encoded[i]), s.b0, s.beta).map(sigmoid); cvm[k].push({ v: binomDev(te.map(i => out[i]), pr, tw), w: W }); });
     } else {
-      const fit = elasticNet(tr.map(i => X[i]), { time: tr.map(i => out.time[i]), status: tr.map(i => out.status[i]) }, { family, alpha, lambda: lams });
+      const fit = elasticNet(tr.map(i => encoded[i]), { time: tr.map(i => out.time[i]), status: tr.map(i => out.status[i]) }, { family, alpha, ...candidates });
       const ordAll = descOrder(out.time), trT = tr.map(i => out.time[i]), trS = tr.map(i => out.status[i]), ordTr = descOrder(trT);
       const ev = te.reduce((s, i) => s + out.status[i], 0);
       fit.path.forEach((s, k) => {
-        const lpAll = linPred(X, 0, s.beta), lpTr = tr.map(i => lpAll[i]);
+        const lpAll = linPred(encoded, 0, s.beta), lpTr = tr.map(i => lpAll[i]);
         const dev = -2 * (coxLoglik(ordAll, out.time, out.status, lpAll) - coxLoglik(ordTr, trT, trS, lpTr));
         cvm[k].push({ v: ev ? dev / ev : 0, w: ev });
       });
@@ -508,10 +515,10 @@ const gridCombos = g => Object.entries(g).reduce((acc, [k, vs]) => acc.flatMap(a
  * Binary models are scored by held-out log-loss, survival models by Harrell's C.
  * Boosting grids reuse one fit per (depth, rate) and score staged predictions.
  */
-function tuneModel(type, X, out, params, seed) {
+function tuneModel(type, X, out, params, seed, blocks) {
   const surv = MODELS[type].task === 'survival', n = X.length, folds = 3;
-  const strata = surv ? out.status : out, fid = stratifiedFolds(strata, folds, seed + 211);
-  const grid = TUNING_GRIDS[type](X[0].length), base = { ...DEFAULTS[type], ...params, tune: false };
+  const strata = surv ? out.status : out, fid = blocks ? blocks.ids : stratifiedFolds(strata, folds, seed + 211);
+  const grid = TUNING_GRIDS[type](blocks ? blocks.featureCount : X[0].length), base = { ...DEFAULTS[type], ...params, tune: false };
   if (['rf', 'rsf'].includes(type)) base.nTrees = Math.min(base.nTrees, 100); // tuning uses up to 100 trees; the final model uses the requested number
   const boost = type === 'gbm' || type === 'gbm_cox', maxTrees = boost ? Math.max(...grid.nTrees) : null;
   const fitGrid = boost ? gridCombos({ maxDepth: grid.maxDepth, learningRate: grid.learningRate }) : gridCombos(grid);
@@ -520,7 +527,8 @@ function tuneModel(type, X, out, params, seed) {
     const tr = [], te = [];
     for (let i = 0; i < n; i++) (fid[i] === f ? te : tr).push(i);
     const sub = idx => (surv ? { time: idx.map(i => out.time[i]), status: idx.map(i => out.status[i]) } : idx.map(i => out[i]));
-    const Xtr = tr.map(i => X[i]), Xte = te.map(i => X[i]), yte = sub(te);
+    const encoded = blocks ? blocks.encode(tr, te) : X;
+    const Xtr = tr.map(i => encoded[i]), Xte = te.map(i => encoded[i]), yte = sub(te);
     for (const combo of fitGrid) {
       const m = fitModel(type, Xtr, sub(tr), { ...base, ...combo, ...(boost ? { nTrees: maxTrees } : {}) }, seed + f);
       const stages = boost ? grid.nTrees : [null];
@@ -528,6 +536,7 @@ function tuneModel(type, X, out, params, seed) {
         const mm = k ? { ...m, trees: m.trees.slice(0, k) } : m, key = JSON.stringify(k ? { ...combo, nTrees: k } : combo);
         const pr = predictModel(mm, Xte);
         const score = surv ? concordance(yte.time, yte.status, pr.risk) : binomDev(yte, pr.prob) / 2;
+        if (blocks && !Number.isFinite(score)) throw Error('A participant tuning fold cannot be scored. Check support and survival times.');
         if (!results.has(key)) results.set(key, []);
         results.get(key).push(score);
       }
@@ -539,9 +548,9 @@ function tuneModel(type, X, out, params, seed) {
 }
 
 /** Fit one model on encoded X. Returns a plain-JSON model. */
-export function fitModel(type, X, out, params = {}, seed = 1) {
+export function fitModel(type, X, out, params = {}, seed = 1, blocks = null) {
   if (params.tune && TUNING_GRIDS[type]) {
-    const t = tuneModel(type, X, out, params, seed);
+    const t = tuneModel(type, X, out, params, seed, blocks);
     return { ...fitModel(type, X, out, { ...params, ...t.best, tune: false }, seed), tuning: t };
   }
   const P = { ...DEFAULTS[type], ...params };
@@ -549,7 +558,8 @@ export function fitModel(type, X, out, params = {}, seed = 1) {
   switch (type) {
     case 'logit_enet': case 'cox_enet': {
       const family = type === 'logit_enet' ? 'binomial' : 'cox';
-      const cv = cvLambda(X, out, family, P.alpha, Math.min(P.innerFolds, Math.max(2, Math.floor(X.length / 10))), seed + 101, P.nlambda, weights);
+      const cv = cvLambda(X, out, family, P.alpha, blocks ? blocks.k : Math.min(P.innerFolds, Math.max(2, Math.floor(X.length / 10))), seed + 101, P.nlambda, weights, blocks);
+      if (blocks && !cv.cvm.every(Number.isFinite)) throw Error('Nonfinite participant tuning score. Check the model and data.');
       const k = P.lambdaRule === 'min' ? cv.kMin : cv.k1se, s = cv.full.path[k];
       const model = { type, alpha: P.alpha, lambda: s.lambda, lambdaRule: P.lambdaRule, b0: s.b0, beta: s.beta, nonzero: s.nonzero,
         cvPath: cv.lambdas.map((l, i) => ({ lambda: l, cvm: cv.cvm[i], cvsd: cv.cvsd[i], nonzero: cv.full.path[i].nonzero })), lambdaMin: cv.lambdas[cv.kMin], lambda1se: cv.lambdas[cv.k1se] };
@@ -769,7 +779,190 @@ function bootstrapC(time, status, risk, B, seed) {
   return { lower: vals[Math.floor(0.025 * (vals.length - 1))], upper: vals[Math.ceil(0.975 * (vals.length - 1))], B: vals.length };
 }
 
-export function validateTrainingColumns({headers, outcome, features, model: type}) {
+// Participant keys stay inside the fitted procedure. Exports contain denominators only.
+function participantKey(value) {
+  if (typeof value !== 'string' && !Number.isSafeInteger(value)) throw Error('A participant key is missing or invalid.');
+  const text = String(value).normalize('NFKC').trim().toLowerCase();
+  if (!text || isMissing(text) || /[\u0000-\u001f\u007f]/.test(text)) throw Error('A participant key is missing or invalid.');
+  return numericToken(text);
+}
+
+const idName = /^(?:(?:patient|participant|person|subject|individual|user|record|session|visit|window|sample|trial|alias|study|case|subj|anon|pseudo|unique)?(?:id|identifier|key|code|number|hash|uuid|uid)(?:number|copy|\d+)?|mrn|pid|subject|participant|patient|person)$/i;
+const token = v => String(v).normalize('NFKC').trim().toLowerCase();
+const numericToken = v => /^[+-]?\d+(?:\.0+)?$/.test(v) ? v.replace(/\.0+$/, '').replace(/^\+/, '').replace(/^(-?)0+(?=\d)/, '$1').replace(/^-0$/, '0') : v;
+
+/** Indexes excluded from training roles, never the key values. Includes relabelled one-to-one lookups. */
+export function participantColumns(headers, rows, participant, {timeColumn} = {}) {
+  const j = headers.indexOf(participant);
+  if (typeof participant !== 'string' || !participant.trim() || j < 0) throw Error('Choose an existing participant column.');
+  const keys = rows.map(row => participantKey(row[j]));
+  const blocked = new Set([j]);
+  const repeated = new Set(keys).size < keys.length;
+  headers.forEach((name, index) => {
+    if (blocked.has(index) || idName.test(name.normalize('NFKC').replace(/[\W_]/g, ''))) {
+      blocked.add(index);
+      return;
+    }
+    const reverse = new Map(), forward = new Map();
+    let copy = true, lookup = repeated && name !== timeColumn;
+    for (let i = 0; i < rows.length && (copy || lookup); i++) {
+      const value = rows[i][index];
+      if (isMissing(value) || !token(value)) continue;
+      const v = numericToken(token(value)), key = keys[i];
+      if (v !== key) copy = false;
+      if ((forward.has(key) && forward.get(key) !== v) || (reverse.has(v) && reverse.get(v) !== key)) lookup = false;
+      forward.set(key, v); reverse.set(v, key);
+    }
+    if ((copy && forward.size) || (lookup && forward.size > 1)) blocked.add(index);
+  });
+  return blocked;
+}
+
+function groupBlocks(strata, people) {
+  const blocks = new Map();
+  if (people.length !== strata.length || !strata.length) throw Error('Participant keys and rows must align.');
+  for (let i = 0; i < strata.length; i++) {
+    const id = participantKey(people[i]);
+    if (strata[i] !== 0 && strata[i] !== 1) throw Error('Invalid participant stratum.');
+    if (!blocks.has(id)) blocks.set(id, { rows: [], pos: 0, neg: 0 });
+    const block = blocks.get(id);
+    block.rows.push(i);
+    if (strata[i]) block.pos++; else block.neg++;
+  }
+  return Array.from(blocks.values());
+}
+
+/** Seeded, class-aware whole-person assignment. Mixed-label people seed both strata at once. */
+export function participantFolds(strata, people, k, seed = 1, survival = false) {
+  const r = rng(seed), blocks = groupBlocks(strata, people);
+  if (!Number.isInteger(k) || k < 2 || k > blocks.length || !Number.isSafeInteger(seed))
+    throw Error('Each requested fold needs a distinct participant. Check the fold count and seed.');
+  const order = shuffle(Array.from({length:k}, (_, i) => i), r);
+  shuffle(blocks, r).sort((a,b) => b.rows.length - a.rows.length);
+  const both = blocks.filter(g => g.pos && g.neg);
+  const pos = blocks.filter(g => g.pos && !g.neg), neg = blocks.filter(g => g.neg && !g.pos);
+  if (both.length + pos.length < k || (!survival && both.length + neg.length < k))
+    throw Error(survival ? 'Every fold needs a distinct participant with an event.' :
+      'Each class must be present in at least as many participants as folds. Reduce folds or verify labels.');
+  if (survival && blocks.length < 2*k) throw Error('Survival validation needs at least two participants per fold.');
+  const load = order.map(() => ({pos:0, neg:0, people:0}));
+  const ids = new Array(people.length), assigned = new Set();
+  function put(group, f) {
+    for (const i of group.rows) ids[i] = f;
+    load[f].pos += group.pos; load[f].neg += group.neg; load[f].people++;
+    assigned.add(group);
+  }
+  for (let i = 0; i < k; i++) {
+    if (i < both.length) put(both[i], order[i]);
+    else {
+      put(pos[i-both.length], order[i]);
+      if (!survival) put(neg[i-both.length], order[i]);
+    }
+  }
+  // For sparse censoring and mixed outcomes keep a second person in every test fold when feasible.
+  const rest = blocks.filter(g => !assigned.has(g));
+  let next = 0;
+  for (const f of order) if (load[f].people === 1 && next < rest.length) put(rest[next++], f);
+  const positive = strata.reduce((a,b) => a+b, 0), negative = strata.length-positive;
+  for (; next < rest.length; next++) {
+    const g = rest[next];
+    let best, cost = Infinity;
+    for (const f of order) {
+      const x = load[f];
+      const score = x.pos*g.pos/(positive**2) + x.neg*g.neg/Math.max(1, negative**2) + x.people/(blocks.length**2);
+      if (score < cost) { best = f; cost = score; }
+    }
+    put(g, best);
+  }
+  return ids;
+}
+
+function partition(people, tr, te) {
+  const train = new Set(tr.map(i => people[i])), test = new Set(te.map(i => people[i]));
+  if (!train.size || !test.size || [...test].some(id => train.has(id))) throw Error('Participant isolation failed.');
+  return {trainingPeople:train.size, people:test.size, trainingRows:tr.length, rows:te.length};
+}
+
+function innerBlocks(spec, rows, people, out, seed) {
+  const {headers,features,model,params={}} = spec;
+  const elastic = model === 'logit_enet' || model === 'cox_enet';
+  if (!elastic && !params.tune) return null;
+  const survival = spec.outcome.type === 'survival', labels = survival ? out.status : out;
+  let k = 3;
+  if (elastic) {
+    const blocks = groupBlocks(labels, people);
+    k = Math.min(params.innerFolds ?? DEFAULTS[model].innerFolds, blocks.filter(g => g.pos).length,
+      survival ? Math.floor(blocks.length/2) : blocks.filter(g => g.neg).length);
+  }
+  const ids = participantFolds(labels, people, k, seed + (elastic ? 101 : 211), survival), audit = [];
+  function encode(tr, te) {
+    audit.push(partition(people, tr, te));
+    const prep = fitPreprocessor(headers, tr.map(i => rows[i]), features, {imputation:spec.imputation});
+    if (!prep.columns.length) throw Error('A participant tuning fold has no usable predictors.');
+    return transform(prep, headers, rows).X;
+  }
+  return {k, ids, featureCount:features.length, encode, audit};
+}
+
+// Whole-person bootstrap on fixed first-repeat predictions. Multiplicities avoid replicating large blocks.
+function participantInterval(labels, people, scores, time, seed) {
+  const blocks = groupBlocks(labels, people), n = labels.length, survival = !!time;
+  const B = survival ? (n <= 500 ? 200 : 0) : (n <= 100000 ? 200 : 0);
+  const draws = [], weights = new Int32Array(n), random = rng(seed);
+  const ordered = survival ? [] : scores.map((_,i)=>i).sort((a,b) => scores[a]-scores[b]);
+  for (let b = 0; b < B; b++) {
+    weights.fill(0);
+    for (let j = 0; j < blocks.length; j++) for (const i of blocks[randInt(random,blocks.length)].rows) weights[i]++;
+    let pairs = 0, concordant = 0;
+    if (survival) {
+      for (let i=0; i<n; i++) if (labels[i] && weights[i]) {
+        for (let j=0; j<n; j++) if (time[j]>time[i] || (time[j]===time[i] && !labels[j])) {
+          const w = weights[i]*weights[j];
+          pairs += w;
+          concordant += w*(scores[i]>scores[j] ? 1 : scores[i]===scores[j] ? .5 : 0);
+        }
+      }
+    } else {
+      let below=0, positives=0;
+      for (let i=0; i<n;) {
+        const value=scores[ordered[i]];
+        let p=0, q=0;
+        do {
+          const j=ordered[i++];
+          if (labels[j]) p+=weights[j]; else q+=weights[j];
+        } while (i<n && scores[ordered[i]]===value);
+        concordant += p*(below+.5*q);
+        positives += p; below+=q;
+      }
+      pairs=positives*below;
+    }
+    if (pairs) draws.push(concordant/pairs);
+  }
+  draws.sort((a,b)=>a-b);
+  const quantile = q => {
+    if (draws.length < 190) return null;
+    const x=q*(draws.length-1), i=Math.floor(x);
+    return draws[i]+(x-i)*(draws[i+1]-draws[i]);
+  };
+  return {method:'Participant bootstrap', requested:B, valid:draws.length, lower:quantile(.025), upper:quantile(.975)};
+}
+
+function summarizeParticipants(people, allPeople, outcome, predictions, seed) {
+  const labels = outcome.y ?? outcome.status, blocks = groupBlocks(labels, people);
+  const interval = participantInterval(labels, people, predictions, outcome.time, seed);
+  const sizes = blocks.map(g=>g.rows.length);
+  const summary = {people:blocks.length,inputPeople:allPeople,minRows:sizes.reduce((a,b)=>Math.min(a,b)),
+    maxRows:sizes.reduce((a,b)=>Math.max(a,b)),positivePeople:blocks.filter(g=>g.pos).length,
+    negativePeople:blocks.filter(g=>g.neg).length,interval};
+  if (outcome.y) {
+    const average = values => ({rowWeighted:meanOf(values),participantWeighted:meanOf(blocks.map(g=>meanOf(g.rows.map(i=>values[i]))))});
+    summary.accuracy={threshold:.5,...average(predictions.map((p,i)=>Number((p>=.5)===(labels[i]===1))))};
+    summary.brier=average(predictions.map((p,i)=>(p-labels[i])**2));
+  }
+  return summary;
+}
+
+export function validateTrainingColumns({headers, rows, outcome, features, model: type, participant, site, subgroup}) {
   if (!MODELS[type]) throw Error(`Unknown model type: ${type}`);
   if (MODELS[type].task !== outcome.type) throw Error(`${MODELS[type].label} needs a ${MODELS[type].task} outcome.`);
   if (!features.length) throw Error('Select at least one predictor.');
@@ -778,11 +971,18 @@ export function validateTrainingColumns({headers, outcome, features, model: type
   if (new Set(targets).size !== targets.length) throw Error('Use distinct survival time and event columns.');
   if (features.some(f => targets.includes(f.name))) throw Error('Remove outcome columns from the predictors.');
   if (new Set(features.map(f => f.name)).size !== features.length) throw Error('Each predictor must occur only once.');
+  if (participant != null) {
+    // A genuine follow-up time can be unique per person. Still reject direct key copies.
+    const blocked = participantColumns(headers, rows, participant, {timeColumn: outcome.type==='survival' ? outcome.time : null});
+    const roles = [...features.map(f=>f.name), ...targets, site, subgroup].filter(name=>name!=null);
+    if (roles.some(name=>blocked.has(headers.indexOf(name))))
+      throw Error('Keep participant identifiers and one-to-one aliases out of predictors, outcomes, sites and subgroups.');
+  }
 }
 
 /**
  * Train and evaluate a model with stratified k-fold cross-validation.
- * spec = { headers, rows, outcome, features, model, params, folds, repeats, seed, horizon, subgroup, site, importance }
+ * spec = { headers, rows, outcome, features, model, params, folds, repeats, seed, horizon, subgroup, site, importance, participant }
  * Preprocessing and tuning happen inside each training fold. The final model is refit on all rows.
  */
 export function trainEvaluate(spec) {
@@ -791,24 +991,58 @@ export function trainEvaluate(spec) {
   validateTrainingColumns(spec);
   const oc = extractOutcome(headers, rows, outcome), R = oc.keep.map(k => rows[k]), n = R.length;
   const survival = outcome.type === 'survival';
+  const keyIndex = headers.indexOf(spec.participant);
+  const people = spec.participant == null ? null : R.map(row => participantKey(row[keyIndex]));
+  if (people) {
+    if (n !== rows.length) validateTrainingColumns({...spec,rows:R});
+    if (!Number.isInteger(repeats) || repeats < 1 || !Number.isInteger(folds) || folds < 2 || !Number.isSafeInteger(seed))
+      throw Error('Use integer fold, repeat and seed settings for participant validation.');
+    if (survival && !(Number.isFinite(spec.horizon) && spec.horizon > 0))
+      throw Error('Set a positive prediction horizon before participant validation.');
+    if (site) {
+      const seen = new Map(), j = headers.indexOf(site);
+      R.forEach((row,i) => {
+        const value = String(row[j] ?? '');
+        if (!value.trim() || isMissing(value) || (seen.has(people[i]) && seen.get(people[i]) !== value))
+          throw Error('Site validation requires a single nonmissing site per participant.');
+        seen.set(people[i], value);
+      });
+    }
+  }
   const horizon = survival ? (Number.isFinite(spec.horizon) ? spec.horizon : defaultHorizon(oc.time, oc.status)) : null;
   const strata = survival ? oc.status : oc.y;
   const sub = idx => (survival ? { time: idx.map(i => oc.time[i]), status: idx.map(i => oc.status[i]) } : idx.map(i => oc.y[i]));
-  const fitOn = (trIdx, s) => { const pre = fitPreprocessor(headers, trIdx.map(i => R[i]), features, { imputation: spec.imputation }), X = transform(pre, headers, trIdx.map(i => R[i])).X; return { pre, model: fitModel(type, X, sub(trIdx), params, s) }; };
+  const fitOn = (trIdx, s) => {
+    const training = trIdx.map(i=>R[i]), y = sub(trIdx);
+    const pre = fitPreprocessor(headers, training, features, {imputation:spec.imputation});
+    if (people && (!pre.columns.length || (survival ? !y.status.includes(1) : new Set(y).size < 2)))
+      throw Error('A participant training fold lacks predictors or outcome support.');
+    const blocks = people ? innerBlocks(spec, training, trIdx.map(i=>people[i]), y, s) : null;
+    const model = fitModel(type, transform(pre, headers, training).X, y, params, s, blocks);
+    if (blocks && blocks.audit.length !== blocks.k) throw Error('Incomplete participant tuning pass.');
+    return {pre,model,inner:blocks?.audit ?? []};
+  };
   const predictOn = (fit, teIdx, rowsOverride = null) => predictModel(fit.model, transform(fit.pre, headers, rowsOverride || teIdx.map(i => R[i])).X, { times: survival ? [horizon] : [] });
 
-  const k = Math.max(2, Math.min(folds, Math.floor(n / 4))), perFold = [], oof = new Array(n).fill(NaN), oofSurv = new Array(n).fill(NaN), oofRisk = new Array(n).fill(NaN);
+  const k = people ? folds : Math.max(2, Math.min(folds, Math.floor(n / 4))), perFold = [], oof = new Array(n).fill(NaN), oofSurv = new Array(n).fill(NaN), oofRisk = new Array(n).fill(NaN);
   const imp = new Map(features.map(f => [f.name, []]));
   for (let rep = 0; rep < repeats; rep++) {
-    const fid = stratifiedFolds(strata, k, seed + rep * 7919);
+    const fid = people ? participantFolds(strata, people, k, seed + rep*7919, survival)
+      : stratifiedFolds(strata, k, seed + rep * 7919);
     for (let f = 0; f < k; f++) {
       const tr = [], te = [];
       for (let i = 0; i < n; i++) (fid[i] === f ? te : tr).push(i);
+      const audit = people ? partition(people, tr, te) : null;
       const fit = fitOn(tr, seed + rep * 31 + f), pr = predictOn(fit, te), y = sub(te);
+      if (people && !(survival ? [...pr.risk,...pr.surv[0]] : pr.prob).every(Number.isFinite))
+        throw Error('Participant validation generated nonfinite predictions.');
       let m;
       if (survival) { m = survivalMetrics(y.time, y.status, pr.risk, pr.surv[0], horizon); if (rep === 0) te.forEach((i, j) => { oofRisk[i] = pr.risk[j]; oofSurv[i] = pr.surv[0][j]; }); }
       else { m = binaryMetrics(y, pr.prob); if (rep === 0) te.forEach((i, j) => { oof[i] = pr.prob[j]; }); }
-      perFold.push({ repeat: rep, fold: f, n: te.length, ...(fit.model.tuning ? { tuned: fit.model.tuning.best } : {}), ...(survival ? { cIndex: m.cIndex, brier: m.brier, ipa: m.ipa } : { auc: m.auc, brier: m.brier, slope: m.calibration.slope, intercept: m.calibration.intercept }) });
+      if (people && !Number.isFinite(survival ? m.cIndex : m.auc))
+        throw Error('A participant fold has no comparable outcomes. Reduce the fold count or check event times.');
+      perFold.push({ repeat: rep, fold: f, n: te.length, ...(people ? {...audit, inner:fit.inner} : {}),
+        ...(fit.model.tuning ? { tuned: fit.model.tuning.best } : {}), ...(survival ? { cIndex: m.cIndex, brier: m.brier, ipa: m.ipa } : { auc: m.auc, brier: m.brier, slope: m.calibration.slope, intercept: m.calibration.intercept }) });
       if (importance && rep === 0) permutationImportance(fit, te.map(i => R[i]), y, features, headers, survival, horizon, seed + f).forEach(d => imp.get(d.feature).push(d.drop));
     }
   }
@@ -819,7 +1053,7 @@ export function trainEvaluate(spec) {
   if (survival) {
     result.events = oc.status.reduce((a, b) => a + b, 0);
     result.pooled = survivalMetrics(oc.time, oc.status, oofRisk, oofSurv, horizon);
-    result.pooled.cCI = n <= 3000 ? bootstrapC(oc.time, oc.status, oofRisk, Math.max(50, Math.min(200, Math.floor(4e8 / (n * n)))), seed + 3) : null;
+    result.pooled.cCI = !people && n <= 3000 ? bootstrapC(oc.time, oc.status, oofRisk, Math.max(50, Math.min(200, Math.floor(4e8 / (n * n)))), seed + 3) : null;
     result.calibration = survivalCalibration(oc.time, oc.status, oofSurv, horizon);
   } else {
     result.positives = oc.y.reduce((a, b) => a + b, 0);
@@ -829,13 +1063,23 @@ export function trainEvaluate(spec) {
     result.roc = rocCurve(oc.y, oof);
   }
   result.oof = survival ? { time: oc.time, status: oc.status, risk: oofRisk, surv: oofSurv } : { y: oc.y, prob: oof };
+  if (people) {
+    result.grouping = summarizeParticipants(people, new Set(rows.map(r=>participantKey(r[keyIndex]))).size,
+      oc, survival ? oofRisk : oof, seed+3);
+    const {interval} = result.grouping;
+    if (survival) result.pooled.cCI = interval.lower == null ? null : interval;
+    else Object.assign(result.pooled, {se:null,lower:interval.lower,upper:interval.upper,method:interval.method});
+    result.calibration = result.calibration.map(({n,predicted,observed})=>({n,predicted,observed}));
+  }
   if (importance) result.importance = [...imp.entries()].map(([feature, d]) => ({ feature, drop: meanOf(d), sd: sdOf(d) })).sort((a, b) => b.drop - a.drop);
-  if (subgroup) result.subgroups = subgroupMetrics(headers, R, subgroup, survival ? { time: oc.time, status: oc.status, risk: oofRisk, surv: oofSurv, horizon } : { y: oc.y, prob: oof });
-  if (site) result.sites = leaveOneSiteOut(headers, R, site, fitOn, predictOn, sub, survival, horizon, seed);
+  if (subgroup) result.subgroups = subgroupMetrics(headers, R, subgroup, survival ? { time: oc.time, status: oc.status, risk: oofRisk, surv: oofSurv, horizon } : { y: oc.y, prob: oof }, people);
+  if (site) result.sites = leaveOneSiteOut(headers, R, site, fitOn, predictOn, sub, survival, horizon, seed, people);
   // final model on all rows
   const final = fitOn([...Array(n).keys()], seed);
+  if (people) result.grouping.refitInner = final.inner;
   if (final.model.tuning) result.tuning = final.model.tuning;
   result.finalModel = { version: ML_VERSION, type, task: outcome.type, outcome, features, preprocessor: final.pre, model: final.model, horizon, trainedOn: { n, ...(survival ? { events: result.events } : { positives: result.positives }) } };
+  if (people) result.finalModel.trainedOn.participants = result.grouping.people;
   result.coefficients = coefTable(final);
   result.ms = Date.now() - t0;
   return result;
@@ -865,21 +1109,22 @@ function scoreRows(fit, rows, y, headers, survival, horizon) {
   const pr = predictModel(fit.model, transform(fit.pre, headers, rows).X, { times: survival ? [horizon] : [] });
   return survival ? concordance(y.time, y.status, pr.risk) : aucDeLong(y, pr.prob).auc;
 }
-function subgroupMetrics(headers, rows, column, o) {
+function subgroupMetrics(headers, rows, column, o, people) {
   const j = headers.indexOf(column);
   if (j < 0) throw Error(`Subgroup column “${column}” not found.`);
   const levels = [...new Set(rows.map(r => String(r[j] ?? '')))].filter(v => !isMissing(v)).sort().slice(0, 12);
   return levels.map(level => {
     const ids = rows.map((r, i) => (String(r[j]) === level ? i : -1)).filter(i => i >= 0);
+    const audit = people ? {people:new Set(ids.map(i=>people[i])).size} : {};
     if (o.y) {
       const y = ids.map(i => o.y[i]), p = ids.map(i => o.prob[i]), pos = y.reduce((a, b) => a + b, 0), a = pos && pos < y.length ? aucDeLong(y, p) : { auc: NaN };
-      return { level, n: ids.length, positives: pos, auc: a.auc, lower: a.lower, upper: a.upper, observed: pos / ids.length, predicted: meanOf(p), small: Math.min(pos, ids.length - pos) < 30 };
+      return { level, n: ids.length, positives: pos, auc: a.auc, ...(people ? audit : {lower:a.lower,upper:a.upper}), observed: pos / ids.length, predicted: meanOf(p), small: Math.min(pos, ids.length - pos) < 30 || audit.people < 30 };
     }
     const t = ids.map(i => o.time[i]), d = ids.map(i => o.status[i]), ev = d.reduce((a, b) => a + b, 0);
-    return { level, n: ids.length, events: ev, cIndex: ev ? concordance(t, d, ids.map(i => o.risk[i])) : NaN, observed: ids.length > 1 ? 1 - kmAt(t, d, o.horizon) : NaN, predicted: 1 - meanOf(ids.map(i => o.surv[i])), small: ev < 30 };
+    return { level, n: ids.length, ...audit, events: ev, cIndex: ev ? concordance(t, d, ids.map(i => o.risk[i])) : NaN, observed: ids.length > 1 ? 1 - kmAt(t, d, o.horizon) : NaN, predicted: 1 - meanOf(ids.map(i => o.surv[i])), small: ev < 30 || audit.people < 30 };
   });
 }
-function leaveOneSiteOut(headers, rows, column, fitOn, predictOn, sub, survival, horizon, seed) {
+function leaveOneSiteOut(headers, rows, column, fitOn, predictOn, sub, survival, horizon, seed, people) {
   const j = headers.indexOf(column);
   if (j < 0) throw Error(`Site column “${column}” not found.`);
   const sites = [...new Set(rows.map(r => String(r[j] ?? '')))].filter(v => !isMissing(v)).sort();
@@ -888,12 +1133,14 @@ function leaveOneSiteOut(headers, rows, column, fitOn, predictOn, sub, survival,
     const te = [], tr = [];
     rows.forEach((r, i) => (String(r[j]) === s ? te : tr).push(i));
     const y = sub(te);
+    const audit = people ? partition(people,tr,te) : {};
     try {
       const fit = fitOn(tr, seed + 500 + k), pr = predictOn(fit, te);
-      if (survival) { const m = survivalMetrics(y.time, y.status, pr.risk, pr.surv[0], horizon); return { site: s, n: te.length, events: m.events, cIndex: m.cIndex, brier: m.brier, ipa: m.ipa, predicted: m.predictedRisk, observed: m.observedRisk }; }
+      if (people) audit.inner = fit.inner;
+      if (survival) { const m = survivalMetrics(y.time, y.status, pr.risk, pr.surv[0], horizon); return { site: s, n: te.length, ...audit, events: m.events, cIndex: m.cIndex, brier: m.brier, ipa: m.ipa, predicted: m.predictedRisk, observed: m.observedRisk }; }
       const m = binaryMetrics(y, pr.prob);
-      return { site: s, n: te.length, positives: m.positives, auc: m.auc, lower: m.lower, upper: m.upper, slope: m.calibration.slope, intercept: m.calibration.intercept, predicted: m.meanPredicted, observed: m.observed };
-    } catch (e) { return { site: s, n: te.length, error: e.message }; }
+      return { site: s, n: te.length, positives: m.positives, auc: m.auc, ...(people ? audit : {lower:m.lower,upper:m.upper}), slope: m.calibration.slope, intercept: m.calibration.intercept, predicted: m.meanPredicted, observed: m.observed };
+    } catch (e) { return { site: s, n: te.length, ...audit, error: e.message }; }
   });
 }
 

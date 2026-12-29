@@ -62,6 +62,7 @@ export function timeDependentAUC(time, status, marker, t) {
  * spec matches trainEvaluate (headers, rows, outcome, features, model, params, seed, horizon).
  */
 export function optimismBootstrap(spec, { B = 50 } = {}) {
+  if (spec.participant != null) throw Error('Row-based optimism correction is unavailable for participant-blocked validation.');
   const t0 = Date.now();
   const { headers, rows, outcome, features, model: type, params = {}, seed = 2026 } = spec;
   validateTrainingColumns(spec);

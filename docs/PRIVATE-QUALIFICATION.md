@@ -7,6 +7,11 @@ no download, hosted-run, browser, training or approval mode. A passing
 check says that a particular local comparison passed. It does not grant
 permission to use data or establish clinical validity.
 
+The [source manifest](QUALIFICATION-SOURCES.json) maps the local
+revisions below to combined GitHub releases. Follow the
+[offline comparison](QUALIFICATION-SNAPSHOTS.md) to verify each
+selection without any study data.
+
 ## First selection of 17 methods
 
 On December 29, 2026 **17 of 17 selected methods passed**, with zero
@@ -29,13 +34,17 @@ observation under one host's workload. The trials share inputs and
 include metadata-only checks. They are neither 17 independent cohorts
 nor a complete verification of every source recording.
 
-The run used the private runner at `50c32a8e9e68d9834d5f811929822aad19637d85`
+The run used the private runner at local commit `50c32a8e9e68d9834d5f811929822aad19637d85`
 with SHA-256 `7f8af42f7efbf26a10d427010aa11ecb605ef0ce2f6ded2ef732efc91b9e3309`
-and the discovery code at `eb9d270a52252a0ec2c56e361bf702d9460e8928`
+and the discovery code at local commit `eb9d270a52252a0ec2c56e361bf702d9460e8928`
 with SHA-256 `428ddd5cc6d58ec5013943a831bb312cf6a0ba562cd481ec0ce6c7bac03ac69c`.
 The output identifies this selection by suite. It does not contain
 private paths, dataset hashes or a snapshot of the entire working
 tree. The runner checks each selected test file during execution.
+The [GitHub revision containing the report](https://github.com/alovladi007/CERBRO-OS/commit/1838748aa98205268cb2b267272062dc2636ee05)
+contains both script versions. Its 17 suite files match the local
+report revision. This later file comparison cannot recover a selection
+commitment at the time of the run.
 The [public evidence checks](../tests/test_operator_evidence.py)
 verify the retained bytes and totals without accessing the sources.
 Later additions to the inventory need separate qualification.
@@ -68,7 +77,8 @@ passed all three checks with no skips or failures. The reviewed
 The report itself has SHA-256
 `603f532e6152200ea39a09e5e150985097f26403162017571e38e02b6fb2d6ab`.
 The public runner, discovery and test hashes match local commit
-`adc9b86eadce26f3c2ba66682d5fcf77a87653e1`.
+`adc9b86eadce26f3c2ba66682d5fcf77a87653e1` and the
+[combined GitHub revision](https://github.com/alovladi007/CERBRO-OS/commit/cf1747117ded039a35c5497a7b99550caefd6190).
 
 | Local replay | What the pass preserves | Seconds | Peak KiB |
 | --- | --- | ---: | ---: |
@@ -100,7 +110,8 @@ The [reviewed selection](PRIVATE-SELECTION-2.json) and report agree
 on SHA-256
 `c8519c5a8b11f26799fdc24f6b247fd399dcdf2e0f107ab41a94f13d0dd6d4a1`.
 The public runner, discovery and both test files match local commit
-`e60f83499935966baf59e0e03fee9103dc0d2c53`.
+`e60f83499935966baf59e0e03fee9103dc0d2c53` and the
+[combined GitHub revision](https://github.com/alovladi007/CERBRO-OS/commit/719fe6ab422507999f681968691d11626622059c).
 
 | Local replay | What was checked | Seconds | Peak KiB |
 | --- | --- | ---: | ---: |

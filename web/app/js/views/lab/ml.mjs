@@ -1,7 +1,7 @@
 import {store} from '../../store.mjs';
 import { $, $$, esc, icon, notice, empty, table, fmt, metric, logRun, download, compute, toast } from '../../ui.mjs';
 import { lab, dataBar, wireDataBar, opts, setDataObject } from '../lab.mjs';
-import { MODELS, DEFAULTS, TUNING_GRIDS } from '../../../../lib/ml.mjs';
+import { MODELS, DEFAULTS, TUNING_GRIDS, participantColumns } from '../../../../lib/ml.mjs';
 import { modelCard, tripodDraft } from '../../../../lib/ml-report.mjs';
 import { parseCSV, toCSV } from '../../../../lib/csv.mjs';
 import { sha256 } from '../../../../lib/science.mjs';
@@ -21,14 +21,26 @@ const kindOf = c => (c.type === 'numeric' || c.type === 'binary' ? 'numeric' : '
 
 // ---------- train & validate ----------
 function trainView(box) {
-  const prof = lab.data.profile, s = ui.sel, cols = candidates();
-  const bin = prof.filter(c => c.type === 'binary' || (c.type === 'categorical' && c.unique <= 10));
-  const num = prof.filter(c => c.type === 'numeric' || c.type === 'binary');
+  const prof = lab.data.profile, s = ui.sel;
+  s.participant ??= '';
+  const grouped = s.participant !== '';
+  let blocked = new Set(), issue = '';
+  if (grouped) {
+    try { blocked = participantColumns(lab.data.headers, lab.data.rows, lab.data.headers[Number(s.participant)]); }
+    catch (e) { issue = e.message; blocked.add(Number(s.participant)); }
+  }
+  const cols = candidates().filter(c => !blocked.has(c.index));
+  const available = prof.filter(c=>!grouped || c.index!==Number(s.participant));
+  const categoricalOutcomes = available.filter(c=>!blocked.has(c.index));
+  if (grouped) for (const field of ['y','t','e'])
+    if (s[field]===Number(s.participant) || (field!=='t' && blocked.has(s[field]))) delete s[field];
+  const bin = categoricalOutcomes.filter(c => c.type === 'binary' || (c.type === 'categorical' && c.unique <= 10));
+  const num = available.filter(c => c.type === 'numeric' || c.type === 'binary');
   const byName = (list, re) => list.find(c => re.test(c.name))?.index;
-  s.task ??= byName(prof.filter(c => c.type === 'binary'), /death|event|status/i) != null && byName(num, /os|time|month|survival/i) != null ? 'survival' : 'binary';
+  s.task ??= byName(categoricalOutcomes.filter(c => c.type === 'binary'), /death|event|status/i) != null && byName(num, /os|time|month|survival/i) != null ? 'survival' : 'binary';
   s.y ??= byName(bin, /response|outcome|label|class/i) ?? bin[0]?.index;
   s.t ??= byName(num, /os|time|month|day|survival/i) ?? num[0]?.index;
-  s.e ??= byName(prof.filter(c => c.type === 'binary'), /death|event|status/i) ?? prof.find(c => c.type === 'binary')?.index;
+  s.e ??= byName(categoricalOutcomes.filter(c => c.type === 'binary'), /death|event|status/i) ?? categoricalOutcomes.find(c => c.type === 'binary')?.index;
   s.model ??= s.task === 'survival' ? 'cox_enet' : 'logit_enet';
   const outcomeIdx = s.task === 'survival' ? [Number(s.t), Number(s.e)] : [Number(s.y)];
   s.xs ??= cols.filter(c => !LEAKY.test(c.name) && !outcomeIdx.includes(c.index)).map(c => c.index);
@@ -37,13 +49,16 @@ function trainView(box) {
   const models = Object.entries(MODELS).filter(([, m]) => m.task === s.task);
   if (!models.some(([k]) => k === s.model)) s.model = models[0][0];
   const P = { ...DEFAULTS[s.model], ...(s.params?.[s.model] || {}) }, enet = /enet/.test(s.model), tree = s.model === 'tree', forest = ['rf', 'rsf'].includes(s.model), boost = /gbm/.test(s.model);
-  const groups = prof.filter(c => (c.type === 'categorical' || c.type === 'binary') && c.unique <= 12 && !outcomeIdx.includes(c.index));
-  box.innerHTML = `<div class="split"><section class="card"><h2>Train and validate a model</h2><p class="muted small">Cross-validated performance, calibration, subgroup checks and a TRIPOD+AI draft. Cross-validation splits rows. Use one row per independent participant. Repeated sessions or EEG windows from the same person can inflate scores. Exclude identifiers and any information collected after the outcome.</p>
+  const groups = prof.filter(c => !blocked.has(c.index) && (c.type === 'categorical' || c.type === 'binary') && c.unique <= 12 && !outcomeIdx.includes(c.index));
+  box.innerHTML = `<div class="split"><section class="card"><h2>Train and validate a model</h2><p class="muted small">Use a participant key when people have repeated sessions or windows. Exclude all identifiers, proxies and information collected after the outcome.</p>
+    <label class="field">Participant key<select id="participant" aria-describedby="participant-help"><option value="">Independent rows</option>${opts(prof,s.participant)}</select></label>
+    <p class="small muted" id="participant-help">${grouped ? 'Use one stable, de-identified key per person. All their rows stay together during tuning and validation. Common ID names and detected aliases are excluded. Check remaining features for proxies. Keys ignore case, surrounding spaces and integer zero padding.' : 'Cross-validation splits rows. Use one row per independent participant. Repeated sessions or EEG windows from the same person can inflate scores.'}</p>
+    ${issue ? notice(esc(issue),'warn') : ''}
     <div class="chips">${[['binary', 'Binary outcome'], ['survival', 'Time to event']].map(([k, l]) => `<button class="chip ${s.task === k ? 'on' : ''}" data-task="${k}">${l}</button>`).join('')}</div>
     ${s.task === 'binary'
       ? `<div class="form-grid"><label class="field">Outcome<select id="y">${opts(bin, s.y)}</select></label><label class="field">Positive class<select id="pos">${levels.map(l => `<option ${l === s.pos ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>`
-      : `<div class="form-grid"><label class="field">Time<select id="t">${opts(num, s.t)}</select></label><label class="field">Event (1 = event)<select id="e">${opts(prof.filter(c => c.type === 'binary'), s.e)}</select></label>
-         <label class="field full">Prediction horizon (same units as time; blank = median event time)<input id="hz" type="number" min="0" step="any" value="${s.horizon ?? ''}"></label></div>`}
+      : `<div class="form-grid"><label class="field">Time<select id="t">${opts(num, s.t)}</select></label><label class="field">Event (1 = event)<select id="e">${opts(categoricalOutcomes.filter(c => c.type === 'binary'), s.e)}</select></label>
+         <label class="field full">Prediction horizon (${grouped ? 'required, same units as time' : 'same units as time; blank = median event time'})<input id="hz" type="number" min="0" step="any" value="${s.horizon ?? ''}"></label></div>`}
     <label class="field">Model<select id="model">${models.map(([k, m]) => `<option value="${k}" ${k === s.model ? 'selected' : ''}>${m.label}</option>`).join('')}</select></label>
     <div class="form-grid">
       ${enet ? `<label class="field">α (1 = LASSO, 0 = ridge)<input data-p="alpha" type="number" min="0" max="1" step="0.05" value="${P.alpha}"></label><label class="field">λ choice<select data-p="lambdaRule"><option value="min" ${P.lambdaRule === 'min' ? 'selected' : ''}>Minimum CV deviance</option><option value="1se" ${P.lambdaRule === '1se' ? 'selected' : ''}>1-SE rule (sparser)</option></select></label>` : ''}
@@ -68,6 +83,20 @@ function trainView(box) {
   const keepForm = () => {
     if ($('#y')) { s.y = Number($('#y').value); s.pos = $('#pos')?.value; } else { s.t = Number($('#t').value); s.e = Number($('#e').value); }
     s.xs = $$('[data-x]', box).filter(c => c.checked).map(c => Number(c.dataset.x));
+    const params = {};
+    $$('[data-p]', box).forEach(el => { params[el.dataset.p] = el.tagName === 'SELECT' ? el.value : Number(el.value); });
+    (s.params ??= {})[s.model] = params;
+    s.folds = Number($('#folds').value); s.repeats = Number($('#repeats').value);
+    s.seed = Number($('#seed').value); s.imp = $('#imp').checked;
+    s.impute = $('#impute').value; s.tune = !!$('#tune')?.checked; s.cw = !!$('#cw')?.checked;
+    s.site = $('#site').value; s.sub = $('#sub').value; s.horizon = $('#hz')?.value ?? '';
+  };
+  $('#participant').onchange = () => {
+    keepForm();
+    s.participant = $('#participant').value;
+    ui.last = null;
+    trainView(box);
+    $('#participant').focus();
   };
   $('#model').onchange = () => { keepForm(); s.model = $('#model').value; trainView(box); };
   ['#y', '#t', '#e'].forEach(id => { const el = $(id); if (el) el.onchange = () => { keepForm(); trainView(box); }; });
@@ -77,28 +106,30 @@ function trainView(box) {
     const err = $('#err'), out = $('#out'), btn = $('#go'), projectId=store.project.id; err.textContent = '';
     try {
       keepForm();
-      const d = lab.data, params = {};
-      $$('[data-p]', box).forEach(el => { params[el.dataset.p] = el.tagName === 'SELECT' ? el.value : Number(el.value); });
-      (s.params ??= {})[s.model] = params;
-      s.folds = Number($('#folds').value); s.repeats = Number($('#repeats').value); s.seed = Math.round(Number($('#seed').value) || 2026); s.imp = $('#imp').checked;
-      s.impute = $('#impute').value; s.tune = !!$('#tune')?.checked; s.cw = !!$('#cw')?.checked;
+      if (issue) throw Error(issue);
+      const d = lab.data, params = {...s.params[s.model]};
+      s.seed = Math.round(s.seed || 2026);
       if (s.tune) params.tune = true;
       if (s.cw) params.classWeight = 'balanced';
-      s.sub = $('#sub').value; s.site = $('#site').value; s.horizon = $('#hz') ? $('#hz').value : '';
       const outcome = s.task === 'survival' ? { type: 'survival', time: d.headers[s.t], event: d.headers[s.e] } : { type: 'binary', column: d.headers[s.y], positive: s.pos };
       const exclude = new Set(s.task === 'survival' ? [s.t, s.e] : [s.y]);
       const features = s.xs.filter(i => !exclude.has(i)).map(i => ({ name: d.headers[i], kind: kindOf(d.profile[i]) }));
       if (!features.length) throw Error('Select at least one predictor.');
-      const spec = { headers: d.headers, rows: d.rows, outcome, features, model: s.model, params, folds: s.folds, repeats: s.repeats, seed: s.seed, importance: s.imp, imputation: s.impute,
+      const spec = { headers: d.headers, rows: d.rows, ...(grouped ? {participant:d.headers[Number(s.participant)]} : {}), outcome, features, model: s.model, params, folds: s.folds, repeats: s.repeats, seed: s.seed, importance: s.imp, imputation: s.impute,
         subgroup: s.sub === '' ? null : d.headers[Number(s.sub)], site: s.site === '' ? null : d.headers[Number(s.site)], horizon: s.horizon === '' ? undefined : Number(s.horizon) };
+      btn.disabled = true;
+      const current = () => btn.isConnected && lab.data===d && store.project.id===projectId;
       const dataSha256 = await sha256(JSON.stringify({headers:spec.headers,rows:spec.rows}));
-      btn.disabled = true; btn.textContent = s.tune ? 'Tuning and training… (nested CV can take a minute)' : 'Training… (runs in the background)';
+      if (!current()) return;
+      btn.textContent = s.tune ? 'Tuning and training… (nested CV can take a minute)' : 'Training… (runs in the background)';
       out.innerHTML = `<p class="muted">Training ${esc(MODELS[s.model].label)} with ${s.folds}-fold cross-validation${s.repeats > 1 ? ` × ${s.repeats}` : ''} on ${d.rows.length.toLocaleString()} rows…</p>`;
       const r = await compute('trainReport', spec);
+      if (!current()) return;
       const { finalModel, ...summary } = r;
-      const run = await logRun('ml-train', { dataset: d.name, dataSha256, outcome, features, model: spec.model, params: r.params, requestedParams: spec.params, folds: r.folds, repeats: r.repeats, seed: r.seed, subgroup: spec.subgroup, site: spec.site, horizon: r.horizon, importance:spec.importance, imputation:spec.imputation },
-        { ...summary, roc: undefined, shap: r.shap?.meanAbs, decisionCurve: undefined, calibration: r.calibration, finalModel: { type: finalModel.type, trainedOn: finalModel.trainedOn } }, { methodVersion:'ml-train-report-v1',projectId, resultData:r, modelCard: modelCard(r, { dataName: d.name, dataSha256 }) });
-      ui.last = { r, run, dataName: d.name, dataSha256, spec }; ui.lastRef = d;
+      const run = await logRun('ml-train', { dataset: grouped ? 'Private grouped dataset' : d.name, ...(grouped ? {participant:spec.participant} : {}), dataSha256, outcome, features, model: spec.model, params: r.params, requestedParams: spec.params, folds: r.folds, repeats: r.repeats, seed: r.seed, subgroup: spec.subgroup, site: spec.site, horizon: r.horizon, importance:spec.importance, imputation:spec.imputation },
+        { ...summary, roc: undefined, shap: r.shap?.meanAbs, decisionCurve: undefined, calibration: r.calibration, finalModel: { type: finalModel.type, trainedOn: finalModel.trainedOn } }, { methodVersion:grouped?'ml-participant-report-v1':'ml-train-report-v1',projectId, resultData:r, modelCard: modelCard(r, { dataName: d.name, dataSha256 }) });
+      if (!current()) return;
+      ui.last = { r, run, dataName: grouped ? null : d.name, dataSha256, spec: grouped ? null : spec }; ui.lastRef = d;
       renderTrainResult(out, ui.last);
     } catch (x) { err.textContent = x.message; }
     finally { btn.disabled = false; btn.innerHTML = `${icon('sparkle', 16)} Train and cross-validate`; }
@@ -109,7 +140,7 @@ function calibrationPlot(bins, { title, xLabel = 'Predicted risk', yLabel = 'Obs
   const hi = Math.max(0.05, ...bins.flatMap(b => [b.predicted, b.upper ?? b.observed]));
   return lineChart([
     { label: 'Ideal', points: [[0, 0], [hi, hi]], dashed: true, c: 4 },
-    { label: 'Model (risk groups)', points: bins.map(b => [b.predicted, b.observed]), dots: true, c: 0, band: bins.map(b => [b.predicted, b.lower ?? b.observed, b.upper ?? b.observed]) },
+    { label: 'Model (risk groups)', points: bins.map(b => [b.predicted, b.observed]), dots: true, c: 0, band: bins.every(b=>b.lower==null && b.upper==null) ? [] : bins.map(b => [b.predicted, b.lower ?? b.observed, b.upper ?? b.observed]) },
     ...(smooth?.length ? [{ label: 'Smoothed (lowess)', points: smooth, c: 2 }] : []),
   ], { xLabel, yLabel, title, yZero: true });
 }
@@ -153,11 +184,35 @@ function renderShapRow(sh, i) {
     + `<p class="muted small">Baseline ${fmt(sh.base)} + contributions = ${fmt(total)} (${esc(sh.scale)}).</p>`;
 }
 
+function participantSummary(r) {
+  const g=r.grouping;
+  if (!g) return '';
+  const ci=g.interval;
+  const rows=r.perFold.map(f=>[f.repeat+1,f.fold+1,f.trainingPeople,f.people,f.n,f.inner.length||'—']);
+  const weights=g.accuracy ? '<h3>Accuracy at probability 0.5</h3>'+
+    '<div class="metrics">'+metric('Row-weighted accuracy',pct(g.accuracy.rowWeighted),'Each row counts equally')+
+    metric('Participant-weighted accuracy',pct(g.accuracy.participantWeighted),'Mean of each person’s accuracy')+'</div>'+
+    '<p class="small">Row-weighted Brier score '+fmt(g.brier.rowWeighted)+'. Participant-weighted Brier score '+fmt(g.brier.participantWeighted)+'.</p>'
+    : '<p class="small">Survival scores refer to rows. Blocking does not model repeated events within a person.</p>';
+  const uncertainty=ci.lower!=null ? 'The 95% interval resamples participants with all their rows and holds predictions fixed. '+
+    ci.valid+' of '+ci.requested+' draws had comparable outcomes.' :
+    (ci.requested ? 'Fewer than 190 bootstrap draws had comparable outcomes. Interval withheld.' :
+    'The number of rows exceeds the participant bootstrap limit. Interval withheld.');
+  return '<section id="participant-summary"><h3>Participant-blocked validation</h3><p><strong>'+g.people+' participants · '+r.n+
+    ' rows</strong> · '+g.minRows+' to '+g.maxRows+' rows per person. '+g.inputPeople+' participants before outcome exclusions.</p>'+
+    '<p>Each person occupied one held-out fold per repeat. Tuning and preprocessing used only the corresponding training people. '+
+    'Pooled scores use the first repeat. Fitting and pooled discrimination weight rows, so participants with more observations contribute more.</p>'+
+    weights+'<p class="small muted">'+uncertainty+' Calibration intervals, decision curves and the row-based optimism correction are omitted here.</p>'+
+    '<details id="participant-audit"><summary>Participant counts by fold</summary>'+
+    table(['Repeat','Fold','Train people','Test people','Test rows','Inner folds'],rows,{numeric:[0,1,2,3,4,5]})+
+    '<p class="small">The full-data refit used '+g.refitInner.length+' inner folds. The run record includes counts for each tuning split.</p></details></section>';
+}
+
 function renderTrainResult(out, { r, run, dataName, dataSha256, spec }) {
   const surv = r.task === 'survival', p = r.pooled, imp = (r.importance || []).filter(i => Math.abs(i.drop) > 1e-9).slice(0, 15), impZero = (r.importance || []).length - imp.length;
   const head = surv
-    ? `<div class="metrics">${metric("Harrell's C (CV)", fmt(r.summary.mean), `fold SD ${fmt(r.summary.sd)} · range ${fmt(r.summary.min)}–${fmt(r.summary.max)}`)}${metric('Pooled out-of-fold C', fmt(p.cIndex), p.cCI ? `bootstrap 95% CI ${ci(p.cCI.lower, p.cCI.upper)}` : '')}${metric(`Brier at ${fmt(r.horizon, 1)}`, fmt(p.brier), `IPA ${pct(p.ipa)} vs Kaplan–Meier`)}${metric('Predicted vs observed risk', `${pct(p.predictedRisk)} / ${pct(p.observedRisk)}`, `at ${fmt(r.horizon, 1)} · ${r.n} patients, ${r.events} events`)}</div>`
-    : `<div class="metrics">${metric('AUC (out-of-fold)', fmt(p.auc), `DeLong 95% CI ${ci(p.lower, p.upper)}`)}${metric('AUC by fold', fmt(r.summary.mean), `SD ${fmt(r.summary.sd)} · range ${fmt(r.summary.min)}–${fmt(r.summary.max)}`)}${metric('Calibration', `slope ${fmt(p.calibration.slope, 2)}`, `intercept ${fmt(p.calibration.intercept, 2)} (ideal 1 and 0)`)}${metric('Brier score', fmt(p.brier), `scaled ${pct(p.scaledBrier)} · ${r.n} rows, ${r.positives} positive`)}</div>`;
+    ? `<div class="metrics">${metric("Harrell's C (CV)", fmt(r.summary.mean), `fold SD ${fmt(r.summary.sd)} · range ${fmt(r.summary.min)}–${fmt(r.summary.max)}`)}${metric('Pooled out-of-fold C', fmt(p.cIndex), p.cCI ? `${r.grouping ? 'Participant ' : ''}bootstrap 95% CI ${ci(p.cCI.lower, p.cCI.upper)}` : '')}${metric(`Brier at ${fmt(r.horizon, 1)}`, fmt(p.brier), `IPA ${pct(p.ipa)} vs Kaplan–Meier`)}${metric('Predicted vs observed risk', `${pct(p.predictedRisk)} / ${pct(p.observedRisk)}`, `at ${fmt(r.horizon, 1)} · ${r.n} ${r.grouping ? 'rows' : 'patients'}, ${r.events} events`)}</div>`
+    : `<div class="metrics">${metric('AUC (out-of-fold)', fmt(p.auc), r.grouping ? (p.lower==null?'Interval withheld':`Participant bootstrap 95% CI ${ci(p.lower,p.upper)}`) : `DeLong 95% CI ${ci(p.lower, p.upper)}`)}${metric('AUC by fold', fmt(r.summary.mean), `SD ${fmt(r.summary.sd)} · range ${fmt(r.summary.min)}–${fmt(r.summary.max)}`)}${metric('Calibration', `slope ${fmt(p.calibration.slope, 2)}`, `intercept ${fmt(p.calibration.intercept, 2)} (ideal 1 and 0)`)}${metric('Brier score', fmt(p.brier), `scaled ${pct(p.scaledBrier)} · ${r.n} rows, ${r.positives} positive`)}</div>`;
   const warn = [];
   if (!surv && (p.calibration.slope < 0.8 || p.calibration.slope > 1.2)) warn.push(`Calibration slope ${fmt(p.calibration.slope, 2)}: predictions are ${p.calibration.slope < 1 ? 'too extreme (overfitting)' : 'too modest'}.`);
   if (surv ? r.events < 10 * r.features.length : Math.min(r.positives, r.n - r.positives) < 10 * r.features.length) warn.push(`Fewer than 10 ${surv ? 'events' : 'cases in the smaller class'} per candidate predictor: expect optimism and unstable selection.`);
@@ -167,24 +222,24 @@ function renderTrainResult(out, { r, run, dataName, dataSha256, spec }) {
     + calibrationPlot(r.calibration, { smooth: r.calibrationSmooth, title: surv ? `Calibration at ${r.horizon}` : 'Calibration plot', xLabel: surv ? `Predicted risk by ${fmt(r.horizon, 1)}` : 'Predicted probability', yLabel: surv ? 'Observed risk (Kaplan–Meier)' : 'Observed proportion' });
   const path = r.finalModel.model.cvPath;
   const pathChart = path ? lineChart([{ label: 'CV deviance', points: path.map(q => [q.lambda, q.cvm]), dots: true, c: 0, band: path.map(q => [q.lambda, q.cvm - q.cvsd, q.cvm + q.cvsd]) }], { logX: true, xLabel: 'λ (log scale)', yLabel: 'Cross-validated deviance', title: 'Regularisation path', markers: [{ x: r.finalModel.model.lambdaMin, label: 'min' }, { x: r.finalModel.model.lambda1se, label: '1-SE' }] }) : '';
-  out.innerHTML = `<div class="eyebrow">${esc(r.label)} · ${r.folds}-fold CV${r.repeats > 1 ? ` × ${r.repeats}` : ''} · seed ${r.seed} · ${(r.ms / 1000).toFixed(1)} s</div>${head}`
+  out.innerHTML = `<div class="eyebrow">${esc(r.label)} · ${r.folds}-fold CV${r.repeats > 1 ? ` × ${r.repeats}` : ''} · seed ${r.seed} · ${(r.ms / 1000).toFixed(1)} s</div>${participantSummary(r)}${head}`
     + (warn.length ? notice(warn.join(' '), 'warn') : '') + charts
     + (imp.length ? `<h3>Permutation importance <span class="muted small">(drop in ${surv ? 'C' : 'AUC'} on held-out folds)</span></h3>` + table(['Predictor', 'Drop', 'SD across folds', ''], imp.map(i => [esc(i.feature), fmt(i.drop), fmt(i.sd), `<span class="ibar" style="width:${Math.max(0, Math.min(100, i.drop / Math.max(1e-9, imp[0].drop) * 100)).toFixed(0)}%"></span>`]), { numeric: [1, 2] }) + (impZero ? `<p class="muted small">${impZero} other predictors changed the held-out ${surv ? 'C' : 'AUC'} by less than 0.001 or not at all.</p>` : '') : '')
     + (r.coefficients ? `<h3>Selected coefficients <span class="muted small">(final model, λ = ${fmt(r.finalModel.model.lambda)}, ${r.coefficients.length} of ${r.finalModel.preprocessor.columns.length} non-zero)</span></h3>` + table(['Term', 'Coefficient', surv ? 'Hazard ratio' : 'Odds ratio'], r.coefficients.map(c => [esc(c.name), fmt(c.coef), fmt(c.ratio)]), { numeric: [1, 2] }) + '<p class="muted small">Penalised coefficients are shrunk towards zero and have no valid confidence intervals; use them to describe the model, not to test hypotheses.</p>' + pathChart : '')
-    + tuningSection(r) + utilitySection(r) + shapSection(r)
-    + (r.subgroups ? `<h3>Subgroups (out-of-fold)</h3>` + table(['Group', 'n', surv ? 'Events' : 'Positive', surv ? 'C' : 'AUC', 'Observed', 'Predicted', ''], r.subgroups.map(g => [esc(g.level), g.n, surv ? g.events : g.positives, fmt(surv ? g.cIndex : g.auc), pct(g.observed), pct(g.predicted), g.small ? '<span class="muted small">small</span>' : '']), { numeric: [1, 2, 3, 4, 5] }) : '')
-    + (r.sites?.length ? `<h3>Leave-one-site-out validation</h3><p class="muted small">Each site is predicted by a model trained on the other sites: a rehearsal of external validation.</p>` + table(['Held-out site', 'n', surv ? 'C' : 'AUC', surv ? 'Brier' : 'Calibration slope', 'Observed', 'Predicted'], r.sites.map(x => x.error ? [esc(x.site), x.n, esc(x.error), '', '', ''] : [esc(x.site), x.n, fmt(surv ? x.cIndex : x.auc), fmt(surv ? x.brier : x.slope, surv ? 3 : 2), pct(x.observed), pct(x.predicted)]), { numeric: [1, 2, 3, 4, 5] }) : '')
+    + tuningSection(r) + (r.grouping ? '' : utilitySection(r)) + shapSection(r)
+    + (r.subgroups ? `<h3>Subgroups (out-of-fold)</h3>` + table(['Group', r.grouping?'Rows / people':'n', surv ? 'Events' : 'Positive', surv ? 'C' : 'AUC', 'Observed', 'Predicted', ''], r.subgroups.map(g => [esc(g.level), r.grouping?g.n+' / '+g.people:g.n, surv ? g.events : g.positives, fmt(surv ? g.cIndex : g.auc), pct(g.observed), pct(g.predicted), g.small ? '<span class="muted small">small</span>' : '']), { numeric: [1, 2, 3, 4, 5] }) : '')
+    + (r.sites?.length ? `<h3>Leave-one-site-out validation</h3><p class="muted small">Each site is predicted by a model trained on the other sites: a rehearsal of external validation.</p>` + table(['Held-out site', r.grouping?'Rows / people':'n', surv ? 'C' : 'AUC', surv ? 'Brier' : 'Calibration slope', 'Observed', 'Predicted'], r.sites.map(x => x.error ? [esc(x.site), r.grouping?x.n+' / '+x.people:x.n, esc(x.error), '', '', ''] : [esc(x.site), r.grouping?x.n+' / '+x.people:x.n, fmt(surv ? x.cIndex : x.auc), fmt(surv ? x.brier : x.slope, surv ? 3 : 2), pct(x.observed), pct(x.predicted)]), { numeric: [1, 2, 3, 4, 5] }) : '')
     + `<details><summary class="small">Per-fold results</summary>${table(['Repeat', 'Fold', 'n', surv ? 'C' : 'AUC', 'Brier', surv ? 'IPA' : 'Slope'], r.perFold.map(f => [f.repeat + 1, f.fold + 1, f.n, fmt(surv ? f.cIndex : f.auc), fmt(f.brier), surv ? pct(f.ipa) : fmt(f.slope, 2)]), { numeric: [2, 3, 4, 5] })}</details>`
     + `<p class="muted small">Missing values: ${r.imputation === 'iterative' ? 'iterative imputation (chained ridge regressions, as scikit-learn IterativeImputer), learned within each training fold and replayed on held-out rows' : 'training-fold medians (numeric) and most frequent levels (categorical)'}.</p>`
-    + `<p class="method-note">${surv ? "Harrell's C from survival::concordance conventions; IPCW Brier score (Graf et al. 1999) with the index of prediction accuracy against the Kaplan–Meier null model; calibration compares mean predicted risk with Kaplan–Meier risk in fifths of predicted risk." : 'AUC with DeLong CI (validated against R pROC); calibration intercept (logit offset) and slope (validated against R glm); calibration plot in tenths of predicted risk with Wald 95% intervals.'} Elastic net validated against R glmnet; CART and gradient boosting against scikit-learn. Engine ${esc(r.version)}. Research use only.</p>`
-    + `<div class="actions"><button class="btn small" id="dl-model">${icon('download', 14)} Model file</button><button class="btn small" id="dl-card">${icon('download', 14)} Model card</button><button class="btn small" id="dl-tripod">${icon('download', 14)} TRIPOD+AI draft</button><button class="btn small" id="dl-run">${icon('download', 14)} Run record</button><button class="btn small" id="optim">Optimism-corrected (bootstrap)</button><button class="btn small" id="to-ext">Validate on another dataset →</button><span class="muted small mono">sha256 ${run.inputSha256.slice(0, 16)}…</span></div>`;
+    + `<p class="method-note">${r.grouping ? 'Participant-blocked validation. All inner fits re-estimate preprocessing. The bootstrap interval excludes uncertainty from retraining.' : surv ? "Harrell's C from survival::concordance conventions; IPCW Brier score (Graf et al. 1999) with the index of prediction accuracy against the Kaplan–Meier null model; calibration compares mean predicted risk with Kaplan–Meier risk in fifths of predicted risk." : 'AUC with DeLong CI (validated against R pROC); calibration intercept (logit offset) and slope (validated against R glm); calibration plot in tenths of predicted risk with Wald 95% intervals.'} Elastic net validated against R glmnet; CART and gradient boosting against scikit-learn. Engine ${esc(r.version)}. Research use only.</p>`
+    + `<div class="actions"><button class="btn small" id="dl-model">${icon('download', 14)} Model file</button><button class="btn small" id="dl-card">${icon('download', 14)} Model card</button><button class="btn small" id="dl-tripod">${icon('download', 14)} TRIPOD+AI draft</button><button class="btn small" id="dl-run">${icon('download', 14)} Run record</button>${r.grouping ? '' : '<button class="btn small" id="optim">Optimism-corrected (bootstrap)</button>'}<button class="btn small" id="to-ext">Validate on another dataset →</button><span class="muted small mono">sha256 ${run.inputSha256.slice(0, 16)}…</span></div>`;
   $('#dl-model').onclick = () => download(`cerebro-model-${r.model}.json`, JSON.stringify(r.finalModel));
   $('#dl-card').onclick = () => download(`cerebro-model-card-${r.model}.json`, JSON.stringify(modelCard(r, { dataName, dataSha256, runId: run.id }), null, 2));
   $('#dl-tripod').onclick = () => download(`cerebro-tripod-ai-${r.model}.md`, tripodDraft(r, { dataName, dataSha256, runId: run.id }), 'text/markdown');
   $('#dl-run').onclick = () => download('cerebro-ml-run.json', JSON.stringify(run, null, 2));
   $('#to-ext').onclick = () => { ui.section = 'external'; render($('#lab-body')); };
   const sr = $('#shap-row'); if (sr) { const draw = () => { $('#shap-one').innerHTML = renderShapRow(r.shap, Number(sr.value)); }; sr.onchange = draw; draw(); }
-  $('#optim').onclick = async () => {
+  if (!r.grouping) $('#optim').onclick = async () => {
     const b = $('#optim'), projectId=store.project.id; b.disabled = true; b.textContent = 'Bootstrapping… (50 refits)';
     try {
       const o = await compute('optimismBootstrap', spec, { B: 50 });

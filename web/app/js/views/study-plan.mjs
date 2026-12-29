@@ -1,5 +1,6 @@
 import {store} from '../store.mjs';
 import {$,esc,metric,notice,pageHead} from '../ui.mjs';
+import {MRI_SOURCE, MRI_TOOL,readMriReceipt} from '../../../lib/mri-quality.mjs';
 import {fieldsFor} from './protocols.mjs';
 import {applyStudyEdit,inspectStudyPlans,prepareStudyEdit} from '../../../lib/study-plan.mjs';
 
@@ -13,11 +14,14 @@ const code=value=>'<code style="overflow-wrap:anywhere">'+esc(value)+'</code>';
 const field=(label,value)=>'<p class="small">'+label+' '+code(value)+'</p>';
 const option=(index,text)=>'<option value="'+index+'">'+text+'</option>';
 const selected=(control,options)=>control.value==='' ? null : options[Number(control.value)];
-const sourceVersion=source=>source.version ? 'Release '+esc(source.version) : 'Inventory snapshot · release unspecified';
+const sourceVersion=source=>source.inventorySchema===MRI_SOURCE ? 'Private source record' : source.version ? 'Release '+esc(source.version) : 'Inventory snapshot · release unspecified';
 const sourceName=source=>esc(source.title)+(source.metadata ? ' · metadata only' : '');
 const question=protocol=>protocol.sections.find(s=>s.id==='question').value;
 
 function sourceInfo(s) {
+  if(s.inventorySchema===MRI_SOURCE) return '<p><strong>Private MRI acquisition</strong></p>'+
+    field('Source commitment',s.commitment)+'<p class="small">Only a matching MRI quality run can be linked. '+
+    'Keep the private anchor outside this app. File identity and permission require independent review.</p>';
   return '<p><strong>'+sourceName(s)+'</strong><br>'+sourceVersion(s)+'</p>'+
     '<p class="small">'+esc(s.credit)+' · '+esc(s.license)+'</p>'+
     field(s.doi ? 'DOI' : 'Source URL',s.doi || s.url)+
@@ -36,14 +40,18 @@ function createCard(board) {
   const {sources,protocols}=board;
   return '<section class="card"><details id="sp-create"'+(board.plans.length ? '' : ' open')+'>'+
     '<summary>Plan an analysis</summary>'+
-    '<p>Choose a published study and a numbered project protocol. Freezing saves the inventory entry and protocol text as they appear now. '+
+    '<p>Choose a published study and a numbered project protocol. Freezing saves the source record and protocol text as they appear now. '+
     'The source fingerprint covers the catalogue description. It cannot verify a recording or grant permission to use data.</p>'+
-    (!sources.length ? notice('Public inventory checks are unavailable. New plans are paused.','warn') : '')+
+    (!sources.length ? notice('Public inventory checks are unavailable. Public sources are paused.','warn') : '')+
     (!protocols.length ? '<p>Save a numbered protocol with a title and a research question to begin. '+
       '<a href="#protocols/new">Create a protocol</a></p>' : '')+
     '<form id="sp-form" autocomplete="off"><div class="grid2">'+
-    '<div><label class="field">Public study<select id="sp-source" required><option value="">Choose a study</option>'+
-    sources.map((s,i)=>option(i,sourceName(s))).join('')+'</select></label><div id="sp-source-summary"></div></div>'+
+    '<div><label class="field">Study source<select id="sp-source" required><option value="">Choose a study</option>'+
+    sources.map((s,i)=>option(i,sourceName(s))).join('')+option('mri','Private MRI · import source receipt')+
+    '</select></label><div id="sp-local-source" hidden><label class="field">Source receipt · up to 160 bytes'+
+    '<input id="sp-mri" type="file" accept=".json,application/json"></label>'+
+    '<p class="small">Use the source receipt from <a href="#research-labs/mri-review">MRI quality review</a>. '+
+    'Do not select a private anchor or scan.</p></div><div id="sp-source-summary"></div></div>'+
     '<div><label class="field">Saved protocol<select id="sp-protocol" required><option value="">Choose a protocol</option>'+
     protocols.map((p,i)=>option(i,short(p.snapshot.title)+' · v'+p.snapshot.version)).join('')+
     '</select></label><div id="sp-protocol-summary"></div></div></div>'+
@@ -68,7 +76,7 @@ function summary(plans) {
 function snapshotDetails(item) {
   const {snapshot:s,history,head,snapshotSha256}=item.entry;
   return '<details id="sp-snapshot"><summary>Frozen source and protocol</summary>'+
-    sourceInfo(s.source)+field('Inventory ID',s.source.id)+field('Source snapshot SHA-256',s.sourceSha256)+
+    sourceInfo(s.source)+field(s.source.inventorySchema===MRI_SOURCE?'Local source ID':'Inventory ID',s.source.id)+field('Source snapshot SHA-256',s.sourceSha256)+
     protocolInfo(s.protocol,s.protocolId)+field('Protocol SHA-256',s.protocolSha256)+
     '</details><details id="sp-history"><summary>Local history · '+(history.length+1)+' entries</summary>'+
     '<ol><li>Plan frozen · '+date(s.at)+field('Plan SHA-256',snapshotSha256)+'</li>'+
@@ -121,13 +129,13 @@ function planDetail(item,runs) {
     '<p class="small muted">Frozen '+date(s.at)+' · '+item.entry.history.length+' updates</p>'+
     (item.issues.length ? notice(item.issues.map(esc).join(' ')+(locked ?
       ' The frozen copy is unchanged. Restore the original records or withdraw this plan. No automatic relinking.' : ''),'warn') : '')+
-    (item.status==='analysis' ? '<div class="actions"><a class="btn" id="sp-reproduce" href="#research-labs/reproduce/'+
+    (item.status==='analysis' && s.source.inventorySchema!==MRI_SOURCE ? '<div class="actions"><a class="btn" id="sp-reproduce" href="#research-labs/reproduce/'+
       esc(s.source.id)+'">Find public comparisons</a></div>' : '')+
     (item.link ? '<details id="sp-linked" open><summary>Run linked by user</summary>'+runInfo(item.link,true)+'</details>' : '')+
     (item.entry.history.at(-1)?.body.note ? '<p><strong>Latest note</strong><br>'+
       esc(item.entry.history.at(-1).body.note)+'</p>' : '')+
     snapshotDetails(item)+
-    (locked || withdrawn ? '' : '<p><a href="#research-labs/'+encodeURIComponent(s.source.route)+'">Open the source study</a></p>'+
+    (locked || withdrawn ? '' : '<p><a href="#research-labs/'+encodeURIComponent(s.source.route)+'">'+(s.source.inventorySchema===MRI_SOURCE?'Inspect an MRI quality receipt':'Open the source study')+'</a></p>'+
       (item.phase==='analysis' ? linkAction(runs) : reviewActions(item)))+
     (withdrawn ? '<p>This plan is closed. Its snapshots and history remain available.</p>' :
       '<details id="sp-withdraw-panel"><summary>Withdraw this plan</summary>'+
@@ -188,36 +196,57 @@ export async function render(main) {
       }
     };
 
+    let localSource=null, selection=0;
+    const local=()=>el('source').value==='mri';
+    const currentSource=()=>local()?localSource:selected(el('source'),board.sources);
     const preview=()=>{
-      const source=selected(el('source'),board.sources), protocol=selected(el('protocol'),board.protocols);
+      el('local-source').hidden=!local();
+      const source=currentSource(), protocol=selected(el('protocol'),board.protocols);
       el('source-summary').innerHTML=source ? sourceInfo(source) : '';
       el('protocol-summary').innerHTML=protocol ? '<p>'+esc(question(protocol.snapshot))+'</p>'+
         '<details><summary>Preview full protocol</summary>'+protocolInfo(protocol.snapshot,protocol.id)+'</details>' : '';
       el('freeze').disabled=!source || !protocol;
     };
-    el('source').onchange=el('protocol').onchange=preview;
+    el('protocol').onchange=preview;
+    el('source').onchange=()=>{selection++;localSource=null;el('mri').value='';preview();};
+    el('mri').onchange=async event=>{
+      const file=event.currentTarget.files[0], id=++selection;
+      localSource=null;preview();event.currentTarget.value='';
+      if(!file || !local()) return;
+      const field=el('source');
+      try {
+        const item=await readMriReceipt(file,'source');
+        if(!live() || !field.isConnected || id!==selection || !local()) return;
+        localSource=item;preview();
+        el('status').textContent='Private source receipt checked locally. Select the corresponding protocol.';
+      } catch {
+        if(live() && field.isConnected && id===selection) tell('Source check failed. Select only the small MRI source receipt.');
+      }
+    };
     el('form').onsubmit=event=>{
       event.preventDefault();
-      const source=selected(el('source'),board.sources), protocol=selected(el('protocol'),board.protocols);
-      if (source && protocol) void transition({action:'freeze',sourceId:source.id,
+      const source=currentSource(), protocol=selected(el('protocol'),board.protocols);
+      if (source && protocol) void transition({action:'freeze',sourceId:source.id,...(local()?{privateSource:source}:{}),
         protocolId:protocol.id,analysis:el('analysis').value});
     };
     const display=()=>{
       const item=selected(el('current'),board.plans);
-      el('detail').innerHTML=item ? planDetail(item,board.runs) :
+      const mri=item?.entry?.snapshot.source.inventorySchema===MRI_SOURCE;
+      const available=board.runs.filter(r=>(r.tool===MRI_TOOL)===mri);
+      el('detail').innerHTML=item ? planDetail(item,available) :
         '<p>'+(board.plans.length ? 'No plans match this filter.' : 'Freeze a study plan to start the queue.')+'</p>';
       if (!item?.entry) return;
       const planId=item.entry.snapshot.id;
       if (el('run')) {
         el('run').onchange=()=>{
-          const row=selected(el('run'),board.runs);
+          const row=selected(el('run'),available);
           el('run-meta').innerHTML=row ? runInfo(row,false) : '';
           el('attest').checked=false;
           el('attest').disabled=!row;
           el('link').disabled=true;
         };
         el('attest').onchange=()=>{ el('link').disabled=!el('attest').checked; };
-        el('link').onclick=()=>transition({action:'link',planId,runId:selected(el('run'),board.runs)?.id,
+        el('link').onclick=()=>transition({action:'link',planId,runId:selected(el('run'),available)?.id,
           attested:el('attest').checked});
       }
       if (el('follow')) el('follow').onclick=()=>transition({action:'follow-up',planId,note:el('note').value});

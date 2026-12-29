@@ -5,6 +5,9 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'paired-followup': async () => (await import('./paired-followup.mjs')).renderPairedFollowup,
+  'mri-review': async () => (await import('./mri-review.mjs')).renderMriReview,
+  'session-review': async () => (await import('./session-review.mjs')).renderSessionReview,
   'cork-continuity': async () => (await import('./cork-continuity.mjs')).renderCorkContinuity,
   'camri-validation': async () => (await import('./camri-validation.mjs')).renderCamriValidation,
   'dallas-forecast': async () => (await import('./dallas-forecast.mjs')).renderDallasForecast,
@@ -69,7 +72,7 @@ const catalog = [
     [['sleep-validation','Explore sleep validation'],['sleep-review','Review sleep results'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
   ['multimodal','Multimodal brain research','Public + local','72 people · four imaging centers',
     'Compare simultaneous EEG and fMRI, explore two cortical atlases or load local regional time series.',
-    [['connectome','Explore connectivity'],['connectome-contrasts','Compare held-out centers'],['epi-phantom','Water phantom MRI'],['camri-validation','Check mouse MRI files'],['atlas-alignment','Group map alignment'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],
+    [['connectome','Explore connectivity'],['session-review','Compare repeat scans'],['mri-review','Review MRI quality'],['connectome-contrasts','Compare held-out centers'],['epi-phantom','Water phantom MRI'],['camri-validation','Check mouse MRI files'],['atlas-alignment','Group map alignment'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],
   ['digital-twin','Brain digital twins','Public + local','Session variation · device calibration',
     'Replay a withheld session from 26 people, test drift and compare against personal history. Device calibration remains separate.',
     [['state-replay','Compare session forecasts'],['connectome','Inspect repeat sessions'],['#twin-registry','Device registry'],['#device-qualification','Equipment checks'],['signal-audit','Routing controls']]],
@@ -84,7 +87,7 @@ const catalog = [
     [['pediatric-review','Review pediatric coverage'],['neonatal-agreement','Compare neonatal ratings'],['event-review','Annotation coverage']]],
   ['degeneration','Neurodegeneration','Public + local','Repeated visits · voice, memory and MRI',
     'Compare forecasts across repeated visits, check dropout and align imaging and cognitive measures from a local study.',
-    [['dallas-forecast','Compare recall and MRI forecasts'],['longitudinal-review','Review repeated visits']]],
+    [['dallas-forecast','Compare recall and MRI forecasts'],['longitudinal-review','Review repeated visits'],['paired-followup','Compare paired follow-up']]],
   ['stroke','Stroke and vascular research','Public + local','198 aneurysm masks · local outcomes',
     'Check lesion overlap and outcome calibration by site and scanner, with the analysis frozen before evaluation.',
     [['aneurysm-review','Measure mask displacement'],['vascular-review','Review vascular outcomes']]],

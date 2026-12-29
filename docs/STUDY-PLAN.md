@@ -1,6 +1,6 @@
 # Study plans and local review
 
-Use **Project home → Study plans** (`#overview/plan`) to keep an analysis question, a public source and a saved result together. Every plan belongs to the active project. Local checks document your work and confer no independent review, signature or approval.
+Use **Project home → Study plans** (`#overview/plan`) to keep an analysis question, a public source or blinded MRI record and a saved result together. Every plan belongs to the active project. Local checks document your work and confer no independent review, signature or approval.
 
 ## Start a plan
 
@@ -13,6 +13,10 @@ Use **Project home → Study plans** (`#overview/plan`) to keep an analysis ques
 **Find public comparisons** appears on pending plans. For [these calculations](PUBLIC-COMPARISON.md) the app also checks the primary inventory source and reconstructs the calculation from the installed study before assignment and on subsequent review. The protocol relationship still requires your assessment.
 
 A run may predate the plan. Freezing a plan supplies no evidence of prospective registration. A linked run cannot be exchanged. To correct an assignment or use a new protocol version, withdraw the earlier item and create a new plan.
+
+## Bind a private MRI source
+
+Choose **Private MRI** under **Study source**. Select only the small source receipt created by the [local MRI verifier](MRI-QUALITY-REVIEW.md). The plan stores an opaque commitment instead of an inventory entry. The private binding file and images must remain outside the browser. After processing, use **MRI quality review** to inspect and save the summary, then link it to this plan. A different source, a changed receipt, a public calculation or an unrelated analysis cannot satisfy the link. The underlying files and the operator's permission require a separate check. Local backups contain the commitment and any saved quality counts.
 
 ## Review a result
 

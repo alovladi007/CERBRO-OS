@@ -3,6 +3,7 @@ import { inventory, checkInventory } from './study-inventory.mjs';
 import { protocolOf } from './review-project.mjs';
 import { reviewDigest } from './signed-review.mjs';
 import { verifyComparisonRun } from './public-comparison.mjs';
+import { MRI_SOURCE, MRI_TOOL, requireMriSource, verifyMriRun } from './mri-quality.mjs';
 import { sha256 } from './science.mjs';
 
 const SCHEMA='cerebro-study-plan-v1';
@@ -36,6 +37,7 @@ function versionOf(row) {
 }
 
 function sourceShape(s) {
+  if(s?.inventorySchema===MRI_SOURCE) return requireMriSource(s);
   exact(s,['inventorySchema','id','title','cohort','kind','route','license','credit','doi','url',
     'version','terms','archiveUrl','counts','metadata','note']);
   check(s.inventorySchema==='cerbro-study-inventory-v1' && validId(s.id) && validId(s.route) &&
@@ -162,7 +164,8 @@ async function verifyHistory(entry,projectId) {
 
 async function dependencies(project,s,link,fieldsFor,sources) {
   const issues=[];
-  const source=sources.find(x=>x.id===s.source.id);
+  const privateMri=s.source.inventorySchema===MRI_SOURCE;
+  const source=privateMri ? requireMriSource(s.source) : sources.find(x=>x.id===s.source.id);
   if (!source) issues.push('Source missing or inventory unavailable.');
   else if (await reviewDigest(source)!==s.sourceSha256) issues.push('The public inventory entry has changed.');
   const drafts=rows(project.protocols,s.protocolId);
@@ -178,6 +181,7 @@ async function dependencies(project,s,link,fieldsFor,sources) {
     if (runs.length!==1) issues.push('Linked run missing or duplicated.');
     else {
       try {
+        if (privateMri || runs[0].tool===MRI_TOOL) await verifyMriRun(runs[0],s.source);
         if (runs[0].tool==='public-comparison') await verifyComparisonRun(runs[0],s.source.id);
         if (!equal(await runSnapshot(runs[0]),link)) issues.push('The linked run changed after assignment.');
       } catch { issues.push('The linked run failed its fingerprint checks.'); }
@@ -246,9 +250,11 @@ export async function prepareStudyEdit(board,request) {
   const at=now();
   let entry;
   if (!item) {
-    const source=board.sources.find(x=>x.id===sourceId);
+    const source=request.privateSource===undefined ? board.sources.find(x=>x.id===sourceId)
+      : requireMriSource(request.privateSource);
+    check(source?.id===sourceId,'Choose the matching study source.');
     const protocol=board.protocols.find(x=>x.id===protocolId)?.snapshot;
-    check(source && protocol,'Select a public study and a saved, numbered protocol with a research question.');
+    check(source && protocol,'Select a study source and a saved, numbered protocol with a research question.');
     check(validText(analysis,500,true),'Describe the planned analysis in 500 characters or fewer.');
     const [sourceSha256,protocolSha256]=await Promise.all([reviewDigest(source),reviewDigest(protocol)]);
     const snapshot={schema:SCHEMA,id:crypto.randomUUID(),projectId:project.id,at,
@@ -269,6 +275,8 @@ export async function prepareStudyEdit(board,request) {
       check(attested===true,'Confirm the run belongs to this exact study and protocol.');
       const matches=rows(project.runs,runId);
       check(matches.length===1 && equal(runLabel(matches[0]),board.runs.find(r=>r.id===runId)),changed);
+      if (entry.snapshot.source.inventorySchema===MRI_SOURCE || matches[0].tool===MRI_TOOL)
+        await verifyMriRun(matches[0],entry.snapshot.source);
       if (matches[0].tool==='public-comparison') await verifyComparisonRun(matches[0],entry.snapshot.source.id);
       run=await runSnapshot(matches[0]);
     }

@@ -5,6 +5,10 @@ current checkout. It uses the Python standard library. Listing and checking
 do not import suites, run model code, contact a host, open a browser or
 read any research inputs.
 
+For a fixed Git revision, use the [snapshot procedure](QUALIFICATION-SNAPSHOTS.md).
+It compares the test inventory, exact source files and selected method
+hashes without changing the current checkout.
+
 ```sh
 python3 -B scripts/qualification.py --check
 python3 -B scripts/qualification.py --json

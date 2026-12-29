@@ -105,7 +105,7 @@ function results(bundle) {
 export function renderLongitudinalReview(main) {
   main.innerHTML = pageHead('Research / Neurodegeneration', 'Longitudinal review',
     'Follow the same people across visits and compare forecasts against carrying the last value forward.',
-    '<a class="btn" href="#research-labs/dallas-forecast">Recall and MRI forecasts</a> <a class="btn" href="#research-labs/degeneration">Neurodegeneration lab</a>') +
+    '<a class="btn" href="#research-labs/paired-followup">Paired follow-up forecasts</a> <a class="btn" href="#research-labs/dallas-forecast">Recall and MRI forecasts</a> <a class="btn" href="#research-labs/degeneration">Neurodegeneration lab</a>') +
     '<div id="lr-review" class="stack"><section class="card"><h2>Review repeated visits</h2>' +
     '<p>Use the published analysis or select an authorized, pseudonymized CSV. Local rows stay in this tab. ' +
     'The export contains summary counts and estimates only. Check small groups before sharing.</p>' +
