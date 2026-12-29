@@ -12,7 +12,7 @@ import { runMethod, workerConfig } from './replay-worker.mjs';
 
 const ROOT = realpathSync(fileURLToPath(new URL('../',import.meta.url)));
 const LIMIT = 2 * 1024 * 1024;
-const METHODS = getMethods('chb-annotations,eeg-integrity,eeg-archive');
+const METHODS = getMethods('chb-annotations,eeg-integrity,eeg-archive,neonatal-agreement');
 const FAILURES = ['interrupted','timeout','memory','source','mismatch','worker'];
 const SCHEMA = 'cerebro-pilot-measurement-v1';
 const requireValid = ok => { if (!ok) throw Error('Invalid pilot evidence'); };

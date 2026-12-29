@@ -68,7 +68,9 @@ python3 -I -B scripts/private_qualification.py --list
 Listing inspects the test declarations. It does not import studies or
 look for any inputs. The list shows each module name, exact unittest
 method, required variable names, runtime profile and whether Node is
-needed. Only the optional Python methods identified by
+needed. Each row also gives the test file hash and a `selectionSha256`
+for **all** optional methods in that one suite. Only the optional
+Python methods identified by
 [discovery](../scripts/qualification.py) are eligible. A new gate needs
 a reviewed runtime assignment.
 
@@ -81,7 +83,7 @@ from that module runs as a side effect of suite selection.
 
 Set the approved values in the operator's environment, using canonical
 absolute paths outside the checkout. Supply directories except for the
-original phantom ZIP. Preserve the source-specific permissions and
+original phantom ZIP and the IvyGAP ZIP. Preserve the source-specific permissions and
 layout required by the original study. Use only approved immutable
 copies and the checks appropriate to those copies. The tool does not
 acquire missing data, infer eligibility or replace the study's checks.
@@ -96,6 +98,7 @@ acquire missing data, infer eligibility or replace the study's checks.
 | `CHB_ANNOTATIONS_DIR` | `test_chb_annotations`, `test_chb_enrichment`, `test_chb_signal`, `test_pediatric_coverage` | Encoder |
 | `CHB_ANNOTATIONS_DIR` and `CHB_SIGNAL_DIR` | `test_chb_extension`, `test_chb_signal_release` | Encoder and Node |
 | `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement` | Encoder |
+| `CEREBRO_IVYGAP_ZIP` | `test_ivygap_agreement` | Encoder, one private SRI ZIP file |
 | `CEREBRO_CONTRAST_CACHE` | `test_connectome_contrasts` | Encoder |
 | `PHANTOM_SHIFT_KIT` | `test_phantom_shift` | Encoder |
 | `STATE_REPLAY_DIR` | `test_state_replay` | Encoder |
@@ -106,6 +109,44 @@ The CHB extension test checks the previously verified subset against
 the extension's missing-data bounds. Passing it cannot establish a
 complete 473-recording analysis. Git metadata tests cover their pinned
 inventories only. They cannot establish signal availability.
+The [IvyGAP amendment](IVYGAP-AGREEMENT-AMENDMENT.md) requires
+reproducing the whole-tumor integrity failures. Passing the comparison
+preserves those exclusions and authorizes no whole-tumor estimate.
+
+## Pin a selection before opening inputs
+
+Use `--preview` with the exact suites and input names. Neither
+interpreter paths nor exported input values are needed for this step.
+
+```sh
+python3 -I -B scripts/private_qualification.py --preview \
+  --suite test_epi_water_phantom --suite test_state_replay \
+  --input CEREBRO_EPI_WATER_CACHE --input STATE_REPLAY_DIR
+```
+
+Review the returned `selection` object. Save its `selectionSha256`
+separately. Supply that approved value as
+`--expect-selection "$REVIEWED_SELECTION"` when running the same
+command without `--preview` and with the required interpreters. A
+mismatch exits 2 before input lookup. Generating a fresh digest
+automatically at launch would omit the independent review step.
+
+The digest is SHA-256 of the ASCII JSON encoding of `selection`, with
+sorted keys, no spaces and no trailing newline. It binds the runner,
+discovery script, ordered methods, test file hashes, exact input
+variable names, runtime routes and Node flags. Input names within a
+method are sorted. Suite order matters. A change to either runner
+script, an edited test or another method added to a selected suite
+requires review. Children recheck their part of this commitment before
+importing a test and after execution. Run reports include the combined
+digest even when the optional `--expect-selection` check is omitted.
+
+This commitment covers public code and selection only. It contains no
+input paths or values. It cannot prove the identity of an operator,
+protect against untrusted code, pin all transitive imports or identify
+the research data. Preserve the approved checkout and each study's own
+input commitments separately. The original 17-method report predates
+the selection digest.
 
 ## Match the study environment
 

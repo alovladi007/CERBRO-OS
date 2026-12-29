@@ -9,7 +9,8 @@ import { claimReplay, finishReplay, renewReplay } from '../server/replay-queue.m
 import { accountDirectory, capture, checkMonitor, endClaim, monitor, room, startClaim } from './replay-accounting.mjs';
 
 const runner = fileURLToPath(new URL('./replay_cpu.py', import.meta.url));
-const cacheVars = { 'chb-annotations':'REPLAY_CHB_DIR', 'eeg-integrity':'REPLAY_EEG_DIR' };
+const observers = fileURLToPath(new URL('./replay_observers.py', import.meta.url));
+const cacheVars = { 'neonatal-agreement':'REPLAY_NEONATAL_DIR', 'chb-annotations':'REPLAY_CHB_DIR', 'eeg-integrity':'REPLAY_EEG_DIR' };
 
 export function workerConfig(env = process.env) {
   const methods = getMethods(env.REPLAY_METHODS);
@@ -35,7 +36,8 @@ export async function runMethod(config, method, signal, meter) {
   if (signal?.aborted) return { failure:'interrupted' };
   if (meter) checkMonitor();
   const started = performance.now();
-  const child = spawn(config.python, ['-I','-B',meter ? monitor : runner,sourceMethod(method.kind),config.roots[method.kind],method.scope], {
+  const program = method.kind==='neonatal-agreement' ? observers : runner;
+  const child = spawn(config.python, ['-I','-B',meter ? monitor : program,sourceMethod(method.kind),config.roots[method.kind],method.scope], {
     shell:false, stdio:meter ? ['ignore','pipe','ignore','pipe'] : ['ignore','pipe','ignore'], cwd:'/',
     detached:!!meter,
     env: { LANG:'C.UTF-8', PATH:'/usr/bin:/bin', OPENBLAS_NUM_THREADS:'1', OMP_NUM_THREADS:'1', MKL_NUM_THREADS:'1', NUMEXPR_NUM_THREADS:'1' }

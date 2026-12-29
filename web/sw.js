@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.73.0-registration';
+const VERSION = CACHE_PREFIX + '1.74.0-observers';
 const SHELL = [
+  '/lib/ivygap-agreement-evidence.mjs',
   '/app/js/views/aneurysm-review.mjs', '/lib/aneurysm-review.mjs', '/lib/aneurysm-review-evidence.mjs',
   '/app/js/views/neonatal-agreement.mjs', '/lib/neonatal-agreement.mjs', '/lib/neonatal-agreement-evidence.mjs',
   '/app/js/views/bundle-assessment.mjs', '/lib/bundle-assessment.mjs',
@@ -114,7 +115,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '8fa42dd6179779160f8cd3b5dd8ebadc75553675d5996db8053e0d4a9ce2b2d8';
+const SHELL_DIGEST = '3c7710aa68cc51f0192699ac4ba430ddcd24f2bae0df6f8751f9b3e67fb10050';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
@@ -301,6 +302,7 @@ const SHELL_CONTENT = {
   "/lib/imagery-resampling-evidence.mjs": [1255,"0dc32001c8edd485d142f08296bad15142f431be515d1e5094dbca4a50909610"],
   "/lib/imagery-uncertainty.mjs": [3345,"b26a813448b8cad28631e4a0ab7c08beec2cd0c01e5e47e0dc09a28953b2c73e"],
   "/lib/input-checks.mjs": [1567,"6302f0b1a666b936bb6a68442a8736346562c242af6bf184b17f28cb004fca85"],
+  "/lib/ivygap-agreement-evidence.mjs": [7600,"c24702c87b345935cd4576af38c3d38402d2d1b8aa44ab2e38ca85b93fb86dc6"],
   "/lib/lesion-masks.mjs": [7047,"fc6c5ea9d2501761318f57ed697f8cb7aa3a5b076b44cbac7052507bd09f5078"],
   "/lib/longitudinal-review-evidence.mjs": [4617,"5cd4918ef1a305043381ee80508dc3256965bdf96e6c97d9224d85e663042521"],
   "/lib/longitudinal-review.mjs": [8535,"7ac31ca773ab582cb58d77bebfd517a6119efc8540b5cb83dd885605cbae6a51"],

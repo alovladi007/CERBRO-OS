@@ -1,4 +1,4 @@
-"""Linux resource accounting for one unchanged replay_cpu.py invocation. No user command."""
+"""Linux resource accounting for one fixed replay invocation. No user command."""
 import json
 import os
 from pathlib import Path
@@ -12,10 +12,12 @@ def main():
     if not (sys.platform.startswith("linux") and sys.flags.isolated and sys.dont_write_bytecode):
         return 4
     if len(sys.argv) != 4 or (sys.argv[1], sys.argv[3]) not in {
+            ("neonatal-agreement", "three-observers-v4"),
             ("chb-annotations", "text-summaries-only"), ("eeg-integrity", "imagery"), ("eeg-integrity", "all")}:
         return 4
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    runner = str(Path(__file__).resolve().with_name("replay_cpu.py"))
+    runner = str(Path(__file__).resolve().with_name(
+        "replay_observers.py" if sys.argv[1] == "neonatal-agreement" else "replay_cpu.py"))
     # FD 3 connects only this monitor and the Node parent. Never give it to the analysis.
     os.set_inheritable(3, False)
     child = os.fork()

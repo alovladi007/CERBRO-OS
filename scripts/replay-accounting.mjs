@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 export const monitor = fileURLToPath(new URL('./replay_usage.py', import.meta.url));
-const MONITOR_SHA = '89d3b95a77b7943ff5c8a546d0eb973a6d24028ee2e7616f9e8874be3a0e7086';
+const MONITOR_SHA = '6c8de40f60b444469a59e0d74e76dc3f5dc96336973578206609b12c517e1603';
 const MAX_ROWS = 6000, ROW_LIMIT = 1024;
 export const outcomes = ['verified', 'interrupted', 'worker', 'source', 'memory', 'timeout', 'mismatch'];
 const sha = data => createHash('sha256').update(data).digest('hex');

@@ -14,5 +14,11 @@
     "physionet_imagery.py": "a1666f0ef2f338e72ef9fe92754f5cca7f2cc663dbc9adb5b70e8201d54b48c7",
     "physionet_ranges.py": "ca73b9f23623e8ffaa0b4758f1cde5379ff728a0d6c054620fd52012a0b95a86",
     "replay_cpu.py": "87eef22d6a9cd7f76f172299d7ec9639ccaf50f2c27fb221d0ab57e772eba9e9"
+  },
+  "neonatal-agreement": {
+    "neonatal_agreement.py": "f06febdd69b1d157628f1a96aec2245c16d40a27d7e9a641733545cc46eff0e9",
+    "neonatal_source.py": "b286dd57c3a22a9ecf561014d86d8ab0c4a38387cf0609b95c9b3e1d747af5ba",
+    "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
+    "replay_observers.py": "78eedf2133f0223480ef9db8ccb452e43ff4577d2fddd05cee641fc5f00e9f7d"
   }
 }

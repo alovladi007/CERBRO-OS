@@ -28,9 +28,10 @@ PINS = {
 }
 GIT = {"DS004148_METADATA", "DS004148_ORDER_METADATA", "DS007558_METADATA"}
 NODE = {"CHB_SIGNAL_DIR", "CEREBRO_ANEURYSM_CACHE"}
+ARCHIVES = {"PHANTOM_SHIFT_KIT", "CEREBRO_IVYGAP_ZIP"}
 ROUTES = {key: "regression" for key in GIT | {"CEREBRO_EPI_WATER_CACHE", "CEREBRO_ANEURYSM_CACHE"}}
-ROUTES.update({key: "encoder" for key in ("CEREBRO_CONTRAST_CACHE", "STATE_REPLAY_DIR", "PHANTOM_SHIFT_KIT",
-                                         "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "CEREBRO_NEONATAL_CACHE")})
+ROUTES.update({key: "encoder" for key in ARCHIVES | {"CEREBRO_CONTRAST_CACHE", "STATE_REPLAY_DIR",
+                                                    "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "CEREBRO_NEONATAL_CACHE"}})
 VERDICTS = ("passed", "skipped", "failed", "test-error", "no-exact-test", "source-changed", "runtime-error",
             "python-version", "package-version", "node-version", "missing-utility", "import-error",
             "blocked-operation", "unexpected-result")
@@ -73,13 +74,42 @@ def choose(catalog, suites, inputs):
     return names
 
 
+def source_hash(path):
+    require(path.resolve(strict=True) == path and path.is_file() and 0 < path.stat().st_size <= 2*1024**2)
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def selection(names, root):
+    """Only public code, method names, routes and flag names enter this commitment."""
+    methods = []
+    for name, keys in names:
+        suite = name.split(".")[0]
+        require(re.fullmatch(r"test_[a-zA-Z0-9_]+", suite))
+        methods.append(dict(suite=suite, method=name, inputs=list(keys), runtime=ROUTES[keys[0]],
+                            node=bool(NODE.intersection(keys)), testSha256=source_hash(root/"tests"/(suite+".py"))))
+    return dict(schema="cerebro-private-selection-v1", runnerSha256=source_hash(HERE/"private_qualification.py"),
+                discoverySha256=source_hash(HERE/"qualification.py"), methods=methods)
+
+
+def digest(record):
+    return sha256(json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+def listed(catalog, root):
+    rows = []
+    for cases in catalog.values():
+        record = selection(cases.items(), root)
+        rows.extend(dict(method, selectionSha256=digest(record)) for method in record["methods"])
+    return rows
+
+
 def inputs_for(keys, env):
     data = {}
     for key in keys:
         require(key in ROUTES and key in qualification.REPLAY and env.get(key))
         path = Path(env[key])
         require(path.is_absolute() and path.resolve(strict=True) == path and not path.is_relative_to(ROOT))
-        require(path.is_file() if key == "PHANTOM_SHIFT_KIT" else path.is_dir())
+        require(path.is_file() if key in ARCHIVES else path.is_dir())
         data[key] = str(path)
     return data
 
@@ -168,7 +198,7 @@ def exact_case(name):
     return "passed"
 
 
-def evaluate(name, profile, keys, digest):
+def evaluate(name, profile, keys, expected):
     from importlib import import_module
     if not (sys.flags.isolated and sys.dont_write_bytecode):
         return "runtime-error"
@@ -178,7 +208,14 @@ def evaluate(name, profile, keys, digest):
     root = Path.cwd()
     suite = name.split(".")[0]
     test = root/"tests"/(suite+".py")
-    if test.resolve() != test or sha256(test.read_bytes()).hexdigest() != digest:
+
+    def unchanged():
+        try:
+            return profile == ROUTES[keys[0]] and digest(selection([(name, keys)], root)) == expected
+        except (OSError, Invalid, RuntimeError):
+            return False
+
+    if not unchanged():
         return "source-changed"
     blocked = restrict(keys, root)
     issue = check_runtime(profile, keys)
@@ -194,7 +231,7 @@ def evaluate(name, profile, keys, digest):
         verdict = "import-error"
     except Exception:
         verdict = "test-error"
-    if sha256(test.read_bytes()).hexdigest() != digest:
+    if not unchanged():
         return "source-changed"
     return "blocked-operation" if blocked else verdict
 
@@ -235,11 +272,11 @@ def wait(proc, deadline):
     return expired, usage.ru_maxrss or None
 
 
-def execute(interpreter, name, data, node, timeout, root=ROOT):
+def execute(interpreter, name, data, node, timeout, root=ROOT, expected=None):
     profile = ROUTES[next(iter(data))]
     require(profile in PINS and all(ROUTES[k] == profile for k in data))
-    test = root/"tests"/(name.split(".")[0]+".py")
-    digest = sha256(test.read_bytes()).hexdigest()
+    if expected is None:
+        expected = digest(selection([(name, tuple(data))], root))
     code = ("import sys; sys.path.insert(0,sys.argv[1]); "
             "from private_qualification import child; child(*sys.argv[2:])")
     with TemporaryDirectory(prefix="qualification-") as scratch:
@@ -247,7 +284,7 @@ def execute(interpreter, name, data, node, timeout, root=ROOT):
         read_fd, write_fd = os.pipe()
         try:
             command = [interpreter, "-I", "-B", "-c", code, str(HERE), str(write_fd),
-                       name, profile, ",".join(data), digest]
+                       name, profile, ",".join(data), expected]
             with subprocess.Popen(command, cwd=root, env=env, start_new_session=True, pass_fds=(write_fd,),
                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
                 expired, peak = wait(proc, time.monotonic()+timeout)
@@ -268,11 +305,11 @@ def execute(interpreter, name, data, node, timeout, root=ROOT):
             os.close(read_fd)
 
 
-def run(selected, interpreters, env, node, timeout=1200, root=ROOT):
+def run(selected, interpreters, env, node, timeout=1200, root=ROOT, record=None):
     require(sys.platform.startswith("linux") and 1 <= timeout <= 3600)
     attempts = []
     started = time.monotonic()
-    for name, keys in selected:
+    for i, (name, keys) in enumerate(selected):
         before = time.monotonic()
         profile, peak = ROUTES[keys[0]], None
         try:
@@ -284,7 +321,8 @@ def run(selected, interpreters, env, node, timeout=1200, root=ROOT):
                 python = interpreters.get(profile)
                 require(python and Path(python).is_file() and os.access(python, os.X_OK))
                 # Preserve venv entry-point symlinks when making the path absolute.
-                status, peak = execute(os.path.abspath(python), name, data, node, timeout, root)
+                expected = None if record is None else digest(dict(record, methods=[record["methods"][i]]))
+                status, peak = execute(os.path.abspath(python), name, data, node, timeout, root, expected)
             except Invalid:
                 status = "missing-utility"
             except (OSError, ValueError, subprocess.SubprocessError):
@@ -307,6 +345,8 @@ def main(args=None):
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--suite", action="append", help="Exact test module name. Repeat to select more.")
     cli.add_argument("--input", action="append", help="Required environment variable name only. Repeat per variable.")
+    cli.add_argument("--preview", action="store_true", help="Review an explicit selection without reading inputs.")
+    cli.add_argument("--expect-selection", help="Require the reviewed selection SHA-256 before reading inputs.")
     cli.add_argument("--regression-python")
     cli.add_argument("--encoder-python")
     cli.add_argument("--node", help="Trusted absolute path of Node 24.24.0 when needed.")
@@ -315,16 +355,25 @@ def main(args=None):
         opts = cli.parse_args(args)
         catalog = inventory(qualification.discover())
         if opts.list:
-            require(not (opts.input or opts.node or opts.regression_python or opts.encoder_python))
-            print(json.dumps([dict(suite=suite, method=name, inputs=keys, runtime=ROUTES[keys[0]],
-                                   node=bool(NODE.intersection(keys))) for suite, cases in catalog.items()
-                              for name, keys in cases.items()], indent=2))
+            require(not (opts.input or opts.node or opts.regression_python or opts.encoder_python or
+                         opts.preview or opts.expect_selection is not None))
+            print(json.dumps(listed(catalog, ROOT), indent=2))
             return 0
         selected = choose(catalog, opts.suite, opts.input)
+        record = selection(selected, ROOT)
+        expected = digest(record)
+        if opts.expect_selection is not None and opts.expect_selection != expected:
+            print(json.dumps(dict(ok=False, status="selection-mismatch")))
+            return 2
+        if opts.preview:
+            require(not (opts.node or opts.regression_python or opts.encoder_python))
+            print(json.dumps(dict(selection=record, selectionSha256=expected), indent=2))
+            return 0
         interpreters = {"regression": opts.regression_python, "encoder": opts.encoder_python}
         require(all(interpreters[ROUTES[keys[0]]] for _, keys in selected))
         node = opts.node or (shutil.which("node") if NODE.intersection(opts.input) else None)
-        report = run(selected, interpreters, os.environ, node, opts.timeout)
+        report = run(selected, interpreters, os.environ, node, opts.timeout, ROOT, record)
+        report["selectionSha256"] = expected
         print(json.dumps(report, allow_nan=False, indent=2))
         return 0 if report["ok"] else 1
     except Exception:

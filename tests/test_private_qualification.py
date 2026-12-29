@@ -19,6 +19,46 @@ def example():
 
 
 class PrivateQualification(unittest.TestCase):
+    def test_reviewed_selection_binds_public_code_order_and_gates_before_input_lookup(self):
+        def invoke(args):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                status = checks.main(args)
+            return status, json.loads(output.getvalue())
+
+        catalog = example()
+        single = ["--suite", "test_second", "--input", "CEREBRO_EPI_WATER_CACHE"]
+        other = ["--suite", "test_generated", "--input", "CHB_SIGNAL_DIR", "--input", "CHB_ANNOTATIONS_DIR"]
+        with TemporaryDirectory() as temp, patch.object(checks, "ROOT", Path(temp)), \
+                patch.object(checks.qualification, "discover", return_value=catalog), \
+                patch.object(checks, "inputs_for", side_effect=AssertionError("unexpected input access")) as lookup:
+            tests = Path(temp)/"tests"
+            tests.mkdir()
+            for name in ("test_generated", "test_second"):
+                (tests/(name+".py")).write_text("# reviewed code\n")
+            status, listed = invoke(["--list"])
+            self.assertEqual(status, 0)
+            status, preview = invoke(single+["--preview"])
+            self.assertEqual(status, 0)
+            approved = preview["selectionSha256"]
+            self.assertEqual(approved, checks.digest(preview["selection"]))
+            self.assertEqual(approved, next(x for x in listed if x["suite"] == "test_second")["selectionSha256"])
+            self.assertNotIn(temp, json.dumps(preview))
+            self.assertEqual(invoke(single+["--preview", "--expect-selection", approved]), (0, preview))
+            combined = invoke(single+other+["--preview"])[1]["selectionSha256"]
+            self.assertNotEqual(combined, approved)
+            self.assertNotEqual(combined, invoke(other+single+["--preview"])[1]["selectionSha256"])
+            mismatch = 2, {"ok": False, "status": "selection-mismatch"}
+            bound = single+["--expect-selection", approved, "--regression-python", sys.executable]
+            self.assertEqual(invoke(single+["--expect-selection", "/private-generated"]), mismatch)
+            added = "test_second.Example.test_new"
+            catalog["optionalMethods"][added] = ["CEREBRO_EPI_WATER_CACHE"]
+            self.assertEqual(invoke(bound), mismatch)
+            del catalog["optionalMethods"][added]
+            (tests/"test_second.py").write_text("# revised code\n")
+            self.assertEqual(invoke(bound), mismatch)
+            lookup.assert_not_called()
+
     def test_exact_opt_in_cannot_silently_expand_from_a_name_or_the_environment(self):
         entries = checks.inventory(example())
         selected = checks.choose(entries, ["test_generated"], ["CHB_SIGNAL_DIR", "CHB_ANNOTATIONS_DIR"])
@@ -41,7 +81,8 @@ class PrivateQualification(unittest.TestCase):
                             ("CEREBRO_ANEURYSM_CACHE", "CEREBRO_EPI_WATER_CACHE", "DS007558_METADATA")))
         self.assertTrue(all(checks.ROUTES[k] == "encoder" for k in
                             ("CEREBRO_CONTRAST_CACHE", "PHANTOM_SHIFT_KIT", "CHB_SIGNAL_DIR", "STATE_REPLAY_DIR",
-                             "CEREBRO_NEONATAL_CACHE")))
+                             "CEREBRO_NEONATAL_CACHE", "CEREBRO_IVYGAP_ZIP")))
+        self.assertEqual(set(checks.ROUTES), checks.qualification.REPLAY)
         config = checks.child_env({"CHB_ANNOTATIONS_DIR": "generated"}, "scratch", None)
         self.assertTrue(all(config[k] == "1" for k in checks.THREADS))
         for key in ("CHB_SIGNAL_DIR", "NODE_OPTIONS", "PYTHONPATH", "SSH_AUTH_SOCK", "LD_PRELOAD", "GITHUB_TOKEN"):
@@ -74,10 +115,13 @@ class PrivateQualification(unittest.TestCase):
             kit.write_bytes(b"generated")
             alias = path/"alias"
             alias.symlink_to(kit)
-            valid = {"PHANTOM_SHIFT_KIT":str(kit)}
-            self.assertEqual(checks.inputs_for(["PHANTOM_SHIFT_KIT"], valid), valid)
-            for key, value in [("PHANTOM_SHIFT_KIT", path), ("PHANTOM_SHIFT_KIT", alias),
-                               ("STATE_REPLAY_DIR", kit), ("STATE_REPLAY_DIR", checks.ROOT)]:
+            for key in ("PHANTOM_SHIFT_KIT", "CEREBRO_IVYGAP_ZIP"):
+                valid = {key: str(kit)}
+                self.assertEqual(checks.inputs_for([key], valid), valid)
+                for bad in (path, alias):
+                    with self.assertRaises(checks.Invalid):
+                        checks.inputs_for([key], {key:str(bad)})
+            for key, value in [("STATE_REPLAY_DIR", kit), ("STATE_REPLAY_DIR", checks.ROOT)]:
                 with self.assertRaises(checks.Invalid):
                     checks.inputs_for([key], {key:str(value)})
 
@@ -103,13 +147,19 @@ class PrivateQualification(unittest.TestCase):
             if runtime_problem:
                 expected = {"accept":runtime_problem}
             selected = [("test_generated.Synthetic.test_"+key, [flag]) for key in expected]
-            result = checks.run(selected, {profile:sys.executable}, source, None, 30, root)
+            record = checks.selection(selected, root)
+            result = checks.run(selected, {profile:sys.executable}, source, None, 30, root, record)
             self.assertEqual([item["status"] for item in result["methods"]], list(expected.values()))
             self.assertFalse(result["ok"])
             self.assertEqual(result["selectedMethods"], len(selected))
             self.assertTrue(all(row["wallMillis"] > 0 and row["peakKiB"] > 0 for row in result["methods"]))
             for private in (scratch, "private-generated-input", "MUST-NOT-PRINT"):
                 self.assertNotIn(private, json.dumps(result))
+            for field in ("testSha256", "runnerSha256", "discoverySha256"):
+                changed = checks.selection(selected[:1], root)
+                (changed["methods"][0] if field == "testSha256" else changed)[field] = "0"*64
+                stale = checks.run(selected[:1], {profile:sys.executable}, source, None, 30, root, changed)
+                self.assertEqual(stale["outcomes"], {"source-changed":1})
             if not runtime_problem:
                 self.assertEqual(result["skipped"], 1)
                 success = checks.run(selected[:1], {profile:sys.executable}, source, None, 30, root)
