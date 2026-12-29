@@ -128,7 +128,8 @@ def summarize(before, source, times, script):
     models = sum(key.endswith(".npz") for key in source)
     partial = sum(key.endswith(".epoch.npz") for key in source)
     require(models == total["fits"]+total["partialFits"] and partial == total["partialFits"])
-    return dict(schema="cerebro-eeg-rebuild-restore-v1", operatorSha256=script, inspectorSha256=INSPECTOR,
+    return dict(schema="cerebro-eeg-rebuild-restore-v2", operatorSha256=script, inspectorSha256=INSPECTOR,
+                progressFileSha256=sha256(progress.encode(before)).hexdigest(),
                 plan=before["binding"]["plan"], protocol=before["protocol"], scope="five development folds",
                 completedFits=total["fits"], completePairs=total["pairs"], partialFits=partial,
                 absentFits=total["missingFits"], completedEpochs=epochs, epochsWithoutTiming=total["epochsWithoutTiming"],
@@ -136,7 +137,7 @@ def summarize(before, source, times, script):
                 encryptedReadback=True, recomputedInventoryMatches=True, sourceStable=True, copyStable=True,
                 observerIndependent=None, crossHost=False, durableBackup=False, trainingCacheIncluded=False,
                 verifiedLosses=False, scoredPeople=0, trainingEpochsAdded=0, scratchRemoved=True,
-                peakKiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, elapsedMillis=times)
+                peakKiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, elapsedMicros=times)
 
 
 def drill(training, root, scratch):
@@ -174,11 +175,12 @@ def drill(training, root, scratch):
         require(not folder.exists() and index(root, lock) == (source, ledger))
         require(software() == (lock, script) and files.stamp(files.owner(training)) == stamp)
     ended = monotonic_ns()
-    def ms(a, b):
-        return round((b-a)/1e6, 3)
-    return summarize(before, source, dict(source=ms(started, checked), seal=ms(checked, written),
-                                          readback=ms(written, readback), recheck=ms(readback, inspected),
-                                          finalChecks=ms(inspected, ended), total=ms(started, ended)), script)
+    def micros(a, b):
+        # Quantize shared boundaries once, so the reported phases sum to the total.
+        return (b-started)//1000 - (a-started)//1000
+    return summarize(before, source, dict(source=micros(started, checked), seal=micros(checked, written),
+                                          readback=micros(written, readback), recheck=micros(readback, inspected),
+                                          finalChecks=micros(inspected, ended), total=micros(started, ended)), script)
 
 
 def main():

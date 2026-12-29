@@ -1,4 +1,4 @@
-"""Keyboard and mobile checks of the published common-follow-up sensitivity. Aggregate files only."""
+"""Keyboard and mobile checks of the Dallas follow-up sensitivities. Aggregate files only."""
 from functools import partial
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = (ROOT / "docs/DALLAS-COMPLETE-CASE-RESULTS.json").read_bytes()
 DATA = json.loads(RAW)
 PRIMARY = json.loads((ROOT / "docs/DALLAS-FORECAST-RESULTS.json").read_bytes())
+TIMING = (ROOT / "docs/DALLAS-TIMING-RESULTS.json").read_bytes()
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -31,7 +32,7 @@ def interval(values, places=2):
 
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-    for selector in ("main", "#dcc-review", "#dcc-results"):
+    for selector in ("main", "#dcc-review", "#dcc-results", "#dt-review", "#dt-results"):
         assert page.locator(selector).evaluate("el => el.scrollWidth <= el.clientWidth + 1")
 
 
@@ -58,6 +59,73 @@ def scenario(page, key, position):
     expect(readout).to_contain_text(signed(overall, 5) + " " + unit)
     expect(readout).to_contain_text("Persistence would" if overall > 0 else "fitted model would")
     fits(page)
+
+
+def timing(page):
+    data = json.loads(TIMING)
+    panel = page.locator("#dt-review")
+    target = page.locator("#dt-outcome")
+    comparison = page.locator("#dt-contrast")
+    expect(target).to_have_accessible_name("Timing outcome")
+    expect(comparison).to_have_accessible_name("Compare follow-up intervals")
+    expect(panel).to_contain_text("Only the 4.5-year horizon was available at issue")
+    expect(panel).to_contain_text("Both outcomes were available for 67 people")
+    expect(comparison).to_have_value("ownMinusMismatched")
+    expect(page.locator("#dt-results")).to_contain_text("Primary timing question")
+    page.locator("#dt-tables summary").press("Enter")
+    page.keyboard.press("Tab")
+    regions = page.locator("#dt-tables [role=region]")
+    expect(regions.first).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(regions.last).to_be_focused()
+    for key in ("H", "C"):
+        row = data["outcomes"][key]
+        if key == "C":
+            target.press("End")
+            expect(target).to_be_focused()
+            comparison.press("Home")
+        expect(target).to_have_value(key)
+        support = page.locator("#dt-support")
+        expect(support).to_contain_text(f"{row['observed']} of 108 people")
+        expect(support).to_contain_text(f"{row['missing']} missing outcomes")
+        expect(support).to_contain_text(f"{row['orderedAssignments']:,} ordered pairs")
+        expect(support).to_contain_text(f"{row['publishedMedianYears']} years")
+        for i, choice in enumerate(("ownMinusMismatched", "mismatchedMinusIssued", "ownMinusIssued")):
+            if i:
+                comparison.press("ArrowDown")
+                expect(comparison).to_be_focused()
+            expect(comparison).to_have_value(choice)
+            entry = row["contrasts"][choice]
+            value = signed(entry["difference"], 6)
+            limits = interval(entry["ci95"], 6)
+            expect(page.locator("#dt-estimate")).to_have_text(value)
+            expect(page.locator("#dt-ci")).to_have_text(limits)
+            expect(page.locator("#dt-status")).to_contain_text(value + " " + row["unit"])
+            expect(page.locator("#dt-status")).to_contain_text(limits)
+            expect(regions.first).to_be_visible()
+            expect(regions.last.locator("tbody tr").nth(i)).to_contain_text(limits)
+            for arm in row["lossMinusPersistence"].values():
+                expect(regions.first).to_contain_text(signed(arm, 6))
+            readout = "above zero" if entry["ci95"][0] > 0 else "spans zero"
+            expect(page.locator("#dt-results")).to_contain_text(readout)
+            expect(page.locator("#dallas-contrast")).to_have_value("personal")
+            expect(page.locator("#dcc-outcome")).to_have_value("H")
+            expect(page.locator("#dcc-assumption")).to_have_value("0")
+            fits(page)
+    page.locator("#dt-methods summary").press("Enter")
+    expect(page.locator("#dt-methods")).to_contain_text("5,000 draws")
+    expect(page.locator("#dt-methods")).to_contain_text(sha256(TIMING).hexdigest())
+    expect(panel.locator('a[href$="/DALLAS-TIMING-RESULTS.md"]')).to_have_count(1)
+    fits(page)
+    with page.expect_download() as result:
+        page.locator("#dt-export").press("Enter")
+    assert result.value.suggested_filename == "DALLAS-TIMING-RESULTS.json"
+    assert result.value.path().read_bytes() == TIMING
+    page.locator("#dt-reset").press("Enter")
+    expect(target).to_be_focused()
+    expect(target).to_have_value("H")
+    expect(comparison).to_have_value("ownMinusMismatched")
+    expect(page.locator("#dt-results")).to_contain_text("Primary timing question")
 
 
 def check(page, origin):
@@ -107,6 +175,7 @@ def check(page, origin):
     page.locator("#dcc-reset").press("Enter")
     expect(slider).to_be_focused()
     scenario(page, "H", 0)
+    timing(page)
     page.reload()
     expect(target).to_have_value("C")
     scenario(page, "C", 0)

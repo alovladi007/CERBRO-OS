@@ -51,8 +51,14 @@ system kill may prevent routine cleanup.
    archive and source bindings. Remove temporary output before printing
    a receipt.
 
-The receipt reports aggregate counts, process peak memory, elapsed
-times and public source references. Keep it private until reviewed.
+The version 2 receipt binds the original, checked progress file by SHA-256
+over all its bytes including the final newline. A change to a fold's
+timing can change this digest without changing fit totals. The digest
+inside the progress file covers a different message. Retain both.
+Version 1 receipts lacked this binding and cannot substitute for version 2.
+The new receipt uses integer microseconds for the five phases. Their
+sum must equal the total. It also reports counts, process peak memory
+and public source references. Keep it private until reviewed.
 An operator may save progress inventories before and after the drill
 and compare them. The inventory tool returns exit code 2 for a valid,
 unfinished run. The drill itself returns 0 for a successful recovery

@@ -5,6 +5,8 @@ import {
 import {
   verifiedDallasCompleteCase, dallasCompleteCaseDigest, dallasCompleteCaseLinks
 } from '../../../lib/dallas-complete-case.mjs';
+import { verifiedDallasTiming } from '../../../lib/dallas-timing.mjs';
+import { timingSection, wireTiming } from './dallas-timing.mjs';
 
 const fixed=(x,n=5)=>x.toFixed(n).replace('-','−');
 const signed=x=>(x>0?'+':'')+fixed(x);
@@ -273,6 +275,12 @@ export async function renderDallasForecast(main) {
   try { sensitivity=await verifiedDallasCompleteCase(undefined,evidence.text); }
   catch { /* Leave the independently verified primary report available. */ }
   if(!main.contains(loading)) return;
+  let timing;
+  if(sensitivity) {
+    try { timing=await verifiedDallasTiming(evidence,sensitivity); }
+    catch { /* Keep both earlier reports independent of the timing analysis. */ }
+    if(!main.contains(loading)) return;
+  }
   const primary=evidence.review();
   main.innerHTML=pageHead('Research / Longitudinal evidence','MRI and word recall',
     `Adding hippocampal volume to age and delayed recall did not improve the observed forecast. Average error changed by ${signed(primary.contrast.delta)} words among ${primary.outcome.observed} people with later scores. The interval includes both benefit and harm.`,
@@ -292,9 +300,12 @@ export async function renderDallasForecast(main) {
       <div class="actions"><button type="button" class="btn small" id="dallas-reset">Restore primary comparison</button>
         <span class="sr-only" role="status" id="dallas-status"></span></div>
       <details id="dallas-all"><summary>See errors for all five rules</summary><div id="dallas-forecasts"></div></details>
-    </section>${sensitivity?sensitivitySection(sensitivity):notice('The secondary report could not be verified.','warn')}${population(evidence.report)}${methods()}</div>`;
+    </section>${sensitivity?sensitivitySection(sensitivity):notice('The secondary report could not be verified.','warn')}
+    ${timing?timingSection(timing):notice('The timing analysis could not be verified. Its scores and export are withheld.','warn')}
+    ${population(evidence.report)}${methods()}</div>`;
 
   if(sensitivity) wireSensitivity($('#dcc-review',main),sensitivity);
+  if(timing) wireTiming($('#dt-review',main),timing);
 
   function update() {
     const ids=['comparison','forecasts','attendance'];

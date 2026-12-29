@@ -69,6 +69,21 @@ class TestRebuildDrill(unittest.TestCase):
                             sha256(f.partial.read_bytes()).hexdigest()]:
                 self.assertNotIn(private, json.dumps(result))
 
+    def test_progress_link_checks_the_entire_report_not_just_the_totals(self):
+        with fixture() as f:
+            report = drill.progress.inspect(f.cache, f.root)
+            output = drill.drill(f.cache, f.root, f.scratch)
+            self.assertEqual(output["schema"], "cerebro-eeg-rebuild-restore-v2")
+            raw = drill.progress.encode(report)
+            self.assertEqual(output["progressFileSha256"], sha256(raw).hexdigest())
+            self.assertNotEqual(output["progressFileSha256"], sha256(raw.rstrip()).hexdigest())
+            report["folds"][0]["timing"]["summedBlockMillis"] += 1
+            self.assertNotEqual(output["progressFileSha256"], sha256(drill.progress.encode(report)).hexdigest())
+            costs = output["elapsedMicros"]
+            self.assertGreater(costs["total"], 0)
+            self.assertTrue(all(type(value) is int and value >= 0 for value in costs.values()))
+            self.assertEqual(sum(value for key, value in costs.items() if key != "total"), costs["total"])
+
     def test_sealed_snapshot_rejects_changed_content_or_manifest(self):
         with fixture() as f:
             entries, _ = drill.index(f.root, LOCK)

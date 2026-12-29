@@ -291,7 +291,10 @@ const ROUTES = {
   "../../lib/dallas-forecast.mjs",
   "../../lib/dallas-forecast-evidence.mjs",
   "../../lib/dallas-complete-case.mjs",
-  "../../lib/dallas-complete-case-evidence.mjs"
+  "../../lib/dallas-complete-case-evidence.mjs",
+  "../../lib/dallas-timing.mjs",
+  "../../lib/dallas-timing-evidence.mjs",
+  "views/dallas-timing.mjs"
  ],
  "research-labs/ivygap-agreement": [
   "views/ivygap-agreement.mjs",

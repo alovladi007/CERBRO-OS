@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.110.0-tasks';
+const VERSION = CACHE_PREFIX + '1.111.0-timing';
 const SHELL = [
+  '/app/js/views/dallas-timing.mjs', '/lib/dallas-timing.mjs', '/lib/dallas-timing-evidence.mjs',
   '/lib/edf-decoder-evidence.mjs', '/app/js/views/decoder-study.mjs',
   '/lib/edf-window.mjs', '/lib/decoder-inspection.mjs', '/app/js/views/decoder-traces.mjs',
   '/lib/lesion-boundaries.mjs', '/lib/vascular-boundaries.mjs',
@@ -158,7 +159,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '521320911503762256aaf506856c2362d13f75a8a1926e2777c7310fadb9b442';
+const SHELL_DIGEST = 'f87067bb2bf34dbc8af1ebb30bbfaf0eee9883c274a509da02434827b97a762a';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -170,7 +171,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [21218,"149ac81b1dbb0abd7c96b3096581f0546a71fe97e14f845d60d70596498454f7"],
+  "/app/js/preload.mjs": [21322,"a6bd5761fd4f8b74cee25af3130ad61421caf50c9589192352eaff69a454ca64"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -199,7 +200,8 @@ const SHELL_CONTENT = {
   "/app/js/views/cork-continuity.mjs": [14176,"437cc853a83cd75d51366ad74582a974ead4af735948db60c8aeb9a73a2fdced"],
   "/app/js/views/cork-hour-choice.mjs": [8290,"acbba7a44e78df5b057c5119ad792eccd69b6ac882a920f5b42b7bf4ea34aaaf"],
   "/app/js/views/cross-task.mjs": [34509,"a3468766e049a921d09a617f615abf43da65ff35cb4a22aea1f9227d1690c9dc"],
-  "/app/js/views/dallas-forecast.mjs": [22417,"d238b520571319fb6dc800d344ad9b5b28dfc96798cdfd1a1118763ecc8f4cc6"],
+  "/app/js/views/dallas-forecast.mjs": [22973,"7730bdfde74ce4faa6fcbe46e3c2cb6b8d808122bb1e7555a23933bd099f0295"],
+  "/app/js/views/dallas-timing.mjs": [9963,"c00bcb49c9d4e68c1f76713853192b0ac87c1c500eb170f1e434f39b9b36de6c"],
   "/app/js/views/datasets.mjs": [11460,"66241a331b3ae124300ceb22680d9bea279b94b8c49ffafe109418ca6d06629d"],
   "/app/js/views/decoder-study.mjs": [7010,"9d41240c37e4eba9f813d2364818a4b9d5a3467e8363e57f5178a42f29c77a7e"],
   "/app/js/views/decoder-traces.mjs": [9810,"813edef5ffadd924076392303272fd45a263cfe234bc8110c7cf32b265c51ddc"],
@@ -352,6 +354,8 @@ const SHELL_CONTENT = {
   "/lib/dallas-complete-case.mjs": [6447,"e1b88c7ca4ab34b8f02bafb8f2c34c0003c2cf6e55a9647bb3efbae3a03ee884"],
   "/lib/dallas-forecast-evidence.mjs": [13915,"864084a9fdc3758cdf071b938e57cca6ea0bc399b15de0b49d77009634adf51c"],
   "/lib/dallas-forecast.mjs": [8063,"6068095d967f6639e2c0f0bba676ac31cbb8bd46c88f812872c755811249ca04"],
+  "/lib/dallas-timing-evidence.mjs": [4488,"4c1a3e6a0fd8d7a1efb3d2623b98198a410b2e4c8ec8d57ef91b695bc5aec52f"],
+  "/lib/dallas-timing.mjs": [6356,"0b243e7fc7b8e5d725c31c32163fa560a6e04891f2ee4a7e0db5b1f72c74eb2a"],
   "/lib/decoder-inspection.mjs": [5889,"2b819b1c43443ede08fbe1eba5b24a29c0331ad56a9bee2281a460e8810c8b13"],
   "/lib/device-qualification.mjs": [19683,"752457dfd3190fba1f66b86af1f23548467cc2cb54c7e26c85d020172149cf9f"],
   "/lib/device-timing.mjs": [5603,"d3749a231a98eda2dc1ccd581d7af258a9f4620239b836df34d56e8eb91c9505"],
