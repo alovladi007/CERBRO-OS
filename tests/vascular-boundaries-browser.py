@@ -1,4 +1,5 @@
 """Exercise local NIfTI files, manifests, module workers and export with generated inputs."""
+from copy import deepcopy
 from functools import partial
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -50,7 +51,8 @@ def examples():
         pairs.append(dict(person=f"local_{i}", scanner="M007" if i < 5 else "M008",
                           reference=add(f"ref_{i}.nii", i, 0),
                           predicted=add(f"test_{i}.nii", i, 1 if i < 5 else 4)))
-    compact = dict(schema="cerbro-boundary-pairs-v1", sourceSha256="c"*64, pairs=pairs, toleranceMm=1.5)
+    # Negative controls mutate nested mask digests only in the compact manifest.
+    compact = dict(schema="cerbro-boundary-pairs-v1", sourceSha256="c"*64, pairs=deepcopy(pairs), toleranceMm=1.5)
     protocol = dict(endpoint="E001", modelSha256="d"*64, freezeHour=50, predictByHours=24,
                     targetHours=48, toleranceHours=2, threshold=0.5)
     holdout = dict(schema="cerbro-vascular-input-v1", sourceSha256="e"*64, protocol=protocol,
@@ -72,6 +74,7 @@ def check(page, origin):
     run, save = get("run"), get("export")
     status, result = get("status"), get("results")
     compact, holdout, files = examples()
+    original_holdout = encode(holdout)
     expect(run).to_be_disabled()
     expect(save).to_be_hidden()
     get("reference").set_input_files(files[0])
@@ -150,10 +153,16 @@ def check(page, origin):
 
     get("mode").select_option("holdout")
     get("tolerance").fill("1.5")
+    assert encode(holdout) == original_holdout, "The compact manifest tests changed the independent holdout"
     page.locator("#vascular-manifest").set_input_files(manifest(holdout))
     page.locator("#vascular-masks").set_input_files(files)
+    expect(run).to_be_enabled()
     run.press("Enter")
+    expect(status).to_have_text("Reviewed 10 people. Only group summaries can be exported.")
     expect(save).to_be_enabled()
+    expect(result).to_contain_text("2.250 mm")
+    expect(result).to_contain_text("M007")
+    expect(result).to_contain_text("M008")
     expect(result).to_contain_text("outside the original outcome protocol")
     expect(page.locator("#vascular-export")).to_be_disabled()
     page.locator("#vascular-clear").press("Enter")
