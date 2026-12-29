@@ -11,14 +11,12 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 This branch is a research integration candidate. See the [current plan and evidence for each laboratory](docs/ROADMAP.md) for the next independent checks. It has no clinical authorization, public deployment approval or approved pricing.
 
 - **Start a study.** Open `/app/#overview/plan` to [freeze a protocol and source snapshot](docs/STUDY-PLAN.md), link a saved run and track local review. [Independent screening](docs/INDEPENDENT-SCREENING.md), [private table replay](docs/TABLE-REPLAY.md) and the [review bundle](docs/PROJECT-BUNDLE.md) support work across profiles.
-- **Check signal quality.** The [completed native-rate audit](docs/EEG-RELIABILITY.md) covers 1,526 recordings, 109 people and 1,780,056,064 EEG values. The 327 imagery files are included once. The [masked sensor experiment](docs/MASKED-RESIDUAL-RESULTS.md) did not establish a neural correction advantage over ridge.
+- **Check signal quality.** The [input inventory](docs/EEG-INPUT-COUNTS.md) counts 5,439,499,424 EEG channel values from four datasets after removing overlap. These are measurements, with repeated observations from the same people. The [completed native-rate audit](docs/EEG-RELIABILITY.md) covers 1,526 recordings, 109 people and 1,780,056,064 EEG values. The 327 imagery files are included once. The [masked sensor experiment](docs/MASKED-RESIDUAL-RESULTS.md) did not establish a neural correction advantage over ridge.
 - **Inspect failures.** Examine [sleep changes](docs/SLEEP-TRANSITIONS-RESULTS.md), [held-center EEG and fMRI comparisons](docs/CONNECTOME-CONTRASTS-RESULTS.md), [CHB-MIT event detection](docs/CHB-SIGNAL-RESULTS.md), [sampling bias](docs/CHB-ENRICHMENT-RESULTS.md) and [head-phantom transfer](docs/PHANTOM-SHIFT-RESULTS.md).
-- **Reproduce a run.** The [worker queue](docs/TEAM-REPLAYS.md) can check three public reference reports. [Pilot measures](docs/PILOT-MEASURES.md) distinguish verified work, missing attempts and unknown costs.
-
-
-- [Compare both 100-fit EEG evaluations](docs/EEG-ENCODER-RESULTS.md#reconciliation) in Study inventory. The [controlled follow-up](docs/EEG-FOLLOWUP.md) requires private inputs before any new human scores can be reported.
-- [Review BrainVision discrepancies](docs/BRAINVISION.md#bids-metadata-diagnostic--december-28-2026) in the planner. The pinned metadata failed validation. Processing is on hold.
-- [Sleep Telemetry](docs/SLEEP-TELEMETRY-PLAN.md) reports transfer to a separate hospital study. [MRI motion checks](docs/FMRI-MOTION-QC.md) cover aligned images and a scanner phantom.
+- **Reproduce a run.** The [offline comparison tool](docs/PUBLIC-COMPARISON.md) supports 66 comparisons in 18 analysis groups. The [PostgreSQL worker queue](docs/TEAM-REPLAYS.md) can recompute seven specified analyses from authorized local inputs. [Recorded drills](docs/TEAM-REPLAY-DRILL.md) show which paths have been exercised. [Pilot measures](docs/PILOT-MEASURES.md) distinguish verified work, missing attempts and unknown costs.
+- [Compare both 100-fit EEG evaluations](docs/EEG-ENCODER-RESULTS.md#reconciliation) in Study inventory. The [development rebuild](docs/EEG-DEVELOPMENT-REBUILD.md) requires all 100 fits, all 50 pairs and independent checks of validation losses before [cohort replay](docs/EEG-COHORT-REPLAY.md).
+- [Review BrainVision discrepancies](docs/BRAINVISION.md#bids-metadata-diagnostic--december-28-2026) in the planner. The pinned metadata failed validation. Processing is on hold. The [BIDS evidence review](docs/BIDS-RECEIPT-REVIEW.md) checks what the human and mouse reports establish separately.
+- [Sleep Telemetry](docs/SLEEP-TELEMETRY-PLAN.md) reports transfer to a separate hospital study. The [night viewer](docs/SLEEP-TELEMETRY-VIEWER.md) and [stage replay](docs/SLEEP-CHECKPOINT-RESULTS.md) cover the same 44 nights. [MRI motion checks](docs/FMRI-MOTION-QC.md) cover aligned images and a scanner phantom.
 - [PostgreSQL migration and restore](docs/SYNC.md) and [offline AWS evidence review](docs/AWS-ISOLATION-EVIDENCE.md) describe distinct operational checks.
 
 ## Study inventory
@@ -44,7 +42,9 @@ Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desika
 
 Explore [hand-cue and sleep-stage sensitivity](docs/EEG-SENSITIVITY.md) in **Research laboratories**. Compare errors for each class, change the class proportions and export the analysis locally.
 
-Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Inspect the 17 source entries and their linked analyses, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
+Open **Research laboratories → Study inventory** at `/app/#research-labs/study-inventory`. Inspect the 24 sources, 19 analyses and 22 workflows, export the full inventory or [verify local inputs](docs/EVIDENCE-AUDIT.md). The Node server also serves the aggregate inventory at `GET /api/v1/study-inventory`. The static app works independently of that endpoint.
+
+Compare [personal and donor predictions when the two disagree](docs/IMAGERY-BLEND-RESULTS.md), examine [variation in follow-up timing](docs/DALLAS-TIMING-RESULTS.md) and inspect [surface distances for controlled changes to vascular masks](docs/ANEURYSM-BOUNDARY-RESULTS.md). These studies reuse existing participants.
 
 ## Quick start
 
