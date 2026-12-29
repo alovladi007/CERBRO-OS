@@ -81,6 +81,36 @@ test('Invalid or oversize input is never interpreted as a completed evaluation',
     await assert.rejects(readEncoderFile(new Blob([value])));
 });
 
+test('combined reader rejects duplicate fields and rounded fractional counts without scanning prose as data',async()=>{
+  const input=fixture();
+  input.limitations='Untrusted "fits": 100.0000000000000001, "fits": 0 and \\u0065';
+  const raw=JSON.stringify(input);
+  const inspect=value=>readEncoderFile(new Blob([value]));
+  await inspect(raw);
+  await inspect(raw.replace('"fits":100','"fits":1.00e2'));
+  for (const token of ['"f\\u0069ts":0,"fits":100','"fits":100000000000000000001e-18']) {
+    const changed=raw.replace('"fits":100',token);
+    assert.notEqual(changed,raw);
+    await assert.rejects(inspect(changed));
+  }
+});
+
+test('constant person scores also fix bootstrap endpoints, while unequal class sizes still allow different means',()=>{
+  const input=fixture(), s=input.studies.source, {pre,post}=s.models;
+  Object.assign(pre,{balancedAccuracy:1,above:43,below:0,tied:0,confusion:[[971,0],[0,947]],bootstrap95:[1,1]});
+  s.differences['post-pre']={change:post.balancedAccuracy-1,bootstrap95:post.bootstrap95.map(x=>x-1)};
+  const result=inspectEncoder(input);
+  assert.notEqual(result.studies.source.models.post.balancedAccuracy,
+    (post.confusion[0][0]/971+post.confusion[1][1]/947)/2);
+  pre.bootstrap95[0]=.81;
+  assert.throws(()=>inspectEncoder(input));
+  pre.bootstrap95=[1,1];
+  // With one error, even the smallest eligible denominator cannot cost .1.
+  Object.assign(pre,{balancedAccuracy:.9,confusion:[[970,1],[0,947]],bootstrap95:[.8,1]});
+  s.differences['post-pre'].change=post.balancedAccuracy-.9;
+  assert.throws(()=>inspectEncoder(input));
+});
+
 test('The published evaluation passes the same checks as a local report',()=>{
   const {studies,fits,pairs}=inspectEncoder(evaluation);
   assert.deepEqual([fits,pairs],[100,50]);

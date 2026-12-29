@@ -641,6 +641,7 @@ const ROUTES = {
   "../../lib/dallas-forecast.mjs",
   "../../lib/camri-validation-evidence.mjs",
   "../../lib/paired-errors.mjs",
+  "../../lib/team-metrics.mjs",
   "views/encoder-progress.mjs",
   "../../lib/encoder-progress.mjs",
   "../../lib/encoder-references.mjs"

@@ -107,9 +107,201 @@ function record(c, row, inspected) {
   };
 }
 
+// The paired study has its own model time and keeps the mass at the starting parcel.
+const scopes = {
+  equalGroup:'Equal group weights', equalPerson:'Equal person weights',
+  '64Ch1_5T':'1.5 T · 64 channels', '64Ch3T':'3 T · 64 channels',
+  '64Ch7T':'7 T · 64 channels', '256Ch3T':'3 T · 256 channels'
+};
+const count = value => value.toLocaleString('en-US');
+const distance = value => value.toFixed(8);
+const signed = value => (value > 0 ? '+' : '') +
+  (value && Math.abs(value) < 1e-8 ? value.toExponential(2) : distance(value)).replace('-', '−');
+const range = bounds => bounds.map(signed).join(' to ');
+const pairedRows = (report, item) => [
+  ...['equalGroup', 'equalPerson'].map(site => ({ site, people:report.people,
+    orderedMismatches:report.orderedMismatches, means:item[site] })),
+  ...item.groups
+];
+
+function pairingChart(series, selected, interval, label) {
+  // Use an independent symmetric scale per reference. All times share that scale.
+  const extent = Math.max(1e-6, ...series.map(row => Math.abs(row.value)), ...(interval || []).map(Math.abs));
+  const limit = 1.1 * extent;
+  const x = value => (138 + 89 * value / limit).toFixed(3);
+  const text = series.map(({ time, value }) => 'Time ' + time + ', ' + signed(value) +
+    (time === 1 && interval ? ', approximate 95% interval ' + range(interval) : '')).join('. ');
+  const rows = series.map(({ time, value }, index) => {
+    const active = time === selected;
+    const fill = active ? 'var(--accent)' : 'var(--ink-2)';
+    const whisker = time === 1 && interval ? `<path d="M${x(interval[0])} 0H${x(interval[1])}
+      M${x(interval[0])} -5v10M${x(interval[1])} -5v10" stroke="${fill}" stroke-width="2" data-cp-interval=""/>` : '';
+    return `<g transform="translate(0,${36 + index * 26})" data-cp-time="${time}" font-weight="${active ? 700 : 400}">
+      ${active ? '<rect y="-12" width="332" height="24" rx="4" fill="var(--accent-soft)"/>' : ''}
+      <path d="M49 0H227" class="grid"/><path d="M138 -13v26" class="marker"/>
+      <text x="6" y="4">${time}</text>${whisker}
+      <circle cx="${x(value)}" r="${active ? 4.5 : 3.5}" fill="${fill}"/>
+      <text x="326" y="4" text-anchor="end" font-family="var(--font-mono)">${signed(value)}</text></g>`;
+  }).join('');
+  return `<svg class="chart" role="img" aria-label="${esc(label + '. ' + text)}" viewBox="0 0 332 158"
+      style="max-width:430px" font-size="12" fill="currentColor">
+    <g class="tick"><text x="6" y="14">Time</text><text x="49" y="14">${signed(-limit)}</text>
+      <text x="138" y="14" text-anchor="middle">0</text><text x="227" y="14" text-anchor="end">${signed(limit)}</text>
+      <text x="326" y="14" text-anchor="end">Difference</text></g>${rows}</svg>`;
+}
+
+function pairedEffect(report, scope, time, key) {
+  const first = key === 'primary';
+  const reference = first ? 'Other people’s EEG' : 'Peer fMRI template';
+  const series = report.times.map(item => ({ time:item.time,
+    value:pairedRows(report, item).find(row => row.site === scope).means[key] }));
+  const value = series.find(row => row.time === time).value;
+  const interval = scope === 'equalGroup' ? report.jackknife[key].interval : null;
+  const bounds = time === 1 && interval;
+  const nearer = value > 0 ? 'Paired EEG was closer on average.' : value < 0 ?
+    (first ? 'Other people’s EEG was closer on average.' : 'The peer fMRI template was closer on average.') :
+    'The mean distances were equal.';
+  const conclusion = !time ? 'Identity check. Both walks start at the same parcel.' :
+    !bounds ? nearer :
+    bounds[0] <= 0 && bounds[1] >= 0 ? 'Inconclusive. The interval includes zero.' :
+      nearer + (bounds[0] > 0 ? ' The interval lies above zero.' : ' The interval lies below zero.');
+  return `<div id="cp-${key}">
+    <div class="eyebrow">${bounds ? (first ? 'Primary comparison' : 'Secondary comparison') :
+      time ? 'Descriptive comparison' : 'Numerical check'} · Time ${time}</div>
+    <h3>${reference} minus paired EEG</h3>
+    <p class="result-big" style="font-size:clamp(26px,4vw,38px)" id="cp-${key}-value">${signed(value)}</p>
+    <p class="small" id="cp-${key}-interval">${bounds ? 'Approximate 95% interval<br><strong>' + range(bounds) + '</strong>' :
+      'No interval for this selection.'}</p><p>${conclusion}</p>
+    ${pairingChart(series, time, interval, reference + ' minus paired EEG')}</div>`;
+}
+
+function pairingResults(report, scope, time) {
+  const rows = pairedRows(report, report.times.find(item => item.time === time));
+  const { people, orderedMismatches, means } = rows.find(row => row.site === scope);
+  const weighting = scope === 'equalGroup' ? 'Each group counts one quarter, with equal weights inside each group.' :
+    scope === 'equalPerson' ? 'Each person counts equally, so larger groups contribute more.' :
+      'This comparison uses only the selected acquisition group.';
+  const distances = table(['Weighting or group', 'People', 'Ordered mismatches', 'Paired EEG', 'Other EEG',
+    'Peer fMRI', 'Other EEG − paired', 'Peer fMRI − paired'], rows.map(row => {
+    const m = row.means;
+    return [scopes[row.site] + (row.site === scope ? ' <span class="tag accent">Selected</span>' : ''),
+      row.people, count(row.orderedMismatches), distance(m.paired), distance(m.mismatched),
+      distance(m.template), signed(m.primary), signed(m.secondary)];
+  }), { numeric:[1, 2, 3, 4, 5, 6, 7] });
+  const body = `<p id="cp-counts"><strong>${people} people · ${count(orderedMismatches)} ordered mismatches</strong><br>
+      ${weighting} Mismatches share participants.</p>
+    <div class="metrics">${metric('Paired EEG', distance(means.paired), 'Same person')}
+      ${metric('Other EEG', distance(means.mismatched), 'Mean of peer distances')}
+      ${metric('Peer fMRI', distance(means.template), 'Distance to peer average')}</div>
+    <p>Each difference subtracts the paired EEG distance before rounding. Positive values favor paired EEG.</p>
+    <div class="grid2 fc-grid">${pairedEffect(report, scope, time, 'primary')}
+      ${pairedEffect(report, scope, time, 'secondary')}</div>
+    <p class="small muted">Each chart has its own scale. The highlighted row marks the selected time.
+      ${scope === 'equalGroup' ? 'The bar at time 1 marks the approximate 95% interval.' :
+        'Intervals were calculated only at time 1 with equal group weights.'}</p>
+    <h3>All acquisition groups at time ${time}</h3>
+    <p class="small">Scroll across the table to compare both differences. The same people contribute to both weighting rules.</p>
+    ${distances}`;
+  const interval = key => time === 1 && scope === 'equalGroup' ?
+    ', approximate 95% interval ' + range(report.jackknife[key].interval) : '';
+  return { body, status:`${scopes[scope]}. Time ${time}. Other EEG minus paired ${signed(means.primary)}${interval('primary')}.
+    Peer fMRI minus paired ${signed(means.secondary)}${interval('secondary')}.` };
+}
+
+function pairingPanel(report, digest) {
+  const planUrl = 'https://github.com/alovladi007/CERBRO-OS/blob/' + report.protocol + '/docs/CIRCUIT-PAIRING-PLAN.md';
+  return `<div class="eyebrow">Paired study · Desikan · ${report.regions} parcels</div>
+    <h2 id="cp-title" tabindex="-1">Is a person’s EEG closer to their fMRI than a peer’s EEG?</h2>
+    <p id="cp-overview"><strong>The planned comparison was inconclusive.</strong>
+      The interval for the difference between paired and other EEG included zero.
+      In the secondary comparison, the peer fMRI template was closer than paired EEG on average.</p>
+    <p>The same ${report.people} people contributed ${report.sessions} simultaneous EEG and fMRI sessions.
+      We averaged sessions within each person and compared their fMRI walk with three references from their acquisition group.</p>
+    <p>Smaller distances mean more similar walks. This study includes returns to the start and averages across all
+      ${report.regions} starting parcels. The group simulator above excludes the start from its distance.
+      Its atlas, parcel and time controls are independent.</p>
+    <div class="grid2 fc-grid">
+      <label class="field">Paired model time<select id="cp-time" aria-controls="cp-results">
+        ${report.times.map(({ time }) => `<option value="${time}"${time === 1 ? ' selected' : ''}>${time} · ${time === 1 ?
+          'Planned comparison' : time ? 'Sensitivity' : 'Identity check'}</option>`).join('')}</select></label>
+      <label class="field">Weighting or acquisition group<select id="cp-scope" aria-controls="cp-results">
+        ${Object.entries(scopes).map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}</select></label>
+    </div>
+    <p class="small muted">Time is unitless. The planned test uses time 1 and equal weights for all four groups.</p>
+    <div id="cp-results"></div><div id="cp-status" class="sr-only" role="status" aria-atomic="true"></div>
+    <p>For each person, we measured the distance to every other person’s EEG in the same group and averaged those distances.
+      For peer fMRI we averaged those peers’ walks first, then measured the distance.
+      That reference benefits from averaging and uses a different modality.
+      An advantage over other EEG alone cannot establish an advantage over peer fMRI.</p>
+    <details id="cp-method"><summary>Distances, uncertainty and verification</summary>
+      <p>For each starting parcel we took half the sum of absolute differences in destination probabilities.
+        This total variation distance runs from 0 for identical distributions to 1 for no overlap.
+        Times 0.25, 4 and 16 are sensitivity checks. At time zero all walks coincide.</p>
+      <p>Both approximate 95% intervals use ${report.jackknife.deletions} leave-one-person-out calculations.
+        Each deletion removes the person as a target and a peer, rebuilds the comparisons and preserves equal
+        group weights. The jackknife intervals condition on these groups and processed graphs.
+        They have no adjustment for multiple comparisons or earlier analyses of these people.</p>
+      <p>We used ${count(report.edges)} connections per graph from alpha-band EEG or fMRI.
+        We set negative weights and self-connections to zero and normalized outgoing weights at each parcel.
+        Across all participants we counted ${report.isolated.eeg} isolated EEG parcels and ${report.isolated.fmri} isolated fMRI parcels.
+        A walk starting at an isolated parcel stays there.
+        The Poisson series through order ${report.checks.order} agreed with an independent eigensolution
+        within 10<sup>−10</sup>. The browser checks the published aggregate. It has no individual walks.</p>
+      <p class="small">Wirsich et al. · ${link('https://doi.org/10.5281/zenodo.3905103', 'Zenodo v1')} ·
+        ${link(licenseUrl, 'CC BY 4.0')} · ${link(paper, 'Study paper')} · ${link(planUrl, 'Paired analysis plan')}</p>
+      <p class="small">Aggregate SHA-256<br><code class="review-digest">${esc(digest)}</code></p>
+    </details>
+    <p class="small">This exploratory comparison of simultaneous recordings cannot establish personal identification,
+      predict a future session or show physical neural transmission. It cannot guide clinical care.</p>
+    <div class="actions"><button type="button" class="btn small" id="cp-reset">Restore planned comparison</button>
+      <button type="button" class="btn small" id="cp-export">Export paired study JSON</button></div>`;
+}
+
+async function loadPairing(main, host) {
+  const jump = $('#cp-jump', main);
+  const get = name => $('#cp-' + name, host);
+  try {
+    const { checkedPairing, pairingDigest, pairingText } = await import('../../../lib/circuit-pairing.mjs');
+    const report = await checkedPairing();
+    if (!main.contains(host)) return;
+    host.innerHTML = pairingPanel(report, pairingDigest);
+    host.setAttribute('aria-labelledby', 'cp-title');
+    const time = get('time'), scope = get('scope');
+    function update() {
+      const { body, status } = pairingResults(report, scope.value, Number(time.value));
+      get('results').innerHTML = body;
+      const region = $('.table-wrap', get('results'));
+      region.tabIndex = 0;
+      region.setAttribute('role', 'region');
+      region.setAttribute('aria-label', 'Distances and differences at time ' + time.value);
+      get('status').textContent = status;
+    }
+    time.onchange = scope.onchange = update;
+    get('reset').onclick = () => {
+      time.value = '1';
+      scope.value = 'equalGroup';
+      update();
+      time.focus();
+    };
+    get('export').onclick = () => download('CIRCUIT-PAIRING-RESULTS.json', pairingText);
+    update();
+    jump.onclick = () => {
+      get('title').focus({ preventScroll:true });
+      get('title').scrollIntoView({ block:'center' });
+    };
+    jump.disabled = false;
+  } catch {
+    if (!main.contains(host)) return;
+    jump.remove();
+    host.removeAttribute('aria-labelledby');
+    host.innerHTML = '<p role="status">The paired study could not be verified. Its comparisons and export are unavailable. Group maps are checked separately.</p>';
+  }
+}
+
 export async function renderDiffusion(main) {
   main.innerHTML = pageHead('Research / Network simulation', 'Diffusion on group networks',
     'Start a random walk in one cortical region, called a parcel. Compare where the walk could end up on two maps of the same group.',
+    '<button type="button" class="btn" id="cp-jump" disabled>Compare paired EEG and fMRI</button>' +
     '<a class="btn" href="#research-labs/connectome">Connectivity atlas</a>') +
     `<section class="card" id="diffusion-panel">
       <div class="form-grid">
@@ -153,7 +345,8 @@ export async function renderDiffusion(main) {
           <span class="small muted">Selected walk, all parcels and source references</span></div>
       </div>
     </section>
-    <section class="card" id="diffusion-method" hidden></section>`;
+    <section class="card" id="diffusion-method" hidden></section>
+    <section class="card" id="cp-review"><p role="status">Checking the paired study…</p></section>`;
 
   const panel = $('#diffusion-panel', main);
   const get = name => $('#diffusion-' + name, main);
@@ -261,5 +454,7 @@ export async function renderDiffusion(main) {
   get('export').onclick = () => {
     if (row) download('circuit-diffusion.json', JSON.stringify(record(c, row, Number(inspect.value)), null, 2) + '\n');
   };
+  const paired = $('#cp-review', main);
   await switchAtlas();
+  if (main.contains(paired)) await loadPairing(main, paired);
 }

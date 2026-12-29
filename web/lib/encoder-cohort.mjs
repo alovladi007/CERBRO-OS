@@ -3,7 +3,7 @@
 import { developmentLock, cohortLock } from './encoder-cohort-lock.mjs';
 import { evaluation } from './encoder-evaluation.mjs';
 import { comparison } from './encoder-comparison.mjs';
-import { checkStudy } from './encoder-report.mjs';
+import { checkStudy, decodeEncoder, minimumPerClass } from './encoder-report.mjs';
 import { pairedErrors } from './paired-errors.mjs';
 import { sha256 } from './science.mjs';
 
@@ -57,7 +57,7 @@ function development(data,hash) {
     torchError:validation(data.torchReplay,1e-12),numpyError:validation(data.numpyReplay,1e-6)};
 }
 
-function matched(row,base,post,paired,people) {
+function matched(row,base,post,paired,people,minimum) {
   const keys=['bothCorrect','corrected','lost','bothWrong'];
   exact(row,keys);
   const bounds=pairedErrors(base.confusion,post.confusion);
@@ -68,9 +68,9 @@ function matched(row,base,post,paired,people) {
   // Each trial has weight 1/(2 * people * trials in that person's class).
   // Both classes occur in every person. The sign of a mixed net count alone
   // gives no sign constraint on the participant-weighted change.
-  const hi=1/(2*people), largest=Math.max(...bounds.rows.map(r=>r.support))-people+1;
-  const lo=hi/largest, eps=1e-12;
-  confirm(largest>=1 && paired.change>=row.corrected*lo-row.lost*hi-eps &&
+  const largest=Math.max(...bounds.rows.map(r=>r.support))-(people-1)*minimum;
+  const lo=1/(2*people*largest), hi=1/(2*people*minimum), eps=1e-12;
+  confirm(largest>=minimum && paired.change>=row.corrected*lo-row.lost*hi-eps &&
     paired.change<=row.corrected*hi-row.lost*lo+eps);
   const onlyGains=row.lost===0, onlyLosses=row.corrected===0;
   if (onlyGains) confirm(post.above>=base.above && post.below<=base.below);
@@ -99,14 +99,14 @@ function cohort(data,hash,dev) {
   same(data.training,evaluation.training);
   same(data.referenceSha256,evaluation.referenceSha256);
   const k=data.cohort, ref=evaluation.studies[k], old=comparison.cohorts[k];
-  const study=checkStudy(data.study,ref);
+  const minimum=minimumPerClass[k], study=checkStudy(data.study,ref,minimum);
   const spatial=study.models.spatial;
   confirm(spatial.bootstrap95.every((x,i)=>Math.abs(x-ref.models.spatial.bootstrap95[i])<=1e-12));
   exact(data.joint,['post-pre','post-spatial']);
   const joint={};
   for (const baseline of ['pre','spatial']) {
     const key='post-'+baseline;
-    joint[key]=matched(data.joint[key],study.models[baseline],study.models.post,study.differences[key],study.participants);
+    joint[key]=matched(data.joint[key],study.models[baseline],study.models.post,study.differences[key],study.participants,minimum);
   }
   const post=study.models.post.balancedAccuracy;
   return {cohort:k,sha256:hash,study,joint,minusDecember23Points:100*(post-old.workbench),
@@ -118,9 +118,10 @@ async function read(f) {
   if (!f || !count(f.size,maxBytes) || !f.size) throw Error('Each unmodified aggregate JSON must be 1 byte to 64 KiB.');
   const raw=new Uint8Array(await f.arrayBuffer());
   confirm(raw.byteLength===f.size);
-  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);
+  const {data,text}=decodeEncoder(raw);
+  confirm(text.charCodeAt(0)!==0xfeff);
   // The scoring reference covers the exact development report bytes, including LF.
-  return {data:JSON.parse(text),hash:await sha256(text)};
+  return {data,hash:await sha256(text)};
 }
 
 export async function inspectCohorts(joinFile,scoreFiles=[]) {

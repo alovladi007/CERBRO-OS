@@ -119,6 +119,71 @@ test('reference tolerances use the encoder participant ordering for the spatial 
   assert.match(read.limits,/independent repetition/);
 });
 
+test('ambiguous JSON cannot establish a linked development run, even with a matching byte hash',async()=>{
+  const dev=serialize(join()), s=score();
+  for (const raw of [
+    dev.replace('"epochs": 4000','"epochs": 0, "epochs": 4000'),
+    dev.replace('"pre": 50','"pr\\u0065": 3, "pre": 50'),
+    dev.replace('"epochs": 4000','"epochs": 4000.00000000000001'),
+    dev.replace('"evaluatedTestPeople": 0','"evaluatedTestPeople": 1e-999'),
+    '\uFEFF'+dev,
+  ]) {
+    assert.notEqual(raw,dev);
+    await assert.rejects(inspectCohorts(new Blob([raw]),[file({...s,developmentReportSha256:hash(raw)})]));
+  }
+  const study=serialize(s);
+  for (const raw of [
+    study.replace('"fits": 100','"fits": 0, "fits": 100'),
+    study.replace('"fits": 100','"fits": 100.000000000000000001'),
+    study.replace('"seed": 742','"se\\u0065d": 12, "seed": 742'),
+  ]) {
+    assert.notEqual(raw,study);
+    await assert.rejects(inspectCohorts(file(join()),[new Blob([raw])]));
+  }
+  // Python's exponent spellings and trailing LF must survive hashing intact.
+  const python=dev.replace('"tolerance": 0.000001','"tolerance": 1e-06');
+  assert.notEqual(python,dev);
+  const checked=await inspectCohorts(new Blob([python]),[file({...s,developmentReportSha256:hash(python)})]);
+  assert.equal(checked.development.sha256,hash(python));
+});
+
+test('a single correction is weighted by one person and the minimum eligible trials on that side',async()=>{
+  for (const [cohort,minimum] of [['source',9],['graz',40],['cho',20]]) {
+    const s=score(cohort), study=s.study, post=study.models.post;
+    const pre=study.models.pre=structuredClone(post);
+    pre.confusion[0][0]--; pre.confusion[0][1]++;
+    const both=pre.confusion[0][0]+pre.confusion[1][1];
+    s.joint['post-pre']={bothCorrect:both,corrected:1,lost:0,bothWrong:study.trials-both-1};
+    const change=weight=>{
+      pre.balancedAccuracy=post.balancedAccuracy-weight;
+      pre.bootstrap95=post.bootstrap95.map(x=>x-weight);
+      study.differences['post-pre']={change:weight,bootstrap95:[0,3*weight]};
+      return inspectCohorts(file(join()),[file(s)]);
+    };
+    const limit=1/(2*study.participants*minimum);
+    await change(limit);
+    await change(limit/2);
+    await assert.rejects(change(limit+1e-5));
+    if (cohort==='source') await assert.rejects(change(.01));
+  }
+});
+
+test('one-sided predictions force every person to tie and shift the paired interval exactly',async()=>{
+  const s=score(), {pre,post}=s.study.models;
+  pre.confusion=[[971,0],[947,0]];
+  const [left,right]=post.confusion;
+  s.joint['post-pre']={bothCorrect:left[0],corrected:right[1],lost:left[1],bothWrong:right[0]};
+  const inspect=()=>inspectCohorts(file(join()),[file(s)]);
+  await assert.rejects(inspect());
+  Object.assign(pre,{balancedAccuracy:.5,above:0,below:0,tied:43,bootstrap95:[.5,.5]});
+  const delta=s.study.differences['post-pre']={change:post.balancedAccuracy-.5,bootstrap95:[.17,.20]};
+  await assert.rejects(inspect());
+  delta.bootstrap95=post.bootstrap95.map(x=>x-.5);
+  await inspect();
+  pre.above=1; pre.below=1; pre.tied=41;
+  await assert.rejects(inspect());
+});
+
 test('unmodified trial hits imply zero changes and paired intervals must be feasible for their shared draws',async()=>{
   const s=score(), study=s.study, post=study.models.post;
   const pre=study.models.pre=structuredClone(post);

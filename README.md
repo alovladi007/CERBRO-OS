@@ -38,7 +38,7 @@ the aggregate summary at `GET /api/v1/eeg/graz-b`. The
 [PhysioNet recovery guide](docs/CROSS-TASK-RESULTS.md#work-in-bounded-batches)
 covers partial caches and offline verification.
 
-Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desikan and Destrieux, inspect individual connections and replay 9,999 paired shuffles per atlas in the browser.
+Compare [group EEG and fMRI maps](docs/ATLAS-ALIGNMENT-RESULTS.md) across Desikan and Destrieux, inspect individual connections and replay 9,999 paired shuffles per atlas in the browser. The [paired diffusion comparison](docs/CIRCUIT-PAIRING-RESULTS.md) measures how much closer a person’s own EEG comes to their fMRI than other EEG recordings from the same acquisition group.
 
 Explore [hand-cue and sleep-stage sensitivity](docs/EEG-SENSITIVITY.md) in **Research laboratories**. Compare errors for each class, change the class proportions and export the analysis locally.
 

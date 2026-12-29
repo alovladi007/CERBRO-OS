@@ -1,5 +1,6 @@
-"""Check local group diffusion, interactive rankings, exported probabilities and a stale map."""
+"""Check group walks, paired distances and independent failures of the two reports."""
 from functools import partial
+from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
@@ -13,6 +14,12 @@ from playwright.sync_api import expect, sync_playwright
 WEB = Path(__file__).resolve().parents[1] / "web"
 ROUTE = "app/#research-labs/circuit-diffusion"
 PROTOCOL = "11e57790d7db917c3b0b80608a7c07319777afd9"
+PAIRED_PROTOCOL = "71c2fa82178a7a2873b876f4a23be8463b3af06d"
+PAIRED_LABELS = {
+    "equalGroup": "Equal group weights", "equalPerson": "Equal person weights",
+    "64Ch1_5T": "1.5 T · 64 channels", "64Ch3T": "3 T · 64 channels",
+    "64Ch7T": "7 T · 64 channels", "256Ch3T": "3 T · 256 channels",
+}
 ATLASES = {
     "desikan": (68, "ed282f3c45ea8ccf43de8b9a5ad1ea9dcc6b7990788e45938dc95726755eee03"),
     "destrieux": (148, "9a06383b333e70f1328a38a96fa71d3c9d6b229b649e48cc8a08bd5f1a2f578c"),
@@ -27,6 +34,138 @@ class Quiet(SimpleHTTPRequestHandler):
 def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+
+
+def signed(value):
+    if value == 0:
+        return "0.00000000"
+    if abs(value) < 1e-8:
+        string = f"{value:+.2e}".replace("e-0", "e-")
+    else:
+        string = ("+" if value > 0 else "") + f"{value:.8f}"
+    return string.replace("-", "−", 1)
+
+
+def paired_display(page, report, time, scope):
+    item = next(row for row in report["times"] if row["time"] == time)
+    rows = [(key, report, item[key]) for key in ("equalGroup", "equalPerson")]
+    rows += [(group["site"], group, group["means"]) for group in item["groups"]]
+    actual = page.locator("#cp-results tbody tr").evaluate_all(
+        "rows => rows.map(row => Array.from(row.cells, cell => cell.textContent.trim()))")
+    assert len(actual) == len(rows) == 6
+    for cells, (key, counts, means) in zip(actual, rows, strict=True):
+        assert cells == [PAIRED_LABELS[key] + (" Selected" if scope == key else ""),
+                         str(counts["people"]), f'{counts["orderedMismatches"]:,}',
+                         *[f'{means[name]:.8f}' for name in ("paired", "mismatched", "template")],
+                         signed(means["primary"]), signed(means["secondary"])], (time, key, cells)
+    _, counts, means = next(row for row in rows if row[0] == scope)
+    expect(page.locator("#cp-counts")).to_contain_text(
+        f'{counts["people"]} people · {counts["orderedMismatches"]:,} ordered mismatches')
+    expect(page.locator("#cp-results .metric strong")).to_have_text(
+        [f'{means[name]:.8f}' for name in ("paired", "mismatched", "template")])
+    for kind in ("primary", "secondary"):
+        result = page.locator("#cp-" + kind)
+        value = signed(means[kind])
+        expect(page.locator("#cp-" + kind + "-value")).to_have_text(value)
+        expect(page.locator("#cp-status")).to_contain_text(value)
+        estimate = page.locator("#cp-" + kind + "-interval")
+        if time == 1 and scope == "equalGroup":
+            low, high = report["jackknife"][kind]["interval"]
+            expect(estimate).to_contain_text(f"{signed(low)} to {signed(high)}")
+            expected = "Inconclusive" if low <= 0 <= high else ("above zero" if low > 0 else "below zero")
+            expect(result).to_contain_text(expected)
+        else:
+            expect(estimate).to_have_text("No interval for this selection.")
+        expect(result.locator("[data-cp-interval]")).to_have_count(int(scope == "equalGroup"))
+        expect(result.locator("[data-cp-time]")).to_have_count(5)
+        expect(result.locator(f"[data-cp-time='{time}'] rect")).to_have_count(1)
+    for selector in ("#cp-review", "#cp-results", "#cp-primary", "#cp-secondary"):
+        width, content = page.locator(selector).evaluate("el => [el.clientWidth, el.scrollWidth]")
+        assert content <= width + 1, (selector, width, content)
+    fits(page)
+
+
+def paired_plot(page, report, kind):
+    # Calibrate each plot from its zero and final dot. A shared plot scale would
+    # almost erase the primary effect next to the larger template difference.
+    values = [entry["equalGroup"][kind] for entry in report["times"]]
+    locations, bounds = page.locator(f"#cp-{kind} svg").evaluate("""svg => {
+        const xs = Array.from(svg.querySelectorAll('circle'), c => c.cx.baseVal.value);
+        const whisker = svg.querySelector('[data-cp-interval]').getBBox();
+        return [xs, [whisker.x, whisker.x + whisker.width]];
+    }""")
+    scale = (locations[-1] - locations[0]) / values[-1]
+    assert scale > 0 and abs(locations[2] - locations[0]) > 15
+    for x, value in zip(locations, values, strict=True):
+        assert abs((x - locations[0]) - scale * value) < .005
+    for x, value in zip(bounds, report["jackknife"][kind]["interval"], strict=True):
+        assert abs((x - locations[0]) - scale * value) < .005
+
+
+def exercise_pairing(page):
+    raw = (WEB.parent / "docs/CIRCUIT-PAIRING-RESULTS.json").read_bytes()
+    report = json.loads(raw)
+    assert report["protocol"] == PAIRED_PROTOCOL
+    assert (report["people"], report["sessions"], report["orderedMismatches"]) == (72, 121, 1382)
+    jump = page.locator("#cp-jump")
+    expect(jump).to_be_enabled()
+    jump.press("Enter")
+    expect(page.locator("#cp-title")).to_be_focused()
+    panel = page.locator("#cp-review")
+    expect(panel).to_have_accessible_name("Is a person’s EEG closer to their fMRI than a peer’s EEG?")
+    expect(panel).to_contain_text("includes returns to the start")
+    expect(panel).to_contain_text("72 people contributed 121 simultaneous")
+    low, high = report["jackknife"]["primary"]["interval"]
+    assert low < 0 < high and report["jackknife"]["secondary"]["interval"][1] < 0
+    expect(page.locator("#cp-overview")).to_contain_text("planned comparison was inconclusive")
+    expect(page.locator("#cp-overview")).to_contain_text("peer fMRI template was closer")
+    time, scope = page.locator("#cp-time"), page.locator("#cp-scope")
+    expect(time).to_have_accessible_name("Paired model time")
+    expect(scope).to_have_accessible_name("Weighting or acquisition group")
+    expect(time).to_have_value("1")
+    expect(scope).to_have_value("equalGroup")
+    paired_display(page, report, 1, "equalGroup")
+    paired_plot(page, report, "primary")
+    paired_plot(page, report, "secondary")
+    scope.focus()
+    page.keyboard.press("Tab")
+    region = panel.get_by_role("region", name="Distances and differences at time 1")
+    expect(region).to_be_focused()
+    if page.viewport_size["width"] == 360:
+        assert region.evaluate("el => el.scrollWidth > el.clientWidth")
+        region.press("ArrowRight")
+        expect(region).not_to_have_js_property("scrollLeft", 0)
+        assert region.evaluate("el => el.scrollLeft > 0")
+    for key in list(PAIRED_LABELS)[1:]:
+        scope.press("ArrowDown")
+        expect(scope).to_be_focused()
+        expect(scope).to_have_value(key)
+        paired_display(page, report, 1, key)
+    scope.press("Home")
+    for index, t in enumerate((0, 0.25, 1, 4, 16)):
+        time.press("ArrowDown" if index else "Home")
+        expect(time).to_be_focused()
+        expect(time).to_have_value(str(t))
+        paired_display(page, report, t, "equalGroup")
+    expect(page.locator("#diffusion-source")).to_have_value("0")
+    expect(page.locator("#diffusion-time [aria-pressed=true]")).to_have_text("1")
+    page.locator("#diffusion-time [data-time='0']").press("Enter")
+    expect(time).to_have_value("16")
+    page.locator("#cp-method summary").press("Enter")
+    expect(panel).to_contain_text("72 leave-one-person-out calculations")
+    expect(panel).to_contain_text(sha256(raw).hexdigest())
+    expect(panel.locator(f"a[href*='{PAIRED_PROTOCOL}/docs/CIRCUIT-PAIRING-PLAN.md']")).to_have_count(1)
+    fits(page)
+    with page.expect_download() as saved:
+        page.locator("#cp-export").press("Enter")
+    assert saved.value.suggested_filename == "CIRCUIT-PAIRING-RESULTS.json"
+    assert saved.value.path().read_bytes() == raw
+    scope.press("End")
+    page.locator("#cp-reset").press("Enter")
+    expect(time).to_be_focused()
+    expect(time).to_have_value("1")
+    expect(scope).to_have_value("equalGroup")
+    expect(page.locator("#diffusion-time [aria-pressed=true]")).to_have_text("0")
 
 
 def check_record(page, name, source, time):
@@ -149,7 +288,12 @@ def handle(route, origin, stale, errors):
     if not url.startswith(origin) or route.request.method != "GET":
         errors.append("Unexpected request")
         route.abort()
-    elif stale and urlsplit(url).path.endswith("/lib/connectome-evidence.mjs"):
+    elif stale == "pairing" and urlsplit(url).path.endswith("/lib/circuit-pairing-evidence.mjs"):
+        source = (WEB / "lib/circuit-pairing-evidence.mjs").read_text(encoding="utf-8")
+        changed = source.replace('"cerbro-circuit-pairing-v1"', '"changed-circuit-pairing-v1"', 1)
+        assert changed != source
+        route.fulfill(status=200, content_type="text/javascript", body=changed)
+    elif stale == "atlas" and urlsplit(url).path.endswith("/lib/connectome-evidence.mjs"):
         # Alter the second atlas only, in this disposable response.
         source = (WEB / "lib/connectome-evidence.mjs").read_text(encoding="utf-8")
         changed = source.replace('"lG_and_S_frontomargin"', '"lG_and_S_changed"', 1)
@@ -168,26 +312,34 @@ def run():
                 browser = api.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"),
                     args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--renderer-process-limit=1"])
                 expect.set_options(timeout=120000)
-                for width, stale in ((1440, False), (360, False), (360, True)):
+                for width, stale in ((1440, None), (360, None), (360, "atlas"), (360, "pairing")):
                     page = browser.new_page(viewport={"width":width, "height":910}, service_workers="block")
                     page.set_default_timeout(120000)
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.route("**/*", lambda route: handle(route, origin, stale, errors))
                     page.goto(origin + ROUTE)
-                    if stale:
+                    if stale == "pairing":
+                        expect(page.locator("#cp-review")).to_contain_text("could not be verified")
+                        expect(page.locator("#cp-time, #cp-export, #cp-jump")).to_have_count(0)
+                        expect(page.locator("#diffusion-export")).to_be_enabled()
+                        page.locator("#diffusion-source").press("End")
+                        check_record(page, "desikan", 67, 1)
+                    elif stale == "atlas":
                         expect(page.locator("#diffusion-export")).to_be_enabled()
                         page.locator("#diffusion-atlas").select_option("destrieux")
                         expect(page.locator("#diffusion-status")).to_contain_text("could not be verified")
                         expect(page.locator("#diffusion-view")).to_be_hidden()
                         expect(page.locator("#diffusion-export")).to_be_disabled()
+                        expect(page.locator("#cp-export")).to_be_enabled()
                         page.locator("#diffusion-reset").press("Enter")
                         expect(page.locator("#diffusion-view")).to_be_visible()
                     else:
                         exercise(page)
+                        exercise_pairing(page)
                     assert not errors, errors
                     page.close()
-                    print(width, "stale atlas blocked" if stale else "diffusion controls verified", flush=True)
+                    print(width, f"stale {stale} blocked" if stale else "group and paired controls verified", flush=True)
                 browser.close()
         finally:
             server.shutdown()

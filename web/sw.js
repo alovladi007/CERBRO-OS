@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.121.0-dialogs';
+const VERSION = CACHE_PREFIX + '1.122.0-pairing';
 const SHELL = [
   '/app/js/views/sleep-routing.mjs', '/lib/sleep-routing.mjs', '/lib/sleep-routing-evidence.mjs',
   '/lib/public-sleep-comparisons.mjs', '/lib/public-imaging-comparisons.mjs', '/lib/public-reader-comparisons.mjs',
@@ -124,6 +124,7 @@ const SHELL = [
   '/lib/atlas-robustness.mjs', '/app/js/views/atlas-robustness.mjs',
   '/lib/atlas-alignment.mjs', '/lib/atlas-alignment-worker.mjs', '/lib/atlas-alignment-evidence.mjs',
   '/app/js/views/atlas-alignment.mjs',
+  '/lib/circuit-pairing.mjs', '/lib/circuit-pairing-evidence.mjs',
   '/lib/circuit-diffusion.mjs', '/app/js/views/circuit-diffusion.mjs',
   '/lib/center-sensitivity.mjs', '/app/js/views/center-sensitivity.mjs',
   '/lib/encoder-report.mjs', '/app/js/views/encoder-report.mjs',
@@ -168,7 +169,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '0686e29db09fe26c47063649c23e88ca694012d3d752ef0af8f9c6fc6421c1bb';
+const SHELL_DIGEST = '8cd2e0810ff11709f0a913a9fc1acca5b84ec368a5b3d53669497e845a5e15d1';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -180,7 +181,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [22376,"a18acb3c52636b35c940164dd19888e7a99e2338612074e245ecc7ab10f1f3fe"],
+  "/app/js/preload.mjs": [22408,"e3055cc5b0ff32316d4e41adcfd36ace72c854fb3ffd1442fa8ba77d89bc4f66"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -202,7 +203,7 @@ const SHELL_CONTENT = {
   "/app/js/views/camri-validation.mjs": [8682,"ed24f145d6657e17d90d0e410c9a440c82f1c683de13bd468a58acaa368e77d6"],
   "/app/js/views/center-sensitivity.mjs": [4581,"67f3584d143fe1ad491c611a4ce426edf09f56a5814bd9f4d1c201d4308c770d"],
   "/app/js/views/chb-enrichment.mjs": [12409,"6b5522505ae59be88112458b6215d89449f2964c151ba12b840217807f2708f5"],
-  "/app/js/views/circuit-diffusion.mjs": [15461,"b2dec44a2caf612b2042ae9279243a7eb35872256f2d81810a27b5a6326a5cdd"],
+  "/app/js/views/circuit-diffusion.mjs": [28863,"3268d3577399222339c5c4f743121e7de9e31437436d9603b6d7c517e1bd49b1"],
   "/app/js/views/connectome-calibration.mjs": [13509,"e960aa9046f0564ddc035c608fae4ec62cddaba74dd4b94b9499e4e6a61e4f80"],
   "/app/js/views/connectome-contrasts.mjs": [16769,"31aae14b214f86161e0dec4b6beddec1a835f4365887fef222b24fd11c18c8a2"],
   "/app/js/views/connectome.mjs": [18163,"42413c9c4d60ca8abe7ead68e3cf2bf653339eac77ae7d3ac571af86159f9152"],
@@ -350,6 +351,8 @@ const SHELL_CONTENT = {
   "/lib/chb-signal-evidence.mjs": [10904,"736a8a54eb7f1d8c7194a5473de2efb2184fc71a04cceb02e3e4237335cd9d4f"],
   "/lib/cho-evidence.mjs": [5548,"b62aec83a87399502ae6f230f4e91383ff9b87fa3d6989af5f6b3e2f91b96ac8"],
   "/lib/circuit-diffusion.mjs": [6618,"5b97c19c8da1b23aafd50967f4e44778587abb89b8032a4cc11d5177eab3cf09"],
+  "/lib/circuit-pairing-evidence.mjs": [13763,"4787510cd34db6aa76c81d6034582b28d558e0842f9c75cd0e83f8bc3e327cd5"],
+  "/lib/circuit-pairing.mjs": [7471,"1fc6339fd1163cc589a836b147429f9df7af559f5c667023c26e863bc13925e4"],
   "/lib/connectivity-worker.mjs": [660,"7b71aa800af7b62ca33d7f1be1a17610e37ec3c4914ae7d8853497adf832cc80"],
   "/lib/connectivity.mjs": [4689,"b08f346656d11e37dfc94ec34073bb4a547c1aa4c0b5201e95372d1f35cfce8f"],
   "/lib/connectome-calibration-evidence.mjs": [11055,"9f0d3da0134caefd738efcebd73e9217ade95c40c38b78eaf4467b1e58d374fc"],
@@ -397,14 +400,14 @@ const SHELL_CONTENT = {
   "/lib/eegmmidb.mjs": [8684,"5d64d4ec966766f9b5640f9951801ae80ba68164295ad422b1a9459c6fd9e6c2"],
   "/lib/emn2.mjs": [11698,"4f82c6777697aebb68e9fdb54dbe2f86022bca1e4af1614d2d357df8a57fd09a"],
   "/lib/encoder-cohort-lock.mjs": [1706,"440a848a72457e6a7c77d7c545fccd5fc1a3abe53c8007ecff83cf8b404447aa"],
-  "/lib/encoder-cohort.mjs": [8738,"7d84de20c6d60304bd499303a51651094dca94c40166e037ffc9b51e218f83f6"],
+  "/lib/encoder-cohort.mjs": [8840,"728251277d461313b783f4031b5971b19ddb7b13080665f8806cc06558705611"],
   "/lib/encoder-comparison.mjs": [2891,"6f431d337e95a316e79a9eea0cba4483340ee30244e34ac9d8a6f975a0fd4a8b"],
   "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
   "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],
   "/lib/encoder-progress.mjs": [7946,"57a965d1312e80080e7ec3aee6a57f3949ef4a15ecf2d2e7246bf7e1537d50c2"],
   "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
   "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
-  "/lib/encoder-report.mjs": [7029,"ea945c0ba5d8d98692eded2220b96f6ad32adfdb0c38be00727c07e8a16ab4bc"],
+  "/lib/encoder-report.mjs": [9563,"295a144cafd252e7a23f5be4f12c435057f7f2281dddf21f44bec569e55e9129"],
   "/lib/encoder-restart-clock.mjs": [6841,"fb012147e2b986139c1ab8c42cd273198bbd143fa88489dc6717b67c5c7d77c8"],
   "/lib/encoder-results.mjs": [4561,"834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"],
   "/lib/epi-motion-evidence.mjs": [22033,"5a8b78033b1715ecbdb90cc0287c028a6887e2f4f012a2b3894ec7c6774e87cb"],

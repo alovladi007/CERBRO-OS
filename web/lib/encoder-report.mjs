@@ -4,9 +4,13 @@ import { evidence as graz } from './eeg-transfer-evidence.mjs';
 import { evidence as cho } from './cho-evidence.mjs';
 import { inventory, replaySummary } from './study-inventory.mjs';
 import { pairedErrors } from './paired-errors.mjs';
+import { decode as decodeStrictJSON } from './team-metrics.mjs';
 
 const {cpuReplay, audit} = inventory();
 const groups = {source:graz.sourceTest, graz:graz.external, cho:cho.external};
+// Per person and instructed side. PhysioNet needs 3 trials on each of 3 runs,
+// Graz 20 on each of 2 days, and Cho 20 across the retained recording.
+export const minimumPerClass = Object.freeze({source:9,graz:40,cho:20});
 const windows = ['pre','post'];
 const trainingPins = {
   'eeg_encoder.py':'dcc83990aec0ce01e25686e834eee254d4c9bcdc827a98935760c38b36608c7a',
@@ -44,7 +48,15 @@ function interval(x,low=0) {
   return [...x];
 }
 
-function checkModel(row,ref,n,spatial) {
+// If every true class is either always correct or always wrong, every person's
+// balanced accuracy is identical, regardless of how many trials they supplied.
+function constantScore(matrix) {
+  const hits = matrix.map((row,i)=>row[i]);
+  if (hits.some((x,i)=>x && matrix[i][1-i])) return null;
+  return hits.filter(x=>x>0).length/2;
+}
+
+function checkModel(row,ref,n,spatial,minimum) {
   shape(row,['above','below','tied','balancedAccuracy','confusion','bootstrap95']);
   const {above,below,tied,balancedAccuracy:score,confusion}=row;
   requireValue([above,below,tied].every(count) && above+below+tied===n && unit(score));
@@ -54,18 +66,27 @@ function checkModel(row,ref,n,spatial) {
     requireValue(counts.rows.every(row=>row.net===0) && near(score,ref.balancedAccuracy) &&
       above===ref.above && tied===ref.tied && below===ref.below);
   }
-  // Rows are true left/right. Extreme tables constrain every person's score.
-  const perfect=counts.rows.every(r=>r.alternative===r.support);
-  const opposite=counts.rows.every(r=>r.alternative===0);
-  if (perfect || opposite) requireValue(near(score,perfect?1:0));
+  // A person above chance must have a hit on each side. A person below
+  // chance must have a miss on each. Bound sums of recalls and their
+  // complements using the possible class sizes, never the pooled accuracy.
+  let low=0, high=0;
+  for (const {support,alternative:hits} of counts.rows) {
+    const misses=support-hits, largest=support-(n-1)*minimum;
+    requireValue(largest>=minimum && above<=hits && below<=misses);
+    low+=Math.max(hits/largest,n-misses/minimum);
+    high+=Math.min(hits/minimum,n-misses/largest);
+  }
+  requireValue(score+1e-12>=low/(2*n) && score-1e-12<=high/(2*n));
   const bootstrap95=interval(row.bootstrap95);
+  const fixed=constantScore(confusion);
+  if (fixed!==null) requireValue(bootstrap95.every(x=>near(x,fixed)));
   const threshold=1e-12;
   if (!above) requireValue(bootstrap95[1]<=.5+threshold);
   if (!below) requireValue(bootstrap95[0]>=.5-threshold);
   return {balancedAccuracy:score,bootstrap95,above,below,tied,confusion:confusion.map(r=>[...r])};
 }
 
-export function checkStudy(data,ref) {
+export function checkStudy(data,ref,minimum=1) {
   shape(data,['participants','trials','models','differences','starts']);
   requireValue(data.participants===ref.participants && data.trials===ref.trials);
   shape(data.models,['pre','post','spatial']);
@@ -73,13 +94,19 @@ export function checkStudy(data,ref) {
   shape(data.starts,windows);
   const models={}, differences={}, starts={};
   for (const k of ['pre','post','spatial'])
-    models[k]=checkModel(data.models[k],ref.models.spatial,ref.participants,k==='spatial');
+    models[k]=checkModel(data.models[k],ref.models.spatial,ref.participants,k==='spatial',minimum);
   for (const k of ['pre','spatial']) {
     const key='post-'+k;
     const d=data.differences[key];
     shape(d,['change','bootstrap95']);
     requireValue(near(d.change,models.post.balancedAccuracy-models[k].balancedAccuracy));
-    differences[key]={change:d.change,bootstrap95:interval(d.bootstrap95,-1)};
+    const ci=interval(d.bootstrap95,-1);
+    // The same draws are used for both models. Subtracting a constant shifts
+    // quantiles. Subtracting from a constant also reverses their order.
+    const base=constantScore(models[k].confusion), post=constantScore(models.post.confusion);
+    if (base!==null) requireValue(ci.every((x,i)=>near(x,models.post.bootstrap95[i]-base)));
+    if (post!==null) requireValue(ci.every((x,i)=>near(x,post-models[k].bootstrap95[1-i])));
+    differences[key]={change:d.change,bootstrap95:ci};
   }
   for (const k of windows) {
     const v=data.starts[k];
@@ -117,7 +144,7 @@ export function inspectEncoder(data) {
   }
   shape(data.studies,Object.keys(groups));
   const studies={};
-  for (const [k,ref] of Object.entries(groups)) studies[k]=checkStudy(data.studies[k],ref);
+  for (const [k,ref] of Object.entries(groups)) studies[k]=checkStudy(data.studies[k],ref,minimumPerClass[k]);
   return {schema:'cerbro-encoder-inspection-v1',protocol:cpuReplay.protocol,
     trainingSha256:cpuReplay.trainingSha256,referenceSha256:{transfer,cho:choHash},
     fits:summary.total,pairs:summary.pairs,maxAbsoluteError:data.innerReplay.maxAbsoluteError,
@@ -125,7 +152,24 @@ export function inspectEncoder(data) {
     limitations:'Local consistency check only. Reference digests are supplied by the operator. Training, source bytes and participant-level results were not authenticated. Directional cues confound interpretation. No clinical use.'};
 }
 
+export function decodeEncoder(bytes) {
+  const data=decodeStrictJSON(bytes);
+  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+  // JSON numbers are rounded to binary64. A fractional count such as
+  // 100.000000000000000001 must not pass as 100 fits. Skip quoted strings
+  // and accept exact integers in either decimal or exponent notation.
+  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)) {
+    if (token.startsWith('"') || !Number.isInteger(Number(token))) continue;
+    const [mantissa,power='0']=token.toLowerCase().split('e');
+    const decimals=(mantissa.split('.')[1]?.length ?? 0)-Number(power);
+    if (decimals>0) requireValue(!/[1-9]/.test(mantissa.replace(/[-.]/g,'').slice(-decimals)));
+  }
+  return {data,text};
+}
+
 export async function readEncoderFile(file) {
   requireValue(file && count(file.size) && file.size>0 && file.size<=65536);
-  return inspectEncoder(JSON.parse(await file.text()));
+  const bytes = file.arrayBuffer ? new Uint8Array(await file.arrayBuffer()) : new TextEncoder().encode(await file.text());
+  requireValue(bytes.byteLength===file.size);
+  return inspectEncoder(decodeEncoder(bytes).data);
 }
