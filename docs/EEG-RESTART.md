@@ -115,3 +115,19 @@ The collector requires only Node and the Python standard library.
 checks the source cache. The last command recomputes missing reports only.
 Each incomplete report must start again from its first draw. A verified
 copy records earlier work and does not count as a fresh computation.
+
+## Rebuild a full development fold in an isolated directory
+
+The [December 29 plan](EEG-DEVELOPMENT-REBUILD-PLAN.md) uses a new private folder for each of five disjoint training blocks. Only use the trusted, pinned development cache, including the private parent directory. Keep the output outside the checkout. These commands require the release CPU environment and the original 15-source fingerprint. The block script invokes the existing training scheduler and frozen checkpoint reader. It does not load any test cohort.
+
+```sh
+umask 077
+mkdir -m 700 "$P/rebuild"
+python -I -B scripts/eeg_development_block.py "$P/dev.npz" "$P/rebuild" 1 --initialize --seconds 3600
+python -I -B scripts/eeg_development_block.py "$P/dev.npz" "$P/rebuild" 1
+python -I -B scripts/eeg_development_block.py "$P/dev.npz" "$P/rebuild" 1 --seconds 3600
+```
+
+Choose a fold from 1 through 5. Use absolute canonical paths. Initialize a new fold once. A zero budget audits it, and a positive budget enables fitting until an epoch boundary after the deadline. A training block returns 1 when it pauses short of ten complete pairs. Inspect the structured result and distinguish a pause from an exception. The next block rechecks the source and checkpoint identity before resuming. A verified snapshot at epoch 40 does not count as a completed model until selection and loss checks finish. A mismatch or unexpected temporary file requires inspection. Do not delete a source checkpoint to get past a discrepancy.
+
+Each folder has an independent lock. Run at most one process per fold, one numerical thread per process. Choose concurrency for the available memory and CPU budget. After all five finish, verify the full set with the structural, recovery, PyTorch and NumPy readers under the rebuild plan. The summary reports wall and CPU times per invocation and peak process RSS. Separate invocations can overlap. Adding their elapsed times cannot establish the elapsed duration of the rebuild.

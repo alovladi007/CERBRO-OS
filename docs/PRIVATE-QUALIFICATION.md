@@ -83,7 +83,8 @@ from that module runs as a side effect of suite selection.
 
 Set the approved values in the operator's environment, using canonical
 absolute paths outside the checkout. Supply directories except for the
-original phantom ZIP and the IvyGAP ZIP. Preserve the source-specific permissions and
+original phantom ZIP, the IvyGAP ZIP and the CAMRI Deno executable.
+Preserve the source-specific permissions and
 layout required by the original study. Use only approved immutable
 copies and the checks appropriate to those copies. The tool does not
 acquire missing data, infer eligibility or replace the study's checks.
@@ -99,6 +100,8 @@ acquire missing data, infer eligibility or replace the study's checks.
 | `CHB_ANNOTATIONS_DIR` and `CHB_SIGNAL_DIR` | `test_chb_extension`, `test_chb_signal_release` | Encoder and Node |
 | `CEREBRO_NEONATAL_CACHE` | `test_neonatal_agreement` | Encoder |
 | `CEREBRO_IVYGAP_ZIP` | `test_ivygap_agreement` | Encoder, one private SRI ZIP file |
+| `CEREBRO_DALLAS_CACHE` | `test_dallas_forecast` | Regression, private directory |
+| `CEREBRO_CAMRI_DIR` and `CEREBRO_CAMRI_DENO` | `test_camri_validation` | Regression, cached validation directory and pinned Deno executable |
 | `CEREBRO_CONTRAST_CACHE` | `test_connectome_contrasts` | Encoder |
 | `PHANTOM_SHIFT_KIT` | `test_phantom_shift` | Encoder |
 | `STATE_REPLAY_DIR` | `test_state_replay` | Encoder |
@@ -112,6 +115,11 @@ inventories only. They cannot establish signal availability.
 The [IvyGAP amendment](IVYGAP-AGREEMENT-AMENDMENT.md) requires
 reproducing the whole-tumor integrity failures. Passing the comparison
 preserves those exclusions and authorizes no whole-tumor estimate.
+Use only the amended [Dallas source definition](DALLAS-FORECAST-AMENDMENT.md).
+The [CAMRI validation](CAMRI-VALIDATION-PLAN.md) requires its own
+wheel, Git metadata, public mouse MRI files and exact Deno binary.
+It tests one BIDS release under current rules without authorizing
+processing. Neither input gate invokes an acquisition script.
 
 ## Pin a selection before opening inputs
 

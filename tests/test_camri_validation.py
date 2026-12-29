@@ -173,6 +173,69 @@ class Camri(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "wheel"):
                 validator.runtime(binary, self.root/"wheel", self.root)
 
+    def test_incomplete_stream_or_header_cannot_count_as_valid(self):
+        for index, (bad, field) in enumerate(((self.raw[:-1], "gzipFailure"),
+                                               (gzip.compress(bytes(360)), "headerFailure"),
+                                               (gzip.compress(fixture()[:-1]), "lengthMismatch"))):
+            self.image.write_bytes(bad)
+            images = {self.name: pair(bad)}
+            folder = self.root/f"fixture{index}"
+            hashes = src.stage(self.root, folder, self.text, images)
+            checks = src.examine(folder, self.text, images, hashes, structure=True)
+            self.assertEqual(checks[field], 1)
+            self.assertEqual(checks["nifti1"] + checks["nifti2"], 0)
+
+    def test_negative_control_must_detect_unreadable_image(self):
+        status = (0, b"deno 2.5.6 linux", {})
+        version = (0, b"bids-validator 3.1.1", {})
+        success = ({"totalFiles":2}, {"exitCode":0, "errors":{}}, {})
+        with patch.object(validator, "execute", side_effect=[status,version]), \
+                patch.object(validator, "validate", return_value=success):
+            with self.assertRaisesRegex(ValueError, "negative-control"):
+                validator.control(["unused"], self.root)
+
+    def test_exact_versioned_receipt_retains_schema_mismatch_and_warnings(self):
+        raw = (ROOT/"docs/CAMRI-VALIDATION.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), "8f6f9e77e9f4264e43d8df854c41b8f0460f4e7848ef15b12642ddfd1fba613e")
+        report = json.loads(raw)
+        self.assertEqual((report["schema"], report["planSha256"]), (validator.SCHEMA, src.PLAN))
+        self.assertIs(report["processingCleared"], False)
+        self.assertEqual(report["source"]["commit"], src.COMMIT)
+        self.assertIs(report["source"]["publisherSha256"], False)
+        self.assertEqual(report["source"]["declaredBidsVersion"], "1.0.1")
+        self.assertEqual(report["coverage"]["bytes"], src.BYTES)
+        self.assertEqual(report["coverage"]["matchedLegacyKeys"], 32)
+        self.assertEqual(report["independentStructure"]["nifti1"], 32)
+        self.assertEqual(report["negativeControl"]["exitCode"], 16)
+        result = report["validator"]
+        self.assertEqual([item["exitCode"] for item in result["runs"]], [0, 0])
+        self.assertEqual(result["errors"], {})
+        self.assertEqual(sum(result["warnings"].values()), 644)
+        self.assertEqual((result["version"], result["schemaVersion"], result["schemaBidsVersion"]),
+                         ("3.1.1", "2.0.1", "1.11.2"))
+        self.assertIs(result["matchesDeclaredBidsVersion"], False)
+        self.assertEqual((result["denoSha256"], result["wheelSha256"], result["scriptSha256"]),
+                         (validator.DENO_SHA, validator.WHEEL_SHA, validator.JS_SHA))
+
+    @unittest.skipUnless(os.environ.get("CEREBRO_CAMRI_DIR") and os.environ.get("CEREBRO_CAMRI_DENO"),
+                         "optional offline CAMRI release and pinned Deno runtime")
+    def test_private_replay(self):
+        command = [sys.executable, "-I", "-B", str(ROOT/"scripts/camri_validation.py"),
+                   os.environ["CEREBRO_CAMRI_DIR"], os.environ["CEREBRO_CAMRI_DENO"]]
+        run = subprocess.run(command, capture_output=True, timeout=800, stdin=subprocess.DEVNULL,
+                             env={"PATH":"/usr/bin:/bin", "LANG":"C.UTF-8", "TMPDIR":str(self.root)})
+        self.assertEqual(run.returncode, 0)
+        self.assertEqual(run.stderr, b"")
+        observed = json.loads(run.stdout)
+        published = json.loads((ROOT/"docs/CAMRI-VALIDATION.json").read_bytes())
+        for report in (published, observed):
+            processes = [report["negativeControl"], *report["validator"]["runs"]]
+            self.assertEqual(len(processes), 3)
+            for process in processes:
+                self.assertGreater(process.pop("wallMillis"), 0)
+                self.assertGreater(process.pop("peakKiB"), 0)
+        self.assertEqual(observed, published)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -29,7 +29,9 @@ PINS = {
 GIT = {"DS004148_METADATA", "DS004148_ORDER_METADATA", "DS007558_METADATA"}
 NODE = {"CHB_SIGNAL_DIR", "CEREBRO_ANEURYSM_CACHE"}
 ARCHIVES = {"PHANTOM_SHIFT_KIT", "CEREBRO_IVYGAP_ZIP"}
-ROUTES = {key: "regression" for key in GIT | {"CEREBRO_EPI_WATER_CACHE", "CEREBRO_ANEURYSM_CACHE"}}
+FILE_INPUTS = ARCHIVES | {"CEREBRO_CAMRI_DENO"}
+ROUTES = {key: "regression" for key in GIT | {"CEREBRO_EPI_WATER_CACHE", "CEREBRO_ANEURYSM_CACHE",
+                                             "CEREBRO_DALLAS_CACHE", "CEREBRO_CAMRI_DIR", "CEREBRO_CAMRI_DENO"}}
 ROUTES.update({key: "encoder" for key in ARCHIVES | {"CEREBRO_CONTRAST_CACHE", "STATE_REPLAY_DIR",
                                                     "CHB_ANNOTATIONS_DIR", "CHB_SIGNAL_DIR", "CEREBRO_NEONATAL_CACHE"}})
 VERDICTS = ("passed", "skipped", "failed", "test-error", "no-exact-test", "source-changed", "runtime-error",
@@ -109,7 +111,7 @@ def inputs_for(keys, env):
         require(key in ROUTES and key in qualification.REPLAY and env.get(key))
         path = Path(env[key])
         require(path.is_absolute() and path.resolve(strict=True) == path and not path.is_relative_to(ROOT))
-        require(path.is_file() if key in ARCHIVES else path.is_dir())
+        require(path.is_file() if key in FILE_INPUTS else path.is_dir())
         data[key] = str(path)
     return data
 
