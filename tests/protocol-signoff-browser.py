@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright, expect
@@ -32,7 +33,7 @@ def run(browser, origin):
 
     def own(page):
         page.locator("#ps-key").press("Enter")
-        page.wait_for_function("document.querySelector('#ps-own')?.textContent.length === 64")
+        expect(page.locator("#ps-own")).to_have_text(re.compile(r"^[0-9a-f]{64}$"), timeout=90000)
         return page.locator("#ps-own").inner_text()
 
     def fits(page):

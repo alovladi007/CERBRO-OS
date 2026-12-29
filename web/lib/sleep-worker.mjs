@@ -1,16 +1,21 @@
 import {openNight,spectrum} from './sleep-epoch.mjs';
+import {summarizeNight} from './sleep-layout.mjs';
 
 let night;
 self.onmessage=async ({data})=>{
   try{
     if(data.files){
       night=await openNight(data.files);
-      self.postMessage({labels:night.labels});
+      const {labels,group,recordSeconds,trailingSeconds}=night;
+      self.postMessage({labels,group,recordSeconds,trailingSeconds,...summarizeNight(night)});
       return;
     }
     const {index,channel}=data;
-    const {label,leads,retained}=night.epoch(index);
+    const {label,leads,retained,reason}=night.epoch(index);
     const samples=leads[channel].data;
-    self.postMessage({index,channel,label,retained,spans:leads.map(x=>x.span),samples,bands:spectrum(samples)},[samples.buffer]);
-  }catch(error){self.postMessage({error:error.message});}
+    self.postMessage({index,channel,label,retained,reason,spans:leads.map(x=>x.span),samples,bands:spectrum(samples)},[samples.buffer]);
+  }catch(error){
+    night=null;
+    self.postMessage({error:error.name==='Error'?error.message:'Unable to read the selected files.'});
+  }
 };

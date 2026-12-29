@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -74,7 +74,7 @@ try:
             page.locator("#mi-cancel").click()
             assert "Cancelled" in status.inner_text()
             run.click()
-            page.wait_for_function("!document.querySelector('#mi-run').disabled",timeout=180000)
+            expect(page.locator("#mi-run")).to_be_enabled(timeout=180000)
             assert "Reproduced." in status.inner_text(), status.inner_text()
             assert page.locator("#mi-progress").get_attribute("value")=="109"
             page.locator("#mi-record").click()

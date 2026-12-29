@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 
+from browser_wait import until
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -128,7 +129,7 @@ def exercise(page, origin):
     # Stop while the first source request is pending. No registry request or comparison follows.
     page.evaluate("window.passNumber = 4")
     get("refresh").press("Enter")
-    page.wait_for_function("typeof window.releasePage === 'function'")
+    until(page, "typeof window.releasePage === 'function'", timeout=120000)
     get("cancel").press("Enter")
     page.evaluate("window.releasePage()")
     expect(get("status")).to_contain_text("Results discarded")

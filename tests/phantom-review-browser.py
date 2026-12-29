@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+from browser_wait import until
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -29,7 +30,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             if reviewer:
                 page.locator("[data-report]").set_input_files(report)
                 page.get_by_text("Verified against the selected recording",exact=False).wait_for()
-                page.wait_for_function("workspace.project.runs.some(r=>r.tool==='phantom-replay-verification' && r.fullResultSha256.length===64) && !workspace.dirty")
+                until(page, "workspace.project.runs.some(r=>r.tool==='phantom-replay-verification' && r.fullResultSha256.length===64) && !workspace.dirty")
                 altered = json.loads(report.read_text())
                 altered["channels"][1]["failed"] = 0
                 report.write_text(json.dumps(altered))

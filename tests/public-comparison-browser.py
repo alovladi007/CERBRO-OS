@@ -3,9 +3,11 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 from threading import Thread
 
+from browser_wait import until
 from playwright.sync_api import sync_playwright, expect
 
 WEB = Path(__file__).resolve().parents[1] / "web"
@@ -97,7 +99,7 @@ def check(browser, origin, width):
         verify(reviewer)
         reviewer.locator("#ba-signing summary").press("Enter")
         reviewer.locator("#ba-key").press("Enter")
-        reviewer.wait_for_function("document.querySelector('#ba-fingerprint').textContent.length === 64")
+        expect(reviewer.locator("#ba-fingerprint")).to_have_text(re.compile(r"^[0-9a-f]{64}$"), timeout=100000)
         fingerprint = reviewer.locator("#ba-fingerprint").inner_text()
         reviewer.locator("#ba-consent").check()
         assert reviewer.locator("#ba-sign").is_disabled()
@@ -170,7 +172,7 @@ def check(browser, origin, width):
       };
     }""")
     submit_decision("current")
-    fresh.wait_for_function("typeof window.finishDecision === 'function'")
+    until(fresh, "typeof window.finishDecision === 'function'", timeout=100000)
     fresh.locator("#bp-reviewer").fill("2" * 64)
     fresh.evaluate("() => window.finishDecision()")
     fresh.locator("#ba-compare summary").press("Enter")

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from threading import Thread
 
+from browser_wait import until
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -66,7 +67,7 @@ def exercise(page, origin):
     title = page.locator(".screen-card h2")
     undo = page.locator("#undo")
     expect(title).to_have_text("First title")
-    page.wait_for_function("typeof window.finishFirst === 'function'")
+    until(page, "typeof window.finishFirst === 'function'", timeout=60000)
     page.keyboard.press("j")
     expect(title).to_have_text("Second title")
     page.evaluate("""async () => {

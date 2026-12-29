@@ -1,10 +1,12 @@
 """UI-level provenance regression test using synthetic data exclusively."""
+from browser_wait import until
 from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from threading import Thread
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import json
 import os
 
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -29,9 +31,11 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         def go(route):
             page.goto("about:blank")
             page.goto(base+"#"+route)
-            page.wait_for_function("!!window.workspace && document.querySelector('main').childElementCount > 0")
+            until(page, "!!window.workspace && document.querySelector('main').childElementCount > 0")
         def check(*tools):
-            page.wait_for_function("(tools)=>!!window.workspace && tools.every(t=>workspace.project.runs.some(r=>r.tool===t && r.provenanceSchema==='cerebro-provenance-v2' && r.inputSha256.length===64 && r.resultSha256.length===64)) && !workspace.dirty", arg=list(tools))
+            until(page, f"!!window.workspace && {json.dumps(tools)}.every(t=>workspace.project.runs.some("
+                        "r=>r.tool===t && r.provenanceSchema==='cerebro-provenance-v2' && "
+                        "r.inputSha256.length===64 && r.resultSha256.length===64)) && !workspace.dirty")
         go("cohort")
         check("cohort-profile","cohort-descriptives","cohort-correlation-matrix")
         assert page.evaluate("workspace.project.runs.filter(r=>r.tool.startsWith('cohort-')).every(r=>r.input.omitted && r.fullResultSha256.length===64)")

@@ -6,7 +6,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from browser_wait import until
+from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[1]
 with TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -21,11 +22,11 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page = browser.new_page()
         page.goto(url)
         page.get_by_text("Register revision", exact=True).click()
-        page.wait_for_function("document.querySelector('select').options.length === 1")
+        expect(page.locator("select").first.locator("option")).to_have_count(1, timeout=30000)
         page.reload()
         page.get_by_text("Replay against revision").click()
         page.get_by_text("Outside limits", exact=True).wait_for()
-        page.wait_for_function("window.workspace.project.runs.some(r => r.tool === 'twin-qualification') && !window.workspace.dirty")
+        until(page, "window.workspace.project.runs.some(r => r.tool === 'twin-qualification') && !window.workspace.dirty")
         assert page.evaluate("workspace.project.runs[0].input.omitted !== undefined")
         with page.expect_download() as download:
             page.get_by_text("Export qualification").click()
@@ -35,7 +36,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         reviewer.goto(url)
         reviewer.locator("input[type=file]").set_input_files(artifact)
         reviewer.get_by_text("Outside limits — reproduced from file").wait_for()
-        reviewer.wait_for_function("workspace.project.runs.some(r=>r.tool==='twin-qualification-verification' && r.input.omitted && r.fullResultSha256.length===64) && !workspace.dirty")
+        until(reviewer, "workspace.project.runs.some(r=>r.tool==='twin-qualification-verification' && r.input.omitted && r.fullResultSha256.length===64) && !workspace.dirty")
         data = json.loads(artifact.read_text())
         data["result"]["passed"] = True
         artifact.write_text(json.dumps(data))

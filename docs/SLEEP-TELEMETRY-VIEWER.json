@@ -1,0 +1,45 @@
+{
+  "attribution": "Uses information from Kemp B (2013), Sleep-EDF Database Expanded 1.0.0, PhysioNet.",
+  "audit": {
+    "amplitude": 2856,
+    "movement": 83,
+    "retained": 39835,
+    "unknown": 2672
+  },
+  "calibratedValues": 409014000,
+  "doi": "10.13026/C2X676",
+  "eegValues": 272676000,
+  "eogValues": 136338000,
+  "indexSha256": "1bc88e19e2e921f7851d7cf61e31ceb8f6d670211ca546a323e9db5a77525edf",
+  "license": "ODC-By 1.0",
+  "matchedEpochMetadataDigests": 44,
+  "matchedSampleDigests": 44,
+  "maxAbsoluteError": 4.618527782440651e-14,
+  "nights": 44,
+  "node": "v24.24.0",
+  "numpy": "2.3.5",
+  "people": 22,
+  "planSha256": "8835a2931ad66bf937d8ed4f2f9e8d28944888cd53bfc86ec537ab92484aa6de",
+  "python": "3.12.16",
+  "schema": "cerbro-sleep-viewer-check-v1",
+  "scipy": "1.17.0",
+  "scriptSha256": "8a00c506f67c30eaef443f3d13da14ed2d316204bffb90561d9358b3cdd68f44",
+  "spectralEpochs": 132,
+  "spectralValues": 4752,
+  "stages": [
+    "W",
+    "1",
+    "2",
+    "3+4",
+    "R"
+  ],
+  "support": [
+    3173,
+    3387,
+    19597,
+    6376,
+    7302
+  ],
+  "totalEpochs": 45446,
+  "trailingSeconds": 430
+}

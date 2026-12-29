@@ -10,6 +10,8 @@ const ROUTES = {
   "charts.mjs",
   "../../lib/sleep-epoch.mjs",
   "../../lib/sleep-pairs.mjs",
+  "../../lib/telemetry-pairs.mjs",
+  "../../lib/sleep-layout.mjs",
   "../../lib/eegmmidb.mjs",
   "../../lib/edf.mjs",
   "../../lib/ml-impute.mjs",

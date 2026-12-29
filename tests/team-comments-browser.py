@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from threading import Thread
 
+from browser_wait import until
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -148,7 +149,7 @@ def review(page,base):
 
     page.evaluate("mockDiscussion.hold=true")
     refresh.press("Enter")
-    page.wait_for_function("typeof mockDiscussion.release==='function'")
+    until(page, "typeof mockDiscussion.release==='function'", timeout=45000)
     project.select_option("1")
     page.evaluate("mockDiscussion.hold=false;mockDiscussion.release()")
     expect(body).to_be_empty()

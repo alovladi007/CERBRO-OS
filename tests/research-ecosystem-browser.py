@@ -1,4 +1,5 @@
 """Exercise the new browser flows with no network data or credentials."""
+from browser_wait import until
 from playwright.sync_api import sync_playwright
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from functools import partial
@@ -26,7 +27,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         base=f"http://127.0.0.1:{server.server_port}/test.html"
         def go(route):
             page.goto("about:blank");page.goto(base+"#"+route)
-            page.wait_for_function("!!window.workspace && document.querySelector('main').childElementCount>0")
+            until(page, "!!window.workspace && document.querySelector('main').childElementCount>0")
         go("datasets")
         assert page.get_by_text("Brain Data Science Platform",exact=True).count()==1
         page.locator("#on-accession").fill("ds000001");page.locator("#on-version").fill("1.0.0")
@@ -75,7 +76,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         page.locator("#mouse-variant").select_option("pooled")
         page.locator("#mouse-run").click()
         page.locator("#mouse-output svg").wait_for()
-        page.wait_for_function("workspace.project.runs.some(r=>r.tool==='mouse-forecast-replay' && r.fullResultSha256.length===64)")
+        until(page, "workspace.project.runs.some(r=>r.tool==='mouse-forecast-replay' && r.fullResultSha256.length===64)")
         with page.expect_download() as d:page.locator("#mouse-download").click()
         evidence=json.loads(Path(d.value.path()).read_text())
         assert evidence["holdout"]["sweeps"] == 1422
@@ -87,7 +88,8 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             go("research-labs/"+lab)
             page.locator("#lab-challenge").select_option("2")
             page.get_by_text("Run synthetic experiment",exact=True).click()
-            page.wait_for_function("(id)=>!!window.workspace && workspace.project.runs.some(r=>r.tool==='research-pilot-'+id && r.fullResultSha256.length===64) && !workspace.dirty",arg=lab)
+            until(page, "!!window.workspace && workspace.project.runs.some("
+                        f"r=>r.tool==={json.dumps('research-pilot-'+lab)} && r.fullResultSha256.length===64) && !workspace.dirty")
             assert page.locator("#lab-result table tr").count()>1
             with page.expect_download() as d:page.get_by_text("Export synthetic result",exact=True).click()
             data=json.loads(Path(d.value.path()).read_text())
