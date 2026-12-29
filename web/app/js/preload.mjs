@@ -182,7 +182,13 @@ const ROUTES = {
   "../../lib/ml-eval.mjs",
   "../../lib/oncology.mjs",
   "../../lib/ml.mjs",
-  "../../lib/ml-impute.mjs"
+  "../../lib/ml-impute.mjs",
+  "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/imagery-calibration": [
+  "views/imagery-calibration.mjs",
+  "../../lib/imagery-calibration.mjs",
+  "../../lib/imagery-calibration-evidence.mjs"
  ],
  "research-labs/graz-b": [
   "views/graz-b.mjs",
@@ -380,6 +386,10 @@ const ROUTES = {
   "../../lib/paired-errors.mjs",
   "../../lib/gaze-evidence.mjs",
   "../../lib/cho-evidence.mjs"
+ ],
+ "research-labs/reproduce": [
+  "views/public-comparison.mjs",
+  "../../lib/public-comparison.mjs"
  ],
  "research-labs/study-inventory": [
   "views/study-inventory.mjs",

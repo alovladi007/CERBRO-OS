@@ -21,6 +21,8 @@ const labelForRun=run=>{
 
 function describeRun(run) {
   const {result,source,recipe}=run;
+  if (source.kind==='aggregate') return [source.dataset+' · '+source.study,source.condition,
+    Number(result.effect.toPrecision(6))+' '+result.unit+' · '+result.scope];
   if (source.kind==='published') return [source.dataset+' · '+source.study,
     recipe.model+' · '+recipe.scope+' · stage '+recipe.stage,
     result.windows.toLocaleString('en-US')+' windows · '+(result.accuracy*100).toFixed(2)+'% accuracy'];
@@ -112,7 +114,7 @@ export function renderProjectBundle(main) {
     '<label class="field">Filter publication titles<input id="pb-find-paper" type="search" autocomplete="off"></label>'+
     '<div id="pb-list-paper"></div><label class="field">Additional DOI (optional)<input id="pb-doi" autocomplete="off" maxlength="180" placeholder="10.…/…"></label></div>'+
     '<div><h3>Calculations · up to '+MAX_RUNS+'</h3>'+
-    '<p>Choose queued <a href="#research-labs/sleep-review">sleep reviews</a>, <a href="#lab/power">power calculations</a> or <a href="#research-labs">synthetic experiments</a>. Private analyses and review decisions stay out.</p>'+
+    '<p>Choose <a href="#research-labs/reproduce">public comparisons</a>, queued <a href="#research-labs/sleep-review">sleep reviews</a>, <a href="#lab/power">power calculations</a> or <a href="#research-labs">synthetic experiments</a>. Private analyses and review decisions stay out.</p>'+
     '<label class="field">Filter supported calculations<input id="pb-find-run" type="search" autocomplete="off"></label>'+
     '<div id="pb-list-run"></div></div></div>'+
     '<h3>Complete the public study record</h3><p>Declare every category. State “None” where applicable. Exclude names, credentials, links, raw rows and sensitive details. The software cannot detect every disclosure.</p>'+

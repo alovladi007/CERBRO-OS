@@ -2,6 +2,7 @@
 import { inventory, checkInventory } from './study-inventory.mjs';
 import { protocolOf } from './review-project.mjs';
 import { reviewDigest } from './signed-review.mjs';
+import { verifyComparisonRun } from './public-comparison.mjs';
 import { sha256 } from './science.mjs';
 
 const SCHEMA='cerebro-study-plan-v1';
@@ -177,6 +178,7 @@ async function dependencies(project,s,link,fieldsFor,sources) {
     if (runs.length!==1) issues.push('Linked run missing or duplicated.');
     else {
       try {
+        if (runs[0].tool==='public-comparison') await verifyComparisonRun(runs[0],s.source.id);
         if (!equal(await runSnapshot(runs[0]),link)) issues.push('The linked run changed after assignment.');
       } catch { issues.push('The linked run failed its fingerprint checks.'); }
     }
@@ -267,6 +269,7 @@ export async function prepareStudyEdit(board,request) {
       check(attested===true,'Confirm the run belongs to this exact study and protocol.');
       const matches=rows(project.runs,runId);
       check(matches.length===1 && equal(runLabel(matches[0]),board.runs.find(r=>r.id===runId)),changed);
+      if (matches[0].tool==='public-comparison') await verifyComparisonRun(matches[0],entry.snapshot.source.id);
       run=await runSnapshot(matches[0]);
     }
     check(validText(note,1000,true),'Use a local note of up to 1,000 characters.');

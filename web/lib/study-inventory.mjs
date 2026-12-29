@@ -385,6 +385,11 @@ function followups() {
       finding:'Two readers agreed on every calibrated sample. The detector found '+r04.swapsDetected+' of '+r04.recordings+
         ' injected swaps on run 04 and '+r12.swapsDetected+' of '+r12.recordings+' on run 12.',
       limit:'Both runs reuse the same people. Faults are simulated with a synchronized reference. This replay cannot establish hardware reliability.' },
+    { id:'donor-calibration', title:'Do donor signals help after one calibration run?', route:'imagery-calibration',
+      sources:['imagery'], scope:'Development participants and later runs',
+      counts:{donors:20,targets:40,'later cues':600,'people improved':21,'people worse':11,'ties':8},
+      finding:'Averaging scores raised mean balanced accuracy by 4.78 percentage points against one personal run. The blend scored 0.40 points below the donor model alone.',
+      limit:'These later recordings come from the same study. The comparison with donors alone was inconclusive. No direct gaze measurement was available.' },
     { id:'native-routing', title:'Does the new rule recover more swaps?', route:'routing-native',
       sources:['imagery','movement'], scope:'Different runs from the same 109 people',
       counts:{people:109, recordings:327, 'constructed windows':1526, 'decisions checked':30520},

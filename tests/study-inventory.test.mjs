@@ -150,7 +150,7 @@ test('every source credits an actual release and every study points to a real la
     } else if (row.id==='water-phantom') assert.equal(row.url,'https://openneuro.org/datasets/ds000172/versions/1.0.1');
     else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
   }
-  assert.equal(analyses.length,17);
+  assert.equal(analyses.length,18);
   assert.equal(new Set(analyses.map(a=>a.id)).size,analyses.length);
   for (const a of analyses) {
     assert.ok(routes.has(a.route),a.route);
@@ -276,4 +276,15 @@ test('scanner evidence and repeated comparisons reconcile with the four digest-v
     'matched changes':mix.stage.total.supported,'also matched on quarter':mix.stageQuarter.total.supported});
   for(const estimate of [mix.crude.crudeExcess,mix.stage.estimates.adjustedExcess])
     assert.ok(matched.finding.includes((100*estimate.value).toFixed(2)));
+});
+
+test('the donor calibration entry reuses only the imagery development cohort', async () => {
+  const {verifiedImageryCalibration}=await import('../web/lib/imagery-calibration.mjs');
+  const r=await verifiedImageryCalibration();
+  const entry=inventory().analyses.find(row=>row.id==='donor-calibration');
+  assert.deepEqual(entry.sources,['imagery']);
+  const outcome=r.contrasts.post['blend-personal'];
+  assert.deepEqual(entry.counts,{donors:r.donors,targets:r.targets,'later cues':r.testTrials,
+    'people improved':outcome.improved,'people worse':outcome.declined,'ties':outcome.tied});
+  assert.ok(entry.finding.includes((100*outcome.value).toFixed(2)));
 });

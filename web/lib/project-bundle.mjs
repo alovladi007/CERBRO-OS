@@ -3,6 +3,7 @@
 import { sha256, tTestSampleSize, tTestPower, proportionsSampleSize, correlationSampleSize,
   survivalSampleSize, minimumDetectableEffect } from './science.mjs';
 import { LABS, runResearchPilot, LAB_METHOD_VERSION } from './research-labs.mjs';
+import { COMPARISON_VERSION, COMPARISONS, publicComparison } from './public-comparison.mjs';
 import { makeReview, REVIEW_VERSION } from './sleep-review.mjs';
 
 export const BUNDLE_VERSION='cerebro-project-bundle-v1';
@@ -143,6 +144,12 @@ export function supportedRunLabel(run) {
       run.fingerprintEncoding!=='JSON.stringify UTF-8 SHA-256' || typeof run.tool!=='string') return null;
   if (run.tool==='sleep-review' && run.methodVersion===REVIEW_VERSION && run.result?.state==='pending')
     return 'Sleep review · published stage counts';
+  if (run.tool==='public-comparison' && run.methodVersion===COMPARISON_VERSION) {
+    const {study,variant}=run.input||{};
+    if (typeof study==='string' && typeof variant==='string' && Object.hasOwn(COMPARISONS,study)
+        && Object.hasOwn(COMPARISONS[study].variants,variant))
+      return COMPARISONS[study].title+' · '+COMPARISONS[study].variants[variant];
+  }
   if (run.tool==='power-sample-size' && run.methodVersion===POWER_VERSION) return 'Power and sample size';
   if (Object.hasOwn(pilots,run.tool) && run.methodVersion===LAB_METHOD_VERSION) return 'Synthetic experiment · '+pilots[run.tool];
   return null;
@@ -157,6 +164,9 @@ async function reproduce(tool,recipe) {
     data={input:{recipe:review.recipe,sha256},methodVersion:REVIEW_VERSION,
       result:{state:'pending',dataset:source.dataset,study:source.study,windows:result.epochs,
         accuracy:result.accuracy,macroF1:result.macroF1},full:review,source:{kind:'published',...source},limits,matrix};
+  } else if (tool==='public-comparison') {
+    const comparison=await publicComparison(recipe);
+    data={...comparison,full:comparison};
   } else if (tool==='power-sample-size') {
     data=powerRun(recipe);
   } else {

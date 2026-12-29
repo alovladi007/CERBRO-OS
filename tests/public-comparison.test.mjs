@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createRun} from '../web/app/js/provenance.mjs';
+import {newProject} from '../web/app/js/store.mjs';
+import {fieldsFor} from '../web/app/js/views/protocols.mjs';
+import {inspectStudyPlans,prepareStudyEdit,applyStudyEdit,studySources} from '../web/lib/study-plan.mjs';
+import {publicComparison,COMPARISONS,primarySource,verifyComparisonRun} from '../web/lib/public-comparison.mjs';
+import {makeProjectBundle,serializeBundle,verifyProjectBundle,supportedRunLabel} from '../web/lib/project-bundle.mjs';
+
+const hash=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
+const ordered=x=>Array.isArray(x)?x.map(ordered):x && typeof x==='object'?
+  Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])])):x;
+const choices=Object.entries(COMPARISONS).flatMap(([study,s])=>Object.keys(s.variants).map(variant=>({study,variant})));
+async function saved(input) {
+  const data=await publicComparison(input);
+  return createRun('public-comparison',data.input,data.result,{methodVersion:data.methodVersion,resultData:data});
+}
+const study=()=>{
+  const p=newProject('PRIVATE_DESCRIPTION');
+  p.protocols.push({id:'v1',version:1,template:'review',title:'Compare public evidence',
+    question:'Does the selected difference reproduce?',selection:'Use the specified source.'});
+  return p;
+};
+const config={protocol:0,papers:[],doi:'10.13026/C28G6P',runs:[0],record:{limitations:'Published aggregates.',
+  failures:'Only the selected inputs were checked.',edits:'Initial version.',exclusions:'No local rows.',
+  instructions:'Check the tabulated measurements and arithmetic.'}};
+
+test('every public comparison uses a known primary source and finite reproducible arithmetic',async()=>{
+  const sources=studySources();
+  const reference=[45.871560,46.788991,31.192661,32.110092,-1.329056,1.956464,2.517483,
+    13.152108,11.418924,1.789093,.006536,1.509257,1.065759,-1.399882,3.146997,
+    -.003273,-.000959,-.002420,4.776786,-.401786,3.258929,-.004654,-.002518];
+  assert.equal(choices.length,reference.length);
+  for (const [i,input] of choices.entries()) {
+    const data=await publicComparison(input);
+    const {source,result:r}=data;
+    assert.equal(source.inventoryId,primarySource(input));
+    const entry=sources.find(x=>x.id===source.inventoryId);
+    assert.equal(entry.url,source.url);
+    assert.equal(entry.license,source.license);
+    assert.match(source.evidenceSha256,/^[a-f0-9]{64}$/);
+    for(const row of [r.first,r.second]) {
+      assert.equal(row.value,row.numerator*row.scale/(row.denominator??1));
+      assert.ok(Number.isFinite(row.value));
+    }
+    assert.ok(Math.abs(r.effect-reference[i])<.00000051,input.study+' '+input.variant);
+    assert.throws(()=>{r.first.value=99},TypeError);
+    const run=await saved(input);
+    assert.ok(supportedRunLabel(run).includes(source.condition));
+    assert.equal(run.fullResultSha256,hash(data));
+    assert.deepEqual(await verifyComparisonRun(run,source.inventoryId),data);
+  }
+});
+
+test('an independent profile can replay each group from a bounded bundle',async()=>{
+  for(let i=0;i<choices.length;i+=8) {
+    const p=study();
+    p.runs=await Promise.all(choices.slice(i,i+8).map(saved));
+    const body=await makeProjectBundle(p,{...config,runs:p.runs.map((_,j)=>j)});
+    const text=serializeBundle(body);
+    assert.doesNotMatch(text,/PRIVATE_DESCRIPTION|projectId|private-path|chb\d{2}|\.edf|\.npz/);
+    assert.deepEqual(await verifyProjectBundle(text,body.sha256),body);
+    for(const mutate of [r=>r.result.effect+=1,r=>r.source.evidenceSha256='0'.repeat(64),
+      r=>r.source.inventoryId='unknown',r=>r.recipe.other='unlisted',r=>r.recipe.variant='unknown']) {
+      const {schema,payload}=structuredClone(body);
+      mutate(payload.runs[0]);
+      const forged=serializeBundle({schema,payload,sha256:hash(ordered({schema,payload}))});
+      await assert.rejects(verifyProjectBundle(forged),/does not reproduce/);
+    }
+  }
+});
+
+test('invalid selectors and extra input are rejected before a calculation can be saved',async()=>{
+  for (const value of [null,[],{study:'constructor',variant:'toString'},{study:'routing',variant:'__proto__'},
+    {study:'staging',variant:'rate'},{...choices[0],patient:'private'},Object.create(choices[0])]) {
+    await assert.rejects(publicComparison(value));
+  }
+});
+
+test('study plans require the exact primary source, canonical calculation and participant-free record',async()=>{
+  const p=study();
+  const run=await saved({study:'routing',variant:'movement'});
+  p.runs=[run];
+  const view=()=>inspectStudyPlans(p,fieldsFor);
+  const edit=async args=>applyStudyEdit(p,await prepareStudyEdit(await view(),args));
+  const freeze=sourceId=>edit({action:'freeze',sourceId,protocolId:'v1',analysis:'Compare recovery'});
+  const assign=async source=>edit({action:'link',planId:(await view()).plans
+    .find(item=>item.entry.snapshot.source.id===source).entry.snapshot.id,runId:run.id,attested:true});
+  await freeze('imagery');
+  await assert.rejects(assign('imagery'),/different primary source/);
+  await freeze('movement');
+  const pristine=structuredClone(run);
+  run.result.effect=0;
+  run.resultSha256=hash(run.result);
+  await assert.rejects(assign('movement'),/installed evidence/);
+  p.runs[0]=pristine;
+  await assign('movement');
+  assert.equal((await view()).plans.find(item=>item.link)?.status,'review');
+  pristine.input.variant='imagery';
+  assert.equal((await view()).plans.find(item=>item.link)?.status,'blocked');
+});

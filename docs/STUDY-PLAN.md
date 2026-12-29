@@ -10,6 +10,8 @@ Use **Project home → Study plans** (`#overview/plan`) to keep an analysis ques
 4. Run the analysis and save its result in the same project. For example, choose Sleep Telemetry and save a full-recording review in **Review sleep results**. Return to Study plans. Use **Refresh checks** to reload saved records if needed. Refreshing discards unfinished form entries.
 5. Select the plan and saved run. Check the method, time, run ID and fingerprints against the run history. Confirm that the run belongs to this source and protocol only after checking that relationship yourself. **Verify and link run** checks the saved record and moves the item to **Pending review**. The app cannot establish that the analysis used this source or followed this protocol.
 
+**Find public comparisons** appears on pending plans. For [these calculations](PUBLIC-COMPARISON.md) the app also checks the primary inventory source and reconstructs the calculation from the installed study before assignment and on subsequent review. The protocol relationship still requires your assessment.
+
 A run may predate the plan. Freezing a plan supplies no evidence of prospective registration. A linked run cannot be exchanged. To correct an assignment or use a new protocol version, withdraw the earlier item and create a new plan.
 
 ## Review a result

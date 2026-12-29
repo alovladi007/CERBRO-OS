@@ -50,6 +50,7 @@ different record will fail these checks.
 
 | Calculation | Evidence carried | What replay tests |
 | --- | --- | --- |
+| [Published comparisons](PUBLIC-COMPARISON.md), `public-counts-1` | Named release, source terms and fingerprint, two measurements, condition, calculation and limits | Digest and arithmetic from the installed aggregate. No raw recording or model fit is reproduced. |
 | Queued sleep review, `cerebro-sleep-review-v1` | Sleep-EDF Expanded 1.0.0 study and scope, acquisition and exclusion counts, source digests, published protocol, attribution, license, matrix, settings and summary | All 25 public cells and metrics derived from them against the installed release. Individual nights, fitted models, participant uncertainty and reviewer decisions stay outside the check. |
 | Synthetic research exercise, `synthetic-research-pilots-v1` | Lab, challenge, generator version and computed metrics | Deterministic generated experiment. The series contributes to the full-result fingerprint but is omitted. No recorded participant data or performance claim. |
 | Power and sample size, `sample-size-power-v1` | Design and numeric planning assumptions, method version and calculation | Recalculation for paired, one-sample, two-sample, two-proportion, correlation, survival and detectable-effect designs. These are planning assumptions without an observed dataset. |

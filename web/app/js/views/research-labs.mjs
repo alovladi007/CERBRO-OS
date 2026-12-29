@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'imagery-calibration': async () => (await import('./imagery-calibration.mjs')).renderImageryCalibration,
   'graz-b': async () => (await import('./graz-b.mjs')).renderCalibration,
   'cross-task': async () => (await import('./cross-task.mjs')).renderCrossTask,
   'masked-residual': async () => (await import('./masked-residual.mjs')).renderMaskedResidual,
@@ -30,6 +31,7 @@ const STUDIES = {
   'connectome-contrasts': async () => (await import('./connectome-contrasts.mjs')).renderContrasts,
   'connectome': async () => (await import('./connectome.mjs')).renderConnectome,
   'eeg-transfer': async () => (await import('./eeg-transfer.mjs')).renderTransfer,
+  'reproduce': async () => (await import('./public-comparison.mjs')).renderPublicComparison,
   'study-inventory': async () => (await import('./study-inventory.mjs')).renderInventory,
   'mouse-forecast': async () => (await import('./mouse-forecast.mjs')).renderMouse,
   'motor-imagery': async () => (await import('./motor-imagery.mjs')).renderImagery,
@@ -42,7 +44,7 @@ const STUDIES = {
 export async function resolve([id, ...args] = []) {
   if (!Object.hasOwn(STUDIES, id)) return { render };
   const study = await STUDIES[id]();
-  return { render: main => id === 'sleep-review' ? study(main, args[0]) : study(main) };
+  return { render: main => ['sleep-review','reproduce'].includes(id) ? study(main, args[0]) : study(main) };
 }
 
 // Keep just the catalogue here. Numeric arrays and parsers load only when selected.
@@ -55,7 +57,7 @@ const catalog = [
     [['foundation-validation','Explore foundation model validation'],['masked-residual','Neural correction study'],['eeg-transfer','Transfer controls']]],
   ['bci','Brain–computer interfaces','Public study','Hand imagery · five-session calibration',
     'Separate cue timing and eye movement from the intended task. Compare frozen and individually calibrated decoders.',
-    [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['#research-labs/cue-sensitivity','Hand-cue sensitivity']]],
+    [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['imagery-calibration','Personal and donor models'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['#research-labs/cue-sensitivity','Hand-cue sensitivity']]],
   ['sleep','Sleep and circadian rhythms','Public + local','153 cassette nights · 44 transfer nights',
     'Explore sleep-stage errors, align an original EDF night to technician labels and send an aggregate review for reproduction.',
     [['sleep-validation','Explore sleep validation'],['sleep-review','Review sleep results'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
@@ -104,7 +106,8 @@ function directoryCard(row, i, selected) {
 function renderDirectory(main) {
   main.innerHTML=pageHead('Research','Neuroscience laboratories',
     'Explore published studies and analyze your own files locally. Each lab also includes a synthetic exercise for learning the method.',
-    '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>')+
+    '<a class="btn" href="#research-labs/study-inventory">Study inventory</a>'+
+    '<a class="btn" href="#research-labs/reproduce">Reproduce public results</a>')+
     '<section class="lab-directory-tools" aria-label="Find a laboratory">'+
     '<label class="field">Find a lab or method<input id="lab-query" type="search" placeholder="Search by study, signal or method"></label>'+
     '<label class="field">Data source<select id="lab-scope"><option value="">All laboratories</option><option value="Public">Includes public evidence</option><option value="local">Accepts local inputs</option></select></label>'+

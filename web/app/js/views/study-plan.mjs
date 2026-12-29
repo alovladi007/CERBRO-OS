@@ -51,6 +51,7 @@ function createCard(board) {
     'placeholder="Which question or comparison should this run address?"></textarea></label>'+
     '<p class="small muted">Keep patient identifiers and sensitive details out of plans and notes. Protocol edits create a mismatch with the frozen copy.</p>'+
     '<div class="actions"><button class="btn primary" id="sp-freeze" type="submit" disabled>Freeze plan</button>'+
+    '<a class="btn" href="#research-labs/reproduce">Reproduce public results</a>'+
     '<a class="btn" href="#protocols">Saved protocols</a><a class="btn" href="#research-labs/study-inventory">Browse studies</a></div></form>'+
     '</details></section>';
 }
@@ -120,6 +121,8 @@ function planDetail(item,runs) {
     '<p class="small muted">Frozen '+date(s.at)+' · '+item.entry.history.length+' updates</p>'+
     (item.issues.length ? notice(item.issues.map(esc).join(' ')+(locked ?
       ' The frozen copy is unchanged. Restore the original records or withdraw this plan. No automatic relinking.' : ''),'warn') : '')+
+    (item.status==='analysis' ? '<div class="actions"><a class="btn" id="sp-reproduce" href="#research-labs/reproduce/'+
+      esc(s.source.id)+'">Find public comparisons</a></div>' : '')+
     (item.link ? '<details id="sp-linked" open><summary>Run linked by user</summary>'+runInfo(item.link,true)+'</details>' : '')+
     (item.entry.history.at(-1)?.body.note ? '<p><strong>Latest note</strong><br>'+
       esc(item.entry.history.at(-1).body.note)+'</p>' : '')+
