@@ -1,5 +1,7 @@
 # Study plans and local review
 
+The [version history](PROTOCOL-HISTORY.md) in Study protocols uses the same text fingerprint as this planner. Restoring prior wording creates a new version. Review existing links after a restore. Signed records and historical study plans stay on their original version.
+
 Use **Project home → Study plans** (`#overview/plan`) to keep an analysis question, a public source or blinded MRI record and a saved result together. Every plan belongs to the active project. Local checks document your work and confer no independent review, signature or approval.
 
 ## Start a plan

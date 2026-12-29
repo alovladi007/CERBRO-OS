@@ -1,7 +1,7 @@
 // Recovery evidence for a quiescent PostgreSQL pilot. No migrations and no writes to either database.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { PostgresStore } from './sync-postgres.mjs';
+import { openRecoveryReader, PostgresStore } from './sync-postgres.mjs';
 import { fingerprint } from './replay-methods.mjs';
 
 const schema = 'cerebro-restore-inventory-v1';
@@ -49,15 +49,12 @@ const queries = {
 
 async function inventory({ databaseUrl, key, evidenceKey }, salt) {
   requireCheck(valid(salt) && typeof databaseUrl === 'string' && databaseUrl.trim());
-  const { default: pg } = await import('pg');
-  const client = new pg.Client({ connectionString: databaseUrl, connectionTimeoutMillis: 10000, statement_timeout: 30000 });
   // Use the established project decoder without opening a writable store or running DDL.
   const decoder = new PostgresStore(null, Buffer.from(key, 'hex'), () => {});
   const rows = {}, exposure = { sessions: 0, invitations: 0, activeJobs: 0 };
   let n = 0;
+  const client = await openRecoveryReader(databaseUrl);
   try {
-    await client.connect();
-    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     await client.query('SET LOCAL search_path = pg_catalog');
     await client.query('SET LOCAL row_security = off');
     await client.query("SET LOCAL TIME ZONE 'UTC'");

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { PostgresStore } from '../server/sync-postgres.mjs';
+import { openRecoveryReader, PostgresStore } from '../server/sync-postgres.mjs';
 import { captureInventory, authenticateInventory, reconcileInventory, receiptDigest } from '../server/restore-inventory.mjs';
 import { run } from '../scripts/restore-inventory.mjs';
 import { startPostgres, unavailable } from './postgres-fixture.mjs';
@@ -66,6 +66,13 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
     state.sessions.push({hash:'old-browser',userId:'owner-id',expiresAt:1990000000000});
     state.teams[0].invites.push({hash:'old-invitation',role:'editor'});
   }, { username:'private-owner', teams:true, sessions:true });
+
+  const reader = await openRecoveryReader(source);
+  try {
+    assert.equal((await reader.query('SHOW transaction_read_only')).rows[0].transaction_read_only,'on');
+    assert.equal((await reader.query('SHOW transaction_isolation')).rows[0].transaction_isolation,'repeatable read');
+    await assert.rejects(reader.query('UPDATE cerebro_users SET doc=doc WHERE false'), {code:'25006'});
+  } finally { await reader.end(); }
 
   const before = await captureInventory(config(source));
   assert.deepEqual(before.exposure, { sessions:1, invitations:1, activeJobs:0 });

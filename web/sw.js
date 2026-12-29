@@ -2,8 +2,9 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.83.0-budget';
+const VERSION = CACHE_PREFIX + '1.84.0-history';
 const SHELL = [
+  '/app/js/views/protocol-history.mjs', '/lib/protocol-fields.mjs', '/lib/protocol-history.mjs',
   '/lib/signal-coverage.mjs',
   '/app/js/views/sleep-review-budget.mjs', '/lib/sleep-review-budget.mjs', '/lib/sleep-review-budget-evidence.mjs',
   '/app/js/views/paired-followup.mjs', '/lib/paired-followup.mjs', '/lib/paired-followup-worker.mjs',
@@ -126,7 +127,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'df75fad139496965358f8566cec10fd763924dabbfda1ad955b55177853d0c8e';
+const SHELL_DIGEST = 'c1707de6c05abad439b7d91867238bc478954ac29a7ba1dc304d4f33a3c0a911';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40308,"8dd81378e87d9206527c2ab8b538abb744645281c88139ef3ffb0c3a503fbdeb"],
@@ -138,7 +139,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13181,"944002de3636b13ca1085e1064591c10827d1c56913c9464e57df9814a28837c"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [18412,"a37c9e4e7e198c235000d5469ebd57bdfefee91abe18d678a90c2c0673b50048"],
+  "/app/js/preload.mjs": [18761,"5b57ddacc96a786445af0eb234017fb6f70af77b64eccd4f7ed28c718083b099"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
@@ -211,7 +212,8 @@ const SHELL_CONTENT = {
   "/app/js/views/physionet.mjs": [7365,"24a53e887fb1144e4b884a204662eaef27c2e308237671edb86339e8cae2ebe1"],
   "/app/js/views/pilot-review.mjs": [11310,"cc91bf399f3f15934516e3ed188d8db04e659a7ed80bf58b010895de8cb1791d"],
   "/app/js/views/project-bundle.mjs": [12922,"a426eea3e494d19ace52a855e9981762fca84422864153d8980b7a6215e6249b"],
-  "/app/js/views/protocols.mjs": [9337,"1f65b688148ec57eb8b11e778e84c9e1953e83d878ee69fa1a6493300aa3eee3"],
+  "/app/js/views/protocol-history.mjs": [5977,"2681b342f3d79ef5ff3f2187ee3ede4a8ed0f6f32acfcd64b10e88f8f5af5dcd"],
+  "/app/js/views/protocols.mjs": [9581,"30944d91df70045c91b07b89994740e8d6608c1603b453b3cd39707380c01670"],
   "/app/js/views/public-comparison.mjs": [6832,"98dc35b87d6292c3b9e2b544d58ff4d121d5daec2b08b93e7988c279bdb5ea47"],
   "/app/js/views/recording-replay.mjs": [4147,"222eb2bd12af5b2d3317b15aaf1a3d6131be53ea6174d065aafe907b3850d240"],
   "/app/js/views/research-labs.mjs": [15774,"ac5a46cf88edfd8de7e61dfeb4898c78bb6df1462c47b5eb618f494cc8dc2575"],
@@ -377,6 +379,8 @@ const SHELL_CONTENT = {
   "/lib/pilot-review.mjs": [4689,"85d79d3879d89757e0e1076166b7acd3b58b03551e02135696608353906f2706"],
   "/lib/power.mjs": [5638,"3168be5183170e885315c769a1de2c94d4a9cc7c25d8dcf5edb77bd4bfbd7fdb"],
   "/lib/project-bundle.mjs": [15866,"2c577423602611fc12f616eae37f64d94ef55ff8e35caa633fcc69937455a480"],
+  "/lib/protocol-fields.mjs": [2629,"1e1126c31b9605fff75f84dacb573b4ea19ac1c6b53bec4e2d4f4fd8bfe63e19"],
+  "/lib/protocol-history.mjs": [8173,"53d0c5497924f7fc2237a75c78381ee62f480165259bab0a5702a81f801ccf6b"],
   "/lib/public-comparison.mjs": [20326,"ceb2b6273989ce729ed1de2ac7dbb6484da6c3b171f5df7ec85798f265e64021"],
   "/lib/recording-replay.mjs": [2586,"fd68f0f191ae80eaa9e7e5c5a96ed48a32e9ea4a89af1d7f696a69de2fa95aa0"],
   "/lib/replay-evidence.mjs": [1353,"f06d632cb0d80b5bd14ced6e7abf57e2693cbea475f3d7108389295b12b50782"],

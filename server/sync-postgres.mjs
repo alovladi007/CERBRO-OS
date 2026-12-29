@@ -47,13 +47,32 @@ const TABLES = [
 // empty database. Its reserved, non-UUID owner can never be an account or team.
 const keyCheck = { userId: 'cerebro:postgres:key-check', id: 'v1' };
 
+async function postgresDriver() {
+  try { return (await import('pg')).default; }
+  catch { throw Error('DATABASE_URL needs the PostgreSQL driver. Run `npm install` once, then start again.'); }
+}
+
+// This client has no pool, migrations or schema changes. The recovery
+// operator must also use an isolated database and a read-only role.
+export async function openRecoveryReader(databaseUrl) {
+  if (typeof databaseUrl !== 'string' || !databaseUrl.trim()) throw Error('An isolated database URL is required.');
+  const pg = await postgresDriver();
+  const client = new pg.Client({ connectionString:databaseUrl, connectionTimeoutMillis:10000, statement_timeout:30000 });
+  try {
+    await client.connect();
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    return client;
+  } catch (e) {
+    await client.end().catch(() => {});
+    throw e;
+  }
+}
+
 export class PostgresStore {
   static async connect({ databaseUrl, key, logger = () => {} }) {
     if (!/^[a-f0-9]{64}$/i.test(key || '')) throw Error('SYNC_KEY must contain exactly 64 hexadecimal characters.');
     if (typeof databaseUrl !== 'string' || !databaseUrl.trim()) throw Error('DATABASE_URL is required.');
-    let pg;
-    try { pg = (await import('pg')).default; }
-    catch { throw Error('DATABASE_URL needs the PostgreSQL driver. Run `npm install` once, then start again.'); }
+    const pg = await postgresDriver();
     const pool = new pg.Pool({ connectionString: databaseUrl, max: 10, connectionTimeoutMillis: 10000, statement_timeout: 15000 });
     pool.on('error', e => logger({ level: 'error', msg: 'sync-database-connection-lost', code: e.code || 'unknown' }));
     const store = new PostgresStore(pool, Buffer.from(key, 'hex'), logger);

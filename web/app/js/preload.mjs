@@ -118,7 +118,16 @@ const ROUTES = {
   "../../lib/device-twin.mjs"
  ],
  "protocols": [
-  "views/protocols.mjs"
+  "views/protocols.mjs",
+  "../../lib/protocol-fields.mjs",
+  "../../lib/protocol-history.mjs",
+  "../../lib/review-project.mjs",
+  "../../lib/signed-review.mjs",
+  "../../lib/research-tools.mjs",
+  "../../lib/ml-eval.mjs",
+  "../../lib/oncology.mjs",
+  "../../lib/ml.mjs",
+  "../../lib/ml-impute.mjs"
  ],
  "library": [
   "views/library.mjs",
@@ -145,6 +154,15 @@ const ROUTES = {
   "views/study-plan.mjs",
   "../../lib/mri-quality.mjs",
   "views/protocols.mjs",
+  "../../lib/protocol-fields.mjs",
+  "../../lib/protocol-history.mjs",
+  "../../lib/review-project.mjs",
+  "../../lib/signed-review.mjs",
+  "../../lib/research-tools.mjs",
+  "../../lib/ml-eval.mjs",
+  "../../lib/oncology.mjs",
+  "../../lib/ml.mjs",
+  "../../lib/ml-impute.mjs",
   "../../lib/study-plan.mjs",
   "../../lib/study-inventory.mjs",
   "../../lib/graz-b-evidence.mjs",
@@ -199,13 +217,6 @@ const ROUTES = {
   "../../lib/cork-continuity-evidence.mjs",
   "../../lib/cork-continuity.mjs",
   "../../lib/research-labs.mjs",
-  "../../lib/review-project.mjs",
-  "../../lib/signed-review.mjs",
-  "../../lib/research-tools.mjs",
-  "../../lib/ml-eval.mjs",
-  "../../lib/oncology.mjs",
-  "../../lib/ml.mjs",
-  "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
  ],
  "research-labs/sleep-review-budget": [
