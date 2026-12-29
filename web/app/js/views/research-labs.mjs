@@ -56,6 +56,7 @@ const STUDIES = {
 export async function resolve([id, ...args] = []) {
   if (!Object.hasOwn(STUDIES, id)) return { render };
   const study = await STUDIES[id]();
+  if (id==='study-inventory') return { render: main => study(main, args.length===1 ? args[0] : undefined) };
   if (id==='reproduce') return { render: main => study(main, args[0], args.slice(1)) };
   return { render: main => id==='sleep-review' ? study(main, args[0]) : study(main) };
 }
@@ -67,7 +68,7 @@ const catalog = [
     [['signal-audit','Inspect signal quality'],['routing-native','Compare routing rules'],['sleep-routing','Identify leads across nights'],['physionet','Open EEG benchmark'],['mouse-forecast','View mouse benchmark']]],
   ['foundation','Brain foundation models','Public study','2,692 trials · development study',
     'Examine missing-sensor reconstruction and training exposure. Compare methods against explicit baselines.',
-    [['foundation-validation','Explore foundation model validation'],['masked-residual','Neural correction study'],['eeg-transfer','Transfer controls']]],
+    [['foundation-validation','Explore foundation model validation'],['study-inventory/rebuild','Rebuilt EEG model'],['study-inventory/probability','Probability checks'],['masked-residual','Neural correction study'],['eeg-transfer','Transfer controls']]],
   ['bci','Brain–computer interfaces','Public study','Hand imagery · five-session calibration',
     'Separate cue timing and eye movement from the intended task. Compare frozen and individually calibrated decoders.',
     [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['imagery-calibration','Personal and donor models'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['#research-labs/cue-sensitivity','Hand-cue sensitivity']]],

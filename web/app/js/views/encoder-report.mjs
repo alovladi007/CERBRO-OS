@@ -1,3 +1,4 @@
+import { probabilityPanel, wireProbability } from './encoder-probability.mjs';
 import { cohortPanel, wireCohort } from './encoder-cohort.mjs';
 import { $, table, notice, download } from '../ui.mjs';
 import { readEncoderFile } from '../../../lib/encoder-report.mjs';
@@ -34,7 +35,7 @@ const published=()=>`<section class="card" id="encoder-published">
     <div class="actions"><button class="btn" id="encoder-compare-export">Export both runs and provenance</button></div>
     <details><summary>December 24 · main evaluation · e629428</summary>${render(comparison.runs.main)}</details>
   </section>`;
-export const encoderPanel=()=>published()+cohortPanel()+workbench()+`<section class="card"><div class="eyebrow">Local analysis · trained encoder</div>
+export const encoderPanel=()=>published()+probabilityPanel()+cohortPanel()+workbench()+`<section class="card"><div class="eyebrow">Local analysis · trained encoder</div>
   <h2>Inspect a held-out evaluation</h2>
   <p>Choose the aggregate JSON from <code>eeg_encoder_score.py</code>. The inspector checks the frozen protocol, 100 completed fits, three evaluation cohorts and each original spatial baseline. It never reads recordings or model weights.</p>
   <p class="small muted">Use this to compare your own complete run with the two published runs. The file stays in memory on this device.</p>
@@ -64,6 +65,7 @@ function render(result) {
 
 export function wireEncoder(main) {
   wireCohort(main,render);
+  wireProbability(main);
   const verify=$('#encoder-ref-check',main),out=$('#encoder-ref-files',main),note=$('#encoder-ref-status',main);
   verify.onclick=async()=>{
     verify.disabled=true;

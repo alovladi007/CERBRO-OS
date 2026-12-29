@@ -1,0 +1,166 @@
+{
+  "archiveSetSha256": "a80f5762660d1a7c4ca8537f074e449244dad3b82467424ee284e8121325e045",
+  "cohort": "source",
+  "developmentReportSha256": "7472a20712f127c23413b4702cb4a7b2b0472a7e13b4a125d35a009fed69b646",
+  "developmentSha256": "0f7f4e6569cd3f7c3ff4e9de1e8423e17b79ea598ae5c74b14849e8f429540bf",
+  "fits": 100,
+  "implementation": {
+    "inputs": {
+      "docs/EEG-COHORT-REPLAY-PLAN.md": "2303fcaf9bc6b8d08a249639a1bb8eda2c8190e80e2a4818d5e4d9878edb6095",
+      "scripts/cho_fetch.py": "477c0ae1071a25e642667f75da127b49769aed6048364a59c765f95db82feb55",
+      "scripts/cho_study.py": "f3578ffa41a548f1cd3bf5ec923f09bfc6ae3364bbbdda8d25e3d54217a00c46",
+      "scripts/eeg_development_join.py": "c018e72e5eec96873dcc6511c7966aae5c151c9d5e3aa7e256501eceab36db6a",
+      "scripts/eeg_encoder_score.py": "d3e08be4b45c1c88e3eed9c591832dcb49654726a50b4689ecc519ef78b02cb8",
+      "scripts/eeg_reference_replay.py": "c9b3d3803a9f1b9bb9bb445458db15d324cc8a46776ecbae148921522d10d9d5",
+      "scripts/eeg_transfer.py": "ed8c060705a9939ccccaeb73622ddaf3ca6fe71eab854552589a550ef9ce28e6",
+      "scripts/encoder_pairs.py": "84385222ed451e70b0ae48710ac8a16dad4d9e821a30d3222bdd41066f07e32d"
+    },
+    "plan": "199775aeb1a9c746ccc233c68c9819dbe658871c",
+    "supervisor": "c0599e30a134796125673a6c404a44df95c88cc9f7a8341bf643ca4f346db4f1"
+  },
+  "joint": {
+    "post-pre": {
+      "bothCorrect": 671,
+      "bothWrong": 281,
+      "corrected": 650,
+      "lost": 316
+    },
+    "post-spatial": {
+      "bothCorrect": 807,
+      "bothWrong": 270,
+      "corrected": 514,
+      "lost": 327
+    }
+  },
+  "limitations": "Repeated directional-cue study with known historical results. Intervals condition on the fitted models. No clinical or device validation.",
+  "pairedStarts": 50,
+  "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
+  "referenceSha256": {
+    "cho": "b9cbab400266b0c5811b1652250fdb4e7aee4f03f6f11c922a66b2361a47038c",
+    "transfer": "8ecb1ac40bb4ebd2a17dacf2350af485dd2d1b9edd40187d58c1d4e03f5f5db6"
+  },
+  "resamples": 10000,
+  "schema": "cerebro-single-cohort-v1",
+  "seed": 742,
+  "study": {
+    "differences": {
+      "post-pre": {
+        "bootstrap95": [
+          0.13114952346050346,
+          0.21828347434203021
+        ],
+        "change": 0.17464435072774637
+      },
+      "post-spatial": {
+        "bootstrap95": [
+          0.0525093812095353,
+          0.14515140454963313
+        ],
+        "change": 0.09907255665726554
+      }
+    },
+    "models": {
+      "post": {
+        "above": 40,
+        "balancedAccuracy": 0.6890847114894453,
+        "below": 2,
+        "bootstrap95": [
+          0.6516155595345864,
+          0.7264150151409178
+        ],
+        "confusion": [
+          [
+            682,
+            289
+          ],
+          [
+            308,
+            639
+          ]
+        ],
+        "tied": 1
+      },
+      "pre": {
+        "above": 26,
+        "balancedAccuracy": 0.514440360761699,
+        "below": 16,
+        "bootstrap95": [
+          0.4873464472405621,
+          0.540213470288285
+        ],
+        "confusion": [
+          [
+            526,
+            445
+          ],
+          [
+            486,
+            461
+          ]
+        ],
+        "tied": 1
+      },
+      "spatial": {
+        "above": 34,
+        "balancedAccuracy": 0.5900121548321798,
+        "below": 8,
+        "bootstrap95": [
+          0.55820939026079,
+          0.6229717192753707
+        ],
+        "confusion": [
+          [
+            597,
+            374
+          ],
+          [
+            410,
+            537
+          ]
+        ],
+        "tied": 1
+      }
+    },
+    "participants": 43,
+    "starts": {
+      "post": [
+        0.7015401739575468,
+        0.6770300320940177,
+        0.6794609290782365,
+        0.6881991587206772,
+        0.6778482217653269,
+        0.6817726130127718,
+        0.6743703001251202,
+        0.6899398333892947,
+        0.6961504663693917,
+        0.6969025803411867
+      ],
+      "pre": [
+        0.5210149894181987,
+        0.5256617328766622,
+        0.5132396174032189,
+        0.513438749068212,
+        0.5231987991639827,
+        0.5181513945968614,
+        0.5250962162263176,
+        0.52540570499829,
+        0.5166976970226023,
+        0.5300150918950751
+      ]
+    },
+    "trials": 1918
+  },
+  "training": {
+    "hashes": {
+      "eeg_encoder.py": "dcc83990aec0ce01e25686e834eee254d4c9bcdc827a98935760c38b36608c7a",
+      "eeg_transfer.py": "ed8c060705a9939ccccaeb73622ddaf3ca6fe71eab854552589a550ef9ce28e6",
+      "physionet_baseline.py": "a2a4ced47dc2dde72cdf8aecbeb6c0f64b5365834c44eda82525df5245934d91",
+      "physionet_fetch.py": "ce818a0929d76101efe61177f1e5a64249ae66069b0421f0f72b8f9db44969ee",
+      "physionet_imagery.py": "a1666f0ef2f338e72ef9fe92754f5cca7f2cc663dbc9adb5b70e8201d54b48c7"
+    },
+    "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
+    "source": "7f5d16957d8ee7bce86cc7ccba0e5994f63f33781607eb3f838392d49311a208",
+    "threads": 1,
+    "torch": "2.8.0+cpu"
+  }
+}

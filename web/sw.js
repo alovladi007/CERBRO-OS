@@ -2,8 +2,10 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.122.0-pairing';
+const VERSION = CACHE_PREFIX + '1.123.0-rebuild';
 const SHELL = [
+  '/app/js/views/encoder-rebuild.mjs', '/lib/encoder-rebuild.mjs', '/lib/encoder-completed-evidence.mjs',
+  '/app/js/views/encoder-probability.mjs', '/lib/encoder-probability.mjs',
   '/app/js/views/sleep-routing.mjs', '/lib/sleep-routing.mjs', '/lib/sleep-routing-evidence.mjs',
   '/lib/public-sleep-comparisons.mjs', '/lib/public-imaging-comparisons.mjs', '/lib/public-reader-comparisons.mjs',
   '/app/js/views/neonatal-review.mjs', '/lib/neonatal-review.mjs', '/lib/neonatal-review-evidence.mjs',
@@ -169,7 +171,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '8cd2e0810ff11709f0a913a9fc1acca5b84ec368a5b3d53669497e845a5e15d1';
+const SHELL_DIGEST = 'ef8e151a6204a106e5a4c326f73f6e886dd3267edfa3ba23f6eca562a37ff007';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
@@ -181,7 +183,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [22408,"e3055cc5b0ff32316d4e41adcfd36ace72c854fb3ffd1442fa8ba77d89bc4f66"],
+  "/app/js/preload.mjs": [22474,"b949675f106a66e8ac4873b53c5a295f9a03bdf2c51961c8b7d3b10b18fb6897"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -223,8 +225,10 @@ const SHELL_CONTENT = {
   "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
   "/app/js/views/encoder-cohort.mjs": [6614,"dd1ff85d53c6974fd6767b055bb477219bc5fd21e4003d88a469ecea10c5eb13"],
+  "/app/js/views/encoder-probability.mjs": [23012,"2b4ccdce17b7c91aba45c9c26c7a8b213443e5290117687ee10494025fa13e42"],
   "/app/js/views/encoder-progress.mjs": [10691,"697a5823081bd61f73bf9a97eeb838ce0bdd4871ca0e836a2671892e6fd38e02"],
-  "/app/js/views/encoder-report.mjs": [10085,"aaaaa8006e0fc14565568ed0d5e34cc07a57005f2d2dd4894a832e7de7cf6d45"],
+  "/app/js/views/encoder-rebuild.mjs": [8707,"89626e150d8e84d75740187d97845b54ba02d4c671454781337c20f6a8b882b7"],
+  "/app/js/views/encoder-report.mjs": [10208,"b443128bf9cd515f0d729239b151b88f12ade92b7809cb27101bc9f21b30f510"],
   "/app/js/views/encoder-restart-clock.mjs": [5733,"0284969474278e2bddc8d4c9533c30c2f4408678e529bfe8fdf46710705a3132"],
   "/app/js/views/epi-motion.mjs": [10364,"9850b97ef5fe7c871c493587a6f1df49f74238beae27584d92b1f2233c36a864"],
   "/app/js/views/epi-phantom.mjs": [16280,"5067f567c62bb33d7024bf37d7e6dc9ed24df60efad57ca71558309d9ea724da"],
@@ -277,7 +281,7 @@ const SHELL_CONTENT = {
   "/app/js/views/recording-replay.mjs": [16854,"40a4631c7764028edc374d042948bb84eedf7b5d1fac347dcdb5674aef6287be"],
   "/app/js/views/reference-exchange.mjs": [11392,"f5af2f27a9061f09e5c4683de52e678f0ab6e32f01266d3bbe5a60fe13f26519"],
   "/app/js/views/replay-drills.mjs": [5604,"510d91db21fe6438026454da05b339f6762075c7d9c781ae921dc9a045fb2cbc"],
-  "/app/js/views/research-labs.mjs": [17177,"159275ee52a2e878b462cd1dc35aba20cf372df9fc2582c70cdd283caa462c58"],
+  "/app/js/views/research-labs.mjs": [17387,"615b223b31d234ca2ff25a8cb7d0240b544b329a2fe269cd7d863aeba46da29b"],
   "/app/js/views/research-notebook.mjs": [21769,"878fb13389b82ba44887f623b3aac2aeb3001f65d36f026c976c92735195fe2a"],
   "/app/js/views/research-observation.mjs": [13953,"d9744fdd1ff6ea369cec4fd607b31df0231abfeacc5075976ae7c15a6002e2d4"],
   "/app/js/views/research-tools.mjs": [20493,"fd29a6e3dbd6f1113755d7f3a64593d46a8f0917c680f842f1f4c4590d7a640a"],
@@ -307,7 +311,7 @@ const SHELL_CONTENT = {
   "/app/js/views/sleep-validation.mjs": [12081,"9d6428a6d7886dcedc80bfbdf507065f6339d0e2c44c0c918ffbb466de11228a"],
   "/app/js/views/state-donors.mjs": [12461,"7261ffc22bbaac43a02d353fc3c76f362d9bf9183548fe8f5dee020f3bdf465b"],
   "/app/js/views/state-replay.mjs": [8949,"a057da6557f5c1dcc2d11216198217b28d6ae8b8947b9083e85d064d6552bd7b"],
-  "/app/js/views/study-inventory.mjs": [23908,"67990f177a707d33dff4d876c3847947af6e7ef855472d8ae623f1734f6a5be9"],
+  "/app/js/views/study-inventory.mjs": [25077,"a5fa75823238f919aa4be4c79b190bcfb98f172b4f203cc1e80e06f6de5e989c"],
   "/app/js/views/study-plan.mjs": [20644,"47dae2c6613233c999edb134ac5820a6bd4bb35ce0b415d4566979ce25b21137"],
   "/app/js/views/team-comments.mjs": [15960,"c3fe1434d1b524d97e56c11ab06253e1c39af0e133f3b763ed9f5d95d65cd422"],
   "/app/js/views/team-publications.mjs": [19228,"a878a523da71734b320a78c7782af7d97cbd2653127319e6d78bebecd07f2d1c"],
@@ -402,10 +406,13 @@ const SHELL_CONTENT = {
   "/lib/encoder-cohort-lock.mjs": [1706,"440a848a72457e6a7c77d7c545fccd5fc1a3abe53c8007ecff83cf8b404447aa"],
   "/lib/encoder-cohort.mjs": [8840,"728251277d461313b783f4031b5971b19ddb7b13080665f8806cc06558705611"],
   "/lib/encoder-comparison.mjs": [2891,"6f431d337e95a316e79a9eea0cba4483340ee30244e34ac9d8a6f975a0fd4a8b"],
+  "/lib/encoder-completed-evidence.mjs": [8344,"62f27dcf39616217d0c24d21afcbb6fbd3a04bd67d2930a0c3b1ff384d33509a"],
   "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
   "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],
+  "/lib/encoder-probability.mjs": [10631,"167be9ef1fdc08e209ae970738a8499bb49a86144d4d7b4972fce02908bef607"],
   "/lib/encoder-progress.mjs": [7946,"57a965d1312e80080e7ec3aee6a57f3949ef4a15ecf2d2e7246bf7e1537d50c2"],
   "/lib/encoder-rebuild-evidence.mjs": [2358,"718b1ae92543463de10243e44ba788a109d0104f1b6b9325a48d27997a7f988f"],
+  "/lib/encoder-rebuild.mjs": [1958,"82720e4894787907d32c0fa944e468680f79ff84dc612ee7a166fcc676e6168c"],
   "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
   "/lib/encoder-report.mjs": [9563,"295a144cafd252e7a23f5be4f12c435057f7f2281dddf21f44bec569e55e9129"],
   "/lib/encoder-restart-clock.mjs": [6841,"fb012147e2b986139c1ab8c42cd273198bbd143fa88489dc6717b67c5c7d77c8"],

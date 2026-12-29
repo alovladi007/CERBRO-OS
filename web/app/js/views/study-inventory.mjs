@@ -1,3 +1,4 @@
+import { rebuildPanel, wireRebuild } from './encoder-rebuild.mjs';
 import { countInputs } from '../../../lib/signal-coverage.mjs';
 import { rebuild } from '../../../lib/encoder-rebuild-evidence.mjs';
 import { coverage } from '../../../lib/encoder-coverage.mjs';
@@ -66,7 +67,7 @@ function wireInputs(main) {
   draw();
 }
 
-export function renderInventory(main) {
+export function renderInventory(main, section) {
   if (!checkInventory() || !checkEncoderFolds(rebuild.folds,rebuild.numpy,rebuild.cpu)) {
     main.innerHTML = notice('Study counts disagree with the reviewed inputs. Export is disabled.', 'warn');
     return;
@@ -79,7 +80,12 @@ export function renderInventory(main) {
   main.innerHTML = pageHead('Research laboratories', 'Study inventory',
     'Trace each result to its source and see which measurements came from the same people or animals.',
     '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="inventory-export">Export inventory</button>') +
-    `<section class="card">
+    `<nav class="actions" aria-label="EEG evidence">
+      <button class="btn" id="inventory-rebuild">Rebuilt EEG model</button>
+      <button class="btn" id="inventory-transfer">Earlier transfer studies</button>
+      <button class="btn" id="inventory-probability">Probability checks</button>
+    </nav>
+    <section class="card">
       <div class="eyebrow">Human EEG · recording coverage</div>
       <h2>What counts as one measurement?</h2>
       <p>One channel sampled once contributes one value. A person can contribute millions of values across multiple recordings.</p>
@@ -98,6 +104,7 @@ export function renderInventory(main) {
       <p>Each prediction uses 40 time bins. Moving the window forward by five bins reuses 35 of them. The number of windows greatly exceeds the number of independent observations.</p>
     </section>
     ${catalog(data)}
+    ${rebuildPanel()}
     <section class="card"><div class="eyebrow">PhysioNet imagery · training only</div>
       <h2>EEG encoder validation</h2>
       <p>The same 60 training participants contribute 2,692 trials. Each of five folds holds out 12 people for model selection. Each start pairs a pre-cue model with a post-cue model.</p>
@@ -119,7 +126,7 @@ export function renderInventory(main) {
         <p>Possible coverage if both sets were available together is <strong>${bounds.fits.join('–')} of 100</strong> distinct fits and ${bounds.pairs.join('–')} of 50 pairs. These are bounds from fold counts. We tried every placement of the rebuilt starts within each fold.</p>
         <p>The earlier files were unavailable for comparison. The same start can occur in both sets. Only an offline check of the original files can establish their exact overlap.</p>
       </details>
-      <p>These earlier snapshots were incomplete. Two later runs each finished all 100 fits. Compare them below.</p>
+      <p>These training snapshots were incomplete. The December 23 and 24 studies below each finished all 100 fits. The December 29 rebuild above trained a separate set from the original development data.</p>
       <label>Inspect a local training report <input type="file" id="replay-file" accept=".json,application/json"></label>
       <p class="small muted">Choose aggregate output from eeg_recovery.py, eeg_numpy_replay.py or eeg_validation_replay.py. This browser checks report consistency only. The file stays on this device.</p>
       <div id="replay-status" role="status"></div>
@@ -133,6 +140,22 @@ export function renderInventory(main) {
       <div id="inventory-status" role="status"></div>
     </section>`;
   wireEncoder(main);
+  const ready = wireRebuild(main);
+  const targets = {rebuild:'#er-title', transfer:'#encoder-published h2', probability:'#eprob-summary'};
+  function reveal(key) {
+    const target = $(targets[key],main);
+    if (!target?.isConnected) return;
+    if (key==='probability') $('#eprob-details',main).open=true;
+    else target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start'});
+  }
+  for (const key of Object.keys(targets))
+    $('#inventory-'+key,main).onclick=()=>reveal(key);
+  if (Object.hasOwn(targets,section)) {
+    const original=$('#er-title',main);
+    ready.then(()=>{ if (original.isConnected) reveal(section); });
+  }
   const source=$('#inventory-signal',main);
   function showCoverage() {
     const selected=data.waveformCoverage.find(s=>s.id===source.value);

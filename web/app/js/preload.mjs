@@ -578,6 +578,7 @@ const ROUTES = {
  ],
  "research-labs/study-inventory": [
   "views/study-inventory.mjs",
+  "views/encoder-rebuild.mjs",
   "../../lib/signal-coverage.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
   "../../lib/eeg-reliability-evidence.mjs",
@@ -588,6 +589,7 @@ const ROUTES = {
   "../../lib/encoder-rebuild-evidence.mjs",
   "../../lib/encoder-coverage.mjs",
   "views/encoder-report.mjs",
+  "views/encoder-probability.mjs",
   "views/encoder-cohort.mjs",
   "../../lib/encoder-cohort.mjs",
   "../../lib/encoder-cohort-lock.mjs",

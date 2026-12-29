@@ -2,6 +2,31 @@
 
 Follow the [published analysis amendment](https://github.com/alovladi007/CERBRO-OS/blob/199775aeb1a9c746ccc233c68c9819dbe658871c/docs/EEG-COHORT-REPLAY-PLAN.md) and [development instructions](EEG-DEVELOPMENT-REBUILD.md). Retain two separately produced, byte-identical development reports and the original private fold directories. Keep the joined archive and the earlier rehearsal available. The operator checks these inputs again on every execution. A development report alone cannot authorize scoring.
 
+## PhysioNet results · December 29, 2026
+
+**The rebuilt after-cue encoder achieved 68.91% balanced accuracy.** The two executions produced byte-identical [aggregate reports](EEG-SOURCE-REPLAY.json), SHA-256 `b6f480b7cdb068decef5c45bc14ff04d3f87753813eeb6f3d4ccc7040bcd933c`. Both checked the [verified training archive](EEG-DEVELOPMENT-REBUILD.md) and 327 imagery recordings. The 43 held-out people contributed 1,918 trials. Each person's two class recalls received equal weight, then each person received equal weight.
+
+| Method | Balanced accuracy | 95% interval | Correct left of 971 | Correct right of 947 |
+| --- | ---: | ---: | ---: | ---: |
+| After-cue encoder | 68.91% | 65.16% to 72.64% | 682 | 639 |
+| Before-cue encoder | 51.44% | 48.73% to 54.02% | 526 | 461 |
+| Spatial EEG | 59.00% | 55.82% to 62.30% | 597 | 537 |
+
+The after-cue encoder gained 17.46 percentage points over the before-cue encoder (paired 95% interval 13.11 to 21.83). It corrected 650 errors and made 316 new ones. Against the spatial classifier the gain was 9.91 points (5.25 to 14.52), with 514 corrections and 327 new errors. These trial counts describe disagreements. The participant-weighted scores cannot be recovered by simply pooling the counts.
+
+Across ten five-fold starts the after-cue scores ranged from 67.44% to 70.15%. Of 43 people, 40 scored above 50%, one tied and two fell below. The ensemble score matched the December 23 participant mean and exceeded the December 24 mean by 0.147 percentage points. This does not establish identical checkpoints or individual decisions. See [the original runs](EEG-ENCODER-RESULTS.md#reconciliation).
+
+| One-CPU execution | Elapsed seconds | CPU seconds | Peak KiB |
+| --- | ---: | ---: | ---: |
+| First score | 292.951 | 278.232 | 445,328 |
+| Independent verification | 273.802 | 262.785 | 442,888 |
+
+The intervals use 10,000 participant resamples with the fitted models fixed. These are repeated observations of the original cohort. Directional cue responses may contribute. The Graz and Cho archives were unavailable for this rebuild, so neither external result was repeated. The study cannot establish voluntary control, transfer to a new site or clinical performance.
+
+Open **Research laboratories → Rebuilt EEG model** to inspect the results, download both training and evaluation reports and check the link between them. A separate [local probability reviewer](EEG-PROBABILITY-REVIEW.md) handles pooled calibration reports. This checkpoint contains no measured probability study.
+
+Uses information from Gerwin Schalk (2009), [EEG Motor Movement/Imagery Dataset v1.0.0](https://doi.org/10.13026/C28G6P), PhysioNet, [ODC-By 1.0](https://physionet.org/content/eegmmidb/view-license/1.0.0/). See [source attribution](EEG-RELIABILITY.md).
+
 ## Inputs
 
 Run in the pinned Linux CPU environment and the reviewed source checkout. Only a custodian with permission for the data should execute the scoring workflow. Keep temporary reports, paths, raw signals and model files out of source control and browser sync. This operator has no download option. It accepts three cohort names.
