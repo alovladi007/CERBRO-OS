@@ -1,0 +1,28 @@
+{
+  "additionalTrainingEpochs": 0,
+  "backupDurability": null,
+  "crossHost": false,
+  "designSlots": 1,
+  "distinctRestoredFiles": true,
+  "encryptedReadback": true,
+  "filesCompared": 10,
+  "independentOperator": null,
+  "originalFilesStable": true,
+  "publishedSummaryReproduced": true,
+  "restoredFilesStable": true,
+  "schema": "cerebro-eeg-local-restore-v1",
+  "supervisorPeakKiB": 173840,
+  "temporaryDirectoryRemoved": true,
+  "verificationProcess": {
+    "cpuMillis": 19078,
+    "peakKiB": 401236,
+    "wallMillis": 35835.271
+  },
+  "wallMillis": {
+    "checkAndSeal": 6351.975,
+    "finalChecksAndCleanup": 3619.466,
+    "replay": 36587.856,
+    "restoreAndCompare": 3836.449,
+    "total": 50395.746
+  }
+}

@@ -1,5 +1,11 @@
 # Recovering the complete single-slot EEG run
 
+**All ten recovered files matched, and a fresh verification process
+reproduced the published result.** The December 29, 2026 same-host
+exercise took 50.396 seconds. The verification used only the recovered
+copies of the inputs and fitted models. It trained zero additional
+epochs. No retained backup or second host was tested.
+
 Can the stored development input, selected models, resumable states and
 verification records reproduce the [published restart result](EEG-RESTART-REHEARSAL.md)
 from fresh files alone? The [local drill](../scripts/eeg_run_restore.py)
@@ -7,6 +13,34 @@ answers this question for the exact original run. The original receipts
 include the first run's timing records. A different training run, even
 one with identical selected parameters, has different timings and is
 outside this check.
+
+## Measured recovery
+
+| Phase | Elapsed seconds |
+| --- | ---: |
+| Check inputs, archive and encrypt | 6.352 |
+| Read back, restore and compare files | 3.836 |
+| Replay the original verification | 36.588 |
+| Recheck both file sets and remove temporary files | 3.619 |
+| **Total from the supervisor clock** | **50.396** |
+
+The nested verification worker took 35.835 seconds of the replay
+interval, including 19.078 seconds of CPU time. Peak resident memory
+was 401,236 KiB for that worker and 173,840 KiB for the restore
+supervisor. Times round independently. The total starts after the
+supervisor checks the environment and available storage. It does not
+include interpreter startup for the restore command itself.
+
+The [observed aggregate](EEG-RUN-RESTORE.json) preserves the exact
+success output, SHA-256
+`9584bf5c0e6231ee961fd65a623bc40d0b0b6951c375e0376434e47020437e80`.
+The [runner](../scripts/eeg_run_restore.py) has SHA-256
+`7a6d0dca9518c9fa3fe83bdfd30bc76f6620d59ae2addbef5f0048f098fedae6`
+at commit `12cf0661dfc326268ddbb4e0d42793384a897b92`.
+Both sets of files were stable at their comparison points, all
+recovered files were distinct from the originals and the temporary
+directory was removed. Independent operation and backup durability
+remain unmeasured. A single observation sets no recovery time target.
 
 ## What is recovered
 
@@ -111,6 +145,7 @@ clinical deployment. Those decisions remain with the institution.
 
 ```sh
 python3 -B -m unittest discover -s tests -p test_eeg_run_restore.py -v
+python3 -B -m unittest discover -s tests -p test_operator_evidence.py -v
 ```
 
 The [nine fixture tests](../tests/test_eeg_run_restore.py) use tiny

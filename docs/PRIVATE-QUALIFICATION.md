@@ -7,6 +7,58 @@ no download, hosted-run, browser, training or approval mode. A passing
 check says that a particular local comparison passed. It does not grant
 permission to use data or establish clinical validity.
 
+## Observed private run
+
+On December 29, 2026 **17 of 17 selected methods passed**, with zero
+skips and zero failures, in a single serial run on local inputs. The
+[reviewed output](PRIVATE-QUALIFICATION-17.json) contains only public
+suite and runtime names, verdicts, timing and memory measurements.
+Its SHA-256 is
+`2b7a319d58a694b2a208d73de48ad137fb1010a57e934e0f02d2261f781bd830`.
+
+| Runtime | Methods passed | Sum of method times in seconds | Peak KiB |
+| --- | ---: | ---: | ---: |
+| Regression | 7 | 219.382 | 259,884 |
+| Encoder | 10 | 125.484 | 177,308 |
+
+The total elapsed time measured by the runner was 344.875 seconds.
+The sum of individually rounded measurements was 344.866 seconds.
+The EPI water phantom, aneurysm extension and connectome contrasts
+accounted for 274.673 seconds of those method times. This is a timing
+observation under one host's workload. The trials share inputs and
+include metadata-only checks. They are neither 17 independent cohorts
+nor a complete verification of every source recording.
+
+The run used the private runner at `50c32a8e9e68d9834d5f811929822aad19637d85`
+with SHA-256 `7f8af42f7efbf26a10d427010aa11ecb605ef0ce2f6ded2ef732efc91b9e3309`
+and the discovery code at `eb9d270a52252a0ec2c56e361bf702d9460e8928`
+with SHA-256 `428ddd5cc6d58ec5013943a831bb312cf6a0ba562cd481ec0ce6c7bac03ac69c`.
+The output identifies this selection by suite. It does not contain
+private paths, dataset hashes or a snapshot of the entire working
+tree. The runner checks each selected test file during execution.
+The [public evidence checks](../tests/test_operator_evidence.py)
+verify the retained bytes and totals without accessing the sources.
+Later additions to the inventory need separate qualification.
+
+To repeat the original selection with approved local inputs, export
+only the eleven input values named in this command. Inspect `--list`
+first and check that each listed suite still has one gated method.
+
+```sh
+python3 -I -B scripts/private_qualification.py \
+  --regression-python "$REGRESSION_PYTHON" --encoder-python "$ENCODER_PYTHON" \
+  --suite test_aneurysm_index --suite test_aneurysm_extensions \
+  --suite test_brainvision_audit --suite test_brainvision_order --suite test_brainvision_snapshot \
+  --suite test_chb_annotations --suite test_chb_enrichment --suite test_chb_extension \
+  --suite test_chb_signal --suite test_chb_signal_release --suite test_connectome_contrasts \
+  --suite test_epi_water_phantom --suite test_neonatal_agreement --suite test_pediatric_coverage \
+  --suite test_phantom_shift --suite test_second_candidate --suite test_state_replay \
+  --input CEREBRO_ANEURYSM_CACHE --input CEREBRO_EPI_WATER_CACHE \
+  --input DS004148_METADATA --input DS004148_ORDER_METADATA --input DS007558_METADATA \
+  --input CHB_ANNOTATIONS_DIR --input CHB_SIGNAL_DIR --input CEREBRO_NEONATAL_CACHE \
+  --input CEREBRO_CONTRAST_CACHE --input PHANTOM_SHIFT_KIT --input STATE_REPLAY_DIR
+```
+
 ## Choose the checks
 
 ```sh
