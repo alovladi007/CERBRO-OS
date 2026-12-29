@@ -11,7 +11,7 @@ export function cohortPanel() {
     '<div class="eyebrow">Rebuild verification · local files</div><h2>Link training to its evaluation</h2>'+
     '<p>Select the original development JSON from <code>eeg_development_join.py</code>. Optionally add the separate '+
     'reports from <code>eeg_cohort_score.py</code>. Each report must match the original development file byte for byte by its recorded SHA-256.</p>'+
-    '<p class="small muted">Use only aggregate JSON up to 64 KiB each. Files stay in this browser. A structural check cannot establish who ran the scripts or whether the recordings and models are genuine.</p>'+
+    '<p class="small muted">Use only aggregate JSON up to 64 KiB each from the pinned CPython 3.12.16 rebuild. Files stay in this browser. The check cannot verify who ran the scripts, whether they repeated the calculation or whether the recordings and models are genuine.</p>'+
     '<label class="field">Completed development report<input id="ec-dev" type="file" accept=".json,application/json"></label>'+
     '<label class="field">Cohort reports (optional, up to three)<input id="ec-cohorts" type="file" accept=".json,application/json" multiple></label>'+
     '<div class="actions"><button class="btn primary" id="ec-check" disabled>Check linkage</button>'+
@@ -78,6 +78,12 @@ export function wireCohort(main,renderMetrics) {
       const report=await inspectCohorts(dev.files[0],files.files);
       if (request!==seq || !out.isConnected) return;
       out.innerHTML=renderLinked(report,renderMetrics);
+      for (const [index,region] of [...out.querySelectorAll('.table-wrap')].entries()) {
+        region.tabIndex=0;
+        region.setAttribute('role','region');
+        region.setAttribute('aria-label','EEG inspection '+(index+1)+' · '+
+          [...region.querySelectorAll('thead th')].map(cell=>cell.textContent).join(', '));
+      }
       current=report;
       status.textContent='The reported training checks and available cohort links are consistent.';
       save.disabled=false;

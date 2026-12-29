@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.91.0-cohort-linkage';
+const VERSION = CACHE_PREFIX + '1.91.1-paired-checks';
 const SHELL = [
   '/lib/neonatal-intervals.mjs', '/lib/neonatal-intervals-evidence.mjs',
   '/app/js/views/encoder-cohort.mjs', '/lib/encoder-cohort.mjs', '/lib/encoder-cohort-lock.mjs',
@@ -136,7 +136,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'b4afd053dfdb5ffd8d13c55a98f81041ff173376d5e33ed79a21addf5e7c5947';
+const SHELL_DIGEST = '3916226aed7fab1f31271687325a315734b9093100807ae91572e1289dc7db3c';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [40404,"27caf6557d917a58ae1c3004c357514da6b75f045a84c767930ee66d63b69b6d"],
@@ -180,7 +180,7 @@ const SHELL_CONTENT = {
   "/app/js/views/eeg-replay.mjs": [4278,"181fd3830d44a3444b959ba8770bb38d3ebe549f0608fe131da3c29bc0f9426d"],
   "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
-  "/app/js/views/encoder-cohort.mjs": [6100,"6eba4645471ef5628c0d9ca294f01862cc0821b227507f470b8ccbd7fa2176da"],
+  "/app/js/views/encoder-cohort.mjs": [6506,"5775587a9591e50ae4efdcaaf34298231246d9d2ab684604e4e4ab9ccc4544a6"],
   "/app/js/views/encoder-report.mjs": [10085,"aaaaa8006e0fc14565568ed0d5e34cc07a57005f2d2dd4894a832e7de7cf6d45"],
   "/app/js/views/epi-phantom.mjs": [15840,"9e34d0d60778842684a708fad5609d1a88032d1db4e44b8bb7415aa45440fb5a"],
   "/app/js/views/epi-stability.mjs": [9594,"9fd753cbc77193bcfd7c0fd3d56947e7f73c815efc80f88df47bc4ad57a50311"],
@@ -325,7 +325,7 @@ const SHELL_CONTENT = {
   "/lib/eegmmidb.mjs": [8684,"5d64d4ec966766f9b5640f9951801ae80ba68164295ad422b1a9459c6fd9e6c2"],
   "/lib/emn2.mjs": [11698,"4f82c6777697aebb68e9fdb54dbe2f86022bca1e4af1614d2d357df8a57fd09a"],
   "/lib/encoder-cohort-lock.mjs": [1706,"440a848a72457e6a7c77d7c545fccd5fc1a3abe53c8007ecff83cf8b404447aa"],
-  "/lib/encoder-cohort.mjs": [7210,"df1aa4b2d2c3141ad3434a7daecea86f0a3ba6440f87cd5cb5515c052d12abc4"],
+  "/lib/encoder-cohort.mjs": [8738,"7d84de20c6d60304bd499303a51651094dca94c40166e037ffc9b51e218f83f6"],
   "/lib/encoder-comparison.mjs": [2891,"6f431d337e95a316e79a9eea0cba4483340ee30244e34ac9d8a6f975a0fd4a8b"],
   "/lib/encoder-coverage.mjs": [1710,"cfe4a6968b13a30bb11535d1a77b47198208052939b0e84bbe7fcdae823f6a04"],
   "/lib/encoder-evaluation.mjs": [9312,"db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27"],

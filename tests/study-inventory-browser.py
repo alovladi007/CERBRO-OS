@@ -37,7 +37,7 @@ def linked_inspection(page):
         const b=pairedErrors(study.models[baseline].confusion,study.models.post.confusion);
         joint['post-'+baseline]={corrected:b.corrected[1],lost:b.lost[1],bothCorrect:b.bothCorrect[0],bothWrong:b.bothWrong[0]};
       }
-      const dev=JSON.stringify(d);
+      const dev=JSON.stringify(d)+String.fromCharCode(10);
       return {dev,score:JSON.stringify({schema:'cerebro-single-cohort-v1',implementation:cohortLock,
         protocol:e.protocol,cohort:'source',training:e.training,fits:100,pairedStarts:50,
         developmentSha256:developmentLock.developmentSha256,archiveSetSha256:d.archiveSetSha256,
@@ -64,7 +64,9 @@ def linked_inspection(page):
     assert list(report["studies"]) == ["source"]
     assert report["development"]["sha256"] == sha256(fixture["dev"].encode()).hexdigest()
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
-    pick("#ec-dev", fixture["dev"] + " ")
+    assert all(item.get_attribute("tabindex") == "0" and item.get_attribute("aria-label")
+               for item in page.locator("#ec-out .table-wrap").all())
+    pick("#ec-dev", fixture["dev"].removesuffix("\n"))
     assert page.locator("#ec-export").is_disabled() and not page.locator("#ec-out").inner_text()
     page.locator("#ec-check").press("Enter")
     page.locator("#ec-status").get_by_text("could not be linked", exact=False).wait_for()

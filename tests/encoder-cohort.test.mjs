@@ -107,3 +107,51 @@ test('a report from another join, classifier, cohort or implementation cannot be
   }
   await assert.rejects(inspectCohorts(new Blob([JSON.stringify(original)]),[file(score())]));
 });
+
+test('reference tolerances use the encoder participant ordering for the spatial interval',async()=>{
+  const shifted=score();
+  shifted.study.models.spatial.bootstrap95=[0.5588939899082163,0.6233828590198495];
+  await assert.rejects(inspectCohorts(file(join()),[file(shifted)]));
+  const close=score();
+  close.study.models.spatial.bootstrap95[0]+=5e-13;
+  const read=await inspectCohorts(file(join()),[file(close)]);
+  assert.equal(read.studies.source.study.participants,43);
+  assert.match(read.limits,/independent repetition/);
+});
+
+test('unmodified trial hits imply zero changes and paired intervals must be feasible for their shared draws',async()=>{
+  const s=score(), study=s.study, post=study.models.post;
+  const pre=study.models.pre=structuredClone(post);
+  const paired=study.differences['post-pre']={change:0,bootstrap95:[0,0]};
+  const both=post.confusion[0][0]+post.confusion[1][1];
+  s.joint['post-pre']={bothCorrect:both,corrected:0,lost:0,bothWrong:study.trials-both};
+  const inspect=()=>inspectCohorts(file(join()),[file(s)]);
+  await inspect();
+  paired.bootstrap95=[0,.001]; await assert.rejects(inspect());
+  paired.bootstrap95=[0,0];
+  pre.balancedAccuracy-=.001; paired.change=.001;
+  await assert.rejects(inspect());
+  pre.balancedAccuracy=post.balancedAccuracy; paired.change=0;
+  pre.above--; pre.below++;
+  await assert.rejects(inspect());
+  const impossible=score();
+  impossible.study.differences['post-pre'].bootstrap95=[.90,.95];
+  await assert.rejects(inspectCohorts(file(join()),[file(impossible)]));
+});
+
+test('if every observed change is a correction, no participant or resample can lose accuracy',async()=>{
+  const s=score();
+  for(const key of ['pre','spatial']) {
+    const baseline=s.study.models[key], right=baseline.confusion[0][0]+baseline.confusion[1][1];
+    s.joint['post-'+key]={bothCorrect:right,corrected:s.study.trials-right,lost:0,bothWrong:0};
+    s.study.differences['post-'+key]={change:1-baseline.balancedAccuracy,
+      bootstrap95:[1-baseline.bootstrap95[1],1-baseline.bootstrap95[0]]};
+  }
+  const post=s.study.models.post;
+  post.balancedAccuracy=1; post.bootstrap95=[1,1]; post.tied=0;
+  post.above=s.study.participants; post.below=0;
+  post.confusion=post.confusion.map(([a,b],i)=>i?[0,a+b]:[a+b,0]);
+  await inspectCohorts(file(join()),[file(s)]);
+  s.study.differences['post-pre'].bootstrap95[0]=-.01;
+  await assert.rejects(inspectCohorts(file(join()),[file(s)]));
+});

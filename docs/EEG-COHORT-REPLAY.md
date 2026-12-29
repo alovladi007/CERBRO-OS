@@ -39,7 +39,7 @@ The report holds group decisions, paired contrasts, ten five-fold start means an
 
 ## Inspect linked aggregates without loading any recordings
 
-Open **Research laboratories → Study inventory → Link training to its evaluation**. Select the unmodified development report from the join command. Add up to three verified single-cohort reports from the same rebuild. Files stay in memory. Clearing either selection discards the previous inspection. The export contains aggregate metrics, the source file fingerprints and the list of cohorts still absent.
+Open **Research laboratories → Study inventory → Link training to its evaluation**. Select the unmodified development report from the join command. Add up to three verified single-cohort reports from the same rebuild. This viewer checks the published CPython 3.12.16 environment. Other patch releases are outside this viewer’s locked configuration. The first-pass and verified evaluation JSON have identical contents, so keep the separate operator attestations of both runs. Files stay in memory. Clearing either selection discards the previous inspection. The export contains aggregate metrics, the source file fingerprints and the list of cohorts still absent.
 
 The inspector requires the exact development JSON bytes referenced by the evaluator, including the final newline. It checks the recorded training and scoring source digests, package versions, all 100 fits, every fold count, both numerical tolerances, the earlier restart comparison and the common archive digest. It distinguishes measured epochs from gaps after interruption. Summed block time can include overlapping folds. Peak process memory covers blocks with receipts only.
 

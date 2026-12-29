@@ -57,7 +57,7 @@ function development(data,hash) {
     torchError:validation(data.torchReplay,1e-12),numpyError:validation(data.numpyReplay,1e-6)};
 }
 
-function matched(row,base,post) {
+function matched(row,base,post,paired,people) {
   const keys=['bothCorrect','corrected','lost','bothWrong'];
   exact(row,keys);
   const bounds=pairedErrors(base.confusion,post.confusion);
@@ -65,6 +65,25 @@ function matched(row,base,post) {
   const correct=m=>m.confusion[0][0]+m.confusion[1][1];
   confirm(keys.reduce((n,k)=>n+row[k],0)===bounds.n && row.bothCorrect+row.lost===correct(base) &&
     row.bothCorrect+row.corrected===correct(post));
+  // Each trial has weight 1/(2 * people * trials in that person's class).
+  // Both classes occur in every person. The sign of a mixed net count alone
+  // gives no sign constraint on the participant-weighted change.
+  const hi=1/(2*people), largest=Math.max(...bounds.rows.map(r=>r.support))-people+1;
+  const lo=hi/largest, eps=1e-12;
+  confirm(largest>=1 && paired.change>=row.corrected*lo-row.lost*hi-eps &&
+    paired.change<=row.corrected*hi-row.lost*lo+eps);
+  const onlyGains=row.lost===0, onlyLosses=row.corrected===0;
+  if (onlyGains) confirm(post.above>=base.above && post.below<=base.below);
+  if (onlyLosses) confirm(post.above<=base.above && post.below>=base.below);
+  for (const i of [0,1]) {
+    // The same bootstrap draws underlie P, B and D=P-B. Every replicate
+    // lies between P-1 and P and also between -B and 1-B. Negation reverses
+    // percentile order, including the scorer's linear interpolation.
+    const p=post.bootstrap95[i], b=base.bootstrap95[1-i], delta=paired.bootstrap95[i];
+    confirm(delta>=Math.max(p-1,-b)-eps && delta<=Math.min(p,1-b)+eps);
+    if (onlyGains) confirm(delta>=-eps && p>=base.bootstrap95[i]-eps);
+    if (onlyLosses) confirm(delta<=eps && p<=base.bootstrap95[i]+eps);
+  }
   return {bothCorrect:row.bothCorrect,corrected:row.corrected,lost:row.lost,bothWrong:row.bothWrong};
 }
 
@@ -87,7 +106,7 @@ function cohort(data,hash,dev) {
   const joint={};
   for (const baseline of ['pre','spatial']) {
     const key='post-'+baseline;
-    joint[key]=matched(data.joint[key],study.models[baseline],study.models.post);
+    joint[key]=matched(data.joint[key],study.models[baseline],study.models.post,study.differences[key],study.participants);
   }
   const post=study.models.post.balancedAccuracy;
   return {cohort:k,sha256:hash,study,joint,minusDecember23Points:100*(post-old.workbench),
@@ -117,6 +136,7 @@ export async function inspectCohorts(joinFile,scoreFiles=[]) {
       studies[study.cohort]=study;
     }
     return {schema:'cerebro-linked-eeg-inspection-v1',development:dev,studies,
+      limits:'Local consistency check of aggregate files. It cannot authenticate operators, rerun training, prove independent repetition or verify individual predictions. The participants and historical results were previously studied.',
       missing:Object.keys(replayNames).filter(k=>!Object.hasOwn(studies,k))};
   } catch {
     throw Error('Unable to verify these EEG reports. Choose the unmodified development JSON and complete cohort files from the same rebuild.');
