@@ -118,7 +118,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                                     ("session-review", "#session-manifest"), ("mri-review", "#mq-file"),
                                     ("paired-followup", "#followup-file"), ("reproduce", "#pc-save"),
                                     ("imagery-calibration", "#ic-export"),
-                                    ("sleep-stage-mix", "#sm-export"),
+                                    ("sleep-stage-mix", "#sm-export"), ("sleep-review-budget", "#budget-export"),
                                     ("sleep-review", "#sr-results"),
                                     ("sleep-transitions", "#st-review"),
                                     ("connectome-contrasts", "#cc-export"),

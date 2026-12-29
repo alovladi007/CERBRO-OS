@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'sleep-review-budget': async () => (await import('./sleep-review-budget.mjs')).renderSleepReviewBudget,
   'paired-followup': async () => (await import('./paired-followup.mjs')).renderPairedFollowup,
   'mri-review': async () => (await import('./mri-review.mjs')).renderMriReview,
   'session-review': async () => (await import('./session-review.mjs')).renderSessionReview,
@@ -69,7 +70,7 @@ const catalog = [
     [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['imagery-calibration','Personal and donor models'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['#research-labs/cue-sensitivity','Hand-cue sensitivity']]],
   ['sleep','Sleep and circadian rhythms','Public + local','153 cassette nights · 44 transfer nights',
     'Explore sleep-stage errors, align an original EDF night to technician labels and send an aggregate review for reproduction.',
-    [['sleep-validation','Explore sleep validation'],['sleep-review','Review sleep results'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
+    [['sleep-validation','Explore sleep validation'],['sleep-review','Review sleep results'],['sleep-review-budget','Compare review strategies'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
   ['multimodal','Multimodal brain research','Public + local','72 people · four imaging centers',
     'Compare simultaneous EEG and fMRI, explore two cortical atlases or load local regional time series.',
     [['connectome','Explore connectivity'],['session-review','Compare repeat scans'],['mri-review','Review MRI quality'],['connectome-contrasts','Compare held-out centers'],['epi-phantom','Water phantom MRI'],['camri-validation','Check mouse MRI files'],['atlas-alignment','Group map alignment'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],

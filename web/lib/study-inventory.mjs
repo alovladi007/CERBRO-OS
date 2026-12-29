@@ -19,6 +19,8 @@ import { PEDIATRIC_INDEX as ages } from './pediatric-review.mjs';
 import { LONGITUDINAL_EVIDENCE as voice } from './longitudinal-review-evidence.mjs';
 import { repeatReport } from './session-repeatability.mjs';
 import { STATE_REPLAY as state, makeStateReview } from './state-replay.mjs';
+import { reviewBudget } from './sleep-review-budget-evidence.mjs';
+import { reconcileReviewBudget } from './sleep-review-budget.mjs';
 import { transitions } from './sleep-transitions-evidence.mjs';
 import { reconcileTransitions } from './sleep-transitions.mjs';
 import { telemetry } from './sleep-telemetry-evidence.mjs';
@@ -41,6 +43,7 @@ import { reconcileIvygapAgreement } from './ivygap-agreement.mjs';
 import { dallasReportText } from './dallas-forecast-evidence.mjs';
 import { reconcileDallas } from './dallas-forecast.mjs';
 import { camriValidationText } from './camri-validation-evidence.mjs';
+import { reviewedCoverage } from './signal-coverage.mjs';
 import { corkContinuity as cork } from './cork-continuity-evidence.mjs';
 import { reconcileCorkContinuity } from './cork-continuity.mjs';
 import { LABS } from './research-labs.mjs';
@@ -293,7 +296,7 @@ export function inventory() {
     row.url ??= doiUrl(row.doi);
   }
   return { schema:'cerbro-study-inventory-v1', studies, analyses:followups(), workflows:workflows(),
-    audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
+    waveformCoverage:reviewedCoverage(), audit:snapshot, encoderReplay, cpuReplay, encoderFolds,
     mouseTotals:{ samples:totals('samples'), windows:totals('windows'), sweeps:totals('sweeps') },
     limitations:'Overlapping windows, channel values and epochs are repeated measurements. Cohorts and analyses overlap. Follow-up scopes reuse source rows. No cross-study total of unique people is available.' };
 }
@@ -333,7 +336,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); reconcileCorkContinuity(); } catch { return false; }
+  try { reviewedCoverage(); checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); reconcileIvygapAgreement(); reconcileDallas(JSON.parse(dallasReportText)); reconcileCorkContinuity(); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&
@@ -422,6 +425,7 @@ function followups() {
   const event=chbSignalSummary();
   verifyContrasts();
   const pairs=contrasts.coverage.totals, contrast=contrasts.results.desikan.adjusted.pooled;
+  reconcileReviewBudget(reviewBudget);
   const {totals:joint}=reconcileTransitions();
   const {r04,r12} = signal.replay;
   const {repeated,results} = repeatReport();
@@ -515,6 +519,13 @@ function followups() {
       finding:'Models trained on Sleep Cassette scored '+percent(models.eeg.macroF1)+' macro F1 with EEG and '+
         percent(models.combined.macroF1)+' with EEG plus the eye channel.',
       limit:'Two nights per person. Technician ratings supply the reference. Any adjacent-stage comparison reuses these test nights.' },
+    { id:'review-budget', title:'Selecting sleep epochs for review', route:'sleep-review-budget',
+      sources:['cassette','telemetry'], scope:'Fixed review allocation within each rated night',
+      counts:{people:reviewBudget.people,nights:reviewBudget.nights, 'eligible epochs':reviewBudget.epochs,
+        'selected epochs':reviewBudget.total.margin.selected, 'reference disagreements':reviewBudget.total.errors},
+      finding:'The small-margin rule covered '+percent(reviewBudget.means.margin.coverage)+
+        ' of disagreements per person, compared with '+percent(reviewBudget.means.uniform.coverage)+' expected for a uniform sample.',
+      limit:'The ranking applies to retained epochs. No reviewer time, decision quality or new cohort was measured.' },
     { id:'matched-stages', title:'Errors within the same stage and night', route:'sleep-stage-mix',
       sources:['cassette','telemetry'], scope:'Combined model on the same Telemetry recordings',
       counts:{people:22,nights:44, 'stage changes':4364, 'matched changes':4361, 'also matched on quarter':4242},

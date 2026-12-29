@@ -150,7 +150,7 @@ test('every source credits an actual release and every study points to a real la
     } else if (row.id==='water-phantom') assert.equal(row.url,'https://openneuro.org/datasets/ds000172/versions/1.0.1');
     else assert.equal(row.url,'https://bnci-horizon-2020.eu/database/data-sets');
   }
-  assert.equal(analyses.length,18);
+  assert.equal(analyses.length,19);
   assert.equal(new Set(analyses.map(a=>a.id)).size,analyses.length);
   for (const a of analyses) {
     assert.ok(routes.has(a.route),a.route);

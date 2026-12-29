@@ -22,6 +22,17 @@ export function renderInventory(main) {
     'Trace each result to its source and see which measurements came from the same people or animals.',
     '<a class="btn" href="#research-labs">Laboratories</a><button class="btn primary" id="inventory-export">Export inventory</button>') +
     `<section class="card">
+      <div class="eyebrow">Human EEG · recording coverage</div>
+      <h2>What counts as one measurement?</h2>
+      <p>One channel sampled once contributes one value. A person can contribute millions of values across multiple recordings.</p>
+      <label class="field">Source and scope
+        <select id="inventory-signal" style="width:100%;max-width:32rem;min-width:0">
+          ${data.waveformCoverage.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')}
+        </select>
+      </label>
+      <div id="inventory-signal-stats" aria-live="polite"></div>
+    </section>
+    <section class="card">
       <div class="eyebrow">Three mouse voltage studies · published results</div>
       <div class="metrics">${metric('Voltage samples',fmt(mouse.samples))}${metric('Overlapping windows',fmt(mouse.windows))}
       ${metric('Sweeps',fmt(mouse.sweeps))}</div>
@@ -63,6 +74,26 @@ export function renderInventory(main) {
       <div id="inventory-status" role="status"></div>
     </section>`;
   wireEncoder(main);
+  const source=$('#inventory-signal',main);
+  function showCoverage() {
+    const selected=data.waveformCoverage.find(s=>s.id===source.value);
+    if (!selected) return;
+    const {channels,count,measurements,spans,coverage:c}=selected;
+    const lines=spans.map(v=>[fmt(v.hz)+' Hz',fmt(v.seconds),fmt(channels),fmt(v.hz*v.seconds*channels)]);
+    const pending=c ? '<h3>Missing monitoring data · 29 December 2026</h3>'+
+      table(['Scope','Verified','Missing','Planned'],
+        [['files','Recordings'],['positiveFiles','With events'],['negativeFiles','Without events'],['events','Annotated events']]
+          .map(([key,label])=>[label,fmt(c.verified[key]),fmt(c.missing[key]),fmt(c.frame[key])]))+
+      '<p>The linked study describes the earlier sample. No extension endpoint is available.</p>' : '';
+    $('#inventory-signal-stats',main).innerHTML=
+      '<div class="metrics">'+metric('Channel values',fmt(measurements))+metric('People',fmt(selected.people))+
+      metric(esc(selected.unit),fmt(count))+'</div>'+
+      table(['Sample rate','Seconds','Channels','Values'],lines)+
+      '<p class="small muted">For each row, multiply samples per second by seconds and channels. '+esc(selected.note)+'</p>'+
+      pending+'<a class="btn" href="#research-labs/'+selected.route+'">'+(c?'Open earlier study':'Open study')+'</a>';
+  }
+  source.onchange=showCoverage;
+  showCoverage();
   function describe(report, title) {
     if (report?.schema === 'cerbro-recovery-v1') {
       const r = recoverySummary(report);

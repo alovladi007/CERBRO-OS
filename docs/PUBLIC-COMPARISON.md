@@ -1,6 +1,6 @@
 # Reproduce an installed comparison
 
-Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 51 comparisons across fourteen analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
+Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 54 comparisons across fifteen analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
 
 1. Choose the comparison and condition. Read the population, units and two numbers. When a denominator is present, the calculation uses the numerator multiplied by the displayed scale and divided by that denominator. Reported means are used directly. Effects use unrounded inputs.
 2. Open **Methods and uncertainty** to see the original experiment, comparison design and limitations. Reproducing arithmetic cannot validate the design, obtain a clinical result or replicate data collection.
@@ -14,6 +14,7 @@ Use **Research laboratories → Reproduce public results** (`#research-labs/repr
 | --- | --- | --- | --- |
 | [EEG routing](EEG-ROUTING-NATIVE-RESULTS.md) | Imagery or additional motor tasks, according to run | Correct swaps divided by all 109 people under each rule | A nonconcurrent movement recording supplies the control. No measured device fault. |
 | [Sleep stages](SLEEP-TRANSITIONS-RESULTS.md) | Sleep Telemetry | Confusion-matrix diagonal divided by all epochs in each selected stratum | Pooled percentages weight longer recordings more heavily. Participant-mean changes can differ. |
+| [Sleep review budgets](SLEEP-REVIEW-BUDGET-RESULTS.md) | Sleep Telemetry | Pairwise differences in participant-mean coverage of reference disagreements | The budget depends on eligible epochs. Coverage does not measure reviewer speed or human accuracy. |
 | [Matched sleep stages](SLEEP-STAGE-MIX-RESULTS.md) | Sleep Telemetry | Difference between reported mean errors on supported comparisons | Unmatched changes have no comparator. |
 | [CHB-MIT selection](CHB-ENRICHMENT-RESULTS.md) | CHB-MIT scalp EEG | Ratio of annotated event rates using summary seconds | Counts do not measure detection. |
 | [CHB-MIT alarm burden](CHB-SIGNAL-RESULTS.md) | CHB-MIT scalp EEG | Difference between false alarms per observed hour on the original selected files and their background subset | The groups overlap and reuse one retrospective sample. |

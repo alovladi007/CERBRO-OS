@@ -28,6 +28,10 @@ export const COMPARISONS = freeze({
   matching:{title:'Sleep errors after a rated change',route:'sleep-stage-mix',source:sleep,
     variants:{stage:'Match stage and night',stageQuarter:'Also match recording quarter'},
     limits:'These are published means across participants with supported comparisons. The unmatched epochs have no stable comparator. Individual participant errors cannot be reconstructed.'},
+  budget:{title:'Sleep review workload',route:'sleep-review-budget',source:sleep,
+    variants:{marginUniform:'Small margin versus uniform',disagreementUniform:'Disagreement first versus uniform',
+      disagreementMargin:'Disagreement first versus small margin'},
+    limits:'Means give each person equal weight and cover disagreements with historical ratings among retained epochs. Uniform sampling is an exact expectation. No review by another human was measured.'},
   selection:{title:'CHB-MIT event frequency',route:'chb-enrichment',source:chb,
     variants:{rate:'Selected versus eligible files'},
     limits:'This calculation uses summary clocks. It concerns selection of recordings and provides no estimate of alarm quality.'},
@@ -89,7 +93,7 @@ function selection(input) {
 export function primarySource(input) {
   const {study,variant}=selection(input);
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
-  return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',alarms:'chb',
+  return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',budget:'telemetry',alarms:'chb',
     selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas',cork:'cork'})[study];
 }
 
@@ -146,6 +150,16 @@ async function compute({study,variant}) {
       'Mean participant error (%)','difference',
       row('Stable, standardized',x.standardizedStableError.value,null,100),
       row('After change, matched',x.supportedChangeError.value,null,100),100*x.adjustedExcess.value);
+  }
+  if (study==='budget') {
+    const {verifiedReviewBudget,reviewBudgetDigest}=await import('./sleep-review-budget.mjs');
+    const r=await verifiedReviewBudget(), lower=variant==='disagreementMargin'?'margin':'uniform',
+      upper=variant==='marginUniform'?'margin':'disagreement';
+    const labels={margin:'Small margin',uniform:'Uniform expectation',disagreement:'Disagreement first'};
+    const score=name=>row(labels[name],r.means[name].coverage,null,100);
+    return contrast(reviewBudgetDigest,r.people+' people · '+r.nights+' nights',
+      'Mean share of disagreements found (%)','difference',score(lower),score(upper),
+      r.comparisons[variant].difference*100);
   }
   if (study==='selection') {
     const {readCHBEnrichment}=await import('./chb-enrichment.mjs');
