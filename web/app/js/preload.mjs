@@ -174,12 +174,16 @@ const ROUTES = {
  ],
  "overview/operations": [
   "views/pilot-review.mjs",
-  "views/encoder-restart-clock.mjs",
-  "../../lib/encoder-restart-clock.mjs",
-  "../../lib/encoder-cohort-lock.mjs",
+  "views/replay-drills.mjs",
+  "../../lib/replay-drill-evidence.mjs",
+  "../../lib/replay-drill-review.mjs",
+  "../../lib/replay-drill-receipts.mjs",
   "../../lib/pilot-review.mjs",
   "../../lib/pilot-release.mjs",
-  "../../lib/team-metrics.mjs"
+  "../../lib/team-metrics.mjs",
+  "views/encoder-restart-clock.mjs",
+  "../../lib/encoder-restart-clock.mjs",
+  "../../lib/encoder-cohort-lock.mjs"
  ],
  "overview/plan": [
   "views/study-plan.mjs",

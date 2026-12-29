@@ -1,3 +1,4 @@
+import { renderDrills } from './replay-drills.mjs';
 import { renderClock } from './encoder-restart-clock.mjs';
 import { $, esc, notice, pageHead, metric, table, download } from '../ui.mjs';
 import { MAX_BYTES, MAX_RECEIPTS, reviewRelease, reviewPilot, expenseString } from '../../../lib/pilot-review.mjs';
@@ -114,7 +115,7 @@ export async function render(main) {
     '<p class="small muted">Files are processed in memory. They are never added to a project or sent to a server. '+
     'The browser checks receipt structure and installed method fingerprints. Authentication and source-file checks remain with the operator. '+
     'Small counts and expenses may identify a team. Review the aggregate before sharing it.</p></section>'+
-    '<div id="pr-results"></div><div id="pr-evidence"></div><div id="pr-training-clock"></div>';
+    '<div id="pr-results"></div><div id="pr-evidence"></div><div id="pr-replay-drills"></div><div id="pr-training-clock"></div>';
   const root=$('#pr-import',main), evidence=$('#pr-evidence',main), results=$('#pr-results',main);
   const field=name=>$('#pr-'+name,root);
   const training=$('#pr-training-clock',main);
@@ -155,6 +156,7 @@ export async function render(main) {
     verified=await reviewRelease();
     if(!root.isConnected)return;
     evidence.innerHTML=installed(verified);
+    void renderDrills($('#pr-replay-drills',main),verified);
     void renderClock(training);
     refresh();
   } catch {

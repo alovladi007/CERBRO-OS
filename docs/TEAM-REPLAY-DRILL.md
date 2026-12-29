@@ -74,3 +74,20 @@ A successful invocation prints a small aggregate on stdout. A failed public inpu
 - The fixture creates a second disposable database, uses pg_dump and pg_restore, then compares the material receipt columns. The timer includes database creation. It excludes restoring the research inputs and credentials, measuring off-site durability or enrolling a real partner. The fixture disables fsync and is unsuitable for durability tests. It removes the cluster and accounting directory at the end.
 
 Run the generated failure and permissions checks locally with `node --test --test-concurrency=1 tests/team-replay-drill.test.mjs tests/replay-accounting-postgres.test.mjs`.
+
+## Inspect the retained runs offline
+
+Open **Overview → Replay and recovery → Which analyses survived a worker restart?** Choose a method to compare interruption delay, worker reconnect, wait for the result, restoration and CPU time. An unavailable receipt leaves all measurements unknown. A run without any interruption has no delay or reconnect observation. Two early retried runs lack the delay field and retain their measured interrupted CPU time.
+
+Across the seven retained reports the worker accounted for 203.304365 CPU seconds in 13 attempts. Of that total, 7.487758 seconds belong to interrupted attempts. The peak of 183,440 KiB belongs to one attempt. The totals exclude unrecorded jobs and the database setup work. No estimate of monetary cost, service uptime, study quality or the probability of a successful retry can be inferred.
+
+The EEG example above the selector is included once. The method choice changes only the displayed rows. Both downloads cover the full reviewed set. The browser checks the set digest, each individual digest and the installed method pins. The command line additionally checks the implementation files. Run the following from the reviewed checkout to reproduce the two exports. Save to a new private directory.
+
+```sh
+node scripts/package-replay-drills.mjs --check
+node scripts/replay-drill-audit.mjs --published > "$PRIVATE/reviewed.json"
+cmp docs/TEAM-REPLAY-RECEIPTS.json "$PRIVATE/cerebro-recovery-receipts.json"
+cmp "$PRIVATE/reviewed.json" "$PRIVATE/cerebro-recovery-audit.json"
+```
+
+Keep unreviewed evidence separate. To prepare a later release, review the complete aggregate, revise the reviewed digest and run `node scripts/package-replay-drills.mjs` before regenerating the offline shell. Update the observed figures and regression tests with the new boundaries. The packaging step accepts only the pinned, verified set and rejects any failed report for presentation review.

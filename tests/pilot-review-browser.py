@@ -53,6 +53,35 @@ def check(page, origin):
     page.locator("#pr-published summary").press("Enter")
     rows = page.locator("#pr-published tbody tr")
     assert rows.count() == 5 + 27
+    drills = page.locator("#pr-drills")
+    expect(drills.locator("#dr-coverage")).to_contain_text("5 of 7 methods")
+    choose = drills.locator("#dr-method")
+    detail = drills.locator("#dr-result")
+    expect(detail).to_contain_text("203.304 s")
+    expect(detail.locator("tbody tr")).to_have_count(7)
+    choose.select_option("eeg-archive")
+    expect(detail).to_contain_text("No verified receipt")
+    assert not detail.locator("table").count()
+    choose.select_option("epi-motion")
+    expect(detail).to_contain_text("memory pressure")
+    choose.press("Home")
+    expect(detail).to_contain_text("203.304 s")
+    choose.select_option("chb-annotations")
+    expect(detail.locator("tbody tr")).to_have_count(2)
+    expect(detail).to_contain_text("504 ms")
+    expect(detail).to_contain_text("68.17 ms")
+    drills.locator("summary").press("Enter")
+    fit(page)
+    with page.expect_download() as receipt_file:
+        drills.locator("#dr-download").press("Enter")
+    assert receipt_file.value.path().read_bytes() == (WEB.parent/"docs/TEAM-REPLAY-RECEIPTS.json").read_bytes()
+    with page.expect_download() as audit_file:
+        drills.locator("#dr-report").press("Enter")
+    drill_audit = json.loads(audit_file.value.path().read_bytes())
+    assert drill_audit["reports"] == 7 and drill_audit["attempts"] == 13
+    assert drill_audit["humanReviews"] == drill_audit["freshExecutions"] == 0
+    assert drill_audit["billedCost"] is None
+    drills.locator("summary").press("Enter")
     clock = page.locator("#pr-clock")
     expect(clock).to_contain_text("102 s")
     limits = clock.locator("#pr-limit")
