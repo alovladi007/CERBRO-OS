@@ -85,7 +85,8 @@ function layout(r){
       <p><a target="_blank" rel="noopener noreferrer" href="https://github.com/alovladi007/CERBRO-OS/blob/8ff50b1d44b45436d494d16c757b6a7b4fd3e29f/docs/SLEEP-REPEATABILITY-RESULTS.md">Results and methods</a></p>
       <p class="small">Aggregate SHA-256 <code class="review-digest">${sleepRepeatabilityDigest}</code></p>
     </details>
-    <div class="actions"><button class="btn" type="button" id="repeat-export">Export paired results JSON</button></div>`;
+    <div class="actions"><button class="btn" type="button" id="repeat-export">Export paired results JSON</button></div>
+    <section id="sleep-coverage" style="border-top:1px solid var(--line);margin-top:20px;padding-top:20px"></section>`;
 }
 
 export async function mountSleepRepeatability(panel){
@@ -105,4 +106,8 @@ export async function mountSleepRepeatability(panel){
   $('#repeat-export',panel).onclick=()=>download('Cerebro-Sleep-Repeatability.json',sleepRepeatabilityText);
   select.onchange=update;
   update();
+  const coverage=$('#sleep-coverage',panel);
+  if(coverage)import('./sleep-coverage.mjs').then(m=>m.mountSleepCoverage(coverage)).catch(()=>{
+    coverage.innerHTML=notice('Coverage results could not be verified. The paired comparison remains available.','warn');
+  });
 }

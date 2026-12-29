@@ -21,6 +21,73 @@ def fits(page):
     assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth+1")
 
 
+def check_calibration(page):
+    raw = (Path(__file__).resolve().parents[1]/"docs/CONNECTOME-CALIBRATION-RESULTS.json").read_bytes()
+    report = json.loads(raw)
+    panel = page.locator("#ccal-review")
+    panel.locator("#ccal-gain").wait_for()
+    page.locator("#cc-calibration").press("Enter")
+    expect(panel).to_be_focused()
+    expect(panel).to_have_accessible_name("Local EEG calibration")
+    scope, comparator = panel.locator("#ccal-scope"), panel.locator("#ccal-comparator")
+    expect(scope).to_have_accessible_name("Calibration population")
+    expect(comparator).to_have_accessible_name("Compare calibration with")
+    expect(panel.locator("#ccal-gain")).to_have_text("−4.424%")
+    expect(panel.locator("#ccal-ci")).to_contain_text("−5.811% to −3.037%")
+    expect(panel.locator("#ccal-counts")).to_contain_text("8,777,580 ordered comparisons")
+    expect(panel.locator("#ccal-screen")).to_contain_text("Calibration failed the primary test")
+    expect(panel.locator("#ccal-screen b")).to_have_text(["Failed", "Met", "Met"])
+    panel.locator("#ccal-anatomy summary").press("Enter")
+    expect(panel.locator("#ccal-breakdown")).to_contain_text("0.00030885")
+    panel.locator("#ccal-errors summary").press("Enter")
+    page.keyboard.press("Tab")
+    region = panel.locator("#ccal-table [role=region]")
+    expect(region).to_be_focused()
+    expect(region.locator("tbody tr")).to_have_count(6)
+    expect(panel.locator("#ccal-chart [data-ccal-row]")).to_have_count(6)
+    fits(page)
+    comparator.press("ArrowDown")
+    expect(comparator).to_be_focused()
+    expect(comparator).to_have_value("original")
+    expect(panel.locator("#ccal-gain")).to_have_text("+8.710%")
+    expect(panel.locator("#ccal-ci")).to_contain_text("+5.316% to +12.103%")
+    comparator.press("End")
+    expect(panel.locator("#ccal-ci")).to_contain_text("−0.805% to +1.545%")
+    scope.press("ArrowDown")
+    expect(scope).to_be_focused()
+    expect(scope).to_have_value("equalPerson")
+    expect(panel.locator("#ccal-gain")).to_have_text("+0.585%")
+    expect(panel.locator("#ccal-ci")).to_contain_text("Point estimate only")
+    for name, record in report["centers"].items():
+        scope.select_option(name)
+        expect(panel.locator("#ccal-chart [aria-current=true]")).to_have_attribute("data-ccal-row", name)
+        expect(panel.locator("#ccal-counts")).to_contain_text(f"{record['people']} people")
+        expect(panel.locator("#ccal-counts")).to_contain_text(f"{record['orderedComparisons']:,} ordered comparisons")
+        expect(panel.locator("#ccal-breakdown")).to_contain_text(f"{record['terms']['panelVariance']:.8f}")
+        for key in ("trainingMean", "original", "calibratedMismatch"):
+            comparator.select_option(key)
+            text = f"{record['effects'][key+'Gain']:+.3%}".replace("-", "−")
+            expect(panel.locator("#ccal-gain")).to_have_text(text)
+            expect(panel.locator("#ccal-status")).to_contain_text(text)
+            expect(panel.locator("#ccal-ci")).to_contain_text("Point estimate only")
+        fits(page)
+    panel.locator("#ccal-methods summary").press("Enter")
+    expect(panel.locator("#ccal-methods")).to_contain_text(sha256(raw).hexdigest())
+    expect(panel.locator('a[href$="/CONNECTOME-CALIBRATION-RESULTS.md"]')).to_have_count(1)
+    expect(page.locator("#cc-atlas")).to_have_value("destrieux")
+    expect(page.locator("#sd-gain")).to_have_text("−1.801%")
+    fits(page)
+    with page.expect_download() as output:
+        panel.locator("#ccal-export").press("Enter")
+    assert output.value.suggested_filename == "CONNECTOME-CALIBRATION-RESULTS.json"
+    assert output.value.path().read_bytes() == raw
+    panel.locator("#ccal-reset").press("Enter")
+    expect(scope).to_be_focused()
+    expect(scope).to_have_value("equalCenter")
+    expect(comparator).to_have_value("trainingMean")
+    expect(panel.locator("#ccal-gain")).to_have_text("−4.424%")
+
+
 def check_distance(page):
     raw = (Path(__file__).resolve().parents[1]/"docs/SESSION-DISTANCE-RESULTS.json").read_bytes()
     panel = page.locator("#sd-review")
@@ -128,6 +195,7 @@ def check(page, origin):
         "firstSession"]["pooled"]["gainVsMismatch"]
 
     check_distance(page)
+    check_calibration(page)
     page.locator("#cc-reset").press("Enter")
     assert page.locator("#cc-atlas:focus").count() == 1
     assert page.locator("#cc-gain").inner_text() == "−0.003273%"

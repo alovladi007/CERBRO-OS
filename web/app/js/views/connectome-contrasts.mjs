@@ -1,5 +1,6 @@
 import { $, pageHead, icon, metric, download, table, esc } from '../ui.mjs';
 import { enableSessionDistance } from './session-distance.mjs';
+import { enableCalibration } from './connectome-calibration.mjs';
 import {
   atlases, centers, comparators, scenarios, contrastLinks, makeContrastReview, contrastCsv, contrastExport
 } from '../../../lib/connectome-contrasts.mjs';
@@ -146,6 +147,7 @@ export function renderContrasts(main) {
       </div>
       <div id="cc-summary"></div>
       <div class="actions"><button class="btn small" id="cc-reset" type="button">Restore primary comparison</button>
+        <button class="btn small" type="button" id="cc-calibration" aria-controls="ccal-review">Explore local EEG calibration</button>
         <span class="small muted" id="cc-status" role="status"></span></div>
     </section>
     <section class="card"><h2>Each center held out in turn</h2>
@@ -187,6 +189,7 @@ export function renderContrasts(main) {
       <div class="actions"><a class="btn small" href="#research-labs/atlas-alignment">Group map alignment</a>
         <a class="btn small" href="#research-labs/study-inventory">Study inventory</a></div>
     </section>
+    <section class="card" id="ccal-review" tabindex="-1" aria-label="Local EEG calibration"></section>
     <section class="card" id="sd-review" tabindex="-1" aria-label="Predicting relative scan distances"></section></div>`;
 
   const get=key=>$('#cc-'+key,main);
@@ -231,6 +234,11 @@ export function renderContrasts(main) {
     if(selected) download('Cerebro-Centers-'+selected.atlas+'-'+selected.scenario+'.csv',
       contrastCsv(selected),'text/csv;charset=utf-8');
   };
+  const calibration=$('#ccal-review',main);
+  get('calibration').onclick=()=>{
+    calibration.focus({preventScroll:true});
+    calibration.scrollIntoView({block:'start'});
+  };
   update();
-  return enableSessionDistance($('#sd-review',main));
+  return Promise.all([enableSessionDistance($('#sd-review',main)),enableCalibration(calibration)]);
 }
