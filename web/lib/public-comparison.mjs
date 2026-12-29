@@ -47,7 +47,15 @@ export const COMPARISONS = freeze({
   phantom:{title:'Slice order in scanner quality control',route:'epi-phantom',
     source:['Water phantom MRI','1.0.1','Hsu et al. · OpenNeuro ds000172','PDDL 1.0','https://openneuro.org/datasets/ds000172/versions/1.0.1'],
     variants:{aligned:'After rigid realignment',native:'Original voxel grid'},
-    limits:'One water phantom scan lacks an explicit slice direction. The reversed order is a sensitivity check. Lower DVARS alone cannot identify the acquisition order.'}
+    limits:'One water phantom scan lacks an explicit slice direction. The reversed order is a sensitivity check. Lower DVARS alone cannot identify the acquisition order.'},
+  neonatal:{title:'Weighting neonatal observer agreement',route:'neonatal-agreement',
+    source:['Neonatal EEG observer labels','v4','Stevenson, Tapani, Lauronen and Vanhatalo · Zenodo','CC BY 4.0','https://doi.org/10.5281/zenodo.4940267'],
+    variants:{positiveAgreement:'Positive ratings',agreement:'All ratings',negativeAgreement:'Negative ratings'},
+    limits:'All pairs reuse the same three observers and seconds. Positive agreement is undefined in 22 recordings with no positive label. Agreement cannot identify which reviewer is correct.'},
+  aneurysm:{title:'Overlap loss after a one-voxel shift',route:'aneurysm-review',
+    source:['Lausanne aneurysm masks','1.0.1','Di Noto et al. · OpenNeuro ds003949','CC0 1.0','https://doi.org/10.18112/openneuro.ds003949.v1.0.1'],
+    variants:{primary:'Primary group',replication:'Replication group'},
+    limits:'The shifts are simulated on real masks. Only complete identifiers enter after the revised header review. Both groups use the same source. The gap does not measure disagreement between human readers.'}
 });
 
 function selection(input) {
@@ -63,7 +71,7 @@ export function primarySource(input) {
   const {study,variant}=selection(input);
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',alarms:'chb',
-    selection:'chb',centers:'paired',phantom:'water-phantom'})[study];
+    selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm'})[study];
 }
 
 // A row preserves the original numerator and denominator. Directly reported
@@ -77,6 +85,7 @@ const formulas = {
   reduction:['100 × (1 − second ÷ first)','%'],
   ratio:['Second ÷ first','×'],
   alarm:['Second minus first','alarms/hour'],
+  overlap:['Second minus first','Dice units'],
   dvars:['Second minus first','DVARS units']
 };
 function contrast(digest,scope,metric,type,first,second,expected) {
@@ -157,6 +166,27 @@ async function compute({study,variant}) {
       row(variant==='donor'?'Donors alone':'Personal model',scores[a].value,null,100),
       row('Equal blend',scores[b].value,null,100),r.contrasts.post[b+'-'+a].value*100);
   }
+  if (study==='neonatal') {
+    const {verifiedNeonatalAgreement,neonatalAgreementDigest}=await import('./neonatal-agreement.mjs');
+    const r=await verifiedNeonatalAgreement();
+    const [[a,b],[c,d]]=r.all.cells;
+    const specific=variant!=='agreement';
+    const matched=specific?2*(variant==='positiveAgreement'?d:a):a+d;
+    const denominator=matched+b+c;
+    const m=r.means[variant];
+    return contrast(neonatalAgreementDigest,m.defined+' of '+r.coverage.recordings+' recordings with a defined measure',
+      specific?'Specific agreement (%)':'Agreement (%)','difference',
+      row('Equal recordings',m.value,null,100),row('Pooled pairs',matched,denominator,100),
+      100*(r.all.pooled[variant]-m.value));
+  }
+  if (study==='aneurysm') {
+    const {verifiedAneurysm,aneurysmDigests}=await import('./aneurysm-review.mjs');
+    const {group:g}=(await verifiedAneurysm()).select(variant);
+    return contrast(aneurysmDigests.followup,g.identifiers+' complete identifiers · '+g.masks+' masks',
+      'Mean Dice across identifiers','overlap',
+      row('Translated mask',g.means.dice),row('Ceiling from volumes',g.means.ceiling),g.means.gap);
+  }
+  check(study==='phantom');
   const {verifiedEpi,epiDigest}=await import('./epi-phantom.mjs');
   const x=(await verifiedEpi()).review(variant,1);
   return contrast(epiDigest,'One scanner phantom · '+x.pairedDifferences+' frame differences','Mean DVARS','dvars',

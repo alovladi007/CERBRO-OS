@@ -39,7 +39,7 @@ Use **Research laboratories → Study inventory** for source credits and scopes.
 | Neurocritical care | [Continuity review](CONTINUITY-REVIEW.md) accepts authorized local windows and separates missing signals from measured low amplitude. | Independent annotations at several sites, with denominators for signal loss and disagreement. |
 | Pediatric neuroscience | [Neonatal agreement](NEONATAL-AGREEMENT-RESULTS.md) compares 1,208,475 expert ratings across 79 recordings. [Age coverage](PEDIATRIC-COVERAGE.md) distinguishes metadata from measured waveforms. | Confirm permitted use, age bands, family linkage and uncertainty in an independently reviewed cohort. |
 | Neurodegeneration | [Longitudinal review](LONGITUDINAL-REVIEW.md) aligns repeated observations and checks forward prediction. Voice features provide a research benchmark. | Linked cognitive and imaging follow-up with dropout analysis in a separate cohort. |
-| Stroke and vascular research | [Vascular review](VASCULAR-REVIEW.md) checks local mask alignment, timing, scanner and outcome records. | Authorized lesion masks, later-time holdout, independent segmentation and calibration by site. |
+| Stroke and vascular research | [The Lausanne mask study](ANEURYSM-EXTENSIONS-RESULTS.md) tests a simulated shift with 150 of 198 masks. [Vascular review](VASCULAR-REVIEW.md) checks local mask alignment, timing, scanner and outcome records. | External lesion readers, later-time holdout, independent segmentation and calibration by site. |
 | Neuro-oncology | [Oncology review](ONCOLOGY-REVIEW.md) checks linked masks, molecular measurements and follow-up records. | Independent patient matching, censoring and segmentation review on an approved cohort. |
 
 ## Data intake and operating boundaries

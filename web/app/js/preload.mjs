@@ -177,6 +177,8 @@ const ROUTES = {
   "../../lib/connectome-contrasts.mjs",
   "../../lib/neonatal-agreement-evidence.mjs",
   "../../lib/neonatal-agreement.mjs",
+  "../../lib/aneurysm-review.mjs",
+  "../../lib/aneurysm-review-evidence.mjs",
   "../../lib/research-labs.mjs",
   "../../lib/review-project.mjs",
   "../../lib/signed-review.mjs",
@@ -186,6 +188,11 @@ const ROUTES = {
   "../../lib/ml.mjs",
   "../../lib/ml-impute.mjs",
   "../../lib/public-comparison.mjs"
+ ],
+ "research-labs/aneurysm-review": [
+  "views/aneurysm-review.mjs",
+  "../../lib/aneurysm-review.mjs",
+  "../../lib/aneurysm-review-evidence.mjs"
  ],
  "research-labs/neonatal-agreement": [
   "views/neonatal-agreement.mjs",
@@ -442,6 +449,8 @@ const ROUTES = {
   "../../lib/connectome-contrasts.mjs",
   "../../lib/neonatal-agreement-evidence.mjs",
   "../../lib/neonatal-agreement.mjs",
+  "../../lib/aneurysm-review.mjs",
+  "../../lib/aneurysm-review-evidence.mjs",
   "../../lib/paired-errors.mjs",
   "../../lib/encoder-comparison.mjs",
   "../../lib/encoder-evaluation.mjs",

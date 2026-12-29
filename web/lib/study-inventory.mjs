@@ -34,7 +34,12 @@ import { CONNECTOME_CONTRASTS as contrasts } from './connectome-contrasts-eviden
 import { verifyContrasts } from './connectome-contrasts.mjs';
 import { neonatalAgreement as neonatal } from './neonatal-agreement-evidence.mjs';
 import { reconcileNeonatalAgreement } from './neonatal-agreement.mjs';
+import { reconcileAneurysm } from './aneurysm-review.mjs';
+import { indexReportText, extensionReportText } from './aneurysm-review-evidence.mjs';
 import { LABS } from './research-labs.mjs';
+
+const mraIndex=JSON.parse(indexReportText);
+const mraGap=JSON.parse(extensionReportText);
 
 // Training-only aggregate from eeg_numpy_replay.py, December 20, 2026.
 const encoderReplay = {
@@ -237,7 +242,14 @@ export function inventory() {
       license:neonatal.license, terms:'https://creativecommons.org/licenses/by/4.0/',
       counts:{recordings:neonatal.coverage.recordings, observers:neonatal.coverage.observers,
         'labeled seconds':neonatal.coverage.seconds, ratings:neonatal.coverage.ratings},
-      note:'Three independent observers marked the same seconds. The derived pair comparisons overlap. No reference standard was assigned and no EEG signals were analyzed.' }
+      note:'Three independent observers marked the same seconds. The derived pair comparisons overlap. No reference standard was assigned and no EEG signals were analyzed.' },
+    { id:'aneurysm', title:'Lausanne aneurysm masks', kind:'human', route:'aneurysm-review',
+      doi:'10.18112/openneuro.ds003949.v1.0.1', credit:'Di Noto et al. · OpenNeuro ds003949', version:mraIndex.release,
+      license:'CC0 1.0', terms:'https://creativecommons.org/publicdomain/zero/1.0/',
+      counts:{'identifiers with masks':mraIndex.inventory.maskIdentifiers, 'annotated sessions':mraIndex.inventory.maskSessions,
+        masks:mraIndex.inventory.masks, 'mask bytes':mraIndex.inventory.maskBytes,
+        'identifiers with repeat metric files':mraIndex.inventory.repeatIdentifiers},
+      note:'The initial header check withheld all masks. After a separate review of extension framing, 150 masks across 118 complete identifiers supported simulated shifts. The original masks were reused. Repeat registration summaries do not measure lesion boundaries.' }
   );
   for (const row of studies) {
     row.cohort ??= row.title;
@@ -284,7 +296,7 @@ export function compareAudit(local) {
 export function checkInventory() {
   const sum = x => Object.values(x).reduce((n, v) => n+v, 0);
   const screen = sleep.screening;
-  try { checkCalibration(calibration); reconcileNeonatalAgreement(); } catch { return false; }
+  try { checkCalibration(calibration); reconcileNeonatalAgreement(); reconcileAneurysm(mraIndex,mraGap); } catch { return false; }
   return checkLinkedStudies() && movement.totals.files===1526 && movement.baseline.files===baseline.files &&
     movement.tasks.unilateral.audits.imagery.bytes===motor.audit.bytes && movement.indexSha256===motor.indexSha256 &&
     movement.tasks.unilateral.original.trials===motor.testTrials && checkEncoderFolds(encoderFolds, encoderReplay, cpuReplay) && snapshot.complete && Object.values(snapshot.studies).every(v => v.status === 'verified') &&

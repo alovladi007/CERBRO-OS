@@ -101,7 +101,7 @@ export function vascularResults(r) {
 export function renderVascularReview(main) {
   main.innerHTML=pageHead('Research / Neurovascular lab','Lesion and outcome review',
     'Compare paired lesion masks and check whether a frozen model’s probabilities match later outcomes at each site and scanner.',
-    '<a class="btn" href="#research-labs">All laboratories</a>')+
+    '<a class="btn" href="#research-labs/aneurysm-review">Aneurysm masks</a> <a class="btn" href="#research-labs">All laboratories</a>')+
     `<section class="card" id="vascular-input">
       <div class="eyebrow">Local review · 5–256 held-out people</div>
       <h2>Check a temporal holdout</h2>

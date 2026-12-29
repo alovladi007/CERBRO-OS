@@ -6,8 +6,8 @@ import { checkInventory, checkLinkedStudies, compareAudit, inventory, replaySumm
 test('count each study once and keep animal, person and observation units separate', () => {
   assert.ok(checkInventory());
   const report = inventory();
-  assert.equal(report.studies.length,19);
-  assert.equal(new Set(report.studies.map(s => s.title)).size,19);
+  assert.equal(report.studies.length,20);
+  assert.equal(new Set(report.studies.map(s => s.title)).size,20);
   assert.deepEqual(report.mouseTotals,{ samples:82447308, windows:15844243, sweeps:2327 });
   for (const row of report.studies)
     assert.ok(Object.values(row.counts).every(x => Number.isSafeInteger(x) && x > 0));
@@ -140,7 +140,7 @@ test('every source credits an actual release and every study points to a real la
   const ids = new Set(studies.map(s=>s.id));
   assert.equal(ids.size,studies.length);
   assert.deepEqual(studies.filter(s=>s.metadata).map(s=>s.id),['dreyer','brainvision','neonatal']);
-  assert.equal(studies.filter(s=>s.kind==='human').length,15);
+  assert.equal(studies.filter(s=>s.kind==='human').length,16);
   for (const row of studies) {
     assert.ok(routes.has(row.route),row.route);
     assert.ok(row.credit && row.license && row.note);
@@ -298,4 +298,19 @@ test('neonatal labels count the same observer seconds once per rating', async ()
   assert.equal(row.license,report.license);
   assert.deepEqual(row.counts,{recordings:79,observers:3,'labeled seconds':402825,ratings:1208475});
   assert.equal(row.counts.ratings,report.coverage.seconds*report.coverage.observers);
+});
+
+test('two reviews use the same Lausanne masks, with repeat metrics kept distinct', async () => {
+  const {verifiedAneurysm,aneurysmLinks}=await import('../web/lib/aneurysm-review.mjs');
+  const {original,included}=await verifiedAneurysm();
+  const entries=inventory().studies.filter(s=>s.url===aneurysmLinks.dataset);
+  assert.equal(entries.length,1);
+  const [row]=entries;
+  assert.equal(row.id,'aneurysm');
+  assert.equal(row.version,original.release);
+  assert.equal(row.counts.masks,198);
+  assert.equal(row.counts['identifiers with masks'],156);
+  assert.equal(row.counts['identifiers with repeat metric files'],10);
+  assert.equal(included.masks,150);
+  assert.equal(included.identifiers,118);
 });

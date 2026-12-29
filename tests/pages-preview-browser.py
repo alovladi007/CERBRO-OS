@@ -110,6 +110,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
                                     ("routing-native", "#rn-export"),
                                     ("epi-phantom", "#epi-export"),
                                     ("neonatal-agreement", "#na-export"),
+                                    ("aneurysm-review", "#an-export"),
                                     ("reproduce", "#pc-save"),
                                     ("imagery-calibration", "#ic-export"),
                                     ("sleep-stage-mix", "#sm-export"),

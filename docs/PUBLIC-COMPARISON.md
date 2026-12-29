@@ -1,6 +1,6 @@
 # Reproduce an installed comparison
 
-Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). The first release supports 23 comparisons from nine studies. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
+Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 28 comparisons across eleven analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
 
 1. Choose the comparison and condition. Read the population, units and two numbers. When a denominator is present, the calculation uses the numerator multiplied by the displayed scale and divided by that denominator. Reported means are used directly. Effects use unrounded inputs.
 2. Open **Methods and uncertainty** to see the original experiment, comparison design and limitations. Reproducing arithmetic cannot validate the design, obtain a clinical result or replicate data collection.
@@ -21,6 +21,8 @@ Use **Research laboratories → Reproduce public results** (`#research-labs/repr
 | [EEG and fMRI](CONNECTOME-CONTRASTS-RESULTS.md) | Paired EEG and fMRI | Relative mean squared error reduction against a reference | The same people contribute to many pairs. A negative reduction means the model had higher error. |
 | [Calibration](IMAGERY-CALIBRATION-RESULTS.md) | Imagery | Difference in participant-mean balanced accuracy for equal blends and single models | Comparing with donors alone gives a different conclusion than comparing with one personal run. |
 | [Scanner phantom](EPI-WATER-PHANTOM-RESULTS.md) | Water phantom MRI | Change in DVARS from reversing the slice order | One physical phantom, no human participants and no observed direction field. |
+| [Neonatal ratings](NEONATAL-AGREEMENT-RESULTS.md) | Neonatal EEG observer labels | Pooled pair agreement minus the equal-recording mean | Specific agreement counts two matching ratings per matching pair. Each disagreement contributes one. No gold standard was assigned. |
+| [Mask overlap](ANEURYSM-EXTENSIONS-RESULTS.md) | Lausanne aneurysm masks | Volume-based ceiling minus spatial Dice | An artificial translation on a measured mask tests sensitivity to displacement. It cannot measure reader accuracy. |
 
 ## Verification boundary
 

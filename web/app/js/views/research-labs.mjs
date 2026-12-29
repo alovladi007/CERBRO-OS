@@ -5,6 +5,7 @@ import { lineChart } from '../charts.mjs';
 
 // Each study brings its own evidence data, so it loads only when it is opened.
 const STUDIES = {
+  'aneurysm-review': async () => (await import('./aneurysm-review.mjs')).renderAneurysmReview,
   'neonatal-agreement': async () => (await import('./neonatal-agreement.mjs')).renderNeonatalAgreement,
   'imagery-calibration': async () => (await import('./imagery-calibration.mjs')).renderImageryCalibration,
   'graz-b': async () => (await import('./graz-b.mjs')).renderCalibration,
@@ -80,9 +81,9 @@ const catalog = [
   ['degeneration','Neurodegeneration','Public + local','42 people · longitudinal voice study',
     'Compare forecasts across repeated visits, check dropout and align imaging and cognitive measures from a local study.',
     [['longitudinal-review','Review repeated visits']]],
-  ['stroke','Stroke and vascular research','Local analysis','NIfTI masks · temporal holdout',
+  ['stroke','Stroke and vascular research','Public + local','198 aneurysm masks · local outcomes',
     'Check lesion overlap and outcome calibration by site and scanner, with the analysis frozen before evaluation.',
-    [['vascular-review','Review vascular outcomes']]],
+    [['aneurysm-review','Measure mask displacement'],['vascular-review','Review vascular outcomes']]],
   ['oncology','Neuro-oncology','Local analysis','NIfTI masks · landmark survival',
     'Align imaging, molecular findings and follow-up. Inspect missing measurements and censoring before comparing survival.',
     [['oncology-review','Review linked outcomes']]],

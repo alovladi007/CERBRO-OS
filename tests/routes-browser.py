@@ -35,7 +35,7 @@ with sync_playwright() as pw:
                 ...LABS.map(r=>'research-labs/'+r.id), 'research-labs/mouse-forecast', 'research-labs/human-eeg', 'research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
-                 'research-labs/neonatal-agreement','research-labs/reproduce','research-labs/imagery-calibration',
+                 'research-labs/neonatal-agreement','research-labs/aneurysm-review','research-labs/reproduce','research-labs/imagery-calibration',
                  'research-labs/epi-phantom','research-labs/sleep-stage-mix','research-labs/routing-native',
                  'research-labs/study-inventory','research-labs/sleep-review','research-labs/signal-audit','research-labs/event-review','research-labs/state-replay','research-labs/continuity-review','research-labs/vascular-review','research-labs/oncology-review','research-labs/pediatric-review','research-labs/longitudinal-review','research-labs/foundation-validation','research-labs/atlas-alignment','research-labs/masked-residual','research-labs/sleep-transitions','research-labs/connectome-contrasts','research-labs/chb-enrichment'];
             }""")
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
                 if route in ('research-labs/human-eeg','research-labs/brainvision','research-labs/physionet','research-labs/motor-imagery','research-labs/eeg-transfer','research-labs/connectome','research-labs/sleep-validation',
                  'research-labs/graz-b','research-labs/cross-task',
                  'research-labs/cue-sensitivity','research-labs/sleep-sensitivity',
-                 'research-labs/neonatal-agreement','research-labs/reproduce','research-labs/imagery-calibration',
+                 'research-labs/neonatal-agreement','research-labs/aneurysm-review','research-labs/reproduce','research-labs/imagery-calibration',
                  'research-labs/epi-phantom','research-labs/sleep-stage-mix','research-labs/routing-native',
                  'research-labs/study-inventory','research-labs/sleep-review','research-labs/signal-audit','research-labs/event-review','research-labs/state-replay','research-labs/continuity-review','research-labs/vascular-review','research-labs/oncology-review','research-labs/pediatric-review','research-labs/longitudinal-review','research-labs/foundation-validation','research-labs/atlas-alignment'):
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
