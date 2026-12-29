@@ -1,3 +1,4 @@
+import { repeatPanel, attachRepeatability } from './session-repeatability.mjs';
 import { centerPanel, reviewCenters } from './center-sensitivity.mjs';
 import { $, logRun, download, esc, metric, notice, pageHead, table } from '../ui.mjs';
 import { evidence as e } from '../../../lib/connectome-evidence.mjs';
@@ -200,6 +201,7 @@ export function renderConnectome(main){
     <p>Gain measures the reduction in mean squared error relative to the training average. Negative values mean worse predictions. The wrong-pair comparison uses all other people at the same test center.</p>
     <p class="small muted">Compare gains within one target. Absolute errors across modalities use different scales. Alternate measures and durations are exploratory.</p></section>
     ${centerPanel}
+    ${repeatPanel}
     <section class="card"><div class="eyebrow">Independent browser replay</div>
     <h2>Verify the primary study</h2>
     <p>Select <code>eeg-fmri_connectomes_desikan.zip</code> (33.9 MB) from <a href="https://doi.org/10.5281/zenodo.3905103">Zenodo v1</a>. The worker checks the original archive and recomputes the four test errors and both Desikan maps on this device.</p>
@@ -246,5 +248,5 @@ export function renderConnectome(main){
   get('direction').onchange=get('method').onchange=detail;
   get('atlas').onchange=get('signal').onchange=atlas;
   get('export').onclick=()=>download('Cerebro-Connectomes.json',JSON.stringify(e,null,2));
-  get('study').onchange();atlas();attachReplay(main);attachLocal(main);
+  get('study').onchange();atlas();attachRepeatability(main);attachReplay(main);attachLocal(main);
 }

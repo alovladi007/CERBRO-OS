@@ -200,6 +200,15 @@ const ROUTES = {
   "../../lib/sleep-linear-evidence.mjs",
   "../../lib/sleep-linear-stages-evidence.mjs"
  ],
+ "research-labs/longitudinal-review": [
+  "views/longitudinal-review.mjs",
+  "../../lib/longitudinal-review.mjs",
+  "../../lib/longitudinal-review-evidence.mjs"
+ ],
+ "research-labs/pediatric-review": [
+  "views/pediatric-review.mjs",
+  "../../lib/pediatric-review.mjs"
+ ],
  "research-labs/event-review": [
   "views/event-review.mjs",
   "../../lib/event-review.mjs"
@@ -234,9 +243,11 @@ const ROUTES = {
  ],
  "research-labs/connectome": [
   "views/connectome.mjs",
+  "views/session-repeatability.mjs",
+  "../../lib/session-repeatability.mjs",
+  "../../lib/connectome-evidence.mjs",
   "views/center-sensitivity.mjs",
   "../../lib/center-sensitivity.mjs",
-  "../../lib/connectome-evidence.mjs",
   "../../lib/connectivity.mjs"
  ],
  "research-labs/eeg-transfer": [

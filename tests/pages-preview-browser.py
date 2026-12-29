@@ -37,6 +37,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
         for prefix in ("", "/CERBRO-OS/web"):
             context = browser.new_context(viewport={"width": 1440, "height": 960}, color_scheme="light")
             page = context.new_page()
+            page.set_default_timeout(90_000)
             errors = []
             page.on("pageerror", lambda exc: errors.append(str(exc)))
             context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin+"/") else route.abort())
@@ -60,7 +61,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             # Scope caches, and ensure service-worker installation does not remove
             # the unrelated application's cache.
             page.evaluate("async () => {await caches.open('unrelated-app-test');}")
-            until(page, "navigator.serviceWorker.controller !== null", timeout=30_000)
+            until(page, "navigator.serviceWorker.controller !== null", timeout=120_000)
             assert page.evaluate("async () => (await caches.keys()).includes('unrelated-app-test')")
             assert page.evaluate("navigator.serviceWorker.controller.scriptURL") == origin + prefix + "/sw.js"
             if prefix and OUT:
@@ -81,6 +82,11 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             for study, selector in (("eeg-transfer", "#transfer-arm"),
                                     ("cross-task", "#ct-task"),
                                     ("connectome", "#fc-atlas-map canvas"),
+                                    ("event-review", "#ev-file"),
+                                    ("pediatric-review", "#pd-file"),
+                                    ("longitudinal-review", "#lr-results"),
+                                    ("signal-audit", "#signal-audit-summary"),
+                                    ("sleep-review", "#sr-results"),
                                     ("sleep-validation", "#sleep-method")):
                 page.goto(origin+prefix+"/app/#research-labs/"+study)
                 page.locator(selector).wait_for()

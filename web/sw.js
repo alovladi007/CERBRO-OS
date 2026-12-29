@@ -2,9 +2,16 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.56.0-events';
+const VERSION = CACHE_PREFIX + '1.57.0-cohorts';
 const SHELL = [
   '/app/js/preload.mjs',
+  '/lib/session-repeatability.mjs',
+  '/app/js/views/session-repeatability.mjs',
+  '/lib/pediatric-review.mjs',
+  '/app/js/views/pediatric-review.mjs',
+  '/lib/longitudinal-review.mjs',
+  '/lib/longitudinal-review-evidence.mjs',
+  '/app/js/views/longitudinal-review.mjs',
   '/lib/event-review.mjs', '/app/js/views/event-review.mjs',
   '/lib/eeg-routing.mjs', '/lib/routing-recording.mjs', '/lib/eeg-reliability.mjs',
   '/lib/eeg-reliability-evidence.mjs', '/app/js/views/signal-audit.mjs',

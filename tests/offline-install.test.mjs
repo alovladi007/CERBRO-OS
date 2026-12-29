@@ -50,6 +50,13 @@ test('offline install bounds fetches, keeps the old release on failure and retri
     await fs.access(file);
   }
   for (const path of ['lib/sleep-review.mjs','app/js/views/sleep-review.mjs','lib/brainvision-order.mjs',
+    'lib/session-repeatability.mjs',
+    'app/js/views/session-repeatability.mjs',
+    'lib/pediatric-review.mjs',
+    'app/js/views/pediatric-review.mjs',
+    'lib/longitudinal-review.mjs',
+    'lib/longitudinal-review-evidence.mjs',
+    'app/js/views/longitudinal-review.mjs',
     'lib/event-review.mjs', 'app/js/views/event-review.mjs', 'lib/eeg-routing.mjs', 'lib/eeg-reliability-evidence.mjs','app/js/views/signal-audit.mjs']) {
     assert.ok(requested.includes('https://example.org/lab/' + path),path);
   }

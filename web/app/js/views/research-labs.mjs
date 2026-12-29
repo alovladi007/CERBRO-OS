@@ -10,6 +10,8 @@ const STUDIES = {
   'foundation-validation': async () => (await import('./foundation-validation.mjs')).renderFoundation,
   'cue-sensitivity': async () => (await import('./eeg-sensitivity.mjs')).renderSensitivity,
   'sleep-sensitivity': async () => { const { renderSensitivity } = await import('./eeg-sensitivity.mjs'); return main => renderSensitivity(main, true); },
+  'longitudinal-review': async () => (await import('./longitudinal-review.mjs')).renderLongitudinalReview,
+  'pediatric-review': async () => (await import('./pediatric-review.mjs')).renderPediatricReview,
   'event-review': async () => (await import('./event-review.mjs')).renderEventReview,
   'signal-audit': async () => (await import('./signal-audit.mjs')).renderSignalAudit,
   'sleep-review': async () => (await import('./sleep-review.mjs')).renderSleepReview,
@@ -39,6 +41,14 @@ export function render(main,{params=[]}={}) {
       <div class="eyebrow">PhysioNet · Engineering study</div><h2>EEG quality and channel routing</h2>
       <p>Inspect native EEG measurements from 109 people. Compare simulated routing faults with controls or check a synchronized local recording.</p>
       <a class="btn primary" href="#research-labs/signal-audit">Inspect signal quality</a></section>` : '')
+    +(!selected || selected.id==='degeneration' ? `<section class="card">
+      <div class="eyebrow">Longitudinal research · 42 people</div><h2>Change across visits</h2>
+      <p>Compare forecasts from repeated voice measurements or align imaging and cognitive observations from a local study.</p>
+      <a class="btn primary" href="#research-labs/longitudinal-review">Review repeated visits</a></section>` : '')
+    +(!selected || selected.id==='pediatric' ? `<section class="card">
+      <div class="eyebrow">Pediatric research · Recording coverage</div><h2>Coverage by age and family</h2>
+      <p>Inspect the public CHB-MIT age bands or measure usable recording time with family members kept in the same study group.</p>
+      <a class="btn primary" href="#research-labs/pediatric-review">Review pediatric coverage</a></section>` : '')
     +(!selected || ['epilepsy','critical-care','pediatric'].includes(selected.id) ? `<section class="card">
       <div class="eyebrow">Epilepsy · Annotation review</div><h2>Events and false alarms</h2>
       <p>Audit CHB-MIT annotation coverage or match local reference events to alarms. Inspect missed events, timing differences and gaps in monitoring.</p>
