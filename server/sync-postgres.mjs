@@ -3,6 +3,7 @@
 // named by `scope`, and the differences are written back in one SERIALIZABLE transaction.
 // The `pg` driver is loaded only when DATABASE_URL is set.
 import { COMMENT_SCHEMA } from './team-comments.mjs';
+import { PUBLICATION_SCHEMA, retirePublications } from './team-publications.mjs';
 import { REPLAY_SCHEMA } from './replay-queue.mjs';
 import { randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -93,6 +94,7 @@ export class PostgresStore {
       await client.query(SCHEMA);
       await client.query(REPLAY_SCHEMA);
       await client.query(COMMENT_SCHEMA);
+      await client.query(PUBLICATION_SCHEMA);
       const { rows } = await client.query('SELECT body FROM cerebro_key_check WHERE singleton');
       if (rows.length) {
         try {
@@ -152,6 +154,19 @@ export class PostgresStore {
     return state;
   }
   async save(client, before, after) {
+    // Membership loss permanently retires the corresponding review authority,
+    // even if an administrator later restores the member or role.
+    const deleted = new Set(before.users.filter(u => !after.users.some(a => a.id === u.id)).map(u => u.id));
+    for (const id of deleted) await retirePublications(client,this,id);
+    for (const team of before.teams) {
+      const next = after.teams.find(t => t.id === team.id);
+      if (!next) continue; // team FK cascades
+      for (const m of team.members) {
+        if (m.role === 'viewer' || deleted.has(m.userId)) continue;
+        if (!next.members.some(a => a.userId === m.userId && ['owner','editor'].includes(a.role)))
+          await retirePublications(client,this,m.userId,team.id);
+      }
+    }
     const rows = new Map(TABLES.map(([kind, , key]) => [kind, {
       old: new Map(before[kind].map(v => [JSON.stringify(key(v)), v])), new: new Map((after[kind] || []).map(v => [JSON.stringify(key(v)), v])),
     }]));
@@ -218,6 +233,7 @@ export class PostgresStore {
         throw Error('Invalid team membership in snapshot.');
     }
     for (const p of state.projects) {
+      if (Object.hasOwn(p,'releaseId')) throw Error('File snapshots cannot import team publication authority.');
       if (Boolean(p.teamId) === Boolean(p.userId) || !(p.teamId ? teamIds.has(p.teamId) : users.has(p.userId)))
         throw Error('Invalid project owner in snapshot.');
     }

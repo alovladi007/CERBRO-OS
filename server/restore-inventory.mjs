@@ -4,9 +4,10 @@ import { isDeepStrictEqual } from 'node:util';
 import { openRecoveryReader, PostgresStore } from './sync-postgres.mjs';
 import { fingerprint } from './replay-methods.mjs';
 import { openComment } from './team-comments.mjs';
+import { openPublication } from './team-publications.mjs';
 
-const schema = 'cerebro-restore-inventory-v2';
-const kinds = ['users', 'teams', 'projects', 'plans', 'audit', 'replays', 'comments'];
+const schema = 'cerebro-restore-inventory-v3';
+const kinds = ['users', 'teams', 'projects', 'plans', 'audit', 'replays', 'comments', 'publications'];
 const maxRows = 100_000;
 export const maxReceipt = 16 * 1024 * 1024;
 const valid = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
@@ -50,7 +51,14 @@ const queries = {
       c.created_at::text AS created_stamp, c.resolved_at::text AS resolved_stamp,
       (EXISTS (SELECT FROM public.cerebro_users u WHERE u.id = c.author)
        AND EXISTS (SELECT FROM public.cerebro_teams t WHERE t.id = c.team_id)) AS valid
-    FROM public.cerebro_comments c`
+    FROM public.cerebro_comments c`,
+  publications: `SELECT p.*,
+    (EXISTS (SELECT FROM public.cerebro_teams t WHERE t.id=p.team_id AND
+       (p.retired OR (SELECT count(DISTINCT m->>'userId') FROM jsonb_array_elements(t.doc->'members') m
+         WHERE m->>'userId' IN (p.publisher,p.reviewer) AND m->>'role' IN ('owner','editor'))=2))
+     AND (p.publisher IS NULL OR EXISTS (SELECT FROM public.cerebro_users u WHERE u.id=p.publisher))
+     AND (p.reviewer IS NULL OR EXISTS (SELECT FROM public.cerebro_users u WHERE u.id=p.reviewer))) AS valid
+    FROM public.cerebro_publications p`
 };
 
 // Keep only revision hashes and thread relationships between cursor batches. Team
@@ -88,28 +96,61 @@ export class CommentInventory {
     return fingerprint([comment, row.created_stamp, row.resolved_stamp]);
   }
 
-  // Process projects last. Only the current revision has an independently
-  // available document. Never compare an older protocol to today's title.
+  // Match a discussion only to its own frozen or current document.
+  document(teamId,projectId,revision,project) {
+    const current = this.#projects.get(fingerprint([teamId,projectId]))?.get(revision);
+    if (current) {
+      requireCheck(current.hash === fingerprint(project));
+      if (current.protocols.size) {
+        requireCheck(Array.isArray(project.protocols));
+        for (const { title, version = 1 } of project.protocols) {
+          current.protocols.delete(fingerprint({title, version}));
+        }
+        requireCheck(current.protocols.size === 0);
+      }
+    }
+  }
   project(doc) {
     if (!doc.teamId) return;
     const key = fingerprint([doc.teamId, doc.id]);
     const history = this.#projects.get(key);
     if (!history) return;
     for (const revision of history.keys()) requireCheck(revision <= doc.revision);
-    const current = history.get(doc.revision);
-    if (current) {
-      requireCheck(current.hash === fingerprint(doc.project));
-      if (current.protocols.size) {
-        requireCheck(Array.isArray(doc.project.protocols));
-        for (const { title, version = 1 } of doc.project.protocols) {
-          current.protocols.delete(fingerprint({title, version}));
-        }
-        requireCheck(current.protocols.size === 0);
-      }
-    }
+    this.document(doc.teamId,doc.id,doc.revision,doc.project);
     this.#projects.delete(key);
   }
 
+  finish() { requireCheck(this.#projects.size === 0); }
+}
+
+// Verify every retained revision, including superseded releases. Keep hashes
+// and identifiers only between batches. Random encryption IVs do not change evidence.
+export class PublicationInventory {
+  #projects = new Map();
+  #decoder;
+  constructor(decoder) { this.#decoder = decoder; }
+  inspect(row,comments) {
+    requireCheck(row.valid === true);
+    const {release,project} = openPublication(this.#decoder,row);
+    const {teamId,projectId,revision,id,projectHash,publishedAt} = release;
+    const key = fingerprint([teamId,projectId]);
+    const chain = this.#projects.get(key) ?? new Map();
+    requireCheck(!chain.has(revision));
+    chain.set(revision,{id,projectHash,publishedAt});
+    this.#projects.set(key,chain);
+    comments.document(teamId,projectId,revision,project);
+    return fingerprint(release);
+  }
+  project(doc) {
+    const key = fingerprint([doc.teamId ?? null,doc.id]);
+    const chain = this.#projects.get(key);
+    const current = chain?.get(doc.revision);
+    requireCheck(doc.releaseId === current?.id);
+    if (!chain) return;
+    for (const revision of chain.keys()) requireCheck(revision <= doc.revision);
+    if (current) requireCheck(current.projectHash === fingerprint(doc.project) && current.publishedAt === doc.updatedAt);
+    this.#projects.delete(key);
+  }
   finish() { requireCheck(this.#projects.size === 0); }
 }
 
@@ -118,6 +159,7 @@ async function inventory({ databaseUrl, key, evidenceKey }, salt) {
   // Use the established project decoder without opening a writable store or running DDL.
   const decoder = new PostgresStore(null, Buffer.from(key, 'hex'), () => {});
   const comments = new CommentInventory(decoder);
+  const publications = new PublicationInventory(decoder);
   const rows = Object.fromEntries(kinds.map(kind => [kind, null]));
   const exposure = { sessions: 0, invitations: 0, activeJobs: 0 };
   let n = 0;
@@ -137,7 +179,7 @@ async function inventory({ databaseUrl, key, evidenceKey }, salt) {
       const entries = new Map();
       await client.query('DECLARE evidence_cursor NO SCROLL CURSOR FOR ' + queries[kind]);
       for (;;) {
-        const batch = await client.query(kind === 'projects' ?
+        const batch = await client.query(kind === 'projects' || kind === 'publications' ?
           'FETCH FORWARD 1 FROM evidence_cursor' : 'FETCH FORWARD 128 FROM evidence_cursor');
         if (!batch.rowCount) break;
         for (const row of batch.rows) {
@@ -148,10 +190,13 @@ async function inventory({ databaseUrl, key, evidenceKey }, salt) {
             requireCheck((doc.userId ?? null) === row.user_id && (doc.teamId ?? null) === row.team_id &&
               Boolean(row.user_id) !== Boolean(row.team_id) && Number.isSafeInteger(doc.revision) && doc.revision >= 1);
             comments.project(doc);
+            publications.project(doc);
             identity = [row.owner, row.id];
             content = fingerprint(doc);
           } else if (kind === 'comments') {
             content = comments.inspect(row);
+          } else if (kind === 'publications') {
+            content = publications.inspect(row,comments);
           } else {
             requireCheck(row.valid === true && typeof content === 'string');
           }
@@ -169,6 +214,7 @@ async function inventory({ databaseUrl, key, evidenceKey }, salt) {
       rows[kind] = [...entries].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
     }
     comments.finish();
+    publications.finish();
     await client.query('COMMIT');
     return { rows, exposure };
   } finally {
@@ -232,7 +278,7 @@ export async function reconcileInventory(config, bytes, digest) {
     differences += changed + wanted.size + extra;
   }
   const matches = !differences && Object.values(candidate.exposure).every(n => n === 0);
-  return { schema: 'cerebro-restore-comparison-v2', digest, captured: expected.captured,
+  return { schema: 'cerebro-restore-comparison-v3', digest, captured: expected.captured,
     sourceExclusions: expected.exposure, restoredExposure: candidate.exposure, groups, differences, matches,
     comparisonMillis: Math.round(performance.now() - start) };
 }

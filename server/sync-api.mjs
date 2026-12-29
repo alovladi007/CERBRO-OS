@@ -1,4 +1,6 @@
 import { manageComments, authoredComments } from './team-comments.mjs';
+import { managePublication, myPublications, publish } from './team-publications.mjs';
+import { isDeepStrictEqual } from 'node:util';
 import { getMethods } from './replay-methods.mjs';
 import { manageReplay } from './replay-queue.mjs';
 import { buildPlan } from '../web/lib/brainvision.mjs';
@@ -94,8 +96,10 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
     if (!user) throw fail(401, 'Sign in to continue.', 'unauthenticated');
     return { user, session: s };
   }
-  function audit(state, userId, action, projectId) {
-    state.audit.push({ id: randomUUID(), userId, action, at: new Date(now()).toISOString(), ...(projectId ? { projectId } : {}) });
+  function audit(state, userId, action, projectId, release) {
+    const publication = release ? { teamId:release.teamId, releaseId:release.id, revision:release.revision,
+      projectHash:release.projectHash, ...(release.decision ? {verdict:release.decision.verdict} : {}) } : {};
+    state.audit.push({ id: randomUUID(), userId, action, at: new Date(now()).toISOString(), ...(projectId ? { projectId } : {}), ...publication });
     state.audit = state.audit.slice(-1000);
   }
   function addSession(state, req, res, user) {
@@ -236,7 +240,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
       if (req.headers['sec-fetch-site'] === 'cross-site') throw fail(403, 'Cross-site request refused.');
       const write = !['GET', 'HEAD'].includes(req.method);
       if (write && req.headers.origin !== origin.origin) throw fail(403, 'A matching Origin header is required.');
-      if (urlPath === '/api/sync/status' && req.method === 'GET') { reply(200, { enabled: true, registration: !!config.registration, mode: config.store ? 'database' : 'single-server-pilot', organisation: oidc?.label || null, ...(replayMethods.length ? { replays: true } : {}), ...(comments ? { comments: true } : {}), schema: SYNC_SCHEMA }); return true; }
+      if (urlPath === '/api/sync/status' && req.method === 'GET') { reply(200, { enabled: true, registration: !!config.registration, mode: config.store ? 'database' : 'single-server-pilot', organisation: oidc?.label || null, ...(replayMethods.length ? { replays: true } : {}), ...(comments ? { comments: true, publications:true } : {}), schema: SYNC_SCHEMA }); return true; }
       if (urlPath === '/api/sync/session' && req.method === 'GET') {
         const value = await db.read(state => { try { const a = session(state, req); return { user: safeUser(a.user), csrf: a.session.csrf }; } catch { return { user: null }; } }, scope);
         reply(200, value); return true;
@@ -378,25 +382,50 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
           return { projects: state.projects.filter(p => p.userId === user.id || shared.has(p.teamId)).map(projectMeta) };
         }, { ...scope, projects: true })); return true;
       }
+      const publications = comments && /^\/api\/sync\/publications\/([a-f0-9-]{36})\/([a-zA-Z0-9_-]{1,80})(?:\/([a-f0-9-]{36})(?:\/(decide|remove))?)?$/.exec(urlPath);
+      if (publications) {
+        const [,teamId,projectId,releaseId,action] = publications;
+        if (req.method !== (action ? 'POST' : 'GET')) throw fail(405,'Invalid method.');
+        const data = write ? await body(req) : {};
+        const work = (state,client) => {
+          const {user} = session(state,req);
+          return managePublication(client,{store:db,team:team(state,user,teamId),
+            record:findProject(state,user,projectId,teamId),user,users:state.users,releaseId,action,data,now,
+            audit:(event,item) => audit(state,user.id,event,projectId,item)});
+        };
+        const at = {...scope,projects:true};
+        reply(200,await (write ? db.transaction(work,at) : db.read(work,at)));
+        return true;
+      }
+      const special = comments && /^\/api\/sync\/publications\/([a-f0-9-]{36})\/([a-zA-Z0-9_-]{1,80})\/publish$/.exec(urlPath);
       const match = /^\/api\/sync\/projects\/([a-zA-Z0-9_-]{1,80})$/.exec(urlPath);
-      if (match) {
-        const id = match[1];
+      if (match || special) {
+        const id = special ? special[2] : match[1];
+        if (special && req.method !== 'POST') throw fail(405,'Invalid method.');
         if (req.method === 'GET') {
-          const record = await db.read(state => findProject(state, session(state, req).user, id), { ...scope, projects: true });
+          const ids = new URLSearchParams(query).getAll('teamId');
+          if (ids.length > 1 || (ids.length && !ids[0])) throw fail(400,'Select exactly one team.');
+          const record = await db.read(state => findProject(state, session(state, req).user, id, ids[0]), { ...scope, projects: true });
           if (!record) throw fail(404, 'Project not found.');
           reply(200, { ...projectMeta(record), project: projectForSync(record.project) }); return true;
         }
-        if (req.method === 'PUT' || req.method === 'DELETE') {
+        if (special || req.method === 'PUT' || req.method === 'DELETE') {
           const data = await body(req);
+          if (special) {
+            if (Object.keys(data).length !== 3 || !['baseRevision','project','reviewerId'].every(k => Object.hasOwn(data,k)))
+              throw fail(400,'Supply a base revision, a project and a reviewer.');
+            data.teamId = special[1];
+          }
           if (!Number.isSafeInteger(data.baseRevision) || data.baseRevision < 0) throw fail(400, 'A nonnegative baseRevision is required.');
           if (data.teamId !== undefined && (typeof data.teamId !== 'string' || !data.teamId)) throw fail(400, 'Invalid team.');
           let project;
-          if (req.method === 'PUT') {
+          if (special || req.method === 'PUT') {
             if (data.project?.schema !== SYNC_SCHEMA) throw fail(400, 'Unsupported project sync schema.');
             try { project = projectForSync(data.project); } catch (e) { throw fail(400, e.message); }
             if (Object.keys(data.project).some(k => !(k in project))) throw fail(400, 'Unsupported project fields; analysis runs and settings must stay local.');
+            if (special && !isDeepStrictEqual(data.project,project)) throw fail(400,'Review only the exact project sync fields.');
           }
-          const result = await db.transaction(state => {
+          const result = await db.transaction(async (state,client) => {
             const { user } = session(state, req);
             const previous = findProject(state, user, id, data.teamId), index = state.projects.indexOf(previous);
             const teamId = previous ? previous.teamId : data.teamId;
@@ -408,6 +437,11 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
             const record = { id, ...(teamId ? { teamId } : { userId: user.id }), project, revision: (previous?.revision || 0) + 1, updatedAt: new Date(now()).toISOString() };
             enforceProjectQuota(state.projects, record, previous, db.totalBytes);
             if (previous) state.projects[index] = record; else state.projects.push(record);
+            if (special) {
+              const release = await publish(client,{store:db,team:team(state,user,teamId),record,user,reviewerId:data.reviewerId});
+              audit(state,user.id,'publication.created',id,release);
+              return {...projectMeta(record),releaseId:release.id,projectHash:release.projectHash};
+            }
             audit(state, user.id, 'project.saved', id);
             return projectMeta(record);
           }, { ...scope, projects: true });
@@ -421,7 +455,7 @@ export function createSyncAPI(config, { webRoot, limiterFactory, now = Date.now 
             brainvision:plans(state,user),
             projects:state.projects.filter(p=>p.userId===user.id).map(p=>({...projectMeta(p), project:projectForSync(p.project)})),
             teams:teamsOf(state,user).map(t=>({id:t.id,name:t.name,role:roleIn(t,user)})),
-            ...(comments ? {comments:await authoredComments(client,db,user)} : {}),
+            ...(comments ? {comments:await authoredComments(client,db,user), publications:await myPublications(client,db,user)} : {}),
             audit:state.audit.filter(a=>a.userId===user.id) };
         }, { ...scope, projects:true, plans:true, audit:true });
         reply(200,exported,{ 'Content-Disposition':'attachment; filename="cerebro-account.json"' }); return true;

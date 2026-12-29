@@ -1,4 +1,5 @@
 import { enableStability } from './epi-stability.mjs';
+import { enableMotion } from './epi-motion.mjs';
 import { $, pageHead, icon, metric, download, notice, table } from '../ui.mjs';
 import { verifiedEpi, epiLinks, epiDigest, grids } from '../../../lib/epi-phantom.mjs';
 
@@ -207,9 +208,18 @@ export async function renderEpiPhantom(main) {
         <div id="stability-body"></div>
       </details>
     </section>
+    <section class="card">
+      <div class="eyebrow">Digital motion · One frame from the same scan</div>
+      <h2>How closely can realignment recover a known movement?</h2>
+      <details id="epi-motion">
+        <summary>Compare position errors before and after fitting</summary>
+        <div id="motion-body"></div>
+      </details>
+    </section>
     ${audit(report)}${provenance(report)}</div>`;
 
   enableStability(get('stability'),report);
+  enableMotion(get('motion'),report);
   let current;
   function update() {
     const previous=current;

@@ -92,6 +92,7 @@ jobs:
             grep -E '^# (tests|pass|skipped) [0-9]+$' "$report"
           }
           run_suite accounts 'PostgreSQL storage'
+          grep -Eq '^ok [0-9]+ - PostgreSQL team publication review binds' "$scratch/tap"
           run_suite restore-inventory 'disposable PostgreSQL restores detect stale identities'
           run_suite replay-accounting 'monitor reaps cancellation'
           run_suite replay-accounting-postgres 'PostgreSQL replay costs reconcile'

@@ -1,0 +1,141 @@
+# Review a frozen team publication
+
+[Project sync](SYNC.md) can keep an exact shared revision for review on a
+PostgreSQL server. An owner or editor publishes a copy and designates a
+different owner or editor in the same team. That account can accept it or
+request changes once. The service checks the signed-in account. Two
+accounts do not establish that two different people performed the work.
+
+## What to review
+
+1. Check the team and the local copy. Remove personal data, credentials and
+   sensitive text, including anything in notes, searches and citations.
+   Publication uses the normal sync fields. Local analyses, workspace
+   settings, private revision notes and earlier protocol drafts stay local.
+   Protocols may include links to runs the reviewer cannot access.
+2. Explicitly publish for review and choose the reviewer. This creates a
+   new server revision even if the text is unchanged. A stale base revision
+   requires comparison against the server copy. An ordinary publication
+   does not create a review request or preserve a separate snapshot.
+3. In another profile, the reviewer signs in to the same team and opens
+   the release itself. Check the project ID, release ID, revision, content
+   fingerprint and actual text. Refresh before deciding. Request changes
+   if the contents or underlying evidence are insufficient.
+4. Confirm the recorded verdict and server time in a separate signed-in
+   profile. Only a current release with active authority can represent
+   the current publication. A decision cannot be edited. Publish a new
+   revision for another review.
+5. Treat an exported copy as team data. It can contain the complete shared
+   project and the display names of the publisher and reviewer. Verify the
+   release against the authenticated service before relying on a saved
+   file. No signing key, independent timestamp or portable identity proof
+   is issued by this workflow.
+
+A decision applies to the shared document. It does not certify the linked
+studies, linked local runs, ethical approval or fitness for clinical use.
+[Protocol signatures](PROTOCOL-SIGNOFF.md) and [worker receipts](TEAM-REPLAYS.md)
+answer different questions about a signed text and a replayed calculation.
+
+## Access and retention
+
+- All current members, including viewers and people added later, can read
+  retained releases. Only the designated reviewer can decide. Even a team
+  owner cannot override a decision or decide instead of that reviewer.
+- New publications, including ordinary updates, make earlier releases
+  historical. An identical project hash on another revision never transfers
+  approval. A new document with a reused project ID has a different release
+  ID. Imported file pilots have no previous release authority.
+- Leaving the team or losing owner/editor eligibility permanently retires
+  the releases involving that account. Rejoining cannot reactivate them.
+  A prior verdict remains historical. Members see **Former member** for
+  someone who has left. Deleting an account clears the actor reference and
+  replaces the label with **Deleted account**. The team keeps the frozen
+  project and any historical decision. Text written into the shared
+  document may still identify people.
+- A team can retain 100 releases, subject to a separate 16 MiB archive
+  limit including 8 KiB reserved for each release's metadata. The ordinary
+  project limits still apply. Owners can explicitly remove a release and
+  its decision. Removal does not delete or renumber the current project.
+  Deleting a project or team removes all its releases. Keep authorized
+  copies separately where retention is required. Existing exports, device
+  copies and operator backups have their own retention and deletion rules.
+- Account export contains only publication metadata for that account as
+  publisher or assigned reviewer, including its own review decisions.
+  It can include earlier teams. It omits colleagues' names and the frozen
+  snapshots. The bounded account activity log records creation, decisions
+  and explicit removal with actor, time, team, project, release, revision,
+  fingerprint and any verdict. Account deletion removes that account's
+  activity. Membership changes have their usual activity events. This
+  history is neither permanent nor independently tamper-proof.
+
+## Service contract
+
+Require `GET /api/sync/status` to return `publications: true`. Older
+servers and the file pilot do not provide this API. Never retry a review
+request as a normal sync write. Use the existing authenticated session,
+matching origin and CSRF token for writes.
+
+Use `GET /api/sync/projects/{projectId}?teamId={teamId}` to download a
+current team copy. Supply exactly one team ID and verify it on receipt.
+Include `teamId` and `baseRevision` in ordinary team updates and deletions.
+Project IDs alone can occur in multiple teams or in a personal account.
+
+The routes below share the prefix
+`/api/sync/publications/{teamId}/{projectId}`.
+
+| Method and suffix | Purpose |
+| --- | --- |
+| POST `/publish` | Supply exactly `baseRevision`, `project` and `reviewerId`. Use zero for a new project. Returns project metadata plus `releaseId` and `projectHash`. |
+| GET at the prefix | Returns current project metadata, `canPublish` and summaries in decreasing revision order. |
+| GET `/{releaseId}` | Returns `release` and the exact frozen `project`. |
+| POST `/{releaseId}/decide` | Supply exactly `revision`, `projectHash` and `verdict`. Verdict is `accepted` or `changes-requested`. Returns the updated `release`. |
+| POST `/{releaseId}/remove` | Supply exactly `revision` and `projectHash`. Owner only. Returns `removed: true`. |
+
+Each summary includes the release ID as `id`, team, project, revision,
+hash, publication time, publisher and reviewer labels, `mine`,
+`assignedToMe`, `current`, `retired`, `canDecide`, `canRemove` and
+`decision`. A decision is null or contains `verdict` and `at`.
+The SHA-256 uses the server's canonical JSON fingerprint of the entire
+stored sync projection, including any `updatedAt`. The browser's ordinary
+sync status comparison omits that field. A conflict response requires
+refreshing the current release. Access can also change between requests.
+
+## Recovery and qualification
+
+The service encrypts each snapshot and its separate review metadata using
+the existing store. Release identity, team, project and revision must
+agree during decryption. The database indexes IDs, actor references,
+revision, retirement and decision presence. Record sizes are also visible.
+The application server can decrypt the content.
+
+Include `cerebro_publications` in the [PostgreSQL recovery inventory](POSTGRES-RECOVERY-INVENTORY.md).
+Version 3 authenticates eight groups, checks historical snapshot hashes
+and corresponding comments, verifies live release pointers and compares
+the sealed assignment and decision contents across restores. It excludes
+random encryption IVs from the comparison. Version 2 inventories predate
+this table and cannot verify it. Capture a new reference from the approved
+source after migration. Reconcile later departures, approvals and deletions
+before making an isolated restore accessible.
+
+Run `node --test tests/team-publications.test.mjs` for generated controls.
+Run `node --test --test-concurrency=1 tests/accounts.test.mjs tests/restore-inventory.test.mjs`
+with the [disposable PostgreSQL tools](CI-QUALIFICATION.md#disposable-postgresql-fixtures).
+Verify that the database cases actually ran. Successful local tests cannot
+establish independent authorship or production recovery guarantees.
+
+## Local qualification on December 29, 2026
+
+Five in-memory publication tests, two selected account tests and all five
+inventory tests passed without skips. The selected cases covered the file
+fallback and a disposable PostgreSQL team. The account test used colliding
+project IDs across a personal copy and two teams. It verified that exactly
+one of two competing decisions succeeded. An identical republication had
+no verdict. Role loss, rejoining, account deletion, stale decisions and
+snapshot substitution were checked separately.
+
+The version 3 recovery exercise found 14 differences in the stale restore,
+including one changed publication. The fresh restore matched across eight
+groups. Changing the restored retirement flag without the corresponding
+sealed state was rejected. These were generated records on loopback.
+No production service, external reviewer or recovery time objective was
+tested.

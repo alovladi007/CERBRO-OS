@@ -140,11 +140,13 @@ const ROUTES = {
  ],
  "account": [
   "views/account.mjs",
+  "views/team-publications.mjs",
+  "publications.mjs",
+  "sync-project.mjs",
+  "../../lib/protocol-fields.mjs",
   "views/team-comments.mjs",
   "views/team-replays.mjs",
-  "sync.mjs",
-  "sync-project.mjs",
-  "../../lib/protocol-fields.mjs"
+  "sync.mjs"
  ],
  "overview/operations": [
   "views/pilot-review.mjs",
@@ -467,7 +469,10 @@ const ROUTES = {
   "../../lib/epi-stability.mjs",
   "../../lib/epi-phantom.mjs",
   "../../lib/epi-phantom-evidence.mjs",
-  "../../lib/epi-stability-evidence.mjs"
+  "../../lib/epi-stability-evidence.mjs",
+  "views/epi-motion.mjs",
+  "../../lib/epi-motion.mjs",
+  "../../lib/epi-motion-evidence.mjs"
  ],
  "research-labs/connectome-contrasts": [
   "views/connectome-contrasts.mjs",
@@ -597,6 +602,7 @@ const ROUTES = {
   "../../lib/brainvision-selection.mjs",
   "../../lib/brainvision-inventory.mjs",
   "sync.mjs",
+  "publications.mjs",
   "sync-project.mjs",
   "../../lib/protocol-fields.mjs"
  ],

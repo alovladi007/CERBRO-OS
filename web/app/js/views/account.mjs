@@ -1,3 +1,4 @@
+import { publicationPanel, wirePublications } from './team-publications.mjs';
 import { commentPanel, wireComments } from './team-comments.mjs';
 import { replayPanel, wireReplays } from './team-replays.mjs';
 import { store } from '../store.mjs';
@@ -79,6 +80,7 @@ export async function render(main, { params: [outcome] = [] } = {}) {
         ${t.role === 'owner' ? `<div class="actions"><label>Invite as <select data-invite-role="${i}">${roleOptions('editor')}</select></label><button class="btn small" data-invite="${i}">Create invitation code</button>${t.openInvites ? `<button class="btn small" data-cancel="${i}">Cancel ${t.openInvites} open invitation${t.openInvites === 1 ? '' : 's'}</button>` : ''}<button class="btn small danger" data-delete-team="${i}">Delete team</button></div>` : ''}</div>`).join('')}
       <div class="team-forms"><form id="team-create"><label class="field">New team name<input name="name" required maxlength="80"></label><button class="btn" type="submit">Create team</button></form>
       <form id="team-join"><label class="field">Invitation code<input name="code" autocomplete="off" spellcheck="false" required maxlength="40"></label><button class="btn" type="submit">Join team</button></form></div></section>
+    ${state.publications && teams.length ? publicationPanel(teams) : ''}
     ${state.comments && teams.length ? commentPanel(teams,remote) : ''}
     ${state.replays && teams.length ? replayPanel(teams) : ''}
     ${state.user.signIn === 'password' ? `<section class="card sync-section"><h2>Password and recovery</h2><p>${state.user.recoveryCodes ? `You have ${state.user.recoveryCodes} unused recovery code${state.user.recoveryCodes === 1 ? '' : 's'}.` : '<strong>You have no recovery codes.</strong> Without one, a forgotten password cannot be reset.'}</p>
@@ -86,10 +88,11 @@ export async function render(main, { params: [outcome] = [] } = {}) {
       <form id="codes-form">${passwordField('password', 'Current password', 'current-password')}<p class="muted small">New codes replace all earlier ones.</p><button class="btn" type="submit">Create new recovery codes</button></form></div></section>` : ''}
     <section class="card sync-section"><h2>Account data</h2><p class="muted">Export includes server project copies and retained activity records. Deleting this account removes its server copies and sessions; local projects remain.</p>
       <div class="actions"><button class="btn" id="export-account">Export account</button><button class="btn danger" id="delete-account">Delete account</button></div></section>`;
+  if (state.publications && teams.length) wirePublications(screen,teams,projects,remote,syncClient,action);
   if (state.comments) wireComments(screen,teams,remote,syncClient);
   wireReplays(screen, teams, remote, syncClient);
   async function action(work, message) {
-    const controls = [...screen.querySelectorAll('button')]; controls.forEach(b => b.disabled = true);
+    const controls = [...screen.querySelectorAll('button:not(:disabled)')]; controls.forEach(b => b.disabled = true);
     const feedback = $('#sync-feedback', screen); feedback.textContent = 'Working…';
     try { await work(); toast(message, 'good'); if (screen.isConnected) await render(main); }
     catch (error) { feedback.textContent = error.code === 'conflict' ? `${error.message} Refresh the server list, then download a copy to compare. Your local changes were kept.` : error.message; feedback.setAttribute('role', 'alert'); controls.forEach(b => b.disabled = false); }
@@ -100,10 +103,10 @@ export async function render(main, { params: [outcome] = [] } = {}) {
   screen.querySelectorAll('[data-new]').forEach(b => b.onclick = async () => {
     if (await confirmDialog('Publish this project as a separate server copy?', { confirmLabel: 'Publish new copy' })) action(() => syncClient.publish(projects[Number(b.dataset.new)], { asNew: true }), 'New server copy published.');
   });
-  screen.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => action(() => syncClient.downloadCopy(remote[Number(b.dataset.copy)].id), 'Server project downloaded as a new local copy.'));
+  screen.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => action(() => syncClient.downloadCopy(remote[Number(b.dataset.copy)].id,remote[Number(b.dataset.copy)].teamId), 'Server project downloaded as a new local copy.'));
   screen.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
     const p = remote[Number(b.dataset.remove)];
-    if (await confirmDialog(`Remove the server copy of “${p.name}”? Local copies will remain.`, { confirmLabel: 'Remove server copy', danger: true })) action(() => syncClient.remove(p.id, p.revision), 'Server copy removed.');
+    if (await confirmDialog(`Remove the server copy of “${p.name}”? Local copies will remain.`, { confirmLabel: 'Remove server copy', danger: true })) action(() => syncClient.remove(p.id, p.revision, p.teamId), 'Server copy removed.');
   });
   const pick = (selector, fn) => screen.querySelectorAll(selector).forEach(el => { el[el.tagName === 'SELECT' ? 'onchange' : 'onclick'] = () => fn(teams[Number(Object.values(el.dataset)[0])], el); });
   const submit = (selector, work, message) => { const form = $(selector, screen); if (form) form.onsubmit = event => { event.preventDefault(); const data = new FormData(form); action(() => work(data), message); }; };

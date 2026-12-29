@@ -195,6 +195,14 @@ OpenAI addresses are refused as providers.
   The export contains the user's own projects, team memberships, BrainVision plans, authored
   comments when available and their retained activity.
 
+## Team publication review
+
+On PostgreSQL, open **Account → Team publication review**. Select the team and a linked local copy. Use **Preview shared fields** to see exactly what the server will receive and confirm the intended reviewer. Only an owner or editor can publish. The assigned reviewer must be another eligible account. Publishing creates the next server revision and a separate fixed snapshot. Changes on another device require a new download and comparison before publication.
+
+A reviewer can sign in from another browser, select the same team and project, then load the publications and inspect a revision. The client checks the full shared projection, including its timestamp. The reviewer must make an explicit choice and confirm reading the snapshot. One final decision applies to that revision. Older or retired decisions cannot approve a later version. The server records an authenticated account action. The separate [protocol decision](PROTOCOL-SIGNOFF.md) and [calculation assessment](BUNDLE-ASSESSMENT.md) use offline signatures with their own scopes.
+
+Download review records only to approved storage. The JSON includes the shared text and displayed reviewer names. All current members, including those who join later, can read retained records. The [publication rules](TEAM-PUBLICATIONS.md) describe eligibility, retention limits, actor changes, deletion and audit. Back up `public.cerebro_publications` together with projects, comments and related account state. Use the [eight-group version 3 recovery check](POSTGRES-RECOVERY-INVENTORY.md) before reopening access.
+
 ## Team discussion
 
 On a PostgreSQL server, sign in and select **Account → Team discussion**. Choose a team and

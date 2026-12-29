@@ -8,6 +8,8 @@ import { spawnSync } from 'node:child_process';
 import { openRecoveryReader, PostgresStore } from '../server/sync-postgres.mjs';
 import { CommentInventory, captureInventory, authenticateInventory, reconcileInventory, receiptDigest } from '../server/restore-inventory.mjs';
 import { fingerprint } from '../server/replay-methods.mjs';
+import { managePublication, publish } from '../server/team-publications.mjs';
+import { projectForSync } from '../web/app/js/sync-project.mjs';
 import { run } from '../scripts/restore-inventory.mjs';
 import { startPostgres, unavailable } from './postgres-fixture.mjs';
 
@@ -64,10 +66,11 @@ function row(db, item) {
     resolved_at:item.resolvedAt && new Date(item.resolvedAt), resolved_stamp:item.resolvedAt, valid:true };
 }
 
-test('in-memory inventory requires an authenticated v2 receipt with all seven groups', () => {
-  const fixture = (schema,withComments) => {
+test('in-memory inventory requires an authenticated v3 receipt with all eight groups', () => {
+  const fixture = (schema,withComments,withPublications) => {
     const rows = { users:[],teams:[],projects:[],plans:[],audit:[],replays:[] };
     if (withComments) rows.comments = [[secret(),secret()]];
+    if (withPublications) rows.publications = [[secret(),secret()]];
     const data = { schema,captured:new Date().toISOString(),salt:secret(),rows,
       exposure:{ sessions:0,invitations:0,activeJobs:0 } };
     const tag = createHmac('sha256',Buffer.from(evidenceKey,'hex'))
@@ -75,7 +78,10 @@ test('in-memory inventory requires an authenticated v2 receipt with all seven gr
     const bytes = Buffer.from(JSON.stringify({data,tag})+'\n');
     return authenticateInventory(bytes,receiptDigest(bytes),evidenceKey);
   };
-  assert.equal(fixture('cerebro-restore-inventory-v2',true).rows.comments.length,1);
+  assert.equal(fixture('cerebro-restore-inventory-v3',true,true).rows.publications.length,1);
+  assert.throws(() => fixture('cerebro-restore-inventory-v3',true,false), /evidence/);
+  assert.throws(() => fixture('cerebro-restore-inventory-v3',false,true), /evidence/);
+  assert.throws(() => fixture('cerebro-restore-inventory-v2',true), /evidence/);
   assert.throws(() => fixture('cerebro-restore-inventory-v2',false), /evidence/);
   assert.throws(() => fixture('cerebro-restore-inventory-v1',false), /evidence/);
 });
@@ -146,6 +152,12 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   const db = await PostgresStore.connect({databaseUrl:source,key});
   t.after(() => db.close());
   await db.importState(initial());
+  const frozen = await db.transaction(async (state,client) => {
+    const record = {id:'team-approved',teamId:'private-team',revision:1,updatedAt:'2026-12-01T00:00:00.000Z',
+      project:projectForSync({name:'private-reviewed',papers:[],protocols:[],searches:[],screening:{},identified:{},notes:''})};
+    state.projects.push(record);
+    return publish(client,{store:db,team:state.teams[0],user:state.users[0],reviewerId:'member-id',record});
+  },{username:'private-owner',projects:true});
   const insert = item => db.pool.query(`INSERT INTO cerebro_comments
     (id,team_id,project_id,revision,author,created_at,body,resolved_at)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [item.id,item.teamId,item.projectId,item.revision,item.author,
@@ -172,13 +184,13 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   } finally { await reader.end(); }
 
   const before = await captureInventory(config(source));
-  assert.equal(before.schema,'cerebro-restore-inventory-v2');
+  assert.equal(before.schema,'cerebro-restore-inventory-v3');
   assert.deepEqual(before.exposure, { sessions:1, invitations:1, activeJobs:0 });
-  assert.deepEqual(before.counts, { users:3, teams:1, projects:2, plans:1, audit:1, replays:1, comments:4 });
+  assert.deepEqual(before.counts, { users:3, teams:1, projects:3, plans:1, audit:1, replays:1, comments:4, publications:1 });
   const text = before.bytes.toString();
   for (const token of ['private-', 'old-secret-material', 'one-use-token', 'old-browser', 'old-invitation',
     'owner-id', 'closed-id', 'accepted', 'closed-account', 'shared-copy', 'restricted note', root.id,
-    root.projectHash, key, evidenceKey])
+    frozen.id, frozen.projectHash, root.projectHash, key, evidenceKey])
     assert(!text.includes(token));
   const wrong = JSON.parse(text);
   wrong.data.rows.users.pop();
@@ -213,6 +225,13 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   assert.equal((await restored(stale,before)).matches,true);
 
   // Exercise actual encrypted updates and foreign-key cascades in the disposable source.
+  await db.transaction((state,client) => managePublication(client,{
+    store:db,user:state.users[0],team:state.teams[0],users:state.users,
+    record:state.projects.find(p=>p.id==='team-approved'),releaseId:frozen.id,action:'decide',
+    data:{revision:1,projectHash:frozen.projectHash,verdict:'accepted'},
+    now:()=>Date.parse('2026-12-01T00:30:00.000Z'),audit:()=>{}
+  }),{username:'private-institution',projects:true});
+  assert.deepEqual((await restored(source,before)).groups.publications,{same:0,changed:1,missing:0,extra:0});
   const resolved = {...root,resolvedAt:'2026-12-02T00:00:00.000Z'};
   await db.pool.query('UPDATE cerebro_comments SET body=$1,resolved_at=$2 WHERE id=$3',
     [db.seal(resolved),resolved.resolvedAt,root.id]);
@@ -237,13 +256,14 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   assert.deepEqual(mismatch.groups, {
     users:{same:1,changed:1,missing:0,extra:1},
     teams:{same:0,changed:1,missing:0,extra:0},
-    projects:{same:0,changed:1,missing:1,extra:1},
+    projects:{same:1,changed:1,missing:1,extra:1},
     plans:{same:0,changed:0,missing:0,extra:1},
     audit:{same:0,changed:0,missing:1,extra:1},
     replays:{same:0,changed:1,missing:0,extra:0},
-    comments:{same:2,changed:1,missing:1,extra:1}
+    comments:{same:2,changed:1,missing:1,extra:1},
+    publications:{same:0,changed:1,missing:0,extra:0}
   });
-  assert.equal(mismatch.differences,13);
+  assert.equal(mismatch.differences,14);
   assert.equal((await restored(stale,before)).matches,true); // read-only verification
   await assert.rejects(reconcileInventory(config(stale),before.bytes,current.digest));
 
@@ -258,10 +278,11 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   assert.equal((await verify(stale)).matches,false);
   cluster.dumpRestore(source,fresh);
   const result = await verify(fresh);
-  assert.equal(result.schema,'cerebro-restore-comparison-v2');
+  assert.equal(result.schema,'cerebro-restore-comparison-v3');
   assert.equal(result.matches,true);
   assert.equal(result.differences,0);
-  assert.equal(result.groups.projects.same,2);
+  assert.equal(result.groups.projects.same,3);
+  assert.equal(result.groups.publications.same,1);
   assert.equal(result.groups.comments.same,4);
   assert.equal(result.sourceExclusions.sessions,1);
   assert.equal(result.restoredExposure.sessions,0);
@@ -273,6 +294,9 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   await chmod(file,0o644);
   await assert.rejects(verify(fresh), /Unsafe/);
   await chmod(file,0o600);
+  await cluster.query(fresh, 'UPDATE cerebro_publications SET retired=false');
+  await assert.rejects(verify(fresh));
+  await cluster.query(fresh, 'UPDATE cerebro_publications SET retired=true');
   await cluster.query(fresh, `UPDATE cerebro_replays SET state='queued',result=NULL,verdict=NULL,reviewed=NULL,reviewer=NULL`);
   await assert.rejects(captureInventory(config(fresh)), /evidence/);
   const active = await verify(fresh);

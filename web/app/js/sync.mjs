@@ -1,3 +1,4 @@
+import { createPublicationClient } from './publications.mjs';
 import { store, newProject } from './store.mjs';
 import { projectForSync, projectFingerprint, SYNC_SCHEMA } from './sync-project.mjs';
 
@@ -22,11 +23,13 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
   }
   return {
     state,
+    ...createPublicationClient({state,request,workspace,link,requireUser}),
     async connect() {
       const result = await request('status');
       state.available = result.enabled === true && result.schema === SYNC_SCHEMA;
       state.replays = result.replays === true;
       state.comments = result.comments === true;
+      state.publications = result.publications === true;
       state.registration = !!result.registration; state.organisation = result.organisation || null;
       if (!state.available) { state.user = null; state.csrf = null; return state; }
       const session = await request('session');
@@ -95,8 +98,11 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
       }
       return result;
     },
-    async downloadCopy(id) {
-      const user = requireUser(), result = await request('projects/' + encodeURIComponent(id));
+    async downloadCopy(id,teamId) {
+      const user = requireUser();
+      const result = await request('projects/' + encodeURIComponent(id) +
+        (teamId ? '?teamId='+encodeURIComponent(teamId) : ''));
+      if (teamId && result.teamId!==teamId) throw Error('The team copy differs. Refresh the project list.');
       const payload = projectForSync(result.project), { schema, ...fields } = payload;
       const copy = { ...newProject(), ...fields, id: crypto.randomUUID(), runs: [], sync: {
         origin: base.origin, userId: user.id, id, revision: result.revision, ...(result.teamId ? { teamId: result.teamId } : {}), fingerprint: await projectFingerprint(payload),
@@ -104,7 +110,9 @@ export function createSyncClient({ workspace = store, fetchImpl = (...args) => f
       if (!await workspace.update((p, state) => { state.projects.push(copy); state.activeProjectId = copy.id; })) throw Error('The downloaded copy is in memory only because local storage failed. Export a backup before closing this page.');
       return copy;
     },
-    async remove(id, baseRevision) { return request('projects/' + encodeURIComponent(id), 'DELETE', { baseRevision }); },
+    async remove(id,baseRevision,teamId) {
+      return request('projects/'+encodeURIComponent(id),'DELETE',{baseRevision,...(teamId?{teamId}:{})});
+    },
     async exportAccount() { return request('account/export'); },
     async deleteAccount(confirmUsername) { await request('account', 'DELETE', { confirmUsername }); state.user = null; state.csrf = null; },
   };

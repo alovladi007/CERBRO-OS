@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.94.0-sleep-checks';
+const VERSION = CACHE_PREFIX + '1.95.0-team-publications';
 const SHELL = [
   '/lib/neonatal-intervals.mjs', '/lib/neonatal-intervals-evidence.mjs',
   '/app/js/views/encoder-cohort.mjs', '/lib/encoder-cohort.mjs', '/lib/encoder-cohort-lock.mjs',
@@ -28,6 +28,8 @@ const SHELL = [
   '/app/js/views/ivygap-agreement.mjs', '/lib/ivygap-agreement.mjs', '/lib/ivygap-agreement-evidence.mjs',
   '/app/js/views/aneurysm-review.mjs', '/lib/aneurysm-review.mjs', '/lib/aneurysm-review-evidence.mjs',
   '/app/js/views/neonatal-agreement.mjs', '/lib/neonatal-agreement.mjs', '/lib/neonatal-agreement-evidence.mjs',
+  '/app/js/publications.mjs', '/app/js/views/team-publications.mjs',
+  '/app/js/views/epi-motion.mjs', '/lib/epi-motion.mjs', '/lib/epi-motion-evidence.mjs',
   '/lib/sleep-plan-checks.mjs',
   '/app/js/views/bundle-protocol.mjs', '/lib/bundle-protocol.mjs',
   '/app/js/views/bundle-assessment.mjs', '/lib/bundle-assessment.mjs',
@@ -139,10 +141,10 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = '39c5b53b0dfaef54965963c0ee09406e69f9de084a5ee50868e291ce0b6aafbd';
+const SHELL_DIGEST = 'c2ef270066108153a4eda747b3307d9975f627c12ba7a671c1b1c1f70fb79a82';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
-  "/app/app.css": [40981,"07be1b1801ea08c921aec6d21f1812298c7ffefc815395766a00fe2a077b6326"],
+  "/app/app.css": [41705,"d5e80349cc9c33abb5dad047f9cec3be2b7089e75b48c6009f7eeee91d356ace"],
   "/app/index.html": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/js/boot.mjs": [443,"591a3f62be447d69b43ff986b9c6d0d0c1c8e16b9609a507b110e66158cb57a5"],
   "/app/js/cancer-sources.mjs": [13097,"99471fbaa98907f9d020694819c93626c16578ab48fb296e633590032769368e"],
@@ -151,17 +153,18 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13318,"b89e994ca7c253ea5b8dc44c7dd8f50da938fa0acef4aef2c62a4637281ad99d"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [19391,"e1a149a2f78c6ee29de6cc2349dc7db754362c05cb38cd3e9f4226b4ed2b47ee"],
+  "/app/js/preload.mjs": [19563,"2808a805ad88a4f723d7e2557390b877b4ba378385d228ccbd0481c04f2aec7c"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
+  "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
   "/app/js/sources.mjs": [12201,"5240271acd561cd4b5efe4c7c26e78ca73f3fbabf02e928165caf53609d95a8d"],
   "/app/js/store.mjs": [12782,"04c340de8473e93b66c9bdcdb89d9111e380b47d97be9646b382eaf80ebfc772"],
   "/app/js/sync-project.mjs": [4356,"2f754c70d2d92e49926f13e44c3040b6c1e750258c12d29caabdf66e9fca9c7b"],
-  "/app/js/sync.mjs": [7675,"40524e35883893bd1814e4d3c6b67f611a50afeb96be521c741b392a8492c24d"],
+  "/app/js/sync.mjs": [8096,"e02fa29d9b580318b23891513f2155ed79d189994dbcc07515bf2350cbde0626"],
   "/app/js/ui.mjs": [9082,"5ef44e0f2cd88da8126e3c7a298af7e68fec95e5e8998cb895369a6cb677603f"],
-  "/app/js/views/account.mjs": [18457,"54f8988e7d90ac7c70c21444f376335b7e9c8037a7b46c8e48ae83e44daf5ad0"],
+  "/app/js/views/account.mjs": [18779,"2f7651a36d35a847af81a4e4afe6aa57e5e6f1e66459c46ff949424a22fbff6d"],
   "/app/js/views/alteration-survival.mjs": [4468,"04137570a8e8579ffe0e8d8b09eebad9fd52b16c4ca65d31328de2fe7039d247"],
-  "/app/js/views/aneurysm-review.mjs": [16318,"907367881788b6722d0fac0161e053b8c6ae9dc1504d7ca479c117edf85c35f1"],
+  "/app/js/views/aneurysm-review.mjs": [17279,"3d5431b506f5aad62a37b3ba016de06ed21878b8673514eec5e27eaf99ec0624"],
   "/app/js/views/atlas-alignment.mjs": [12003,"e54c116fa46944bb44f191c1b12159e63a61fd7be10ebc1059486eb60cd32277"],
   "/app/js/views/atlas-centers.mjs": [4315,"9953d342759431f60fb51d5f168fb80e2b18165c74a8de8723bef490d2048466"],
   "/app/js/views/atlas-robustness.mjs": [4971,"58f31a591520662ffa25ecdfbd1df35d6682b61127b30c9036d6c594ae49051c"],
@@ -187,7 +190,8 @@ const SHELL_CONTENT = {
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
   "/app/js/views/encoder-cohort.mjs": [6506,"5775587a9591e50ae4efdcaaf34298231246d9d2ab684604e4e4ab9ccc4544a6"],
   "/app/js/views/encoder-report.mjs": [10085,"aaaaa8006e0fc14565568ed0d5e34cc07a57005f2d2dd4894a832e7de7cf6d45"],
-  "/app/js/views/epi-phantom.mjs": [15840,"9e34d0d60778842684a708fad5609d1a88032d1db4e44b8bb7415aa45440fb5a"],
+  "/app/js/views/epi-motion.mjs": [10364,"9850b97ef5fe7c871c493587a6f1df49f74238beae27584d92b1f2233c36a864"],
+  "/app/js/views/epi-phantom.mjs": [16280,"5067f567c62bb33d7024bf37d7e6dc9ed24df60efad57ca71558309d9ea724da"],
   "/app/js/views/epi-stability.mjs": [9594,"9fd753cbc77193bcfd7c0fd3d56947e7f73c815efc80f88df47bc4ad57a50311"],
   "/app/js/views/event-review.mjs": [20379,"ea31bad9cac3fab10d1c21b66455409c8e4ee6e3fd4e5ed4f33dc7df1c1e978d"],
   "/app/js/views/evidence.mjs": [13962,"c0587d4bdde44200c765726b687db60ac3ac1b871dd9cd386fd1073533e84285"],
@@ -257,6 +261,7 @@ const SHELL_CONTENT = {
   "/app/js/views/study-inventory.mjs": [19351,"48f2a2de0f530983fa36bedb8697565b9d800776d7872a1b5bbd79972d6ebc76"],
   "/app/js/views/study-plan.mjs": [18741,"25fab379b51fced38370f3a403343f8029308ea92a80679ec88a1d82b1c01bad"],
   "/app/js/views/team-comments.mjs": [15960,"c3fe1434d1b524d97e56c11ab06253e1c39af0e133f3b763ed9f5d95d65cd422"],
+  "/app/js/views/team-publications.mjs": [12042,"43238e2fdeddc9cca16f10412a5dad705e3f6974e2a2f9f3446e1c2e212f1cec"],
   "/app/js/views/team-replays.mjs": [7298,"670ee7f83b219a885c3b74bdf478543aeecb7c9211cbf9a3080248ae8b9db377"],
   "/app/js/views/tmb.mjs": [2864,"97f3269eeb40a698b81ac2820616a7a0d739555a900e9204fbd9ad549a8abd85"],
   "/app/js/views/transfer-pairs.mjs": [6231,"3faca09c112db8cb7851dccd44ad8c1f1d3c269b06d5da3df6b05479b120556e"],
@@ -340,6 +345,8 @@ const SHELL_CONTENT = {
   "/lib/encoder-references.mjs": [1632,"de7f50fa8b6ac38f8ed45e52be806fc1726ea766bff001372d6dec56fb9842ae"],
   "/lib/encoder-report.mjs": [7029,"ea945c0ba5d8d98692eded2220b96f6ad32adfdb0c38be00727c07e8a16ab4bc"],
   "/lib/encoder-results.mjs": [4561,"834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"],
+  "/lib/epi-motion-evidence.mjs": [22033,"5a8b78033b1715ecbdb90cc0287c028a6887e2f4f012a2b3894ec7c6774e87cb"],
+  "/lib/epi-motion.mjs": [7695,"6bb11fec0a37ebc75e9d3405b52d093f38e254dd23af9cb3468911d57739f75b"],
   "/lib/epi-phantom-evidence.mjs": [7069,"8a8254e4b10221db10535010742c1e1310654a20d3b60242116a7ce20fceea48"],
   "/lib/epi-phantom.mjs": [7251,"29febee3520793451643c6690e638fee062f6dbfe9a04fc84c626d9194fd5534"],
   "/lib/epi-stability-evidence.mjs": [9681,"9bb08b5a9a4ffe2226bb41764e558e26259a6523693632b85d702a1fd6feb146"],

@@ -56,6 +56,12 @@ function eligibility({original,followup,included}) {
     <div class="small">${included.masks} included · ${h.candidates-included.masks} excluded by the complete-record rule · ${h.excludedNoUnits} excluded for missing units</div>
     <p class="method-note">Both analyses used the same masks. The follow-up includes ${included.identifiers} distinct release identifiers and
       ${included.visits} visits. We treated each identifier as one person for averaging. Identity was not independently verified. The original private reader still rejects files with header extensions.</p>
+    <details id="mask-reader-check"><summary>How the independent mask readers compared</summary>
+      <p>Both readers made the same eligibility decision for all 198 files. They excluded 47 files without spatial units and matched the grids and every foreground voxel in all 151 eligible masks. The complete-record analysis above separately required matching identifiers.</p>
+      <p>Python and Node ran the comparison offline on the original compressed files. Chromium checked generated examples. This verifies file reading only. It does not establish anatomical accuracy.</p>
+      <p class="small">The first attempt stopped because of three unlisted files. The retry used the entire verified inventory in a separate directory.
+      <a href="https://github.com/alovladi007/CERBRO-OS/blob/227d8bc5d9f4fa318591304dc91800c96aac5b2e/docs/ANEURYSM-READER-RESULTS.md" target="_blank" rel="noopener noreferrer">Read the comparison and limits</a></p>
+    </details>
   </section>`;
 }
 
