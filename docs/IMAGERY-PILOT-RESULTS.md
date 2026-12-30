@@ -1,5 +1,7 @@
 # Reproducing the eight-person motor imagery pilot
 
+A [subsequent provenance check](EEG-CACHE-RECOVERY.md) matched all 24 archive recordings to the publisher’s checksum list. The original replay below used only the archive.
+
 The original post-cue EEG score reproduced exactly at **58.89% pooled balanced accuracy**. The model predicted a right cue in 82 of 90 held-out trials. It classified all 45 right instructions correctly but only 8 of the 45 left instructions. On these same trials, pre-cue EEG scored **62.22%** and prior instructions plus trial order scored **72.22%**. Neither comparison supports a specific advantage for post-cue EEG in this pilot.
 
 ## What was held out
