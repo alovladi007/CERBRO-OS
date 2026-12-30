@@ -146,6 +146,7 @@ const ROUTES = {
  ],
  "settings": [
   "views/settings.mjs",
+  "../../lib/offline-check.mjs",
   "policy.mjs",
   "guard.mjs"
  ],

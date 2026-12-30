@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.125.0-replay';
+const VERSION = CACHE_PREFIX + '1.126.0-offline';
 const SHELL = [
   '/app/js/views/encoder-rebuild.mjs', '/lib/encoder-rebuild.mjs', '/lib/encoder-completed-evidence.mjs',
   '/app/js/views/encoder-probability.mjs', '/lib/encoder-probability.mjs',
@@ -76,6 +76,7 @@ const SHELL = [
   '/lib/connectome-contrasts-evidence.mjs',
   '/lib/connectome-contrasts.mjs', '/app/js/views/connectome-contrasts.mjs',
   '/lib/masked-residual-evidence.mjs', '/lib/masked-residual.mjs', '/app/js/views/masked-residual.mjs',
+  '/lib/offline-check.mjs',
   '/lib/imagery-pilot.mjs', '/lib/phantom-steps.mjs', '/lib/phantom-shift-evidence.mjs', '/lib/phantom-shift-audit.mjs', '/app/js/views/phantom-shift.mjs',
   '/lib/sleep-transfer.mjs', '/app/js/views/sleep-transfer.mjs',
   '/lib/sleep-stage-mix-evidence.mjs', '/lib/sleep-stage-mix.mjs', '/app/js/views/sleep-stage-mix.mjs',
@@ -172,10 +173,10 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'c8cbe1f634a837aa9ab5ecf131f17f7203893a88aeab4f3ead2caa6cc9399c4a';
+const SHELL_DIGEST = 'cd04cada5ee25f9d34f2ca7a54cf29e3fb6196dd6818264722ad40b2f1f15e37';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
-  "/app/app.css": [43893,"b6a956b5ceff412a1b5aa02602eb09c00263e93e5899483359b9eca3c9c2f160"],
+  "/app/app.css": [43934,"7b1f81472c5c5b88f2617282e34df47db932868e42c09aeec61b6704a8c86b56"],
   "/app/index.html": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/js/boot.mjs": [443,"591a3f62be447d69b43ff986b9c6d0d0c1c8e16b9609a507b110e66158cb57a5"],
   "/app/js/cancer-sources.mjs": [13097,"99471fbaa98907f9d020694819c93626c16578ab48fb296e633590032769368e"],
@@ -184,7 +185,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [23010,"1646bef373fc04c3acb63686f88e2477d3417ffda10c61a9e9bd74681f8549f9"],
+  "/app/js/preload.mjs": [23043,"9e90d57136994aff17d047a893fbaab8dc9500339a09076df9448ab036ccb503"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -293,7 +294,7 @@ const SHELL_CONTENT = {
   "/app/js/views/session-distance.mjs": [11851,"af70de91e84892e11b3638088dd880eb81f2a245dbbe8028e93491b8f5bae471"],
   "/app/js/views/session-repeatability.mjs": [5246,"029dc69a4eb9d8530ed5b67a0fae45012e1e1bec0699229fc562b31c2bb81887"],
   "/app/js/views/session-review.mjs": [15297,"98b8bf5c3f7a12ec97065c1a6fa3dcbc4f50baa17e690a8fda8b7db65e8d365a"],
-  "/app/js/views/settings.mjs": [8197,"e0eb1ed9db2e0c04b40872cb5a38b3b7521402f6c62549d7ace0e5bf5692c64d"],
+  "/app/js/views/settings.mjs": [11431,"6b02b35da6178e207944311ed6dc2451adb6ec919c4106ca6dc995176286b53e"],
   "/app/js/views/signal-audit.mjs": [10891,"71eaf42b816512d918625b63de784763d8d0aed0ec7ddff25d1dbf0a4dbcedcf"],
   "/app/js/views/signed-review.mjs": [14183,"f69a3db73ca1b3600c5a9ae6a99cd5769937067b453cf554401f4eb38810e10e"],
   "/app/js/views/sleep-checkpoint.mjs": [7859,"8c68cf04eb0c6a6be0b256bdc26a1f847f408bc5aa5a47df441a84627ae8a6af"],
@@ -486,6 +487,7 @@ const SHELL_CONTENT = {
   "/lib/neonatal-intervals.mjs": [7357,"24fa08f5b8e7b2bf4338597999c6fec02e7c60228704a15d9dc4f74ee987b01f"],
   "/lib/neonatal-review-evidence.mjs": [10157,"ed25494fa66ebb2c50d59ba5f1dc1df736ee84cb723ee7272d0647dc19ddccb0"],
   "/lib/neonatal-review.mjs": [8564,"2100266b5367fbed21139f3b08168c623cdc80583c9a198cba2cb462522b3a63"],
+  "/lib/offline-check.mjs": [2233,"107d6d7af2372acd4237bbf91b240b876e97326a67c14907d3bb3b5167bdfbd6"],
   "/lib/oncology-review.mjs": [11860,"1814be483b61ca1cb52362506c9b9111cf80909633a151c786121a480a7ce123"],
   "/lib/oncology.mjs": [23274,"d3294c164aeb1116a041d06aa7e1f55c00672a4cf2c1994f6aef42c510a40438"],
   "/lib/paired-errors.mjs": [4894,"121acfbb5458cb59469d4cb9d387487dadf6a7f6c8b726a58f1a9c83daaa643d"],
@@ -615,11 +617,11 @@ const APP_INDEX = new URL('app/index.html', BASE).href;
 const hexDigest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
   .map(b => b.toString(16).padStart(2, '0')).join('');
 
-async function verified(response, url) {
+async function verified(response, url, consume=false) {
   const [size, hash] = SHELL_URLS.get(url) || RUNTIME_URLS.get(url);
   if (response?.status !== 200 || response.redirected || !response.body) throw Error('Shell asset unavailable');
   // Hash the decoded body, including compressed HTTP responses. Stop on overflow.
-  const bytes = new Uint8Array(size), reader = response.clone().body.getReader();
+  const bytes = new Uint8Array(size), reader = (consume ? response : response.clone()).body.getReader();
   let offset = 0;
   try {
     for (;;) {
@@ -633,12 +635,43 @@ async function verified(response, url) {
     return response;
   } catch (error) {
     reader.cancel().catch(() => {});
-    response.body.cancel().catch(() => {});
+    if (!consume) response.body.cancel().catch(() => {});
     throw error;
   } finally {
     reader.releaseLock();
   }
 }
+
+// A scan deliberately bypasses serveAsset, which can fetch and repair a cache miss.
+// Inspect only this worker's installed shell. Do not open, create or enumerate caches.
+let inspection;
+async function inspectStoredShell() {
+  const urls = [...SHELL_URLS.keys()];
+  const report = { type: 'cerebro-shell-report-v1', version: VERSION.slice(CACHE_PREFIX.length),
+    digest: SHELL_DIGEST, total: urls.length, verified: 0, missing: 0, rejected: 0, unreadable: 0 };
+  for (let i = 0; i < urls.length; i += 6) {
+    await Promise.all(urls.slice(i, i + 6).map(async url => {
+      let response;
+      try { response = await caches.match(url, { cacheName: SHELL_CACHE }); }
+      catch { report.unreadable++; return; }
+      if (!response) { report.missing++; return; }
+      try {
+        await verified(response, url, true);
+        report.verified++;
+      } catch { report.rejected++; }
+    }));
+  }
+  return report;
+}
+
+self.addEventListener('message', e => {
+  if (e.data?.type !== 'cerebro-check-shell-v1' || e.ports?.length !== 1 ||
+      (e.origin && e.origin !== BASE.origin)) return;
+  const port = e.ports[0];
+  inspection ??= inspectStoredShell().finally(() => { inspection = undefined; });
+  e.waitUntil(inspection.then(report => port.postMessage(report),
+    () => port.postMessage(null)).finally(() => port.close?.()));
+});
 
 async function downloadAsset(url) {
   const response = await fetch(url, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });

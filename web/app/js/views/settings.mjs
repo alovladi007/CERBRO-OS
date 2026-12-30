@@ -1,5 +1,6 @@
 import { store } from '../store.mjs';
-import { $, esc, icon, pageHead, notice, toast, applyTheme, confirmDialog, table } from '../ui.mjs';
+import { inspectShell } from '../../../lib/offline-check.mjs';
+import { $, download, esc, icon, pageHead, notice, toast, applyTheme, confirmDialog, table } from '../ui.mjs';
 import { CONNECT_ALLOWLIST, OPENAI_USER_AGENTS, OPENAI_DENY_HOSTS, egressDecision } from '../policy.mjs';
 import { blockedRequests } from '../guard.mjs';
 import { METHOD_VERSION } from '../../../lib/science.mjs';
@@ -19,6 +20,19 @@ export async function render(main) {
         <button class="btn small" id="save-settings">Save settings</button>
         <hr class="divider"><h3>Storage</h3><p class="muted small">Backend: <strong>${esc(store.backend)}</strong>${est ? ` · using ${(est.usage / 1e6).toFixed(1)} MB of ${(est.quota / 1e9).toFixed(1)} GB available to this site` : ''}. Workspace JSON size: ${mib(s)} MiB (excludes browser overhead and cached models). Participant-level inputs are analyzed in memory.</p></section>
     </div>
+    <section class="card" style="margin-top:18px" aria-labelledby="shell-heading">
+      <h2 id="shell-heading">Will the workspace open offline?</h2>
+      <p class="small muted">Before disconnecting, check the app files stored in this browser. The check reads local files without downloading or repairing them. Model weights, research data and live searches are separate.</p>
+      <div class="actions">
+        <button type="button" class="btn small" id="shell-check">Check offline files</button>
+        <button type="button" class="btn small" id="shell-export" hidden>Export check</button>
+      </div>
+      <p id="shell-result" role="status" aria-live="polite" data-state="idle">No check yet in this view.</p>
+      <details id="shell-info" hidden><summary>Installed version and inventory</summary>
+        <p id="shell-version" class="small"></p><code id="shell-digest" style="overflow-wrap:anywhere"></code>
+      </details>
+      <p class="small muted">Storage can change after the check. Keep a separate backup of your workspace and test reopening the app offline.</p>
+    </section>
     <section class="card" style="margin-top:18px"><div class="inline">${icon('shield', 22)}<h2>Network & AI policy</h2></div>
       ${notice(`<strong>OpenAI / ChatGPT is blocked.</strong> Live check: a request to <span class="mono">api.openai.com</span> from this page is <strong>${probe.allowed ? 'ALLOWED (unexpected)' : 'refused'}</strong> — ${esc(probe.reason || '')}.`, probe.allowed ? 'warn' : 'good')}
       <div class="grid2"><div><h3>Allowed research endpoints</h3><p class="muted small">Enforced by Content-Security-Policy <em>and</em> a runtime fetch guard. Nothing else can be contacted.</p><pre class="policy">${CONNECT_ALLOWLIST.map(esc).join('\n')}</pre></div>
@@ -30,6 +44,7 @@ export async function render(main) {
       <div class="grid3">${[['Evidence', 'Europe PMC, PubMed E-utilities and ClinicalTrials.gov v2 are queried directly from your browser. De-duplication: DOI → PMID → normalized title.'], ['Statistics', 'Two-sided tests; Welch by default; Hedges’ g with large-sample CI; BH/Holm/Bonferroni; complete-case regression; Greenwood/log-log KM CIs.'], ['Meta-analysis', 'Inverse variance; DL, PM, REML τ²; HKSJ with q*≥1; t-based prediction interval (k−2 df); Egger regression; leave-one-out; cumulative.'], ['Power', 'Exact noncentral t (Lenth AS 243); pooled-variance proportions; Fisher z; Schoenfeld events.'], ['Signal', 'Bluestein/radix-2 FFT; periodic-Hann Welch PSD; RBJ biquad filters applied forward–backward; 1/f fit in log–log space.'], ['Limits', 'Research use only. Not a medical device. No diagnosis, prognosis or treatment recommendations. No PHI handling certification.']].map(([h, t]) => `<div class="card flat"><h3>${h}</h3><p class="muted small">${t}</p></div>`).join('')}</div>
     </section>
     <section class="card" style="margin-top:18px"><h2>Danger zone</h2><p class="muted small">Erase every project in this browser. Export a backup first.</p><button class="btn danger" id="wipe">${icon('trash', 15)} Erase local workspace</button></section>`;
+  connectShellCheck(main);
   $('#theme').value = (() => { try { return localStorage.getItem('cerebro-theme') || 'system'; } catch { return 'system'; } })();
   $('#theme').onchange = e => applyTheme(e.target.value);
   $('#save-settings').onclick = async () => { const k = $('#ncbi').value.trim(); store.state.settings.ncbiKey = k; setNcbiKey(k); toast(await store.save() ? 'Settings saved.' : 'Settings changed in memory only; export a backup.', store.backend === 'memory' ? 'error' : 'good'); };
@@ -41,4 +56,48 @@ export async function render(main) {
     const bots = j?.openai?.ipRanges?.bots;
     el.textContent = bots ? `Server enforcement active · OpenAI IP ranges loaded: ${Object.entries(bots).map(([k, v]) => `${k} ${v.count}`).join(', ')}` : 'Static hosting: server-side blocking comes from your host configuration (see docs/DEPLOYMENT.md).';
   }).catch(() => { const el = $('#server-policy'); if (el) el.textContent = 'Static hosting: server-side blocking comes from your host configuration (see docs/DEPLOYMENT.md).'; });
+}
+
+function connectShellCheck(main) {
+  const check = $('#shell-check',main), save = $('#shell-export',main);
+  const status = $('#shell-result',main), info = $('#shell-info',main);
+  const show = (state, text) => {
+    status.dataset.state = state;
+    status.textContent = text;
+  };
+  const reset = () => {
+    save.hidden = info.hidden = true;
+    save.onclick = null;
+    info.open = false;
+    $('#shell-version',main).textContent = $('#shell-digest',main).textContent = '';
+  };
+  check.onclick = async () => {
+    check.disabled = true;
+    reset();
+    show('checking','Checking the installed app files…');
+    try {
+      const workers = navigator.serviceWorker, owner = workers?.controller;
+      const report = await inspectShell(workers, new URL('../../../sw.js', import.meta.url).href);
+      if (!check.isConnected) return;
+      const {verified, total, missing, rejected, unreadable} = report;
+      const summary = verified+' of '+total+' app files verified. ';
+      if (verified === total) show('complete',summary+'All files matched the installed version.');
+      else show('incomplete',summary+missing+' missing, '+rejected+' rejected, '+unreadable+' unreadable. Stay online, reopen the workspace and check again before disconnecting.');
+      $('#shell-version',main).textContent = 'Version '+report.version+' · Inventory SHA-256';
+      $('#shell-digest',main).textContent = report.digest;
+      save.hidden = info.hidden = false;
+      save.onclick = () => {
+        if (workers.controller !== owner || owner.state !== 'activated') {
+          reset();
+          show('unavailable','The installed version changed. Check again before exporting.');
+          return;
+        }
+        download('Cerebro-Offline-Check.json', JSON.stringify(report,null,2)+'\n');
+      };
+    } catch {
+      if (check.isConnected) show('unavailable','Could not verify this copy. Open the workspace online in a supported browser, allow installation to finish and try again.');
+    } finally {
+      check.disabled = false;
+    }
+  };
 }

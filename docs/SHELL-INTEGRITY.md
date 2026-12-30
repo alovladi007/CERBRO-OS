@@ -39,6 +39,13 @@ edit. Review and release the worker alongside the assets. There is no
 second manifest to fetch or invalidate. Hashes bind bytes relative to
 the installed worker. They do not authenticate whoever supplied it.
 
+When `--check` finds stale digests, it reports the number of changed or
+missing URL rows and up to five expected public paths, each at most 160
+characters. Both app entry URLs can appear for one changed file. A
+malformed table or a change confined to the overall digest or formatting
+gets a separate message. The check leaves the worker unchanged and omits
+unknown table keys, file contents and digest values from the diagnostic.
+
 ## Lifecycle and rollback
 
 1. Publish the complete, matching static release. Ensure each listed URL
@@ -109,3 +116,27 @@ They cannot establish browser scheduling, eviction behavior, production
 host compatibility or recovery of user data. Before a live release,
 verify multiple open windows, normal and offline reloads, a failed
 update, browser storage retention and rollback at each deployed scope.
+
+## Check an installed copy before disconnecting
+
+Open **Settings & policy → Check offline files**. Wait for the browser to finish installing the app before checking. The active worker scans its own pinned app files in groups of six. It reads Cache Storage directly, without opening a new cache or fetching replacements. A second scan during the first one shares the same work. The check reads no project files, model weights or other app caches.
+
+| Result | What to do |
+| --- | --- |
+| All files verified | Test reopening the workspace offline. Back up your work separately. |
+| Missing | A response was absent from this build. Reopen the affected view online and recheck. |
+| Rejected | The stored response failed the status, body or digest check. Use a trusted copy of this build to restore it and check again. |
+| Unreadable | The browser could not read the entry. Review its storage permissions and available space. |
+| Unavailable | The page has no matching active worker, a check timed out, the worker changed or the response failed validation. Retry after installation. No report is available for this attempt. |
+
+**Export check** saves the worker version, inventory SHA-256 and counts. It omits URLs, file contents, account information, project identifiers and local credentials. Compare the inventory digest with the reviewed build separately. Results describe the files as each one was read. Storage can change during or after a check. A complete count cannot verify deployment provenance, future browser storage, access to live providers or the contents of a workspace backup.
+
+For a local reproduction, run the following from the checkout. The browser script uses disposable profiles on the root and project prefix. It modifies only the test profiles.
+
+```sh
+npm run check:hosts
+node --test tests/offline-check.test.mjs tests/offline-install.test.mjs tests/shell-integrity.test.mjs
+python -B tests/offline-check-browser.py
+```
+
+On December 30, 2026, Chromium verified all 416 URLs in the 1.126.0-offline inventory. Removing one stored response and changing a byte in a different response reduced the count to 414, even with valid copies in an unrelated cache. Inspection left both faults intact with and without connectivity. After ordinary online requests restored the two files, a fresh offline check again verified all 416. A profile without a controlling worker offered no export.
