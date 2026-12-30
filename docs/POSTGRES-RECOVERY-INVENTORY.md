@@ -19,6 +19,8 @@ Keep the returned digest, time, exclusions and source counts in the independent 
 
 The inventory stores keyed row commitments randomized for each capture. The program reads account and research metadata and decrypts projects, publications and comments in memory. The inventory omits usernames, project IDs, project texts, comment text and authors, retained snapshots and decisions, protocol titles, credential hashes, invitation and session tokens and study records. Treat the file and counts as restricted operational information. The retained row counts and capture time may themselves be sensitive. Limit access, honor deletion and retention requirements and keep the file out of Git.
 
+An authorized second operator can [review the retained inventory offline](RECOVERY-POINT-REVIEW.md) against the independently recorded digest and capture time before opening the restore.
+
 ## Rehearse restoration offline
 
 Restore the approved backup on an isolated target with workers, sign-in and sending disabled. Do not restore browser sessions or invitation tokens. Use the provider's approved recovery procedure for any changes. Do not bring up a service to let it expire old sessions or resume jobs. Keep a copy of the original backup, its provenance and the decision history.
@@ -42,7 +44,7 @@ An authenticated comparison returns `cerebro-restore-comparison-v3` with eight g
 | Comments | Authenticated discussion text, author, revision and project hash, protocol title and version, thread parent, creation and resolution timestamps |
 | Publications | Team and project, frozen projection, revision and fingerprint, assigned accounts, retired state and recorded decision |
 
-Every restored session, invitation and queued or running job blocks a match. Even expired rows count until removed. The inventory records only counts for source sessions and invitations because recovery must discard them. Active jobs prevent source capture. An account deletion can cascade to its personal projects, comments and activity records. A deletion and a missing newer write have different implications, so inspect all seven groups.
+Every restored session, invitation and queued or running job blocks a match. Even expired rows count until removed. The inventory records only counts for source sessions and invitations because recovery must discard them. Active jobs prevent source capture. An account deletion can cascade to its personal projects, comments and activity records. A deletion and a missing newer write have different implications, so inspect all eight groups.
 
 ### Publication integrity
 

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { run as reviewPoint } from '../scripts/review-recovery-point.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -223,4 +224,47 @@ test('ambiguous records and unknown groups cannot qualify a restore, while pre-t
   const captured = await run(['capture', file, receipt], env);
   const candidate = await restore(file, 'pre-team');
   assert.equal((await run(['check', candidate, receipt, captured.digest], env)).matches, true);
+});
+
+test('offline second operator reads the approved file receipt without the snapshot or project key', async t => {
+  const { root, file, receipt } = await fixture(t);
+  const { digest, captured, counts, schema, exposure } = await run(['capture', file, receipt], env);
+  const bytes = await readFile(receipt);
+  await rm(file);
+  const args = ['file', receipt, digest, captured];
+  const onlyEvidence = { RECOVERY_EVIDENCE_KEY: env.RECOVERY_EVIDENCE_KEY };
+  const review = await reviewPoint(args, onlyEvidence);
+  assert.deepEqual(review, {
+    schema: 'cerebro-recovery-point-review-v1', storage: 'file', inventorySchema: schema,
+    captured, digest, counts, sourceExclusions: exposure, restoredStateChecked: false,
+  });
+  const command = fileURLToPath(new URL('../scripts/review-recovery-point.mjs', import.meta.url));
+  const cli = params => spawnSync(process.execPath, [command, ...params],
+    { encoding: 'utf8', env: onlyEvidence, timeout: 60_000, maxBuffer: 16384 });
+  const success = cli(args);
+  assert.equal(success.status, 0);
+  assert.equal(success.stderr, '');
+  assert.deepEqual(JSON.parse(success.stdout), review);
+  const wrongTime = new Date(Date.parse(captured) - 1).toISOString();
+  const refused = cli(['file', receipt, digest, wrongTime]);
+  assert.equal(refused.status, 1);
+  assert.equal(refused.stdout, '');
+  assert.equal(refused.stderr, 'Recovery point unavailable. Check storage mode, private inventory, evidence key and independent record.\n');
+  assert.deepEqual(await readFile(receipt), bytes);
+  for (const changed of [args.slice(0,3), [...args, 'extra'], ['postgres', ...args.slice(1)],
+    ['other', ...args.slice(1)], ['file', receipt, secret(), captured]])
+    await assert.rejects(reviewPoint(changed, onlyEvidence));
+  await assert.rejects(reviewPoint(args, { RECOVERY_EVIDENCE_KEY: secret() }));
+  await assert.rejects(reviewPoint(args, { ...onlyEvidence, WEB_ROOT: root }));
+  await assert.rejects(reviewPoint(args, {}));
+  await chmod(receipt, 0o644);
+  await assert.rejects(reviewPoint(args, onlyEvidence));
+  await chmod(receipt, 0o600);
+  const text = bytes.toString();
+  for (const altered of [text.trim(), text.replace('{', '{"extra":0,'),
+    text.replace('{"data":', '{"data":null,"data":'), text.replace('"rows":', '"rows":null,"rows":')]) {
+    const replacement = Buffer.from(altered);
+    await writeFile(receipt, replacement);
+    await assert.rejects(reviewPoint(['file', receipt, receiptDigest(replacement), captured], onlyEvidence));
+  }
 });

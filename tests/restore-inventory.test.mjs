@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { run as reviewPoint } from '../scripts/review-recovery-point.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, chmod, stat, symlink, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -272,6 +273,17 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   const bytes = await readFile(file);
   assert.equal(receipt.digest,receiptDigest(bytes));
   assert.notEqual(receipt.digest,current.digest);
+  const args = ['postgres', file, receipt.digest, receipt.captured];
+  const reviewer = { RECOVERY_EVIDENCE_KEY: evidenceKey };
+  const review = await reviewPoint(args, reviewer);
+  assert.deepEqual(review, {
+    schema: 'cerebro-recovery-point-review-v1', storage: 'postgres', inventorySchema: receipt.schema,
+    captured: receipt.captured, digest: receipt.digest, counts: receipt.counts,
+    sourceExclusions: receipt.exposure, restoredStateChecked: false,
+  });
+  assert.equal(Object.keys(review.counts).length, 8);
+  await assert.rejects(reviewPoint(['file', ...args.slice(1)], reviewer));
+  assert.deepEqual(await readFile(file), bytes);
   assert.equal((await stat(file)).mode & 0o777,0o600);
   await assert.rejects(run(['capture',file],env(source)), /EEXIST/);
   const verify = url => run(['check',file,receipt.digest],env(url));

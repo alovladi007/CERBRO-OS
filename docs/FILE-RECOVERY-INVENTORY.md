@@ -19,6 +19,8 @@ The command returns a digest, capture time, group counts and the source counts o
 
 The receipt contains randomized keyed commitments to the encrypted file and each retained identity and record. It omits the actual account names, identifiers, password and recovery hashes, session and invitation tokens, project contents, plans and activity text. Counts, timing and the inventory itself are still restricted operational information. Apply the approved retention and deletion rules.
 
+An authorized second operator can [review the retained inventory offline](RECOVERY-POINT-REVIEW.md) against the independently recorded digest and capture time before opening the restore.
+
 ## Check the isolated restore before any login
 
 Keep the writer stopped. Follow the [operator recovery procedure](SYNC.md#production-release-gate-operator) to restore the selected backup to a new isolated directory. Use the original key and an unchanged evidence key for comparison. Supply `APPROVED_INVENTORY_SHA256` from the independent log.
