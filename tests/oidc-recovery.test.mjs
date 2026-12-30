@@ -187,7 +187,7 @@ if (process.argv[2] === '--generated-oidc-worker') {
   }
 } else {
   const { default: test } = await import('node:test');
-  test('clean OIDC recovery restores the selected team revision and requires fresh sign-in', t => {
+  test('clean OIDC recovery restores the selected team revision and requires fresh sign-in', async t => {
     const cwd = mkdtempSync(path.join(tmpdir(), 'cerebro-oidc-'));
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     const key = secret();
@@ -213,6 +213,12 @@ if (process.argv[2] === '--generated-oidc-worker') {
     const live = path.join(cwd, 'source', 'workspace.enc');
     const before = [snapshot, live].map(file => digest(readFileSync(file)));
     assert.ok(before[0] !== before[1]);
+    // Keep the selected recovery point and the later approved state separate.
+    const { run } = await import('../scripts/file-restore-inventory.mjs');
+    const keys = { SYNC_KEY: key, RECOVERY_EVIDENCE_KEY: secret() };
+    const selected = path.join(cwd, 'selected.inventory'), current = path.join(cwd, 'current.inventory');
+    const historical = await run(['capture', snapshot, selected], keys);
+    const approved = await run(['capture', live, current], keys);
     const destination = path.join(cwd, 'restored');
     const restored = spawnSync(process.execPath, [cli, snapshot, destination], {
       ...opts, env: { ...env, SYNC_KEY: key, SYNC_DATA_DIR: path.dirname(live), SYNC_BACKUP_DIR: path.dirname(snapshot) },
@@ -222,6 +228,16 @@ if (process.argv[2] === '--generated-oidc-worker') {
       status: 'isolated-restore-complete', users: 2, projects: 1, revokedSessions: 2, revokedInvites: 0,
     });
     assert.equal(statSync(destination).mode & 0o777, 0o700);
+    const candidate = path.join(destination, 'workspace.enc');
+    const point = await run(['check', candidate, selected, historical.digest], keys);
+    const latest = await run(['check', candidate, current, approved.digest], keys);
+    assert.equal(point.matches, true);
+    assert.equal(latest.matches, false);
+    assert.equal(latest.differences, 2);
+    assert.equal(latest.groups.projects.changed, 1);
+    assert.equal(latest.groups.audit.missing, 1);
+    assert.equal(latest.groups.users.same, 2);
+    assert.equal(latest.groups.teams.same, 1);
     const verified = performance.now();
     assert.deepEqual(launch(saved), { authenticated: 2, revision: 2 });
     const end = performance.now();

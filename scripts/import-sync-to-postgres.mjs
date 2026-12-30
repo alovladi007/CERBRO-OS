@@ -1,26 +1,10 @@
 #!/usr/bin/env node
 // Stop the pilot first. The authenticated snapshot remains untouched for rollback.
-import { constants, promises as fs } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { decodeSnapshot, MAX_SNAPSHOT_BYTES } from '../server/sync-store.mjs';
+import { readPilot } from '../server/recovery-files.mjs';
 import { PostgresStore } from '../server/sync-postgres.mjs';
 
-export async function readPilot(file, key) {
-  const handle = await fs.open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.size < 29 || stat.size > MAX_SNAPSHOT_BYTES) throw Error('Invalid snapshot size or type.');
-    const bytes = Buffer.alloc(stat.size);
-    let offset = 0;
-    while (offset < bytes.length) {
-      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset);
-      if (!bytesRead) throw Error('Short snapshot read.');
-      offset += bytesRead;
-    }
-    if ((await handle.read(Buffer.alloc(1))).bytesRead) throw Error('Snapshot changed during read.');
-    return decodeSnapshot(bytes, key);
-  } finally { await handle.close(); }
-}
+export { readPilot };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { SYNC_KEY: key, DATABASE_URL: databaseUrl } = process.env, file = process.argv[2];
