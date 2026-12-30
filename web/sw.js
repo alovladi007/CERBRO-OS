@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.124.0-transfer';
+const VERSION = CACHE_PREFIX + '1.125.0-replay';
 const SHELL = [
   '/app/js/views/encoder-rebuild.mjs', '/lib/encoder-rebuild.mjs', '/lib/encoder-completed-evidence.mjs',
   '/app/js/views/encoder-probability.mjs', '/lib/encoder-probability.mjs',
@@ -76,7 +76,7 @@ const SHELL = [
   '/lib/connectome-contrasts-evidence.mjs',
   '/lib/connectome-contrasts.mjs', '/app/js/views/connectome-contrasts.mjs',
   '/lib/masked-residual-evidence.mjs', '/lib/masked-residual.mjs', '/app/js/views/masked-residual.mjs',
-  '/lib/phantom-shift-evidence.mjs', '/lib/phantom-shift-audit.mjs', '/app/js/views/phantom-shift.mjs',
+  '/lib/imagery-pilot.mjs', '/lib/phantom-steps.mjs', '/lib/phantom-shift-evidence.mjs', '/lib/phantom-shift-audit.mjs', '/app/js/views/phantom-shift.mjs',
   '/lib/sleep-transfer.mjs', '/app/js/views/sleep-transfer.mjs',
   '/lib/sleep-stage-mix-evidence.mjs', '/lib/sleep-stage-mix.mjs', '/app/js/views/sleep-stage-mix.mjs',
   '/lib/epi-phantom-evidence.mjs', '/lib/epi-phantom.mjs', '/app/js/views/epi-phantom.mjs',
@@ -172,7 +172,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'a4191fa8561cd4436aa03d73e3a1fb66a6479dc21451059a2d1dd1aa6bf9ec46';
+const SHELL_DIGEST = 'c8cbe1f634a837aa9ab5ecf131f17f7203893a88aeab4f3ead2caa6cc9399c4a';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [43893,"b6a956b5ceff412a1b5aa02602eb09c00263e93e5899483359b9eca3c9c2f160"],
@@ -184,7 +184,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [22977,"c6be9b26dc5f329bd4a2193395d4bfd50cf5112be0775bd113ae92bae202be8f"],
+  "/app/js/preload.mjs": [23010,"1646bef373fc04c3acb63686f88e2477d3417ffda10c61a9e9bd74681f8549f9"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -228,7 +228,7 @@ const SHELL_CONTENT = {
   "/app/js/views/encoder-cohort.mjs": [6614,"dd1ff85d53c6974fd6767b055bb477219bc5fd21e4003d88a469ecea10c5eb13"],
   "/app/js/views/encoder-probability.mjs": [23012,"2b4ccdce17b7c91aba45c9c26c7a8b213443e5290117687ee10494025fa13e42"],
   "/app/js/views/encoder-progress.mjs": [10691,"697a5823081bd61f73bf9a97eeb838ce0bdd4871ca0e836a2671892e6fd38e02"],
-  "/app/js/views/encoder-rebuild.mjs": [14883,"4954225f6b7c99194e51c53d1232816b259881195c5ad1eba0e74ca44e53e277"],
+  "/app/js/views/encoder-rebuild.mjs": [15127,"135b35912509f9e20aa3fabde6d8fc112d8d6fbe5fbdb2524c7895ef7e25f4f8"],
   "/app/js/views/encoder-report.mjs": [10208,"b443128bf9cd515f0d729239b151b88f12ade92b7809cb27101bc9f21b30f510"],
   "/app/js/views/encoder-restart-clock.mjs": [5733,"0284969474278e2bddc8d4c9533c30c2f4408678e529bfe8fdf46710705a3132"],
   "/app/js/views/epi-motion.mjs": [10364,"9850b97ef5fe7c871c493587a6f1df49f74238beae27584d92b1f2233c36a864"],
@@ -260,7 +260,7 @@ const SHELL_CONTENT = {
   "/app/js/views/longitudinal-review.mjs": [12374,"ed71ea17db28095366d42c5d8dbaf44eeb345e64d29700bfa6c4e936a9b84454"],
   "/app/js/views/masked-residual.mjs": [8145,"5a8f644ac1707e42f5689183d12290ad1af95e5093f609ecdf760f204c5d6eea"],
   "/app/js/views/models.mjs": [16196,"d1633ba6da05544c6d0e27b567ef5ab51ca904347fec981fa5f3f0bc8a13552a"],
-  "/app/js/views/motor-imagery.mjs": [10219,"7257c6651b768567320b086874b67d4598ee15d0f962ffc555b23573c9aabb9a"],
+  "/app/js/views/motor-imagery.mjs": [18710,"b3601f98338d9daa7f9c6c52fedfb1c94eaf0858a8edfc8ff662e61f17890158"],
   "/app/js/views/mouse-forecast.mjs": [7716,"7d0f61704942568740a019198a927b626d67a228a8633c0eafbec187517ae21c"],
   "/app/js/views/mri-review.mjs": [6520,"5cee8c8caa05a85817c49bca616872ce31026b3bd8c4dd548f9cfd3b9af0e62d"],
   "/app/js/views/neonatal-agreement.mjs": [20526,"67d3655fc398065d3aca02414e7ddf8b2bb4a58bf1e0ee113a9f148a92d658a7"],
@@ -271,7 +271,7 @@ const SHELL_CONTENT = {
   "/app/js/views/paired-screening.mjs": [289,"a92d95a74f4d98f71e81e72104ced04758e71d1f16f68783204e4fc548299f0d"],
   "/app/js/views/pediatric-review.mjs": [8698,"fcac70465bca97c2870a95ad44997ad65bceb3529bfb68943ac53a8e7fd95c27"],
   "/app/js/views/phantom-replay.mjs": [4666,"3a776f25e6c323178868f7b145babcd9796bb1662acc6ed0a8807c94ef05421a"],
-  "/app/js/views/phantom-shift.mjs": [13709,"54c80a024d07ee242687dad54b20c3e7875b32dc7b4802d3bd36f5d6fbfe275a"],
+  "/app/js/views/phantom-shift.mjs": [17336,"53c26ff28f83a44749c077d28ba2890a2968561ede474b083a349926322bd30c"],
   "/app/js/views/physionet.mjs": [7365,"24a53e887fb1144e4b884a204662eaef27c2e308237671edb86339e8cae2ebe1"],
   "/app/js/views/pilot-review.mjs": [12597,"6aa2b0c9974957461be92dc4f3fef472b5423e5483543112ff922834ca5a70db"],
   "/app/js/views/project-bundle.mjs": [13048,"7f737ad723831580b8c91dcfc5cc5526794b6775b976d87d33d59d2724b689eb"],
@@ -308,7 +308,7 @@ const SHELL_CONTENT = {
   "/app/js/views/sleep-review.mjs": [10018,"2af90f1b6905bcb5ed6efbc077197489dcad4221743e72a6c4bdf3aa13462058"],
   "/app/js/views/sleep-routing.mjs": [7852,"affa18752c4cd07fb6431bce570e33112984007cc2b88b9d9e2346ff24c5ec29"],
   "/app/js/views/sleep-stage-mix.mjs": [11087,"0000a92b5367ebb0e875a295e593b807c0bfe702b73bb603c95c9ee5b2747277"],
-  "/app/js/views/sleep-transfer.mjs": [10124,"d9d8f950157bfc4b5cc4d2b7a11ec9506bf3fa66c3e68829e515e27f49aaeaf5"],
+  "/app/js/views/sleep-transfer.mjs": [10123,"76f03e4f30261451bc5391c158d6206ff1b7f3b7dc47edef1e17925989435048"],
   "/app/js/views/sleep-transitions.mjs": [8683,"58a0f08f11529952ee940fcbfc8b1689ebd8de5aa151a15d58dcacfe5306bcb9"],
   "/app/js/views/sleep-validation.mjs": [12150,"1039d431ca7626bd8a46b0134d86f93027045b888d8641fbde3033b10a445b13"],
   "/app/js/views/state-donors.mjs": [12461,"7261ffc22bbaac43a02d353fc3c76f362d9bf9183548fe8f5dee020f3bdf465b"],
@@ -443,6 +443,7 @@ const SHELL_CONTENT = {
   "/lib/imagery-intervals-evidence.mjs": [2263,"8424283f7f06c45f5870f9fc2883a69a6ee3ddc3a0ac985654c255441e8d44bd"],
   "/lib/imagery-overlap.mjs": [6449,"e9b97d9bc4d25eb80e3f3b8fcde926f88edb37ff292278e1d41bef5e8e508a15"],
   "/lib/imagery-pairs-evidence.mjs": [1838,"924ef495f5d555a2899d430ba9650341c383cde1169ae6e0463ba7a54fbe6cfa"],
+  "/lib/imagery-pilot.mjs": [7448,"8ba9a3f5c578ad0c04d23f761154632b1ba55754ef832ba87effc45b4e8643f8"],
   "/lib/imagery-resampling-evidence.mjs": [1255,"0dc32001c8edd485d142f08296bad15142f431be515d1e5094dbca4a50909610"],
   "/lib/imagery-uncertainty.mjs": [3345,"b26a813448b8cad28631e4a0ab7c08beec2cd0c01e5e47e0dc09a28953b2c73e"],
   "/lib/input-checks.mjs": [1567,"6302f0b1a666b936bb6a68442a8736346562c242af6bf184b17f28cb004fca85"],
@@ -493,8 +494,9 @@ const SHELL_CONTENT = {
   "/lib/paired-ledger.mjs": [5741,"078e0b170160df141e26650d9efc365d247a1c225ef9e9174e68efa2c590c0b4"],
   "/lib/pediatric-review.mjs": [7487,"2ba9e80a291f0b1e579cfd543e69d2fa69023ee6fa3594ecc0ead4542a10ad96"],
   "/lib/phantom-replay.mjs": [6044,"83d21e63e46b394254a9ed088ce59df7bf7738e61dda7f5ab9d671758a75d7bf"],
-  "/lib/phantom-shift-audit.mjs": [7311,"b8326f1d2b454efac8491518104b4dfa6b47de20e1547b580fcdebaee3a5c32b"],
+  "/lib/phantom-shift-audit.mjs": [7318,"8ead7faa551157c9e17194887b91783e954531fc204a17a808dd0b1326ad9155"],
   "/lib/phantom-shift-evidence.mjs": [14067,"1a7c0c36092996fde3cdbbec603c338c77de94e66b09fc88e984da4ebcd13d01"],
+  "/lib/phantom-steps.mjs": [7956,"925ce36902c1a46dc3c38885119d9518c0a35a2a196186b39bf6ee7e40796e7d"],
   "/lib/pilot-release.mjs": [19776,"89fec37e661c476ece70612d37a5264ce1146b5b224552cc130850d4b70373c1"],
   "/lib/pilot-review.mjs": [5891,"b7f29fcea95733264e339b967ab1764456e686cd82bbf70806510c2bae5b8aed"],
   "/lib/power.mjs": [5638,"3168be5183170e885315c769a1de2c94d4a9cc7c25d8dcf5edb77bd4bfbd7fdb"],

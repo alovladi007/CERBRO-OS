@@ -2,6 +2,8 @@ import { $, pageHead, metric, table, download, notice } from '../ui.mjs';
 import { readPhantomShift } from '../../../lib/phantom-shift-evidence.mjs';
 import { WALKING_BYTES, auditWalkingTransfer } from '../../../lib/phantom-shift-audit.mjs';
 
+import {readSteps,auditWalkingSteps} from '../../../lib/phantom-steps.mjs';
+
 const number = x=>x.toLocaleString('en-US');
 const percent = (n,d)=>(100*n/d).toFixed(2)+'%';
 const uv = x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' µV';
@@ -106,11 +108,45 @@ function familyView(panel,r,key) {
       'A correct result requires the exact change and channels. Concurrent DC flags also occurred without any injection.')+'</p>';
 }
 
+function stepCard(r) {
+  const x=r.primary, u=r.unmodified;
+  return '<section class="card" id="ps-steps"><div class="eyebrow">Follow-up · signed voltage changes</div>'+
+    '<h2>Accurate timing came with hundreds of extra detections</h2>'+
+    '<p>The primary test added +100 µV to each output separately between seconds 10 and 25. '+
+    'Comparing adjacent quarter-second means located both ends of every step at the right sample. '+
+    'It also flagged changes throughout the unmodified recording.</p>'+
+    '<div class="metrics">'+metric('Primary edges matched',x.matched+' of '+x.edges,'Across four digital copies')+
+    metric('Extra detections',number(x.extra),'Across those four copies')+
+    metric('Unmodified Walking',number(u.detections),'One 30-second recording')+'</div>'+
+    '<label class="field">Step magnitude<select id="ps-magnitude">'+
+    Object.keys(r.byMagnitudeUv).map(v=>'<option value="'+v+'">±'+v+' µV</option>').join('')+'</select></label>'+
+    '<div id="ps-edges" role="status"></div>'+
+    '<details><summary>How specific was the rule?</summary>'+
+    '<p>Each magnitude used the same signal, four possible channels, two signs and three timing patterns. An edge had to match '+
+    'the sign and channel within 125 ms. Limits came from the maximum change in the Eyes recording. '+
+    'All 18 comparison copies had detections. Unchanged channels already had detections, so these counts cannot identify a response to the added change.</p>'+
+    table(['Other change','Copies flagged','Detections'],Object.entries(r.otherChanges).map(([key,v])=>
+      [families[key][0],v.flagged+' of '+v.scenarios,number(v.detections)]),{numeric:[1,2]})+
+    table(['Channel','Eyes limit','Unmodified detections'],r.channels.map((label,i)=>
+      [label,uv(r.thresholdUv[i]),u.perChannel[i]]),{numeric:[1,2]})+
+    '<p>A constant offset from the start left the results unchanged. These tests reused one Walking excerpt. '+
+    'They cannot identify a physical failure or estimate performance on another device.</p></details>'+
+    '<button class="btn small" id="ps-steps-export">Export step results</button></section>';
+}
+
+function stepView(panel, group) {
+  const maximum=1000*group.maxErrorSamples/512;
+  panel.innerHTML='<p>Across '+group.scenarios+' digital copies, '+group.matched+' of '+group.edges+' edges matched. '+
+    'The largest timing error among matches was '+Number(maximum.toFixed(2))+' ms.</p>'+
+    '<p><strong>'+number(group.extra)+' extra detections</strong> · '+group.clean+
+    ' copies had both correct edges without extras.</p>';
+}
+
 function verificationCard(r,digest) {
   return '<section class="card"><h2>Verify Walking on this device</h2>' +
     '<p>The bundled aggregate passed its digest and arithmetic checks. To reproduce the transfer calculation, select the original ' +
     '<code>Walking.npz</code> from the replay kit. This checks the original file hash, applies the published Brain fit and frozen Eyes limits, ' +
-    'then reruns all 22 digital changes and five controls. It cannot independently refit Brain or retune Eyes.</p>' +
+    'then reruns the 22 digital changes, five controls and the separate step study when available. It cannot independently refit Brain or retune Eyes.</p>' +
     '<label class="field">Walking recording<input type="file" id="ps-file" accept=".npz"></label>' +
     '<p class="small muted">File contents stay in this tab. The app saves no local samples or new project runs.</p>' +
     '<p role="status" id="ps-status"></p><div class="actions"><button class="btn" id="ps-clear">Cancel and clear</button>' +
@@ -128,16 +164,21 @@ function verificationCard(r,digest) {
     '(CC0). <a href="https://doi.org/10.3390/s23198214" rel="noreferrer">Sensors 2023, 23, 8214</a>.</p>' +
     '<p>Protocol commit <code style="overflow-wrap:anywhere">'+r.protocolCommit+'</code></p>' +
     '<p>Aggregate SHA-256 <code style="overflow-wrap:anywhere">'+digest+'</code></p>' +
-    '<label class="field">Check a copy of the published JSON<input id="ps-report" type="file" accept=".json,application/json"></label>' +
+    '<label class="field">Check the original transfer JSON<input id="ps-report" type="file" accept=".json,application/json"></label>' +
     '<p id="ps-report-status" role="status"></p></details></section>';
 }
 
-function wire(root,evidence) {
+function wire(root,evidence,steps) {
   const el = name=>$('#ps-'+name,root);
   const showTransfer = () => transferView(el('transfer'),evidence.report,el('condition').value);
   const showFamily = () => familyView(el('family-result'),evidence.report,el('family').value);
   el('condition').onchange = showTransfer;
   el('family').onchange = showFamily;
+  if (steps) {
+    el('magnitude').onchange=()=>stepView(el('edges'),steps.report.byMagnitudeUv[el('magnitude').value]);
+    el('magnitude').onchange();
+    el('steps-export').onclick=()=>download('PHANTOM-STEPS-RESULTS.json',steps.text);
+  }
   showTransfer();
   showFamily();
   scrolling(root);
@@ -166,8 +207,16 @@ function wire(root,evidence) {
         if (!root.isConnected) task.abort();
         if (!task.signal.aborted) status.textContent='Checking digital changes and controls · '+done+' of '+total;
       }});
+      let followUp='';
+      if (steps) {
+        const audit=await auditWalkingSteps(bytes,{signal:task.signal,onProgress(done,total) {
+          if (!root.isConnected) task.abort();
+          if (!task.signal.aborted) status.textContent='Checking signed steps · '+done+' of '+total;
+        }});
+        followUp=' Also reproduced '+audit.scenarios+' signed step scenarios with '+number(audit.extra)+' extra detections.';
+      }
       if (!task.signal.aborted) status.textContent='Walking verified locally. '+number(result.adjustedExcess)+
-        ' adjusted excesses. All '+result.scenarios+' digital changes and '+result.controls+' controls reproduced.';
+        ' adjusted excesses. All '+result.scenarios+' digital changes and '+result.controls+' controls reproduced.'+followUp;
     } catch (err) {
       if (!task.signal.aborted) status.textContent=err.message || 'Local verification failed.';
     } finally {
@@ -201,6 +250,10 @@ export async function render(main) {
   catch (err) { root.textContent=err.message || 'The published study could not be verified.'; return; }
   if (!root.isConnected) return;
   const r=evidence.report;
-  root.innerHTML=overview(r)+transferCard()+faultCard(r)+verificationCard(r,evidence.sha256);
-  wire(root,evidence);
+  const steps=await readSteps().catch(()=>null);
+  if (!root.isConnected) return;
+  root.innerHTML=overview(r)+transferCard()+faultCard(r)+
+    (steps?stepCard(steps.report):notice('The follow-up step report failed verification. Only the original transfer checks are available.','warn'))+
+    verificationCard(r,evidence.sha256);
+  wire(root,evidence,steps);
 }

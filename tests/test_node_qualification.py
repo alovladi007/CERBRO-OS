@@ -240,15 +240,15 @@ class Operator(unittest.TestCase):
         release = generated.Resume()
         release.setUp()
         self.addCleanup(release.doCleanups)
-        gated = ["tests/"+name+".test.mjs" for name in ("accounts","offline-install","phantom-shift")]
+        gated = ["tests/"+name+".test.mjs" for name in ("accounts","offline-install","phantom-shift","phantom-steps")]
         for path in gated:
             (release.repo/path).write_text("throw Error('must never execute')")
         release.freeze()
         self.source, self.commit, self.tree = release.archive, release.commit, release.tree
         report = self.command("paused", "start", "--only", *gated)
         self.assertEqual(report["reason"], "missing-prerequisites")
-        self.assertEqual(report["blockedByGate"], {"postgres":1, "static":1, "walking":1})
-        self.assertEqual((report["blockedSelectedFiles"], report["remainingFiles"], report["attempts"]), (3,5,0))
+        self.assertEqual(report["blockedByGate"], {"postgres":1, "static":1, "walking":2})
+        self.assertEqual((report["blockedSelectedFiles"], report["remainingFiles"], report["attempts"]), (4,6,0))
         with ledger.private(self.folder) as fd:
             self.assertEqual(ledger.read(fd)["events"], [])
 
@@ -257,10 +257,15 @@ class Operator(unittest.TestCase):
             source = Path(base)
             for name, text in [("accounts","import {unavailable} from './postgres-fixture.mjs'"),
                                ("static-rollback", "process.env.CEREBRO_STATIC_REHEARSAL"),
-                               ("phantom-shift","process.env.PHANTOM_NPZ")]:
+                               ("phantom-shift","process.env.PHANTOM_NPZ"),
+                               ("phantom-steps","process.env['PHANTOM_NPZ']")]:
                 (source/(name+".test.mjs")).write_text(text)
-            self.assertEqual(n.gated(source,["accounts.test.mjs","static-rollback.test.mjs","phantom-shift.test.mjs"]),
-                             {0:"postgres",1:"static",2:"walking"})
+            self.assertEqual(n.gated(source,["accounts.test.mjs","static-rollback.test.mjs",
+                                             "phantom-shift.test.mjs","phantom-steps.test.mjs"]),
+                             {0:"postgres",1:"static",2:"walking",3:"walking"})
+            (source/"novel.test.mjs").write_text("process.env.PHANTOM_NPZ")
+            with self.assertRaises(ValueError):
+                n.gated(source, ["novel.test.mjs"])
             (source/"novel.test.mjs").write_text("import {startPostgres} from './postgres-fixture.mjs'")
             with self.assertRaises(ValueError):
                 n.gated(source, ["novel.test.mjs"])

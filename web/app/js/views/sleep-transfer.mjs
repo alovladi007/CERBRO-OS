@@ -30,7 +30,7 @@ function stageFigure(p) {
         '<line x1="50%" x2="50%" y1="0" y2="24" stroke="var(--ink)"/></svg>'+
         '<span class="mono">'+pp(contribution)+'</span></div>';
     }).join('')+
-    '<p class="small muted">A negative bar favors Cassette. A positive bar favors Telemetry.'+
+    '<p class="small muted">A negative bar favors Cassette. A positive bar favors Telemetry'+
     '. For each stage, subtract its weighted Cassette gain from its weighted Telemetry gain.</p></figure>';
 }
 

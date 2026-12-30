@@ -109,7 +109,8 @@ const ROUTES = {
   "views/phantom-shift.mjs",
   "../../lib/phantom-shift-evidence.mjs",
   "../../lib/phantom-replay.mjs",
-  "../../lib/phantom-shift-audit.mjs"
+  "../../lib/phantom-shift-audit.mjs",
+  "../../lib/phantom-steps.mjs"
  ],
  "twin-registry": [
   "views/twin-registry.mjs",
