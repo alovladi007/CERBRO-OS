@@ -1,5 +1,6 @@
 // Recovery evidence for a quiescent PostgreSQL pilot. No migrations and no writes to either database.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { recoveryEvidence, maxRows, requireCheck, count as integer } from './recovery-evidence.mjs';
+export { maxReceipt, receiptDigest } from './recovery-evidence.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { openRecoveryReader, PostgresStore } from './sync-postgres.mjs';
 import { fingerprint } from './replay-methods.mjs';
@@ -8,19 +9,6 @@ import { openPublication } from './team-publications.mjs';
 
 const schema = 'cerebro-restore-inventory-v3';
 const kinds = ['users', 'teams', 'projects', 'plans', 'audit', 'replays', 'comments', 'publications'];
-const maxRows = 100_000;
-export const maxReceipt = 16 * 1024 * 1024;
-const valid = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x);
-const requireCheck = ok => { if (!ok) throw Error('PostgreSQL recovery evidence could not be verified.'); };
-function credentials({ key, evidenceKey }) {
-  requireCheck(typeof key === 'string' && /^[0-9a-fA-F]{64}$/.test(key) &&
-    valid(evidenceKey) && key.toLowerCase() !== evidenceKey);
-}
-const mac = (secret, ...data) => createHmac('sha256', Buffer.from(secret, 'hex'))
-  .update(JSON.stringify([schema, ...data])).digest('hex');
-export const receiptDigest = bytes => createHash('sha256').update(bytes).digest('hex');
-const integer = n => Number.isSafeInteger(n) && n >= 0;
-
 // A restore must discard sessions and team invitations. No state (including
 // leases) from queued/running jobs can be used to qualify a recovery point.
 const queries = {
@@ -154,8 +142,8 @@ export class PublicationInventory {
   finish() { requireCheck(this.#projects.size === 0); }
 }
 
-async function inventory({ databaseUrl, key, evidenceKey }, salt) {
-  requireCheck(valid(salt) && typeof databaseUrl === 'string' && databaseUrl.trim());
+async function inventory({ databaseUrl, key }, add) {
+  requireCheck(typeof databaseUrl === 'string' && databaseUrl.trim());
   // Use the established project decoder without opening a writable store or running DDL.
   const decoder = new PostgresStore(null, Buffer.from(key, 'hex'), () => {});
   const comments = new CommentInventory(decoder);
@@ -205,9 +193,7 @@ async function inventory({ databaseUrl, key, evidenceKey }, salt) {
             exposure.invitations += row.invitations;
           }
           if (kind === 'replays' && row.active) exposure.activeJobs++;
-          const id = mac(evidenceKey, salt, kind, 'id', identity);
-          requireCheck(!entries.has(id));
-          entries.set(id, mac(evidenceKey, salt, kind, 'body', id, content));
+          add(kind, entries, identity, content);
         }
       }
       await client.query('CLOSE evidence_cursor');
@@ -223,62 +209,7 @@ async function inventory({ databaseUrl, key, evidenceKey }, salt) {
   }
 }
 
-export async function captureInventory(config) {
-  credentials(config);
-  const salt = randomBytes(32).toString('hex');
-  const captured = new Date().toISOString();
-  const snapshot = await inventory(config, salt);
-  requireCheck(!snapshot.exposure.activeJobs);
-  const data = { schema, captured, salt, ...snapshot };
-  const bytes = Buffer.from(JSON.stringify({ data, tag: mac(config.evidenceKey, 'document', data) }) + '\n');
-  requireCheck(bytes.length <= maxReceipt);
-  return { schema, bytes, digest: receiptDigest(bytes), captured, exposure: data.exposure,
-    counts: Object.fromEntries(kinds.map(k => [k, data.rows[k].length])) };
-}
-
-export function authenticateInventory(bytes, digest, evidenceKey) {
-  requireCheck(valid(evidenceKey) && valid(digest) && Buffer.isBuffer(bytes) && bytes.length <= maxReceipt &&
-    receiptDigest(bytes) === digest);
-  const { data, tag } = JSON.parse(bytes.toString('utf8'));
-  requireCheck(valid(tag) && timingSafeEqual(Buffer.from(tag, 'hex'),
-    Buffer.from(mac(evidenceKey, 'document', data), 'hex')));
-  requireCheck(data.schema === schema && valid(data.salt) && data.exposure.activeJobs === 0 &&
-    integer(data.exposure.sessions) && integer(data.exposure.invitations) &&
-    new Date(data.captured).toISOString() === data.captured && isDeepStrictEqual(Object.keys(data.rows), kinds));
-  let total = 0;
-  for (const key of kinds) {
-    const entries = data.rows[key];
-    requireCheck(Array.isArray(entries) && (total += entries.length) <= maxRows);
-    let previous = '';
-    for (const pair of entries) {
-      requireCheck(Array.isArray(pair) && pair.length === 2 && pair.every(valid) && pair[0] > previous);
-      previous = pair[0];
-    }
-  }
-  return data;
-}
-
-export async function reconcileInventory(config, bytes, digest) {
-  credentials(config);
-  const expected = authenticateInventory(bytes, digest, config.evidenceKey);
-  const start = performance.now();
-  const candidate = await inventory(config, expected.salt);
-  let differences = 0;
-  const groups = {};
-  for (const kind of kinds) {
-    const wanted = new Map(expected.rows[kind]);
-    let extra = 0, changed = 0, same = 0;
-    for (const [id, body] of candidate.rows[kind]) {
-      if (!wanted.has(id)) extra++;
-      else if (wanted.get(id) === body) same++;
-      else changed++;
-      wanted.delete(id);
-    }
-    groups[kind] = { same, changed, missing: wanted.size, extra };
-    differences += changed + wanted.size + extra;
-  }
-  const matches = !differences && Object.values(candidate.exposure).every(n => n === 0);
-  return { schema: 'cerebro-restore-comparison-v3', digest, captured: expected.captured,
-    sourceExclusions: expected.exposure, restoredExposure: candidate.exposure, groups, differences, matches,
-    comparisonMillis: Math.round(performance.now() - start) };
-}
+export const { captureInventory, authenticateInventory, reconcileInventory } = recoveryEvidence({
+  schema, comparison: 'cerebro-restore-comparison-v3', kinds,
+  exclusions: ['sessions', 'invitations', 'activeJobs'], inventory
+});

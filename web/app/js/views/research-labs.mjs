@@ -33,6 +33,7 @@ const STUDIES = {
   'sleep-routing': async () => (await import('./sleep-routing.mjs')).renderSleepRouting,
   'routing-native': async () => (await import('./routing-native.mjs')).renderRoutingNative,
   'signal-audit': async () => (await import('./signal-audit.mjs')).renderSignalAudit,
+  'sleep-transfer': async () => (await import('./sleep-transfer.mjs')).renderSleepTransfer,
   'sleep-stage-mix': async () => (await import('./sleep-stage-mix.mjs')).renderSleepStageMix,
   'sleep-transitions': async () => (await import('./sleep-transitions.mjs')).renderSleepTransitions,
   'sleep-review': async () => (await import('./sleep-review.mjs')).renderSleepReview,
@@ -56,6 +57,7 @@ const STUDIES = {
 export async function resolve([id, ...args] = []) {
   if (!Object.hasOwn(STUDIES, id)) return { render };
   const study = await STUDIES[id]();
+  if (id==='sleep-transfer') return {render:main=>study(main,args.length>1?'invalid':args[0])};
   if (id==='study-inventory') return { render: main => study(main, args.length===1 ? args[0] : undefined) };
   if (id==='reproduce') return { render: main => study(main, args[0], args.slice(1)) };
   return { render: main => id==='sleep-review' ? study(main, args[0]) : study(main) };
@@ -74,7 +76,7 @@ const catalog = [
     [['eeg-transfer','Explore EEG transfer'],['graz-b','Explore calibration'],['imagery-calibration','Personal and donor models'],['cross-task','Compare motor tasks'],['motor-imagery','Open motor imagery'],['#research-labs/cue-sensitivity','Hand-cue sensitivity']]],
   ['sleep','Sleep and circadian rhythms','Public + local','153 cassette nights · 44 transfer nights',
     'Explore sleep-stage errors, align an original EDF night to technician labels and send an aggregate review for reproduction.',
-    [['sleep-validation','Explore sleep validation'],['sleep-routing','Compare EEG leads'],['sleep-review','Review sleep results'],['sleep-review-budget','Compare review strategies'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
+    [['sleep-validation','Explore sleep validation'],['sleep-transfer','Compare sleep studies'],['sleep-routing','Compare EEG leads'],['sleep-review','Review sleep results'],['sleep-review-budget','Compare review strategies'],['sleep-transitions','Explore stage changes'],['sleep-stage-mix','Match sleep stages'],['#research-labs/sleep-sensitivity','Sleep-stage sensitivity']]],
   ['multimodal','Multimodal brain research','Public + local','72 people · four imaging centers',
     'Compare simultaneous EEG and fMRI, simulate diffusion on two cortical maps or load local regional time series.',
     [['connectome','Explore connectivity'],['session-review','Compare repeat scans'],['mri-review','Review MRI quality'],['connectome-contrasts','Compare held-out centers'],['epi-phantom','Water phantom MRI'],['camri-validation','Check mouse MRI files'],['atlas-alignment','Group map alignment'],['circuit-diffusion','Simulate network diffusion'],['human-eeg','View human EEG evidence'],['brainvision','Plan a BrainVision study']]],
@@ -106,7 +108,7 @@ const searchTerms={
   'signal-reliability':'EEGMMIDB PhysioNet Telemetry EDF CSV montage electrodes',
   foundation:'EEGMMIDB PhysioNet Dreyer representation learning ridge',
   bci:'PhysioNet BNCI Graz 2a 2b Cho cues EEGMMIDB',
-  sleep:'Sleep-EDF Expanded Telemetry night viewer PSG Hypnogram EOG EEG REM',
+  sleep:'Sleep-EDF Expanded Cassette Telemetry stage mix night viewer PSG Hypnogram EOG EEG REM',
   multimodal:'BOLD EPI CAMRI OpenNeuro Zenodo brainvision cortical fMRI',
   'digital-twin':'fMRI personal history calibration drift',
   epilepsy:'CHB-MIT PhysioNet scalp EEG seizures',

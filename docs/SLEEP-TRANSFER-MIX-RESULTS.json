@@ -1,0 +1,202 @@
+{
+  "allRatedSensitivity": {
+    "assignments": 32,
+    "bounds": {
+      "composition": [
+        -0.047448002341639574,
+        0.14001690422767013
+      ],
+      "difference": [
+        -0.07278427669825153,
+        0.06101441623468514
+      ],
+      "telemetryAtCassetteMix": [
+        -0.25798522978779165,
+        0.1565748385344171
+      ],
+      "telemetryGain": [
+        -0.05181419971422548,
+        0.08198449321871121
+      ],
+      "withinStage": [
+        -0.18925907148858484,
+        0.08492030913898786
+      ]
+    },
+    "excluded": 2856,
+    "telemetryEpochs": 42691
+  },
+  "attribution": "Uses information from Kemp B (2013), Sleep-EDF Database Expanded 1.0.0, PhysioNet.",
+  "doi": "10.13026/C2X676",
+  "inputs": {
+    "docs/SLEEP-CHECKPOINT-RESULTS.json": "51f1213bc13dc354c764b1f7ee0b16a3962c7e6aa58a35f0bea838e26f6b5256",
+    "docs/SLEEP-COVERAGE-RESULTS.json": "c813d6a20f555d551a1741d991ee8778982d26535dee986d3c8cd0aff3a203c4",
+    "web/lib/sleep-linear-evidence.mjs": "82f7118e983c39a0fe84253575e96e6eccc795385faeda3e970a26ffb5930521",
+    "web/lib/sleep-linear-stages-evidence.mjs": "b5d82f880053b3af62193ef46910cc0d513e90b9951dce1eb78e4f183f27c1a5",
+    "web/lib/sleep-telemetry-evidence.mjs": "8d5d799c300d5b7c104927ede0406a0de0a8079f712ea33c0a4f2b8ba28dc990"
+  },
+  "license": "ODC-By 1.0",
+  "limits": "Descriptive arithmetic on published linear models. No individual uncertainty or causal inference. All-rated bounds are hypothetical and their separate extremes need not coexist.",
+  "operatorSha256": "7ef1c8432281ddfe2dea14ceffb4169e006f2f3653667a7508c5f27643391257",
+  "planSha256": "da7d0d96c652442367ddd5d9b9d66d1e3584787a70eeb1952c4e221dab683ce0",
+  "retained": {
+    "full": {
+      "cassette": {
+        "epochs": 408916,
+        "netCorrect": 8575
+      },
+      "cassetteAtTelemetryMix": 0.04860039545311324,
+      "cassetteGain": 0.02097007698402606,
+      "difference": -0.0048033893977325985,
+      "equalStages": {
+        "cassette": 0.03598987738353219,
+        "telemetry": 0.0017698782224547043
+      },
+      "gainsFirst": {
+        "composition": 0.08882625753410586,
+        "withinStage": -0.09362964693183845
+      },
+      "sharesFirst": {
+        "composition": 0.02763031846908718,
+        "withinStage": -0.03243370786681978
+      },
+      "stages": [
+        {
+          "cassetteGain": 0.00469330738659331,
+          "cassetteShare": 0.6836294006593041,
+          "composition": 0.034368198209975116,
+          "stage": "W",
+          "telemetryGain": -0.11849984242042232,
+          "telemetryShare": 0.07965357098029371,
+          "withinStage": -0.04701561673517052
+        },
+        {
+          "cassetteGain": 0.047721029843102565,
+          "cassetteShare": 0.05252668029619775,
+          "composition": 0.000621920375330598,
+          "stage": "1",
+          "telemetryGain": -0.0094478889873044,
+          "telemetryShare": 0.08502573114095645,
+          "withinStage": -0.0039318613221887054
+        },
+        {
+          "cassetteGain": 0.0670959340182318,
+          "cassetteShare": 0.16900781578612722,
+          "composition": 0.01164992791204217,
+          "stage": "2",
+          "telemetryGain": 0.0050517936418839615,
+          "telemetryShare": 0.49195431153508223,
+          "withinStage": -0.020504413505483307
+        },
+        {
+          "cassetteGain": -0.0035295020333000844,
+          "cassetteShare": 0.03187207152569232,
+          "composition": 0.0003970284491519936,
+          "stage": "3+4",
+          "telemetryGain": 0.00972396486825596,
+          "telemetryShare": 0.16006024852516632,
+          "withinStage": 0.0012718843255664582
+        },
+        {
+          "cassetteGain": 0.06396861770303336,
+          "cassetteShare": 0.06296403173267859,
+          "composition": 0.01119121305509664,
+          "stage": "R",
+          "telemetryGain": 0.12202136400986031,
+          "telemetryShare": 0.18330613781850133,
+          "withinStage": 0.007148329837946953
+        }
+      ],
+      "symmetric": {
+        "composition": 0.05822828800159652,
+        "withinStage": -0.06303167739932912
+      },
+      "telemetry": {
+        "epochs": 39835,
+        "netCorrect": 644
+      },
+      "telemetryAtCassetteMix": -0.07265956994781239,
+      "telemetryGain": 0.01616668758629346
+    },
+    "sleepContext": {
+      "cassette": {
+        "epochs": 194374,
+        "netCorrect": 7114
+      },
+      "cassetteAtTelemetryMix": 0.048163041091945094,
+      "cassetteGain": 0.03659954520666344,
+      "difference": -0.02034429244503188,
+      "equalStages": {
+        "cassette": 0.0345927896313116,
+        "telemetry": 0.0011762448877668382
+      },
+      "gainsFirst": {
+        "composition": 0.03931087330154088,
+        "withinStage": -0.05965516574657276
+      },
+      "sharesFirst": {
+        "composition": 0.011563495885281655,
+        "withinStage": -0.03190778833031353
+      },
+      "stages": [
+        {
+          "cassetteGain": -0.002292131374509653,
+          "cassetteShare": 0.3344325887207137,
+          "composition": 0.015900450830781974,
+          "stage": "W",
+          "telemetryGain": -0.12146800909386164,
+          "telemetryShare": 0.07747666138245138,
+          "withinStage": -0.02454482321088239
+        },
+        {
+          "cassetteGain": 0.047721029843102565,
+          "cassetteShare": 0.1105034623972342,
+          "composition": -0.00048370779170306616,
+          "stage": "1",
+          "telemetryGain": -0.0094478889873044,
+          "telemetryShare": 0.08522684381369366,
+          "withinStage": -0.005594844994211617
+        },
+        {
+          "cassetteGain": 0.0670959340182318,
+          "cassetteShare": 0.3555516684330209,
+          "composition": 0.00496254689951642,
+          "stage": "2",
+          "telemetryGain": 0.0050517936418839615,
+          "telemetryShare": 0.49311793865277675,
+          "withinStage": -0.026327488117585597
+        },
+        {
+          "cassetteGain": -0.0035295020333000844,
+          "cassetteShare": 0.0670511488161997,
+          "composition": 0.0002892432957820272,
+          "stage": "3+4",
+          "telemetryGain": 0.00972396486825596,
+          "telemetryShare": 0.1604388414987041,
+          "withinStage": 0.0015075155285369413
+        },
+        {
+          "cassetteGain": 0.06396861770303336,
+          "cassetteShare": 0.13246113163283155,
+          "composition": 0.004768651359033912,
+          "stage": "R",
+          "telemetryGain": 0.12202136400986031,
+          "telemetryShare": 0.18373971465237413,
+          "withinStage": 0.009178163755699515
+        }
+      ],
+      "symmetric": {
+        "composition": 0.025437184593411266,
+        "withinStage": -0.045781477038443145
+      },
+      "telemetry": {
+        "epochs": 39741,
+        "netCorrect": 646
+      },
+      "telemetryAtCassetteMix": -0.023055620539909314,
+      "telemetryGain": 0.016255252761631565
+    }
+  },
+  "schema": "cerebro-sleep-transfer-mix-v1",
+  "unit": "Fraction of epochs. Gain is combined EEG and EOG minus EEG. Difference is Telemetry minus Cassette."
+}

@@ -20,6 +20,7 @@ function host(scope='/lab/') {
   const base='https://example.org'+scope;
   const prefix='cerebro-shell:'+scope+':';
   const records=new Map(), requested=[], deleted=[];
+  const opened=[], enumerated=[], matches=[];
   const registration={active:null,waiting:null};
   const network={root:WEB,online:true,override:null,quota:false,max:0,inflight:0};
   const urlOf=req=>typeof req==='string' ? req : req.url;
@@ -50,9 +51,17 @@ function host(scope='/lab/') {
     } finally { network.inflight--; }
   }
   const caches={
-    keys:async()=>[...records.keys()],
+    keys:async()=>{ enumerated.push('keys'); return [...records.keys()]; },
     delete:async key=>{ deleted.push(key); return records.delete(key); },
+    async match(req,{cacheName}={}) {
+      const url=urlOf(req);
+      matches.push({url,cacheName});
+      const bytes=records.get(cacheName)?.get(url);
+      if (bytes instanceof Error) throw bytes;
+      if (bytes) return new Response(bytes);
+    },
     open:async key=>{
+      opened.push(key);
       if (!records.has(key)) records.set(key,new Map());
       const entries=records.get(key);
       return {
@@ -92,12 +101,66 @@ function host(scope='/lab/') {
       hooks.fetch({request:{url:new URL(path,base).href,mode,method},respondWith(res) { pending=res; }});
       return pending;
     }
-    return {calls,event,request};
+    async function message(data,{count=1,origin=new URL(base).origin}={}) {
+      const pending=[], replies=[], closed=[];
+      const ports=Array.from({length:count},(_,i)=>({
+        postMessage(report) { replies.push(structuredClone(report)); },
+        close() { closed.push(i); },
+      }));
+      hooks.message({data,ports,origin,waitUntil(work) { pending.push(work); }});
+      await Promise.all(pending);
+      return {waits:pending.length,replies,closed};
+    }
+    return {calls,event,request,message};
   }
   const keys=()=>[...records.keys()].filter(key=>key.startsWith(prefix));
   const current=()=>records.get(keys().find(key=>key.endsWith(':'+inventory.sha256)));
-  return {base,prefix,registration,records,keys,current,network,worker,deleted,requested};
+  return {base,prefix,registration,records,keys,current,network,worker,deleted,requested,opened,enumerated,matches};
 }
+
+test('offline shell checks ignore unrelated, cross-origin and incorrectly ported messages',async()=>{
+  const h=host(), worker=h.worker(), check={type:'cerebro-check-shell-v1'};
+  for (const [data,options] of [[null],[{type:'other'}],[check,{count:0}],[check,{count:2}],
+    [check,{origin:'https://elsewhere.invalid'}]]) {
+    assert.deepEqual(await worker.message(data,options),{waits:0,replies:[],closed:[]});
+  }
+  assert.deepEqual([...h.matches,...h.opened,...h.enumerated,...h.deleted,...h.requested,...worker.calls],[]);
+});
+
+test('offline shell checks share concurrent scans and only report counts from the pinned cache',async()=>{
+  const h=host('/CERBRO-OS/web/'), worker=h.worker(), check={type:'cerebro-check-shell-v1'};
+  h.network.online=false;
+  const version=CURRENT.match(/const VERSION = CACHE_PREFIX \+ '([^']+)'/)[1];
+  const cacheName=h.prefix+version+':'+inventory.sha256;
+  const entries=new Map(Object.keys(inventory.map).map(path=>[h.base+path.slice(1),resolveFile(WEB,path.slice(1))]));
+  const urls=[...entries.keys()], total=urls.length;
+  // Keep a complete older cache to catch unscoped lookups and fallbacks.
+  h.records.set(h.prefix+'previous',new Map(entries));
+  h.records.set(cacheName,entries);
+  entries.set(h.base+'uploads/private.edf',Buffer.from('unlisted'));
+  async function scan({missing=0,rejected=0,unreadable=0}={},clients=1) {
+    const report={type:'cerebro-shell-report-v1',version,digest:inventory.sha256,total,
+      verified:total-missing-rejected-unreadable,missing,rejected,unreadable};
+    const results=await Promise.all(Array.from({length:clients},()=>worker.message(check)));
+    for (const result of results) assert.deepEqual(result,{waits:1,replies:[report],closed:[0]});
+    assert.deepEqual(h.matches.splice(0).sort((a,b)=>a.url.localeCompare(b.url)),
+      urls.map(url=>({url,cacheName})).sort((a,b)=>a.url.localeCompare(b.url)));
+    assert.deepEqual([...h.opened,...h.enumerated,...h.deleted,...h.requested,...worker.calls],[]);
+  }
+  await scan({},2);
+  entries.delete(urls[0]);
+  const changed=Buffer.from(entries.get(urls[1]));
+  changed[0]^=1; // A same-size change must fail the digest check.
+  entries.set(urls[1],changed);
+  entries.set(urls[2],Error('private storage detail'));
+  entries.set(urls[3],entries.get(urls[3]).subarray(1));
+  await scan({missing:1,rejected:2,unreadable:1});
+  assert.ok(!entries.has(urls[0]));
+  assert.equal(entries.get(urls[1]),changed);
+  h.records.delete(cacheName);
+  await scan({missing:total});
+  assert.deepEqual([...h.records.keys()],[h.prefix+'previous']);
+});
 
 test('offline install bounds fetches, cleans partial caches, waits for active clients and retries all routes',async()=>{
   assert.ok(withIntegrity(CURRENT,WEB)===CURRENT,'Regenerate offline digests after changing shell files');
@@ -124,6 +187,7 @@ test('offline install bounds fetches, cleans partial caches, waits for active cl
   assert.equal(h.current().size,requested.length);
   assert.equal(records.get(old).get('probe'),'keep');
   for (const path of ['app/js/views/team-replays.mjs','lib/sleep-review.mjs','app/js/views/sleep-review.mjs','lib/brainvision-order.mjs',
+    'lib/offline-check.mjs',
     'lib/lesion-masks.mjs',
     'lib/chb-signal-evidence.mjs',
     'lib/connectome-contrasts-evidence.mjs',

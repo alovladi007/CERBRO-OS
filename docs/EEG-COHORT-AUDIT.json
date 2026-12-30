@@ -1,0 +1,331 @@
+{
+  "historical": {
+    "cohorts": {
+      "cho": {
+        "participants": 50,
+        "post": {
+          "disagreements": [
+            58,
+            5464
+          ],
+          "left": {
+            "correct": [
+              3415,
+              3445
+            ],
+            "disagreements": [
+              30,
+              2830
+            ],
+            "trials": 4845
+          },
+          "right": {
+            "correct": [
+              1331,
+              1303
+            ],
+            "disagreements": [
+              28,
+              2634
+            ],
+            "trials": 4831
+          }
+        },
+        "pre": {
+          "disagreements": [
+            129,
+            4709
+          ],
+          "left": {
+            "correct": [
+              1127,
+              1182
+            ],
+            "disagreements": [
+              55,
+              2309
+            ],
+            "trials": 4845
+          },
+          "right": {
+            "correct": [
+              3668,
+              3594
+            ],
+            "disagreements": [
+              74,
+              2400
+            ],
+            "trials": 4831
+          }
+        },
+        "trials": 9676
+      },
+      "graz": {
+        "participants": 9,
+        "post": {
+          "disagreements": [
+            17,
+            2309
+          ],
+          "left": {
+            "correct": [
+              591,
+              583
+            ],
+            "disagreements": [
+              8,
+              1156
+            ],
+            "trials": 1165
+          },
+          "right": {
+            "correct": [
+              609,
+              600
+            ],
+            "disagreements": [
+              9,
+              1153
+            ],
+            "trials": 1181
+          }
+        },
+        "pre": {
+          "disagreements": [
+            2,
+            2278
+          ],
+          "left": {
+            "correct": [
+              589,
+              587
+            ],
+            "disagreements": [
+              2,
+              1154
+            ],
+            "trials": 1165
+          },
+          "right": {
+            "correct": [
+              562,
+              562
+            ],
+            "disagreements": [
+              0,
+              1124
+            ],
+            "trials": 1181
+          }
+        },
+        "trials": 2346
+      },
+      "source": {
+        "participants": 43,
+        "post": {
+          "disagreements": [
+            5,
+            1197
+          ],
+          "left": {
+            "correct": [
+              682,
+              683
+            ],
+            "disagreements": [
+              1,
+              577
+            ],
+            "trials": 971
+          },
+          "right": {
+            "correct": [
+              639,
+              635
+            ],
+            "disagreements": [
+              4,
+              620
+            ],
+            "trials": 947
+          }
+        },
+        "pre": {
+          "disagreements": [
+            10,
+            1822
+          ],
+          "left": {
+            "correct": [
+              526,
+              522
+            ],
+            "disagreements": [
+              4,
+              894
+            ],
+            "trials": 971
+          },
+          "right": {
+            "correct": [
+              461,
+              467
+            ],
+            "disagreements": [
+              6,
+              928
+            ],
+            "trials": 947
+          }
+        },
+        "trials": 1918
+      }
+    },
+    "order": [
+      "2026-12-23",
+      "2026-12-24"
+    ]
+  },
+  "joinSha256": "7472a20712f127c23413b4702cb4a7b2b0472a7e13b4a125d35a009fed69b646",
+  "limits": "Conditional bounds from binary cue counts alone, assuming the same labeled trials. They do not identify individual changes, authenticate models or repeat scoring.",
+  "mainModuleSha256": "db7415bd0d601ddc28c0efde318efb3761ef04bf74134d7b0fff394e3a44da27",
+  "protocol": "58a79213e8192b7b19ccac95bfa0114fdd422f4c",
+  "rebuildMissing": [
+    "graz",
+    "cho"
+  ],
+  "reducedSourceFieldsAgree": true,
+  "schema": "cerebro-eeg-cross-run-audit-v1",
+  "sourceRepeat": {
+    "order": [
+      "2026-12-23",
+      "2026-12-29"
+    ],
+    "post": {
+      "disagreements": [
+        0,
+        1194
+      ],
+      "left": {
+        "correct": [
+          682,
+          682
+        ],
+        "disagreements": [
+          0,
+          578
+        ],
+        "trials": 971
+      },
+      "right": {
+        "correct": [
+          639,
+          639
+        ],
+        "disagreements": [
+          0,
+          616
+        ],
+        "trials": 947
+      }
+    },
+    "pre": {
+      "disagreements": [
+        0,
+        1812
+      ],
+      "left": {
+        "correct": [
+          526,
+          526
+        ],
+        "disagreements": [
+          0,
+          890
+        ],
+        "trials": 971
+      },
+      "right": {
+        "correct": [
+          461,
+          461
+        ],
+        "disagreements": [
+          0,
+          922
+        ],
+        "trials": 947
+      }
+    }
+  },
+  "sourceSha256": "b6f480b7cdb068decef5c45bc14ff04d3f87753813eeb6f3d4ccc7040bcd933c",
+  "sourceThreeRuns": {
+    "order": [
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-29"
+    ],
+    "post": {
+      "disagreements": [
+        5,
+        1794
+      ],
+      "left": {
+        "correct": [
+          682,
+          683,
+          682
+        ],
+        "disagreements": [
+          1,
+          866
+        ],
+        "trials": 971
+      },
+      "right": {
+        "correct": [
+          639,
+          635,
+          639
+        ],
+        "disagreements": [
+          4,
+          928
+        ],
+        "trials": 947
+      }
+    },
+    "pre": {
+      "disagreements": [
+        10,
+        1918
+      ],
+      "left": {
+        "correct": [
+          526,
+          522,
+          526
+        ],
+        "disagreements": [
+          4,
+          971
+        ],
+        "trials": 971
+      },
+      "right": {
+        "correct": [
+          461,
+          467,
+          461
+        ],
+        "disagreements": [
+          6,
+          947
+        ],
+        "trials": 947
+      }
+    }
+  },
+  "workbenchModuleSha256": "834d01e1da66031b681e8474647133ce6754f50fe1e7fc0be05e607c84776098"
+}

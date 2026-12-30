@@ -6,14 +6,21 @@ Cerebro OS grew out of the *AXON Research v0.1* prototype. It is a ground-up reb
 
 > Research use only. Cerebro OS is not a medical device and does not provide diagnosis, prognosis or treatment recommendations.
 
-## Research checks · December 29, 2026
+## Research checks · December 30, 2026
+
+[Draft review 28](https://github.com/alovladi007/CERBRO-OS/pull/28) adds four offline analyses and a [check for missing or damaged app files](docs/SHELL-INTEGRITY.md#check-an-installed-copy-before-disconnecting). The [platform review](docs/REPLAY-REVIEW.md) lists the checks, their limits and the remaining decisions across all twelve laboratories.
+
+- In **Research laboratories → Compare sleep studies**, compare [EEG with and without the eye channel](docs/SLEEP-TRANSFER-MIX-RESULTS.md). Changing the mix of stages reverses the direction of the apparent gain in the hospital study.
+- In **Research laboratories → Study inventory → Rebuilt EEG model**, [bound how many predictions could have changed](docs/EEG-COHORT-AUDIT.md) between runs.
+- In **Research laboratories → Open motor imagery**, inspect [the eight-person pilot](docs/IMAGERY-PILOT-RESULTS.md). The historical score reproduced, but the previous instruction and trial order predicted held-out cues better than post-cue EEG.
+- In **Engineering → Phantom transfer**, examine [signed voltage steps](docs/PHANTOM-STEPS-RESULTS.md). The detector found all eight primary edges and produced 816 extra detections.
 
 The [research integration](docs/RESEARCH-INTEGRATION-CHECKS.md) reached `main` on December 29. See the [current plan and evidence for each laboratory](docs/ROADMAP.md) for the next independent checks. It has no clinical authorization, public deployment approval or approved pricing.
 
 - **Start a study.** Open `/app/#overview/plan` to [freeze a protocol and source snapshot](docs/STUDY-PLAN.md), link a saved run and track local review. [Independent screening](docs/INDEPENDENT-SCREENING.md), [private table replay](docs/TABLE-REPLAY.md) and the [review bundle](docs/PROJECT-BUNDLE.md) support work across profiles.
 - **Check signal quality.** The [input inventory](docs/EEG-INPUT-COUNTS.md) counts 5,439,499,424 EEG channel values from four datasets after removing overlap. These are measurements, with repeated observations from the same people. The [completed native-rate audit](docs/EEG-RELIABILITY.md) covers 1,526 recordings, 109 people and 1,780,056,064 EEG values. The 327 imagery files are included once. In a separate [cross-night routing study](docs/SLEEP-ROUTING-RESULTS.md), personal references resolved 17 of 22 lead pairs, compared with 19 using pooled references. The [masked sensor experiment](docs/MASKED-RESIDUAL-RESULTS.md) did not establish a neural correction advantage over ridge.
 - **Inspect failures.** Examine [sleep changes](docs/SLEEP-TRANSITIONS-RESULTS.md), [held-center EEG and fMRI comparisons](docs/CONNECTOME-CONTRASTS-RESULTS.md), [CHB-MIT event detection](docs/CHB-SIGNAL-RESULTS.md), [sampling bias](docs/CHB-ENRICHMENT-RESULTS.md) and [head-phantom transfer](docs/PHANTOM-SHIFT-RESULTS.md).
-- **Reproduce a run.** The [offline comparison tool](docs/PUBLIC-COMPARISON.md) supports 100 comparisons in 24 analysis groups. Search by dataset or condition and open a direct link from a study. The [PostgreSQL worker queue](docs/TEAM-REPLAYS.md) can recompute seven specified analyses from authorized local inputs. [Recorded drills](docs/TEAM-REPLAY-DRILL.md) show which paths have been exercised. [Pilot measures](docs/PILOT-MEASURES.md) distinguish verified work, missing attempts and unknown costs.
+- **Reproduce a run.** The [offline comparison tool](docs/PUBLIC-COMPARISON.md) supports 108 comparisons in 25 analysis groups. Search by dataset or condition and open a direct link from a study. The [PostgreSQL worker queue](docs/TEAM-REPLAYS.md) can recompute seven specified analyses from authorized local inputs. [Recorded drills](docs/TEAM-REPLAY-DRILL.md) show which paths have been exercised. [Pilot measures](docs/PILOT-MEASURES.md) distinguish verified work, missing attempts and unknown costs.
 - [Compare both 100-fit EEG evaluations](docs/EEG-ENCODER-RESULTS.md#reconciliation) in Study inventory. The [December 29 rebuild](docs/EEG-DEVELOPMENT-REBUILD.md) verified all 100 fits. Two [PhysioNet evaluations](docs/EEG-COHORT-REPLAY.md) reproduced 68.91% balanced accuracy on the same 43 held-out people. The [probability reviewer](docs/EEG-PROBABILITY-REVIEW.md) accepts two matching, pooled reports for inspection on this device.
 - [Review BrainVision discrepancies](docs/BRAINVISION.md#bids-metadata-diagnostic--december-28-2026) in the planner. The pinned metadata failed validation. Processing is on hold. The [BIDS evidence review](docs/BIDS-RECEIPT-REVIEW.md) checks what the human and mouse reports establish separately.
 - [Sleep Telemetry](docs/SLEEP-TELEMETRY-PLAN.md) reports transfer to a separate hospital study. The [night viewer](docs/SLEEP-TELEMETRY-VIEWER.md) and [stage replay](docs/SLEEP-CHECKPOINT-RESULTS.md) cover the same 44 nights. [MRI motion checks](docs/FMRI-MOTION-QC.md) cover aligned images and a scanner phantom.
@@ -49,10 +56,12 @@ Compare [personal and donor predictions when the two disagree](docs/IMAGERY-BLEN
 ## Quick start
 
 ```sh
-git clone --branch research/reproducible-platform https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
+git clone --branch main https://github.com/alovladi007/CERBRO-OS.git && cd CERBRO-OS
 npm run fetch:models # optional, once: download and verify model weights (67 MB)
 npm start            # http://127.0.0.1:4700  (Node ≥ 20, no npm install needed)
 ```
+
+To inspect the December 30 draft in a new clone, run `git switch --track origin/research/independent-replay-qualification` before starting the server.
 
 Open http://127.0.0.1:4700 for the landing page and http://127.0.0.1:4700/app/ for the workspace. To update an existing copy: `git pull`, run `npm run fetch:models` if the registry changed, restart `npm start`, then press ⌘/Ctrl-Shift-R once in the browser (the app is an offline-capable PWA).
 
@@ -72,7 +81,8 @@ npm test                   # run the Node test suites
 python3 -B scripts/qualification.py --check   # discover separate browser and scientific jobs
 npm run check              # syntax-check every module
 npm run fetch:models       # download registered model weights from their pinned revisions; verify SHA-256
-npm run fetch:models -- --check   # verify only
+npm run fetch:models -- --check   # verify the catalog offline, allow absent optional weights
+npm run fetch:models -- --strict  # require the full local installation, no downloads
 npm run test:models        # full model inference check (needs the weights)
 npm run vendor:onnxruntime # re-vendor ONNX Runtime Web (checks npm integrity, writes a hash manifest)
 npm run gen:hosts          # regenerate nginx/Netlify/Vercel/Cloudflare configs from policy.mjs

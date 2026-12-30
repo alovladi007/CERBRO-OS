@@ -32,11 +32,13 @@ MARKERS = {
     "team-replay-drill": ("disposable PG with a restricted worker",),
     "static-rollback": ("Both approved snapshots promote and roll back",),
     "offline-install": ("upgrade from the pinned 1.61.0 static tree",),
+    "phantom-steps": ("the original Walking file independently reproduces step and specificity counts",),
     "phantom-shift": ("optional independent scalar replay on the actual 30-second Walking segment",),
 }
 PG = {"accounts", "restore-inventory", "replay-accounting-postgres",
       "replay-readiness-postgres", "team-replay-drill"}
 STATIC = {"static-rollback", "offline-install"}
+WALKING_SUITES = {"phantom-shift", "phantom-steps"}
 
 
 def gated(source, paths):
@@ -49,12 +51,12 @@ def gated(source, paths):
                 or name in PG)
         read_key = r"""process\.env(?:\.|\[\s*['"])"""
         require(not re.search(read_key+"CEREBRO_STATIC_REHEARSAL", text) or name in STATIC)
-        require(not re.search(read_key+"PHANTOM_NPZ", text) or name == "phantom-shift")
+        require(not re.search(read_key+"PHANTOM_NPZ", text) or name in WALKING_SUITES)
         if name in PG:
             result[i] = "postgres"
         elif name in STATIC:
             result[i] = "static"
-        elif name == "phantom-shift":
+        elif name in WALKING_SUITES:
             result[i] = "walking"
     return result
 

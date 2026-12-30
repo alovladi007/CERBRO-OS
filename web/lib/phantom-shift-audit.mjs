@@ -83,7 +83,7 @@ function classify(prediction,measured,limits) {
   return results;
 }
 
-function alter(original,kind,cols) {
+export function alter(original,kind,cols) {
   const out=original.map(a=>a.slice()), [i,j]=cols;
   const means=original.map(initial);
   if (kind==='persistent') {

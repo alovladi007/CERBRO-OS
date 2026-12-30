@@ -26,11 +26,117 @@ function compare(keys) {
     }).join('')}</svg>`;
 }
 
+const pilotNames={postCue:'EEG after cue',preCue:'EEG before cue',cueHistory:'Cue history only'};
+const pilotPercent=x=>(x*100).toFixed(2)+'%';
+
+export function pilotFigure(pilot,measure) {
+  const title={balanced:'Pooled balanced accuracy',left:'Left cue recall',right:'Right cue recall'};
+  if (!Object.hasOwn(title,measure)) throw Error('Unknown pilot measure');
+  const side=measure==='left'?0:1;
+  const rows=Object.entries(pilotNames).map(([key,label])=>{
+    const model=pilot.models[key], all=measure==='balanced';
+    const score=all?model.balancedAccuracy:model.recall[side];
+    const correct=all?model.correct:model.confusion[side][side], n=all?pilot.testTrials:model.support[side];
+    return '<div style="margin-top:.8rem;font-variant-numeric:tabular-nums">'+
+      '<div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px">'+
+      '<strong>'+label+'</strong><span class="small muted">'+correct+' of '+n+' correct</span>'+
+      '<strong style="margin-left:auto">'+pilotPercent(score)+'</strong></div>'+
+      '<svg width="100%" height="20" style="display:block" aria-hidden="true">'+
+      '<rect x="0" y="5" height="10" width="100%" fill="var(--bg-sunken)"/>'+
+      '<rect data-pilot-bar="'+key+'" x="0" y="5" height="10" width="'+(100*score)+'%" fill="var(--chart-'+
+      (key==='postCue'?1:key==='preCue'?2:3)+')"/>'+
+      '<line x1="50%" x2="50%" y1="1" y2="19" stroke="var(--ink)"/></svg></div>';
+  });
+  return '<figure style="margin:0 0 1rem"><figcaption><strong>'+title[measure]+'</strong></figcaption>'+
+    rows.join('')+'<div class="small muted" aria-hidden="true" style="display:flex;justify-content:space-between">'+
+    '<span>0%</span><span>50%</span><span>100%</span></div></figure>';
+}
+
+export function pilotContrast(pilot,control) {
+  if (!['preCue','cueHistory'].includes(control)) throw Error('Unknown pilot comparator');
+  const pair=pilot.pairs[control], pp=(pair.change>0?'+':'')+(100*pair.change).toFixed(2).replace('-','−');
+  const description=control==='preCue'
+    ? 'Before-cue EEG used the preceding rest period, from 3 to 0.5 seconds before the cue.'
+    : 'The history model used only the previous instruction and trial position. It received no EEG.';
+  const baseline=control==='preCue'?'before-cue EEG':'cue history alone';
+  return '<p>'+description+'</p><p class="verdict">Switching from '+baseline+
+    ' to after-cue EEG changed pooled balanced accuracy by <strong>'+pp+' percentage points</strong> on the same '+
+    pilot.testTrials+' trials.</p><div class="metrics">'+
+    metric('Corrections',pair.corrected,'Only after-cue EEG correct')+
+    metric('New errors',pair.lost,'Only the control correct')+
+    metric('Both correct',pair.bothCorrect)+metric('Both wrong',pair.bothWrong)+'</div>';
+}
+
+function pilotBody(pilot,digest) {
+  const post=pilot.models.postCue;
+  const rows=Object.entries(pilotNames).flatMap(([key,label])=>
+    pilot.models[key].confusion.map(([left,right],i)=>[label,i?'Right':'Left',left,right]));
+  const matrix=table(['Method','Cue','Called left','Called right'],rows,{numeric:[2,3]});
+  return '<p>Six people supplied '+pilot.trainingTrials+' training trials. The two held-out people supplied '+
+    pilot.testTrials+' trials, with 45 cues for each hand. These 24 recordings overlap the 327-file study above. '+
+    'This pilot uses a different model and split.</p>'+
+    '<p>The replay matched the original after-cue score of <strong>'+pilotPercent(post.balancedAccuracy)+'</strong>. '+
+    'The model called '+post.predictedRight+' of '+pilot.testTrials+' cues “right”. It recognized only '+
+    post.confusion[0][0]+' of 45 left cues.</p>'+
+    '<label class="field" style="max-width:24rem;grid-template-columns:minmax(0,1fr)">Pilot measure'+
+    '<select id="mi-pilot-measure"><option value="balanced">Balanced accuracy</option>'+
+    '<option value="left">Left cue recall</option><option value="right">Right cue recall</option></select></label>'+
+    '<div id="mi-pilot-figure" aria-live="polite" aria-atomic="true"></div>'+
+    '<p class="small muted">Recall is the share of cues on one side identified correctly. This pilot pools the trials, then averages the two recalls. The larger study weights each person equally.</p>'+
+    '<h3>What changed across all 90 trials?</h3>'+
+    '<label class="field" style="max-width:24rem;grid-template-columns:minmax(0,1fr)">Compare after-cue EEG with'+
+    '<select id="mi-pilot-control"><option value="cueHistory">Cue history only</option>'+
+    '<option value="preCue">EEG before cue</option></select></label>'+
+    '<div id="mi-pilot-pairs" aria-live="polite" aria-atomic="true"></div>'+
+    '<p>Only two people contributed test trials. Their results cannot establish performance in a new population or voluntary control. Visual cues, eye or muscle activity and task order could influence the predictions.</p>'+
+    '<details id="mi-pilot-matrices"><summary>Inspect the confusion tables</summary>'+
+    '<p>Each row gives the predictions for one instructed side. Each method scored the same 90 trials.</p>'+matrix+'</details>'+
+    '<details id="mi-pilot-method"><summary>Check the pilot method and sources</summary>'+
+    '<p>The replay used runs 04, 08 and 12. It compared 2.5 seconds of EEG starting 0.5 seconds after the cue with an equally long window before the cue. '+
+    'Both EEG models used band power from C3, Cz and C4 with logistic regression. Only training trials determined scaling and model parameters.</p>'+
+    '<p>Two readers agreed on the three selected signals and their annotations. Welch and direct Fourier calculations agreed within the specified tolerance on 4,320 features and gave identical test decisions.</p>'+
+    '<p>The browser verifies the aggregate file, recalculates both recalls and balanced accuracy, and checks the paired counts against the confusion tables. '+
+    'Replaying the signals requires the private archive. Its digest identifies a saved copy and cannot authenticate the publisher’s original manifest.</p>'+
+    '<p class="small">Uses information from Schalk G (2009), <a href="https://doi.org/10.13026/C28G6P">PhysioNet EEG Motor Movement/Imagery Dataset v1.0.0</a>, '+
+    '<a href="https://physionet.org/content/eegmmidb/view-license/1.0.0/">ODC-By 1.0</a>. '+
+    '<a href="https://github.com/alovladi007/CERBRO-OS/blob/9407208aa2efa8077680a45d73517c0bdf534f66/docs/IMAGERY-PILOT-PLAN.md">Frozen pilot plan</a></p>'+
+    '<p class="small">Pilot report SHA-256<br><code>'+digest+'</code></p></details>'+
+    '<div class="actions"><button class="btn" type="button" id="mi-pilot-save">Export pilot JSON</button>'+
+    '<button class="btn" type="button" id="mi-pilot-back">Return to main study</button></div>';
+}
+
+async function wirePilot(get) {
+  const out=get('pilot-body'), title=get('pilot-title');
+  get('pilot-jump').onclick=()=>{
+    title.focus({preventScroll:true});
+    title.scrollIntoView({block:'start'});
+  };
+  try {
+    const {checkedPilot,pilotText,pilotDigest}=await import('../../../lib/imagery-pilot.mjs');
+    const pilot=await checkedPilot();
+    if (!out.isConnected) return;
+    out.innerHTML=pilotBody(pilot,pilotDigest);
+    const measure=get('pilot-measure'), baseline=get('pilot-control');
+    measure.onchange=()=>{ get('pilot-figure').innerHTML=pilotFigure(pilot,measure.value); };
+    baseline.onchange=()=>{ get('pilot-pairs').innerHTML=pilotContrast(pilot,baseline.value); };
+    const region=$('.table-wrap',out);
+    region.tabIndex=0;
+    region.setAttribute('role','region');
+    region.setAttribute('aria-label','Pilot confusion counts by cue and model');
+    get('pilot-save').onclick=()=>download('IMAGERY-PILOT-RESULTS.json',pilotText);
+    get('pilot-back').onclick=()=>get('model').focus();
+    measure.onchange();
+    baseline.onchange();
+  } catch {
+    if (out.isConnected) out.textContent='The pilot report could not be verified. Pilot scores and export are unavailable. The 327-file study remains separate.';
+  }
+}
+
 export function renderImagery(main) {
   const a = e.audit, f = e.exploratory, t = f.transitions;
   main.innerHTML = pageHead('Human EEG / Motor imagery','Left or right fist?',
     'People imagined moving a fist in response to a visual target. Can an EEG model predict the instructed side in someone new?')
-    + '<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/physionet">Compare resting EEG</a> · <a href="#research-labs/eeg-transfer">External transfer study</a></p>'
+    + '<p><a href="#research-labs">All laboratories</a> · <a href="#research-labs/physionet">Compare resting EEG</a> · <a href="#research-labs/eeg-transfer">External transfer study</a> · <button class="btn small" type="button" id="mi-pilot-jump">Eight-person pilot</button></p>'
     + `<section class="card">
       <div class="eyebrow">PhysioNet · EEGMMIDB · Runs 04, 08 and 12</div>
       <div class="grid3">${metric('EEG after cue',pct(models.post.balancedAccuracy),'95% interval '+ci(models.post))}
@@ -89,6 +195,11 @@ export function renderImagery(main) {
       <progress id="mi-progress" max="109" value="0" aria-label="Participants processed"></progress><p id="mi-status" role="status"></p>
       <p class="small">Files remain on this device. Uses information from <a href="https://doi.org/${e.doi}">${e.attribution}</a>, made available under <a href="${e.licenseUrl}">Open Data Commons Attribution 1.0</a>.</p>
       <p><a href="https://github.com/alovladi007/CERBRO-OS/blob/${e.protocol}/docs/MOTOR-IMAGERY-PROTOCOL.md">Frozen protocol</a> · <a href="https://github.com/alovladi007/CERBRO-OS/blob/${f.amendment}/docs/MOTOR-IMAGERY-CONTROLS.md">Exploratory plan</a></p>
+    </section>
+    <section class="card" id="mi-pilot" aria-labelledby="mi-pilot-title" style="overflow-wrap:anywhere">
+      <div class="eyebrow">Separate analysis · eight-person pilot</div>
+      <h2 id="mi-pilot-title" tabindex="-1" style="scroll-margin-top:6rem">Could cue history predict the hand without EEG?</h2>
+      <div id="mi-pilot-body"><p role="status">Checking the pilot report…</p></div>
     </section>`;
   const get = id => $('#mi-'+id,main), model=get('model'), windowSelect=get('window');
   model.onchange = () => {
@@ -107,6 +218,7 @@ export function renderImagery(main) {
   model.onchange();
   windowSelect.onchange();
   get('export').onclick = () => download('CERBRO-Motor-Imagery.json',JSON.stringify(e,null,2));
+  wirePilot(get);
   wireReplay(main,get,e,new URL('../../../lib/motor-imagery-worker.mjs',import.meta.url),
     'motor-imagery-verification','Trial counts, power, transitions and five model summaries agree. Paired counts are ready.',wirePairs(get),'imagery');
 }

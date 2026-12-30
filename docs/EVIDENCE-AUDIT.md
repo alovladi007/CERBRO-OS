@@ -1,5 +1,7 @@
 # Checking private research inputs offline
 
+For a partial EEG restore, [count missing and rejected recordings](EEG-CACHE-RECOVERY.md) before running the full audit.
+
 Use this audit after transferring or restoring a private cache. It runs offline, without fitting a model or emitting participant identifiers. Keep each directory outside this repository with mode 0700. Use the [analysis dependencies](../scripts/requirements-transfer.txt).
 
 ```sh

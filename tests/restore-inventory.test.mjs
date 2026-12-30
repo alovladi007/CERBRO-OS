@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { run as reviewPoint } from '../scripts/review-recovery-point.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, chmod, stat, symlink, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -147,10 +148,12 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   const dir = await mkdtemp(join(tmpdir(),'cerebro-inventory-'));
   t.after(() => rm(dir,{recursive:true,force:true}));
   const cluster = startPostgres();
-  t.after(() => cluster.stop());
+  let stopped = false;
+  t.after(() => { if (!stopped) cluster.stop(); });
   const source = await cluster.database(), stale = await cluster.database(), fresh = await cluster.database();
   const db = await PostgresStore.connect({databaseUrl:source,key});
-  t.after(() => db.close());
+  let closed = false;
+  t.after(() => { if (!closed) return db.close(); });
   await db.importState(initial());
   const frozen = await db.transaction(async (state,client) => {
     const record = {id:'team-approved',teamId:'private-team',revision:1,updatedAt:'2026-12-01T00:00:00.000Z',
@@ -272,10 +275,22 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   const bytes = await readFile(file);
   assert.equal(receipt.digest,receiptDigest(bytes));
   assert.notEqual(receipt.digest,current.digest);
+  const args = ['postgres', file, receipt.digest, receipt.captured];
+  const reviewer = { RECOVERY_EVIDENCE_KEY: evidenceKey };
+  const review = await reviewPoint(args, reviewer);
+  assert.deepEqual(review, {
+    schema: 'cerebro-recovery-point-review-v1', storage: 'postgres', inventorySchema: receipt.schema,
+    captured: receipt.captured, digest: receipt.digest, counts: receipt.counts,
+    sourceExclusions: receipt.exposure, restoredStateChecked: false,
+  });
+  assert.equal(Object.keys(review.counts).length, 8);
+  await assert.rejects(reviewPoint(['file', ...args.slice(1)], reviewer));
+  assert.deepEqual(await readFile(file), bytes);
   assert.equal((await stat(file)).mode & 0o777,0o600);
   await assert.rejects(run(['capture',file],env(source)), /EEXIST/);
   const verify = url => run(['check',file,receipt.digest],env(url));
   assert.equal((await verify(stale)).matches,false);
+  const retained = cluster.backup(source);
   cluster.dumpRestore(source,fresh);
   const result = await verify(fresh);
   assert.equal(result.schema,'cerebro-restore-comparison-v3');
@@ -309,4 +324,31 @@ test('disposable PostgreSQL restores detect stale identities, grants, content, r
   await cluster.query(source, "DELETE FROM cerebro_projects WHERE id='shared-copy'");
   const removed = await captureInventory(config(source));
   assert.equal(removed.counts.comments,0);
+
+  // Simulate losing the entire source cluster, including its login and data directory.
+  await db.close();
+  closed = true;
+  cluster.stop();
+  stopped = true;
+  const replacement = startPostgres();
+  t.after(() => replacement.stop());
+  const recovered = await replacement.database();
+  assert.throws(() => replacement.restore({}, recovered), /fixture backup/);
+  replacement.restore(retained, recovered);
+
+  const password = secret();
+  await replacement.query(recovered, `CREATE ROLE inventory_reader LOGIN PASSWORD '${password}'`);
+  const readerUrl = recovered.replace(/^postgresql:\/\/[^@]+@/, `postgresql://inventory_reader:${password}@`);
+  assert.ok(readerUrl !== recovered);
+  await assert.rejects(verify(readerUrl)); // No table access yet.
+  await replacement.query(recovered, 'GRANT SELECT ON ALL TABLES IN SCHEMA public TO inventory_reader');
+  await assert.rejects(replacement.query(readerUrl, 'UPDATE cerebro_users SET doc=doc WHERE false'), { code:'42501' });
+  const cold = await verify(readerUrl);
+  assert.ok(Number.isFinite(cold.comparisonMillis) && cold.comparisonMillis >= 0);
+  assert.deepEqual(cold, { ...result, comparisonMillis: cold.comparisonMillis });
+  assert.equal(Object.keys(cold.groups).length, 8);
+  assert.deepEqual(cold.restoredExposure, { sessions:0, invitations:0, activeJobs:0 });
+  assert.equal((await restored(readerUrl,removed)).matches,false); // Later deletion still requires reconciliation.
+  await replacement.query(recovered, 'REVOKE SELECT ON cerebro_publications FROM inventory_reader');
+  await assert.rejects(verify(readerUrl));
 });

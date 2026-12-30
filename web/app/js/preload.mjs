@@ -109,7 +109,8 @@ const ROUTES = {
   "views/phantom-shift.mjs",
   "../../lib/phantom-shift-evidence.mjs",
   "../../lib/phantom-replay.mjs",
-  "../../lib/phantom-shift-audit.mjs"
+  "../../lib/phantom-shift-audit.mjs",
+  "../../lib/phantom-steps.mjs"
  ],
  "twin-registry": [
   "views/twin-registry.mjs",
@@ -145,6 +146,7 @@ const ROUTES = {
  ],
  "settings": [
   "views/settings.mjs",
+  "../../lib/offline-check.mjs",
   "policy.mjs",
   "guard.mjs"
  ],
@@ -488,6 +490,20 @@ const ROUTES = {
   "../../lib/eeg-routing.mjs",
   "../../lib/routing-repeat.mjs"
  ],
+ "research-labs/sleep-transfer": [
+  "views/sleep-transfer.mjs",
+  "../../lib/sleep-transfer.mjs",
+  "../../lib/sleep-linear-evidence.mjs",
+  "../../lib/sleep-linear-stages-evidence.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs",
+  "../../lib/sleep-checkpoint.mjs",
+  "../../lib/sleep-review.mjs",
+  "../../lib/sleep-evidence.mjs",
+  "../../lib/sleep-checkpoint-evidence.mjs",
+  "../../lib/sleep-coverage.mjs",
+  "../../lib/sleep-coverage-evidence.mjs",
+  "../../lib/public-sleep-comparisons.mjs"
+ ],
  "research-labs/sleep-stage-mix": [
   "views/sleep-stage-mix.mjs",
   "../../lib/sleep-stage-mix.mjs",
@@ -578,6 +594,9 @@ const ROUTES = {
  ],
  "research-labs/study-inventory": [
   "views/study-inventory.mjs",
+  "views/eeg-cache-review.mjs",
+  "../../lib/eeg-cache-review.mjs",
+  "../../lib/input-checks.mjs",
   "views/encoder-rebuild.mjs",
   "../../lib/signal-coverage.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
@@ -603,7 +622,6 @@ const ROUTES = {
   "../../lib/graz-b-evidence.mjs",
   "../../lib/graz-b.mjs",
   "../../lib/cross-task-evidence.mjs",
-  "../../lib/input-checks.mjs",
   "../../lib/mouse-model.mjs",
   "../../lib/mouse-holdout.mjs",
   "../../lib/eegmmidb-evidence.mjs",

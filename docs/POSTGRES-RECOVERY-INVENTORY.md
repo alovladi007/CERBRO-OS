@@ -19,6 +19,8 @@ Keep the returned digest, time, exclusions and source counts in the independent 
 
 The inventory stores keyed row commitments randomized for each capture. The program reads account and research metadata and decrypts projects, publications and comments in memory. The inventory omits usernames, project IDs, project texts, comment text and authors, retained snapshots and decisions, protocol titles, credential hashes, invitation and session tokens and study records. Treat the file and counts as restricted operational information. The retained row counts and capture time may themselves be sensitive. Limit access, honor deletion and retention requirements and keep the file out of Git.
 
+An authorized second operator can [review the retained inventory offline](RECOVERY-POINT-REVIEW.md) against the independently recorded digest and capture time before opening the restore.
+
 ## Rehearse restoration offline
 
 Restore the approved backup on an isolated target with workers, sign-in and sending disabled. Do not restore browser sessions or invitation tokens. Use the provider's approved recovery procedure for any changes. Do not bring up a service to let it expire old sessions or resume jobs. Keep a copy of the original backup, its provenance and the decision history.
@@ -42,7 +44,7 @@ An authenticated comparison returns `cerebro-restore-comparison-v3` with eight g
 | Comments | Authenticated discussion text, author, revision and project hash, protocol title and version, thread parent, creation and resolution timestamps |
 | Publications | Team and project, frozen projection, revision and fingerprint, assigned accounts, retired state and recorded decision |
 
-Every restored session, invitation and queued or running job blocks a match. Even expired rows count until removed. The inventory records only counts for source sessions and invitations because recovery must discard them. Active jobs prevent source capture. An account deletion can cascade to its personal projects, comments and activity records. A deletion and a missing newer write have different implications, so inspect all seven groups.
+Every restored session, invitation and queued or running job blocks a match. Even expired rows count until removed. The inventory records only counts for source sessions and invitations because recovery must discard them. Active jobs prevent source capture. An account deletion can cascade to its personal projects, comments and activity records. A deletion and a missing newer write have different implications, so inspect all eight groups.
 
 ### Publication integrity
 
@@ -102,3 +104,11 @@ The older copy matched its original inventory once the restored invitation was r
 | Replays | 0 | 1 | 0 | 0 |
 
 The [test](../tests/restore-inventory.test.mjs) also refused a failed key check, an altered inventory, an old digest, a duplicate output path, permissive receipt access, an inconsistent team index and an unreadable project. This exercise did not operate an institutional login, an off-site backup or a managed database.
+
+## Rehearsal after loss of the source cluster
+
+On December 30, the [disposable restore test](../tests/restore-inventory.test.mjs) retained a PostgreSQL 17 custom-format backup of generated accounts, studies and team records. After a later deletion, the test shut down the source cluster and removed its data directory. A newly initialized cluster restored the earlier backup into an empty database. It received a new database login and the original test project and inventory keys.
+
+The new login could not compare records before receiving read access. With SELECT access it matched all eight groups at the earlier approved point with zero differences. No sessions, invitations or active jobs were restored. The login could not update account rows. Revoking read access to publications prevented a comparison. The same restore **failed to match the later deletion record**. Reconcile later deletions and access changes before reopening any service.
+
+Repeat the [three recovery suites](RECOVERY-POINT-REVIEW.md#local-rehearsal) with the PostgreSQL fixture enabled. The disposable backup exists in test process memory on one host. This exercise does not demonstrate off-site custody, survival of host loss, institutional identity recovery or an acceptable recovery time.

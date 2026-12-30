@@ -1,8 +1,9 @@
 // Offline recovery: authenticate the encrypted source, restore into a NEW directory,
 // revoke all sessions and team invitations, and never overwrite the source or a live workspace.
-import { constants, promises as fs } from 'node:fs';
+import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { SyncStore, decodeSnapshot, MAX_SNAPSHOT_BYTES } from './sync-store.mjs';
+import { SyncStore } from './sync-store.mjs';
+import { readPilot } from './recovery-files.mjs';
 
 const within = (a,b) => a === b || a.startsWith(b + path.sep);
 const roles = new Set(['owner', 'editor', 'viewer']);
@@ -10,7 +11,7 @@ const validId = id => typeof id === 'string' && id.trim().length > 0;
 
 // Operate only on the freshly decoded copy. A pre-teams v1 workspace has no teams key.
 // Reject ambiguous access relationships before creating even an empty destination.
-function prepareRecovery(state) {
+export function prepareRecovery(state) {
   const users = new Set(), teamIds = new Set();
   const teams = Object.hasOwn(state, 'teams') ? state.teams : [];
   if (!Array.isArray(teams) || Object.hasOwn(state, '__proto__')) throw Error('Invalid snapshot structure.');
@@ -53,13 +54,7 @@ export async function restoreSnapshot({ snapshot, destination, key, webRoot, pro
   const protectedRoots = await Promise.all(protectedDirectories.filter(Boolean).map(p => fs.realpath(p)));
   if (within(dir, root) || protectedRoots.some(p => within(dir,p) || within(p,dir)))
     throw Error('Restore destination overlaps a protected directory.');
-  const handle = await fs.open(snapshot, constants.O_RDONLY | constants.O_NOFOLLOW);
-  let state;
-  try {
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.size < 29 || stat.size > MAX_SNAPSHOT_BYTES) throw Error('Invalid snapshot size or type.');
-    state = decodeSnapshot(await handle.readFile(), key);
-  } finally { await handle.close(); }
+  const state = await readPilot(snapshot, key);
   const result = prepareRecovery(state);
   // mkdir (not recursive) is deliberately exclusive. A pre-existing directory is refused,
   // even if empty, and concurrent invocations cannot both succeed.

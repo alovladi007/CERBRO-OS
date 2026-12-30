@@ -41,12 +41,15 @@ test('every public comparison uses a known primary source and finite reproducibl
     -4.423840151287,8.709793654514,.370016696345,-5.539946533511,11.012579114882,.584667031764,
     -.002582,.003077,.000495,-.020156,.097533,.077377,
     5.569838286418,7.610126198152,5.577777664823,4.238893486442,5.733533436262,4.391134452499,
-    2.657590916493,3.690697673574,2.884179314999,-.295486111111,1.070572916667,.339930555556];
-  const legacy=createHash('sha256');
-  assert.equal(Object.keys(COMPARISONS).length,24);
+    2.657590916493,3.690697673574,2.884179314999,-.295486111111,1.070572916667,.339930555556,
+    -.480338939773,-9.362964693184,-3.243370786682,-3.421999916108,
+    -2.034429244503,-5.965516574657,-3.190778833031,-3.341654474354];
+  const legacy=createHash('sha256'),priorRelease=createHash('sha256');
+  assert.equal(Object.keys(COMPARISONS).length,25);
   assert.equal(choices.length,reference.length);
   for (const [i,input] of choices.entries()) {
     const data=await publicComparison(input);
+    if(i<100) priorRelease.update(JSON.stringify(data)+'\n');
     if(i<66) legacy.update(JSON.stringify(data)+'\n');
     const {source,result:r}=data;
     assert.equal(source.inventoryId,primarySource(input));
@@ -65,6 +68,8 @@ test('every public comparison uses a known primary source and finite reproducibl
     assert.equal(run.fullResultSha256,hash(data));
     assert.deepEqual(await verifyComparisonRun(run,source.inventoryId),data);
   }
+  // All 100 choices from e459586 must remain portable across profiles.
+  assert.equal(priorRelease.digest('hex'),'90be0036b00c6f3c7fdb18b4d8e2d2669dbfbebd181f4292293d506a12280bd9');
   // Exact newline-delimited JSON of all 66 pre-extension results from 1b8f8aa.
   assert.equal(legacy.digest('hex'),'3ba74e1ed9d4632390a19f80b5c488d348cc516526d48085a393230a80ebc2ca');
 });

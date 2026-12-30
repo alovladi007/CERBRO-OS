@@ -22,14 +22,16 @@ function results(data) {
     </div>
     ${table(['Measurement','Calculation','Value'],[first,second].map(value=>
       [esc(value.label),expression(value),display(value.value)]),{numeric:[2]})}
-    <p class="small">${first.denominator===null?
+    <p class="small">${data.input.study==='sleepTransfer' && first.denominator===null?
+      'Each model gain is a weighted sum of the five stage gains. See Methods and uncertainty for the stage counts and weights.':
+      first.denominator===null?
       'The published report provides the two summary measurements. This step recomputes their contrast.':
       'The report provides counts and denominators. Each rate is recalculated before the final comparison.'}
       Values are shown to seven significant digits.</p>
     <p>${esc(limits)}</p>
     <div class="actions"><button id="pc-save" class="btn primary">Save calculation</button>
       <a class="btn" id="pc-link" href="${esc(comparisonPath(data.input))}">Link to this comparison</a>
-      <a class="btn" id="pc-study" href="#research-labs/${esc(s.route)}">Methods and uncertainty</a></div>
+      <a class="btn" id="pc-study" href="#research-labs/${esc(s.route)}${data.input.study==='sleepTransfer'?'/'+esc(data.input.variant):''}">Methods and uncertainty</a></div>
     <details><summary>Evidence and method</summary>
       <p><a href="${esc(s.url)}" target="_blank" rel="noreferrer noopener">${esc(s.dataset)}</a> ·
         version ${esc(s.version)} · ${esc(s.credit)} · ${esc(s.license)}</p>

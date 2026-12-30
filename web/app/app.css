@@ -85,6 +85,7 @@ p { margin: .5em 0; }
 .btn.ghost:hover { background: var(--bg-sunken); }
 .btn.small { padding: 4px 9px; font-size: 12.5px; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+#shell-export[hidden] { display: none; }
 .btn .ic { flex: none; }
 .icon-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-elev); cursor: pointer; color: var(--ink-2); flex: none; }
 .icon-btn:hover { color: var(--ink); border-color: var(--line-strong); }
@@ -568,3 +569,20 @@ mark.ent small { font-family: var(--font-mono); font-size: 9.5px; color: var(--m
 #pub-panel .actions { flex-wrap: wrap; }
 #pub-detail h3, #pub-preview-body h4 { margin-top: 18px; }
 @media print { #pub-panel { display: none !important; } }
+
+/* Paired linear sleep studies. Keep labels outside the scaled plot. */
+#sleep-transfer > :is(.card,.grid2) + :is(.card,.grid2) { margin-top: 20px; }
+#sleep-transfer :is(.field,select) { min-width: 0; max-width: 100%; }
+#sleep-transfer code { white-space: normal; overflow-wrap: anywhere; }
+#transfer-summary .metric strong { font-size: clamp(17px,2vw,23px); }
+#sleep-transfer details { margin-top: 12px; }
+#sleep-transfer th[scope=row] { text-transform: none; font-weight: 500; letter-spacing: normal; }
+.transfer-figure { margin: 22px 0; --labels: 6rem; --values: 6.2rem; }
+.transfer-figure figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.transfer-axis { margin: 14px var(--values) 3px var(--labels); display: flex; justify-content: space-between; color: var(--muted); font: 12px var(--font-mono); }
+.transfer-bar { display: grid; grid-template-columns: var(--labels) minmax(0,1fr) var(--values); align-items: center; font-size: 13px; padding: 3px 0; }
+.transfer-bar .mono { text-align: right; }
+@media (max-width: 480px) {
+  .transfer-figure { --labels: 4.5rem; --values: 5.2rem; }
+  .transfer-bar { font-size: 12px; }
+}
