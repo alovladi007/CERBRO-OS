@@ -2,7 +2,7 @@
 // loopback TCP with a new random SCRAM password for each test cluster.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chmodSync, chownSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, chownSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -10,6 +10,9 @@ const versions = '/usr/lib/postgresql';
 const bin = process.env.POSTGRES_TEST_BIN || (existsSync(versions) ? readdirSync(versions).sort((a, b) => b - a).map(v => path.join(versions, v, 'bin')).find(d => existsSync(path.join(d, 'initdb'))) : null);
 const driver = await import('pg').then(m => m.default, () => null);
 export const unavailable = !bin ? 'PostgreSQL is not installed' : !driver ? 'run npm install for the pg driver' : false;
+
+// Only archives produced by this fixture can enter a new disposable cluster.
+const archives = new WeakMap();
 
 export function startPostgres() {
   const root = mkdtempSync(path.join(tmpdir(), 'cpg-')), data = path.join(root, 'data');
@@ -38,6 +41,25 @@ export function startPostgres() {
   } catch (error) { rmSync(root, { recursive: true, force: true }); throw error; }
   let n = 0;
   const databases = new Map();
+  const file = path.join(root, 'rehearsal.dump');
+  const args = ['-h', host, '-p', String(port), '-U', 'cerebro', '--no-owner', '--no-privileges', '--no-password'];
+  function backup(source) {
+    if (!databases.has(source)) throw Error('Expected a disposable source.');
+    try {
+      run('pg_dump', [...args, '-Fc', '--exclude-table-data=cerebro_sessions', '-f', file, databases.get(source)], { PGPASSWORD: password });
+      const handle = Object.freeze({});
+      archives.set(handle, readFileSync(file));
+      return handle;
+    } finally { rmSync(file, { force: true }); }
+  }
+  function restore(handle, target) {
+    if (!archives.has(handle) || !databases.has(target)) throw Error('Expected a fixture backup and disposable target.');
+    try {
+      writeFileSync(file, archives.get(handle), { mode: 0o600, flag: 'wx' });
+      if (user.uid) chownSync(file, user.uid, user.gid);
+      run('pg_restore', [...args, '--single-transaction', '--exit-on-error', '-d', databases.get(target), file], { PGPASSWORD: password });
+    } finally { rmSync(file, { force: true }); }
+  }
   return {
     async database() {
       const name = `t${++n}`, client = new driver.Client({ host, port, password, user: 'cerebro', database: 'postgres' });
@@ -49,15 +71,10 @@ export function startPostgres() {
       return url;
     },
     async query(url, sql) { const c = new driver.Client({ connectionString: url }); await c.connect(); try { return (await c.query(sql)).rows; } finally { await c.end(); } },
+    backup, restore,
     dumpRestore(source, target) {
       if (source === target || !databases.has(source) || !databases.has(target)) throw Error('Use separate disposable databases.');
-      const name = url => databases.get(url);
-      const file = path.join(root, 'rehearsal.dump');
-      const args = ['-h', host, '-p', String(port), '-U', 'cerebro', '--no-owner', '--no-privileges', '--no-password'];
-      try {
-        run('pg_dump', [...args, '-Fc', '--exclude-table-data=cerebro_sessions', '-f', file, name(source)], { PGPASSWORD: password });
-        run('pg_restore', [...args, '--single-transaction', '--exit-on-error', '-d', name(target), file], { PGPASSWORD: password });
-      } finally { rmSync(file, { force: true }); }
+      restore(backup(source), target);
     },
     stop() { try { run('pg_ctl', ['-D', data, '-m', 'immediate', 'stop']); } finally { rmSync(root, { recursive: true, force: true }); } },
   };

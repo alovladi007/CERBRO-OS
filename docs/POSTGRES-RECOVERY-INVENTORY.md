@@ -104,3 +104,11 @@ The older copy matched its original inventory once the restored invitation was r
 | Replays | 0 | 1 | 0 | 0 |
 
 The [test](../tests/restore-inventory.test.mjs) also refused a failed key check, an altered inventory, an old digest, a duplicate output path, permissive receipt access, an inconsistent team index and an unreadable project. This exercise did not operate an institutional login, an off-site backup or a managed database.
+
+## Rehearsal after loss of the source cluster
+
+On December 30, the [disposable restore test](../tests/restore-inventory.test.mjs) retained a PostgreSQL 17 custom-format backup of generated accounts, studies and team records. After a later deletion, the test shut down the source cluster and removed its data directory. A newly initialized cluster restored the earlier backup into an empty database. It received a new database login and the original test project and inventory keys.
+
+The new login could not compare records before receiving read access. With SELECT access it matched all eight groups at the earlier approved point with zero differences. No sessions, invitations or active jobs were restored. The login could not update account rows. Revoking read access to publications prevented a comparison. The same restore **failed to match the later deletion record**. Reconcile later deletions and access changes before reopening any service.
+
+Repeat the [three recovery suites](RECOVERY-POINT-REVIEW.md#local-rehearsal) with the PostgreSQL fixture enabled. The disposable backup exists in test process memory on one host. This exercise does not demonstrate off-site custody, survival of host loss, institutional identity recovery or an acceptable recovery time.
