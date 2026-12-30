@@ -1,0 +1,140 @@
+{
+  "allSteps": {
+    "both": 87,
+    "clean": 0,
+    "edges": 192,
+    "extra": 19638,
+    "matched": 182,
+    "maxErrorSamples": 64,
+    "missed": 10,
+    "scenarios": 96
+  },
+  "archiveSha256": "45f28b897fafb1c7e6733b582eafa2ee35f5793eca251ee555786a60d1c55dbe",
+  "byMagnitudeUv": {
+    "10": {
+      "both": 16,
+      "clean": 0,
+      "edges": 48,
+      "extra": 4913,
+      "matched": 39,
+      "maxErrorSamples": 64,
+      "missed": 9,
+      "scenarios": 24
+    },
+    "100": {
+      "both": 24,
+      "clean": 0,
+      "edges": 48,
+      "extra": 4908,
+      "matched": 48,
+      "maxErrorSamples": 0,
+      "missed": 0,
+      "scenarios": 24
+    },
+    "25": {
+      "both": 23,
+      "clean": 0,
+      "edges": 48,
+      "extra": 4909,
+      "matched": 47,
+      "maxErrorSamples": 63,
+      "missed": 1,
+      "scenarios": 24
+    },
+    "50": {
+      "both": 24,
+      "clean": 0,
+      "edges": 48,
+      "extra": 4908,
+      "matched": 48,
+      "maxErrorSamples": 25,
+      "missed": 0,
+      "scenarios": 24
+    }
+  },
+  "channels": [
+    "A1",
+    "A2",
+    "A3",
+    "A4"
+  ],
+  "credit": "Downey RJ and Ferris DP. Sensors 2023, 23, 8214. doi:10.3390/s23198214",
+  "dataset": "OpenNeuro ds004784 v1.0.4",
+  "framesPerCondition": 15360,
+  "implementationSha256": "8fb74a0382c67270b23d45d7ef1d9bd5ed78c881236b414d625d437ae84e9c8d",
+  "intervalSamples": [
+    [
+      5120,
+      12800
+    ],
+    [
+      5696,
+      9920
+    ],
+    [
+      7424,
+      11648
+    ]
+  ],
+  "license": "CC0",
+  "meanFrames": 128,
+  "otherChanges": {
+    "delay": {
+      "detections": 836,
+      "flagged": 4,
+      "scenarios": 4
+    },
+    "flat": {
+      "detections": 730,
+      "flagged": 4,
+      "scenarios": 4
+    },
+    "gain": {
+      "detections": 866,
+      "flagged": 4,
+      "scenarios": 4
+    },
+    "swap": {
+      "detections": 1235,
+      "flagged": 6,
+      "scenarios": 6
+    }
+  },
+  "planSha256": "a96bc0af71aa51d4934e98bf61aadc94bf417911b0a275fbce71d9102bef9c3f",
+  "primary": {
+    "both": 4,
+    "clean": 0,
+    "edges": 8,
+    "extra": 816,
+    "matched": 8,
+    "maxErrorSamples": 0,
+    "missed": 0,
+    "scenarios": 4
+  },
+  "priorSha256": "22574c8c32da93210cbb88aeca860881095c9732746a5334f5f9ae9638863edf",
+  "sampleRateHz": 512,
+  "schema": "cerebro-phantom-steps-v1",
+  "scope": "One measured Walking excerpt reused for digital controls. No independent hardware qualification.",
+  "software": {
+    "numpy": "2.3.5",
+    "python": "3.12.16"
+  },
+  "thresholdUv": [
+    9.011332466070598,
+    7.474171500805824,
+    6.261851006297547,
+    5.9263700823212275
+  ],
+  "toleranceSamples": 64,
+  "unmodified": {
+    "constantAndShamUnchanged": true,
+    "detections": 206,
+    "originalOffsetWindows": 5,
+    "perChannel": [
+      13,
+      61,
+      72,
+      60
+    ]
+  }
+}
