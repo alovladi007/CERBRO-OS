@@ -72,6 +72,7 @@ Multiple imputation with Rubin's rules is not needed for prediction performance 
   - Entity grouping matches the transformers pipeline ("simple" and "first").
   - Long texts are split into 512-token windows at word boundaries.
   - It is reachable from Evidence search ("Tag entities" on an abstract).
+- Run `node scripts/fetch-models.mjs --check` offline to verify the catalog and available files. It permits absent optional weights. Use `node scripts/fetch-models.mjs --strict --json` before a full offline session. This requires every registered file to have the expected length and SHA-256. Neither command downloads files. A complete file report does not test inference or the browser cache.
 - Validation of int8 inference (`npm run test:models`): integer kernels differ between runtimes, so outputs are compared with the full-precision model. This runtime's token labels agree with fp32 at least as often as Python onnxruntime's int8 labels do (91–95% of tokens on sample texts).
 
 **Design notes (as planned):**
