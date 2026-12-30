@@ -1,7 +1,7 @@
 // A bounded projection of distributed, digest-verified aggregate evidence.
 // Never import a path, model, URL, metric or expression supplied by a project.
 import {sha256} from './science.mjs';
-import {sleepComparisons,computeSleepComparison} from './public-sleep-comparisons.mjs';
+import {sleepComparisons,computeSleepComparison,sleepTransferGroup,computeTransfer} from './public-sleep-comparisons.mjs';
 import {imagingComparisons,computeImagingComparison} from './public-imaging-comparisons.mjs';
 import {readerComparisons,computeReaderComparison} from './public-reader-comparisons.mjs';
 
@@ -96,7 +96,8 @@ export const COMPARISONS = freeze({
     variants:{translationLow:'Small translations',translationHigh:'Large translations',
       rotationLow:'Small rotations',rotationHigh:'Large rotations'},
     limits:'Six controlled digital transformations use one acquired frame, two signs per axis. Errors are RMS distances on the measurement mask. No physical movement, independent scanner replication or participant was studied.'},
-  ...sleepComparisons,...imagingComparisons,...readerComparisons
+  ...sleepComparisons,...imagingComparisons,...readerComparisons,
+  sleepTransfer:sleepTransferGroup
 });
 
 function selection(input) {
@@ -113,7 +114,7 @@ export function primarySource(input) {
   if (study==='routing') return variant.startsWith('movement')?'movement':'imagery';
   return ({calibration:'imagery',reconstruction:'imagery',staging:'telemetry',matching:'telemetry',budget:'telemetry',alarms:'chb',
     donorPanels:'paired',intervalReview:'neonatal',motionResidual:'water-phantom',
-    sleepCoverage:'telemetry',sleepRepeat:'telemetry',centerCalibration:'paired',
+    sleepCoverage:'telemetry',sleepRepeat:'telemetry',sleepTransfer:'telemetry',centerCalibration:'paired',
     visitTiming:'dallas',readerBudget:'neonatal',corkChoices:'cork',
     selection:'chb',centers:'paired',phantom:'water-phantom',neonatal:'neonatal',aneurysm:'aneurysm',ivygap:'ivygap',dallas:'dallas',cork:'cork'})[study];
 }
@@ -178,6 +179,7 @@ function contrast(digest,scope,metric,type,first,second,expected) {
 
 const operators={row,contrast,near,check};
 async function compute({study,variant}) {
+  if (study==='sleepTransfer') return computeTransfer(variant,operators);
   if (Object.hasOwn(sleepComparisons,study)) return computeSleepComparison({study,variant},operators);
   if (Object.hasOwn(imagingComparisons,study)) return computeImagingComparison({study,variant},operators);
   if (Object.hasOwn(readerComparisons,study)) return computeReaderComparison({study,variant},operators);

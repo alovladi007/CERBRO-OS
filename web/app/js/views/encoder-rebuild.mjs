@@ -83,6 +83,102 @@ function evidence(result) {
     '<p class="small muted">Downloads contain aggregate evidence only. The browser checks the file digests and their internal links. It does not rerun training.</p>';
 }
 
+const runs = {
+  cho:'Cho · Dec 23 and 24',
+  graz:'Graz · Dec 23 and 24',
+  source:'PhysioNet · Dec 23 and 24',
+  sourceRepeat:'PhysioNet · Dec 23 and 29',
+  sourceThreeRuns:'PhysioNet · Dec 23, 24 and 29'
+};
+const count = n=>n.toLocaleString('en-US');
+
+function band(label,key,row) {
+  const {correct,disagreements:[low,high],trials}=row;
+  const x=n=>100*n/trials+'%';
+  return '<div style="margin-top:.85rem;font-variant-numeric:tabular-nums">'+
+    '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px">'+
+      '<strong>'+label+'</strong>'+
+      '<span class="small muted">'+correct.map(count).join(' → ')+' correct</span>'+
+      '<span style="margin-left:auto">'+count(low)+' to '+count(high)+' of '+count(trials)+'</span></div>'+
+    '<svg data-bound="'+key+'" width="100%" height="18" style="display:block;overflow:visible" aria-hidden="true">'+
+      '<line x1="0%" x2="100%" y1="9" y2="9" stroke="var(--line-strong)"/>'+
+      '<line x1="50%" x2="50%" y1="1" y2="17" stroke="var(--muted)"/>'+
+      '<g stroke="var(--chart-'+(key==='all'?1:2)+')">'+
+        '<line data-range="'+key+'" x1="'+x(low)+'" x2="'+x(high)+'" y1="9" y2="9" stroke-width="5"/>'+
+        [low,high].map(n=>'<line x1="'+x(n)+'" x2="'+x(n)+'" y1="3" y2="15" stroke-width="2"/>').join('')+
+      '</g></svg></div>';
+}
+
+// Select only one of the five published comparisons and one of the two
+// prespecified windows. Equal totals never imply identical trial decisions.
+export function renderBounds(report,choice,period) {
+  if (!Object.hasOwn(runs,choice) || !['post','pre'].includes(period)) throw Error('Unknown EEG comparison');
+  const historical=report.historical.cohorts;
+  const cohort=historical[choice] ?? historical.source;
+  const group=Object.hasOwn(historical,choice)?report.historical:report[choice];
+  const {left,right,disagreements}=(group===report.historical?cohort:group)[period];
+  const correct=left.correct.map((n,i)=>n+right.correct[i]);
+  const change=correct[1]-correct[0], [low,high]=disagreements;
+  let reading;
+  if (correct.length===3) {
+    reading='Count a trial once if any of the three runs disagree. At least <strong>'+count(low)+
+      '</strong> trials would have different predictions.';
+  } else if (!low) {
+    reading='Both runs have identical correct counts for each cue. Those counts alone allow up to <strong>'+
+      count(high)+'</strong> different predictions.';
+  } else {
+    reading='The later run got '+count(Math.abs(change))+(change>0?' more':' fewer')+
+      ' trials right overall. The cue counts require at least <strong>'+count(low)+'</strong> different predictions.';
+  }
+  const chart='<figure style="margin:1rem 0"><figcaption><strong>Possible disagreements</strong> · '+
+    count(cohort.participants)+' people<br><span class="small muted">Correct answers in run order · '+
+    group.order.map(day=>'Dec '+day.slice(-2)).join(' → ')+'</span></figcaption>'+
+    band('All cues','all',{correct,disagreements,trials:cohort.trials})+
+    band('Left cues','left',left)+band('Right cues','right',right)+
+    '<div aria-hidden="true" class="small muted" style="display:flex;justify-content:space-between">'+
+    '<span>0%</span><span>50%</span><span>100%</span></div></figure>';
+  return {reading,chart};
+}
+
+async function wireBounds(root,rebuild) {
+  try {
+    const {checkedCohortAudit}=await import('../../../lib/encoder-cohort-audit.mjs');
+    const {report,text}=await checkedCohortAudit(rebuild);
+    if (!root.isConnected) return;
+    root.innerHTML='<hr class="divider"><div class="eyebrow">Across training runs · December 2026</div>'+
+      '<h3 id="er-bound-title">How many predictions could differ?</h3>'+
+      '<p>Assume each run scored the same labeled trials. The published counts limit how many predictions could change. They cannot tell us which ones did.</p>'+
+      '<div class="form-grid">'+
+      '<label class="field" style="min-width:0;grid-template-columns:minmax(0,1fr)">Cohort and runs'+
+        '<select id="er-bound-run">'+Object.entries(runs).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+
+      '<label class="field" style="min-width:0;grid-template-columns:minmax(0,1fr)">EEG window'+
+        '<select id="er-bound-window"><option value="post">After cue</option><option value="pre">Before cue</option></select></label></div>'+
+      '<div id="er-bound-result"><p id="er-bound-reading" class="verdict" role="status" aria-atomic="true"></p>'+
+      '<div id="er-bound-chart"></div></div>'+
+      '<p class="small muted">Each bar spans the lowest to highest possible share of that row’s trials. These limits have no confidence level. Only PhysioNet has a December 29 result.</p>'+
+      '<details><summary>How the limits work</summary>'+
+      '<p>For each cue, subtract the smallest correct count from the largest. Add those two differences to find the fewest trials that could disagree.</p>'+
+      '<p>Each disagreement needs at least one correct and one incorrect answer. For each cue, total all correct answers and all incorrect answers across the runs. The maximum is the smallest of these two totals and the number of distinct trials.</p>'+
+      '<p>Participant scores and other evidence could narrow these limits. Each trial counts once here. The balanced accuracy above gives each person equal weight.</p></details>'+
+      '<div class="actions"><button class="btn" type="button" id="er-save-audit">Save all comparisons</button>'+
+      '<span class="small muted">Aggregate JSON matches the Python audit.</span></div>';
+    const run=$('#er-bound-run',root), period=$('#er-bound-window',root);
+    const draw=()=>{
+      const {reading,chart}=renderBounds(report,run.value,period.value);
+      $('#er-bound-reading',root).innerHTML=reading;
+      $('#er-bound-chart',root).innerHTML=chart;
+    };
+    run.onchange=period.onchange=draw;
+    $('#er-save-audit',root).onclick=()=>download('EEG-COHORT-AUDIT.json',text);
+    draw();
+  } catch {
+    if (!root.isConnected) return;
+    root.removeAttribute('aria-labelledby');
+    root.setAttribute('role','status');
+    root.textContent='The cross-run comparison could not be verified against the Python audit. Its chart and download are unavailable.';
+  }
+}
+
 export async function wireRebuild(main) {
   const status = $('#er-status',main), body = $('#er-body',main);
   if (!status || !body) return;
@@ -90,7 +186,7 @@ export async function wireRebuild(main) {
     const source = await import('../../../lib/encoder-rebuild.mjs');
     const result = await source.checkedRebuild();
     if (!body.isConnected) return;
-    body.innerHTML = evidence(result);
+    body.innerHTML = evidence(result)+'<section id="er-bounds" aria-labelledby="er-bound-title"></section>';
     body.querySelectorAll('.table-wrap').forEach((region,index)=>{
       region.tabIndex=0;
       region.setAttribute('role','region');
@@ -103,6 +199,8 @@ export async function wireRebuild(main) {
       input?.scrollIntoView({block:'center'});
       input?.focus({preventScroll:true});
     };
+    await wireBounds($('#er-bounds',body),result);
+    if (!body.isConnected) return;
     status.className='small muted';
     status.textContent='Development and evaluation reports match · one of three cohorts repeated';
   } catch {

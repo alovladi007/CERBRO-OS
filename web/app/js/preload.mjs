@@ -488,6 +488,20 @@ const ROUTES = {
   "../../lib/eeg-routing.mjs",
   "../../lib/routing-repeat.mjs"
  ],
+ "research-labs/sleep-transfer": [
+  "views/sleep-transfer.mjs",
+  "../../lib/sleep-transfer.mjs",
+  "../../lib/sleep-linear-evidence.mjs",
+  "../../lib/sleep-linear-stages-evidence.mjs",
+  "../../lib/sleep-telemetry-evidence.mjs",
+  "../../lib/sleep-checkpoint.mjs",
+  "../../lib/sleep-review.mjs",
+  "../../lib/sleep-evidence.mjs",
+  "../../lib/sleep-checkpoint-evidence.mjs",
+  "../../lib/sleep-coverage.mjs",
+  "../../lib/sleep-coverage-evidence.mjs",
+  "../../lib/public-sleep-comparisons.mjs"
+ ],
  "research-labs/sleep-stage-mix": [
   "views/sleep-stage-mix.mjs",
   "../../lib/sleep-stage-mix.mjs",

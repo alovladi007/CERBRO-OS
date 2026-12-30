@@ -1,6 +1,6 @@
 # Reproduce an installed comparison
 
-Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 100 comparisons across 24 analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
+Use **Research laboratories → Reproduce public results** (`#research-labs/reproduce`). This release supports 108 comparisons across 25 analysis groups. Every comparison uses an installed group report with a checked SHA-256. No source recording, saved private analysis, external server or user-provided formula is an input.
 
 1. Search for words from a dataset, question or condition. For example, enter `neonatal matched 10%` to find the primary reader comparison. Choose the comparison and condition. Read the population, units and two numbers. When a denominator is present, the calculation uses the numerator multiplied by the displayed scale and divided by that denominator. Reported means are used directly. Effects use the full precision available in the released measurements.
 2. Use **Link to this comparison** for a public selection you can bookmark. It contains three registered identifiers for the source, study and condition. The page omits the search, workspace, run and protocol. Opening it recalculates with the installed evidence and saves nothing. A mismatched link leaves the calculation unavailable. Use a review bundle for an exact, versioned record. Open **Methods and uncertainty** to see the original experiment, comparison design and limitations. Reproducing arithmetic cannot validate the design, obtain a clinical result or replicate data collection.
@@ -49,3 +49,9 @@ The verification checks sharing consistency within the release. Independent anal
 node --test --test-concurrency=1 tests/public-*.test.mjs tests/project-bundle.test.mjs tests/study-plan.test.mjs
 python -B tests/public-comparison-browser.py
 ```
+
+## Compare linear sleep classifiers
+
+In **Research laboratories → Compare sleep studies**, choose full recordings or the retrospective sleep window. Compare observed performance, apply either study’s stage shares to both studies, or give the five stages equal weight. The [measured counts and reweighting analysis](SLEEP-TRANSFER-MIX-RESULTS.md) explain the eight choices. The browser checks the source matrices, paired corrections, checkpoint and coverage before computing the result. It independently checks the missing-epoch bounds using the coefficients of each stage.
+
+**Reproduce and save** carries the window and weights into the comparison tool. Telemetry is the primary target for study plans. Both Cassette and Telemetry contribute to every comparison. The evidence fingerprint covers the ordered input commitments and plan. **Methods and uncertainty** returns to the selected weights. Exports include the observed counts and the scenario, with measurements in fractions. The earlier 100 comparison records retain their original fingerprints.

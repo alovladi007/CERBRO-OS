@@ -68,3 +68,29 @@ export async function computeSleepComparison({study,variant},{row,contrast,near,
   return contrast(digest,pairScope(r),'Mean absolute agreement gap (points)','difference',
     row(same,m.matched.estimate),row(other,m.mismatched.estimate),m.contrast.estimate);
 }
+
+// Appending a separate group preserves the order and the exact published
+// arithmetic of the earlier releases. The transfer target is the primary source.
+export const transferScopes=Object.freeze({full:'Full recordings',sleepContext:'Sleep context'});
+export const transferMixes=Object.freeze({observed:'Observed shares',cassette:'Cassette shares',
+  telemetry:'Telemetry shares',equal:'Equal stage shares'});
+const profiles=Object.entries(transferScopes).flatMap(([scope,label])=>
+  Object.entries(transferMixes).map(([mix,name])=>({scope,mix,id:scope+'-'+mix,label:label+' · '+name})));
+export const sleepTransferGroup=Object.freeze({
+  title:'How does the sleep stage mix affect the gain from adding EOG?',
+  source:Object.freeze(['Sleep-EDF Expanded · Cassette and Telemetry',...source.slice(1)]),
+  route:'sleep-transfer',variants:Object.freeze(Object.fromEntries(profiles.map(p=>[p.id,p.label]))),
+  limits:'The gain is agreement with human ratings for EEG plus EOG minus EEG alone, in percentage points. These linear models use held-out folds for Cassette and a full refit for Telemetry. Standardization holds within-stage gains fixed. Epochs repeat within people. Missing predictions and causal effects are unresolved.'
+});
+
+export async function computeTransfer(variant,{check,row,contrast}) {
+  const selected=profiles.find(x=>x.id===variant);
+  check(selected);
+  const {scope,mix}=selected;
+  const {verifiedSleepTransfer,transferProfile}=await import('./sleep-transfer.mjs');
+  const report=await verifiedSleepTransfer(),s=report.retained[scope],p=transferProfile(report,scope,mix);
+  const measure=(label,group,value)=>mix==='observed'?
+    row(label,group.netCorrect,group.epochs,100):row(label,value,null,100);
+  return contrast(report.digest,selected.label,'Gain in agreement (pp)','difference',
+    measure('Cassette',s.cassette,p.cassette),measure('Telemetry',s.telemetry,p.telemetry),100*p.difference);
+}

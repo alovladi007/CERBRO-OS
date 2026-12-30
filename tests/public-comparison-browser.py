@@ -43,8 +43,8 @@ def check(browser, origin, width):
     main.locator('.page-head a[href="#research-labs/reproduce"]').press("Enter")
     main.locator("#pc-save").wait_for()
     methods = main.locator("#pc-method")
-    assert methods.locator("option").count() >= 24
-    expect(main.locator("#pc-count")).to_contain_text("100 conditions in 24 comparison groups")
+    assert methods.locator("option").count() == 25
+    expect(main.locator("#pc-count")).to_contain_text("108 conditions in 25 comparison groups")
     visited = set()
     for key in methods.locator("option").evaluate_all("items=>items.map(x=>x.value)"):
         methods.select_option(key)
@@ -61,7 +61,7 @@ def check(browser, origin, width):
             assert (key, value) not in visited
             visited.add((key, value))
     viewed = len(visited)
-    assert viewed == 100
+    assert viewed == 108
     query = main.locator("#pc-search")
     query.fill("NEONATAL matched 10%")
     expect(main.locator("#pc-count")).to_contain_text("1 condition in 1 comparison group")
