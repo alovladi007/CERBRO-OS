@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from threading import Thread
 from playwright.sync_api import expect, sync_playwright
+from browser_wait import check_saved_replay, watch_replay
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -63,11 +64,13 @@ try:
         run.click()
         page.get_by_text("Cannot reproduce this release.",exact=False).wait_for()
         assert page.locator("#mm-record").is_disabled()
+        assert page.evaluate("""async () => (await import('./js/store.mjs')).store.project.runs.length""") == 0
         picker.set_input_files([])
         if os.getenv("EEGMMIDB_PRIVATE"):
             root=Path(os.environ["EEGMMIDB_PRIVATE"])
             paths=sorted(root.glob("*.edf"))+[root/"SHA256SUMS.txt"]
             assert len(paths)==219
+            watch_replay(page)
             picker.set_input_files(paths)
             run.click()
             page.locator("#mm-cancel").click()
@@ -78,8 +81,7 @@ try:
             assert page.locator("#mm-progress").get_attribute("value")=="109"
             page.locator("#mm-record").click()
             page.get_by_text("Aggregate verification saved",exact=False).wait_for()
-            entry = page.evaluate("""async()=> (await import('./js/store.mjs')).store.project.runs[0]""")
-            assert len(entry["fullResultSha256"])==64 and ".edf" not in json.dumps(entry)
+            check_saved_replay(page, "physionet-baseline-verification", evidence, picker)
             print("Verified 218 EDF inputs, cancellation, retry and local aggregate provenance.")
         if os.getenv("EEGMMIDB_PREVIEW"):
             page.locator("#mm-files").evaluate("el=>el.blur()")

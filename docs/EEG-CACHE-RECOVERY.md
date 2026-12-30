@@ -21,6 +21,10 @@ Two private scratch configurations were checked twice each in fresh processes. T
 
 The SHA-256 digests of standard output, including its final newline, were `8a2ed9145ad50f286d1c436b215e3fbeceea659fa2afd4697f2efa61cdd2a913` and `6ba33d0e1d4dc7ea590d0acfafe01e811e3f2a73ea8fb6fcbdf91993f0201f5e` in table order. The temporary copies were removed after the check. This verifies overlap for the [archived pilot](IMAGERY-PILOT-RESULTS.md). The counts describe these two directories only. They say nothing about the contents of another operator's backup. Neither Graz nor Cho was supplied. No new accuracy estimate follows from these checks.
 
+## Full imagery and Graz inventories
+
+A [separate replay later that day](EEG-REPLAY-DEC30.md) supplied the 327 original imagery recordings and all 18 Graz files. All 345 were verified and the pilot added zero recordings. Cho was omitted. The earlier 24-file result above describes a different directory.
+
 ## Repeat on authorized storage
 
 Use Linux, CPython 3.12, NumPy, SciPy and cryptography in the existing research environment. Stop writers. Use trusted cache files from the original acquisition procedures. Use canonical absolute paths outside any Git checkout, operator-owned directories with mode 0700 and single-link regular files with mode 0600. Keep the directories separate. Store reports privately outside the scanned directories, with new filenames for every attempt.
