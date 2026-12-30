@@ -202,7 +202,9 @@ This hosts the public pages. Accounts need the Node server and a database elsewh
 npm run verify:host -- https://your-domain
 ```
 
-This checks the security headers and confirms that crawler requests are refused on the live address.
+The verifier checks the full header set on the landing page, workspace and scientific module, probes crawler and referral denials and checks the root robots file. Use a base URL without credentials, a query or a fragment. Redirects do not count as successful checks.
+
+For a local rehearsal, run `npm run verify:host -- http://127.0.0.1:4700` while the Node server is running. Only HTTP loopback uses the local content policy described above. HTTPS, including HTTPS on localhost, must present the complete policy. A local result does not test public routing, TLS or an institution’s edge service.
 
 ## GitHub Pages project-subpath preview
 
