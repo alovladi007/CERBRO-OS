@@ -2,7 +2,7 @@
 // live research APIs are never cached (always network) so results stay current.
 const BASE = new URL('./', self.location.href);
 const CACHE_PREFIX = 'cerebro-shell:' + BASE.pathname + ':';
-const VERSION = CACHE_PREFIX + '1.126.0-offline';
+const VERSION = CACHE_PREFIX + '1.127.0-offline';
 const SHELL = [
   '/app/js/views/encoder-rebuild.mjs', '/lib/encoder-rebuild.mjs', '/lib/encoder-completed-evidence.mjs',
   '/app/js/views/encoder-probability.mjs', '/lib/encoder-probability.mjs',
@@ -134,6 +134,7 @@ const SHELL = [
   '/lib/encoder-report.mjs', '/app/js/views/encoder-report.mjs',
   '/lib/sleep-overlap.mjs', '/app/js/views/sleep-overlap.mjs',
   '/lib/paired-errors.mjs', '/lib/eeg-sensitivity.mjs', '/app/js/views/eeg-sensitivity.mjs',
+  '/lib/eeg-cache-review.mjs', '/app/js/views/eeg-cache-review.mjs',
   '/lib/input-checks.mjs', '/lib/encoder-coverage.mjs', '/lib/encoder-rebuild-evidence.mjs', '/lib/study-inventory.mjs', '/app/js/views/study-inventory.mjs',
   '/app/js/views/sleep-validation.mjs',
   '/lib/sleep-evidence.mjs',
@@ -173,7 +174,7 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'cd04cada5ee25f9d34f2ca7a54cf29e3fb6196dd6818264722ad40b2f1f15e37';
+const SHELL_DIGEST = '993b31bd9414f111470272fe8ab862b03cb656520696f77f5e51fc548d3e0149';
 const SHELL_CONTENT = {
   "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
   "/app/app.css": [43934,"7b1f81472c5c5b88f2617282e34df47db932868e42c09aeec61b6704a8c86b56"],
@@ -185,7 +186,7 @@ const SHELL_CONTENT = {
   "/app/js/main.mjs": [13902,"a62f7183dda117f68f6ef93f99f6d6355fbabee87014ce0726afed0a198e5bdf"],
   "/app/js/models.mjs": [1117,"8ade5848463c8cff8d8025bec286cf88303f674b18032987ed7d4f88034e613f"],
   "/app/js/policy.mjs": [4656,"3efa6795d5286007ffa642c56c036259ca067b80a64b56375050ca2617554be4"],
-  "/app/js/preload.mjs": [23043,"9e90d57136994aff17d047a893fbaab8dc9500339a09076df9448ab036ccb503"],
+  "/app/js/preload.mjs": [23111,"c371d2f8884efd1d54672b8c206ff6448715fea42086ab29c7a37828a9ed28da"],
   "/app/js/provenance.mjs": [1523,"f85038ba3b9a6bf4598ba2e4c7362f0006fcbad1e2454e017dc1a1749f0ed213"],
   "/app/js/publications.mjs": [8813,"48a9e84dc228a12ea35794d8342baaea8010dfb0b941be8e73ce09da10256690"],
   "/app/js/review-key.mjs": [1523,"97f83b8ff084c08fa9bda0bf5016d3979de9e14f6999ba79ab57adbf6ac26ea8"],
@@ -223,6 +224,7 @@ const SHELL_CONTENT = {
   "/app/js/views/device-qualification.mjs": [21280,"e158e0793391579395d20c5230d3c80a649dfe54f8afc0737c3512b95ad799df"],
   "/app/js/views/device-twin.mjs": [2066,"b4059c645039f9fcd07ffc13d837203edc37ebfe16d514b132260dfbb908f511"],
   "/app/js/views/dreyer-cues.mjs": [6948,"eebc8f989b1a0511ff331d84cdbd484c91296c71a195c63f7dfdce39cf3eea47"],
+  "/app/js/views/eeg-cache-review.mjs": [4377,"aa87ec665e09c1694c35eb165a8db41672ae76d431da50df6ed3620ae1662cbd"],
   "/app/js/views/eeg-replay.mjs": [4278,"181fd3830d44a3444b959ba8770bb38d3ebe549f0608fe131da3c29bc0f9426d"],
   "/app/js/views/eeg-sensitivity.mjs": [14638,"a3736dbf4ff2cef917f9e4f439450c07e6dd88608ea820760942bf5dcc67bd5f"],
   "/app/js/views/eeg-transfer.mjs": [14292,"250391948d57d15caef63e08942accc364088aad0cc9677306cca1f4f48a3501"],
@@ -314,7 +316,7 @@ const SHELL_CONTENT = {
   "/app/js/views/sleep-validation.mjs": [12150,"1039d431ca7626bd8a46b0134d86f93027045b888d8641fbde3033b10a445b13"],
   "/app/js/views/state-donors.mjs": [12461,"7261ffc22bbaac43a02d353fc3c76f362d9bf9183548fe8f5dee020f3bdf465b"],
   "/app/js/views/state-replay.mjs": [8949,"a057da6557f5c1dcc2d11216198217b28d6ae8b8947b9083e85d064d6552bd7b"],
-  "/app/js/views/study-inventory.mjs": [25077,"a5fa75823238f919aa4be4c79b190bcfb98f172b4f203cc1e80e06f6de5e989c"],
+  "/app/js/views/study-inventory.mjs": [25280,"26d12c379f6877489fcc832422fd013defe170d5b2eebf8ead67b7ab23fe0d91"],
   "/app/js/views/study-plan.mjs": [20644,"47dae2c6613233c999edb134ac5820a6bd4bb35ce0b415d4566979ce25b21137"],
   "/app/js/views/team-comments.mjs": [15960,"c3fe1434d1b524d97e56c11ab06253e1c39af0e133f3b763ed9f5d95d65cd422"],
   "/app/js/views/team-publications.mjs": [19228,"a878a523da71734b320a78c7782af7d97cbd2653127319e6d78bebecd07f2d1c"],
@@ -395,6 +397,7 @@ const SHELL_CONTENT = {
   "/lib/edf-decoder-evidence.mjs": [5126,"3656515635de24e9ea9d9a83ede09f849a7ff838684e40f4bc20bab89db8d11b"],
   "/lib/edf-window.mjs": [12770,"433b85ad5474a58d5234cd6e98b1e4ecb42e5bf42bbf59ad5b9e653932412061"],
   "/lib/edf.mjs": [6201,"776b3cf05e62a154a06d832df1c9f4559aa40db93cfed3b797f6b2e9b7e3eba8"],
+  "/lib/eeg-cache-review.mjs": [3842,"ac56400afdf73b64d2d44c6571ce4ad09b1ba2239a91eb0c7265a7364775a2c1"],
   "/lib/eeg-release-files.mjs": [2904,"613d8e10fdc477daf76d186e09b9c60d7a8c0b42d950a94f6bac781cdd72fed7"],
   "/lib/eeg-reliability-evidence.mjs": [4998,"89dfb4a8bf64ee291c64ec5f689ceefb8ab7f86b7dbddd68f253b4f477070d21"],
   "/lib/eeg-reliability-imagery.mjs": [2871,"6c128b89a7e377498169936e8c23447d420be7af119ed6bb548d257e4f55670a"],

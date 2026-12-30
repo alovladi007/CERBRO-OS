@@ -75,6 +75,60 @@ def linked_inspection(page):
     assert page.locator("#ec-check").is_disabled()
 
 
+def restored_cache(page, reference):
+    def pick(which, data):
+        body = data if isinstance(data, bytes) else (json.dumps(data, sort_keys=True, indent=2)+"\n").encode()
+        page.set_input_files("#cache-"+which, dict(name="private-source-label.json",
+                                                    mimeType="application/json", buffer=body))
+
+    page.locator("#inventory-cache").press("Enter")
+    assert page.locator("#cache-title").evaluate("el => document.activeElement === el")
+    report = dict(schema="cerebro-eeg-cache-recovery-v1",
+                  scope="Recording inputs only. No training, scoring, eligibility or transfer approval.",
+                  groups=dict(source=dict(expected=327, verified=24, missing=303, rejected=0, packed=0,
+                                          manifestSha256=reference["studies"]["phys"]["indexSha256"])),
+                  pilot=dict(archiveSha256="084df384caf4acb7847cadbd24f52a9b472440c65b81e1b4df221a01476ca8ba",
+                             matchingReleaseFiles=24, absentFromCache=0, creditedToCache=0),
+                  omitted=["graz", "cho"], completeInputs=[])
+    out = page.locator("#cache-results")
+    status = page.locator("#cache-status")
+    pick("current", report)
+    status.get_by_text("Read one inventory.").wait_for()
+    assert "24 / 327" in out.inner_text() and "303" in out.inner_text()
+    assert out.get_by_text("Not supplied", exact=True).count() == 2
+    report["groups"]["source"].update(verified=0, missing=327)
+    report["pilot"]["absentFromCache"] = 24
+    pick("prior", report)
+    status.get_by_text("Compared two inventories.").wait_for()
+    assert out.get_by_text("+24", exact=True).count() == 1
+    assert out.get_by_role("region", name="EEG cache verification counts").get_attribute("tabindex") == "0"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    assert "private-source-label" not in out.inner_text()
+    pick("prior", dict(report, private="do-not-display"))
+    status.get_by_text("Cannot verify", exact=False).wait_for()
+    assert not out.inner_text() and "do-not-display" not in page.locator("main").inner_text()
+    page.locator("#cache-clear").press("Enter")
+    assert page.locator("#cache-current").evaluate("el => !el.files.length && document.activeElement === el")
+    assert page.locator("#cache-prior").evaluate("el => !el.files.length")
+    # Clearing a slow file must also discard the eventual completion.
+    page.evaluate("""() => {
+      const file = document.querySelector('#cache-current');
+      const original = Blob.prototype.arrayBuffer;
+      window.readLater = new Promise(resolve => {window.finishReading = resolve;});
+      Blob.prototype.arrayBuffer = async function() {
+        await window.readLater;
+        Blob.prototype.arrayBuffer = original;
+        return original.call(this);
+      };
+    }""")
+    pick("current", report)
+    status.get_by_text("Reading local", exact=False).wait_for()
+    page.locator("#cache-clear").press("Enter")
+    page.evaluate("async () => {window.finishReading(); await window.readLater;}")
+    page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    assert not status.inner_text() and not out.inner_text()
+
+
 def check(page, origin):
     page.goto(origin+"app/#research-labs")
     page.locator('.page-head a[href="#research-labs/study-inventory"]').click()
@@ -215,6 +269,7 @@ def check(page, origin):
     page.get_by_text("5 of 5 study reports match", exact=False).wait_for()
     page.click("#inventory-clear")
     assert not page.locator("#inventory-status").inner_text()
+    restored_cache(page, data["audit"])
     report = data["audit"]
     report["studies"]["phys"]["indexSha256"] = "<img src=x onerror=alert(1)>"
     del report["studies"]["cho"]

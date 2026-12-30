@@ -594,6 +594,9 @@ const ROUTES = {
  ],
  "research-labs/study-inventory": [
   "views/study-inventory.mjs",
+  "views/eeg-cache-review.mjs",
+  "../../lib/eeg-cache-review.mjs",
+  "../../lib/input-checks.mjs",
   "views/encoder-rebuild.mjs",
   "../../lib/signal-coverage.mjs",
   "../../lib/sleep-telemetry-evidence.mjs",
@@ -619,7 +622,6 @@ const ROUTES = {
   "../../lib/graz-b-evidence.mjs",
   "../../lib/graz-b.mjs",
   "../../lib/cross-task-evidence.mjs",
-  "../../lib/input-checks.mjs",
   "../../lib/mouse-model.mjs",
   "../../lib/mouse-holdout.mjs",
   "../../lib/eegmmidb-evidence.mjs",

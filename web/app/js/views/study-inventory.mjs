@@ -1,3 +1,4 @@
+import { cachePanel, wireCache } from './eeg-cache-review.mjs';
 import { rebuildPanel, wireRebuild } from './encoder-rebuild.mjs';
 import { countInputs } from '../../../lib/signal-coverage.mjs';
 import { rebuild } from '../../../lib/encoder-rebuild-evidence.mjs';
@@ -84,6 +85,7 @@ export function renderInventory(main, section) {
       <button class="btn" id="inventory-rebuild">Rebuilt EEG model</button>
       <button class="btn" id="inventory-transfer">Earlier transfer studies</button>
       <button class="btn" id="inventory-probability">Probability checks</button>
+      <button class="btn" id="inventory-cache">Review a restored cache</button>
     </nav>
     <section class="card">
       <div class="eyebrow">Human EEG · recording coverage</div>
@@ -104,6 +106,7 @@ export function renderInventory(main, section) {
       <p>Each prediction uses 40 time bins. Moving the window forward by five bins reuses 35 of them. The number of windows greatly exceeds the number of independent observations.</p>
     </section>
     ${catalog(data)}
+    ${cachePanel}
     ${rebuildPanel()}
     <section class="card"><div class="eyebrow">PhysioNet imagery · training only</div>
       <h2>EEG encoder validation</h2>
@@ -139,9 +142,10 @@ export function renderInventory(main, section) {
       <button class="btn" id="inventory-clear">Clear</button></div>
       <div id="inventory-status" role="status"></div>
     </section>`;
+  wireCache(main);
   wireEncoder(main);
   const ready = wireRebuild(main);
-  const targets = {rebuild:'#er-title', transfer:'#encoder-published h2', probability:'#eprob-summary'};
+  const targets = {cache:'#cache-title', rebuild:'#er-title', transfer:'#encoder-published h2', probability:'#eprob-summary'};
   function reveal(key) {
     const target = $(targets[key],main);
     if (!target?.isConnected) return;
