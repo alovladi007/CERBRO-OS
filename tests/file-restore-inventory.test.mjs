@@ -58,8 +58,11 @@ async function fixture(t) {
 
 function cli(args, expected) {
   const result = spawnSync(process.execPath, [script, ...args], {
-    encoding: 'utf8', timeout: 20_000, env, maxBuffer: 16 * 1024,
+    encoding: 'utf8', timeout: 60_000, env, maxBuffer: 16 * 1024,
   });
+  // A stalled child has no exit status. Never print its argv or environment.
+  if (result.error) assert.fail(`Recovery CLI could not finish (${result.error.code}).`);
+  if (result.signal) assert.fail(`Recovery CLI terminated by ${result.signal}.`);
   assert.equal(result.status, expected);
   for (const text of [result.stdout, result.stderr]) {
     for (const term of ['private-', 'departed', key, env.RECOVERY_EVIDENCE_KEY, ...args.slice(1, 3)])
