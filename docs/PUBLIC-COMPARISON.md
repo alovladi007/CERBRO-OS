@@ -41,7 +41,7 @@ Use **Research laboratories → Reproduce public results** (`#research-labs/repr
 
 The stored method `public-counts-1` uses two allowlisted keys, study and variant. It derives the source, credit, release, license, units, denominator, expression and scope from the installed code. It pins the original JSON bytes where the study distributes original JSON and the study's serialized data object where it uses that convention. Exports carry the source digest and the complete calculation fingerprint. Changing the variant, source, published aggregate, summary or displayed calculation invalidates a replay even when a new outer bundle digest is computed.
 
-The first 66 calculations remain byte-identical to the results from `1b8f8aa1a756fd69c32012ab89286cdddf81ab17`. The test concatenates the full serialized result for each original condition in menu order with a newline after each. Its SHA-256 is `3ba74e1ed9d4632390a19f80b5c488d348cc516526d48085a393230a80ebc2ca`. This covers the attribution and limitations as well as the numerical summary. The expanded test saves and verifies all 100 calculations in batches of at most eight.
+The first 66 calculations remain byte-identical to the results from `1b8f8aa1a756fd69c32012ab89286cdddf81ab17`. The test concatenates the full serialized result for each original condition in menu order with a newline after each. Its SHA-256 is `3ba74e1ed9d4632390a19f80b5c488d348cc516526d48085a393230a80ebc2ca`. This covers the attribution and limitations as well as the numerical summary. The expanded test saves and verifies all 108 calculations in batches of at most eight.
 
 The verification checks sharing consistency within the release. Independent analysis from the original signals, estimates of uncertainty, annotation quality and protocol adherence require separate review.
 
@@ -49,6 +49,23 @@ The verification checks sharing consistency within the release. Independent anal
 node --test --test-concurrency=1 tests/public-*.test.mjs tests/project-bundle.test.mjs tests/study-plan.test.mjs
 python -B tests/public-comparison-browser.py
 ```
+
+## Independent arithmetic check of all 108 conditions
+
+Run these commands in a trusted checkout with Python 3.12 and Node 20 or newer. No local study cache or network access is needed.
+
+```sh
+python -I -B scripts/public_comparison_audit.py
+python -I -B tests/test_public_comparison_audit.py
+```
+
+The [Python reader](../scripts/public_comparison_audit.py) uses two paths. Node calls the installed comparison function in menu order. Python independently reads 25 pinned public reports, extracting JSON from the data modules as text. It reconstructs both operands for every selection without calling the workspace selectors. It treats decimal strings as exact fractions and checks each published numerator, scaled value and effect within an absolute tolerance of 10⁻¹². Denominators and scales must match exactly. For reported means it checks the published value and requires an absent denominator. It cannot reconstruct individual observations behind a mean.
+
+For example, the sleep staging screen sums the diagonal of each confusion matrix. The independent reader starts with epochs both classifiers got right, then adds lost decisions for EEG alone or corrected decisions for EEG plus the eye channel. For the 4,364 stage changes, that gives 2,545 and 2,487 correct epochs respectively. The routing check likewise uses paired outcomes. The reader reconstructs sleep transfer weights from the five stage shares and gains, and checks that the selected CHB-MIT time agrees across the selection and alarm studies. It retains the IvyGAP whole-tumor hold.
+
+On December 30, 2026 two fresh processes agreed on all 216 operands, including 45 rows with explicit denominators. They reproduced 94 differences, 13 relative reductions and one ratio. The catalog of complete newline-delimited results from [the reviewed revision](https://github.com/alovladi007/CERBRO-OS/commit/d8502d2437cced8e6a55b812d87eafa3e2c014bf) had SHA-256 `650f89c5f461cf5bf6bac162c3227ee0577c1cf93c042e48ec8f5573ab9a0b73`. The audit summary had SHA-256 `8d0a5602caf65ce96946c0798e48916a165fd750c4d77e1b3b02cb4a864c6e78` including the final newline. The [seven tests](../tests/test_public_comparison_audit.py) include changed counts at the same rate, changed means at the same difference, repeated or omitted conditions and an altered source fingerprint.
+
+A nonzero exit withholds confirmation. Investigate the version, source bytes, formula and operands separately before adopting any new fingerprint. This comparison uses the same published data and known results. It provides a separate arithmetic implementation. It does not establish independent study replication, verify the original recordings, recalculate the confidence intervals or substitute for an external review.
 
 ## Compare linear sleep classifiers
 
