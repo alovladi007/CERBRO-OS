@@ -171,11 +171,11 @@ const SHELL = [
   '/lib/models/installation.mjs', '/lib/models/tokenizer.mjs', '/lib/models/ner.mjs', '/lib/models/pipeline.mjs', '/lib/models/infer-worker.mjs', '/models/registry.json',
 ];
 // BEGIN GENERATED SHELL DIGESTS · scripts/shell-integrity.mjs
-const SHELL_DIGEST = 'ef8e151a6204a106e5a4c326f73f6e886dd3267edfa3ba23f6eca562a37ff007';
+const SHELL_DIGEST = '176cb79a763233690ff2852c745284433685c2e7df6cf6c932a00557e7ebb727';
 const SHELL_CONTENT = {
-  "/app/": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
-  "/app/app.css": [42730,"0b4cd46da4bc428a482aeda2f6159d7be6e879d715818cc31e8fdd704333bf87"],
-  "/app/index.html": [4445,"1ee517ad67f8caf7c4b60c85ebbb8fe2f3f64a65fbfd97fbca9669dd8b1868a0"],
+  "/app/": [4615,"8ebca7218593cb914d1a884000272be44ee129a57e2822ef293aada813fcc3d6"],
+  "/app/app.css": [42885,"664102b12d4904b3f5602dd93fbc27d089e287c7363936d6760796668d18fc3e"],
+  "/app/index.html": [4615,"8ebca7218593cb914d1a884000272be44ee129a57e2822ef293aada813fcc3d6"],
   "/app/js/boot.mjs": [443,"591a3f62be447d69b43ff986b9c6d0d0c1c8e16b9609a507b110e66158cb57a5"],
   "/app/js/cancer-sources.mjs": [13097,"99471fbaa98907f9d020694819c93626c16578ab48fb296e633590032769368e"],
   "/app/js/charts.mjs": [21251,"fc8e16f3887ecd6ec77bdaa17b6739b146c50c7a12c82dc6fdd5a96f902dcec0"],
@@ -322,7 +322,7 @@ const SHELL_CONTENT = {
   "/app/js/views/vascular-boundaries.mjs": [14431,"b899bdbe59fde2dbcf046dbfd7bf69d79472c80334523791a131fa54bf1eebb4"],
   "/app/js/views/vascular-review.mjs": [13635,"d356d1231fd60a881aec58d20802c1996033e1e347120a31b3b1fd3401b3751a"],
   "/app/js/workspace-preflight.mjs": [6485,"9cb2eea6f3bc87d3990b790074e1da7b95b421324562b0f888ea54c50e98184d"],
-  "/assets/css/tokens.css": [4720,"7fa015f5659b62648029aa02ff6abd1a4e47bb19f1194bafbe1bf29a97730351"],
+  "/assets/css/tokens.css": [4720,"28732f9738d7e2af59c972b7bcce515cf307c0afc0d2ae0c17b30c294d562eac"],
   "/assets/favicon.svg": [393,"ebef9eda717ecc132840246a819ad76612208011f61adfebf2b6e85457803efc"],
   "/assets/fonts/ibm-plex-mono-400.woff2": [14708,"08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7"],
   "/assets/fonts/ibm-plex-mono-500.woff2": [14888,"01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22"],

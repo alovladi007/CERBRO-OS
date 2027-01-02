@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#ffa281" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+<path id="hemisphere" d="M22 8C22 1 12 3 12 10C7 10 4 15 5 20C1 23 1 31 7 33C6 38 11 42 15 41C18 46 22 43 22 39V8ZM12 10Q12 16 16 16M5 20Q12 18 13 24M7 33Q14 33 16 27M15 41L15 38Q15 33 22 33M22 20C18 20 17 21 17 23"/>
+<use href="#hemisphere" transform="translate(48,0) scale(-1,1)"/>
+</svg>

@@ -46,7 +46,25 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             page.wait_for_url(origin + prefix + "/")
             page.locator("h1").wait_for()
             page.evaluate("document.fonts.ready")
-            until(page, "document.querySelector('.shot-light').complete && document.querySelector('.shot-light').naturalWidth > 0")
+            # The tour now swaps sources on the same image for both themes.
+            page.locator("#workspace").scroll_into_view_if_needed()
+            for theme in ("dark", "light"):
+                if page.locator("html").get_attribute("data-theme") != theme:
+                    page.locator("#mode").click()
+                suffix = "-dark" if theme == "dark" else ""
+                page.locator("#workspace").scroll_into_view_if_needed()
+                until(page, f"""(() => {{
+                  const image = document.querySelector('#workspace');
+                  return image.complete && image.naturalWidth > 0 &&
+                         image.currentSrc.endsWith('/screen-evidence{suffix}.png');
+                }})()""")
+            assert page.locator("#footer .link-group").count() == 3
+            assert page.locator("#footer a", has_text="Dashboard").get_attribute("href") == "app/#overview"
+            page.locator("#home").scroll_into_view_if_needed()
+            page.locator("#autoplay").click()
+            assert page.locator("#autoplay").get_attribute("aria-label") == "Play slideshow"
+            page.locator("#autoplay").click()
+            assert page.locator("#autoplay").get_attribute("aria-label") == "Pause slideshow"
             assert page.evaluate("getComputedStyle(document.body).fontFamily.toLowerCase().includes('inter')")
             assert page.evaluate("Array.from(document.querySelectorAll('link[rel=stylesheet]')).every(x=>x.sheet)")
             if prefix and OUT:
